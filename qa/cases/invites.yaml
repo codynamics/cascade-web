@@ -179,3 +179,23 @@
     - m-recommend
   expect:
     - "on the iPhone, the share sheet and WhatsApp/SMS hand-off open and can be cancelled without sending; the keyboard does not cover the recipient field"
+- id: INV-019
+  part: A
+  title: "Friends picker: tapping a friend row selects then deselects it, with no separate tick button"
+  how: unit
+  area:
+    - m-friends
+  expect:
+    - a friend row toggles on one tap; channel buttons show only once selected
+  refs:
+    - tests/js/cas1125-recommend-row-select.test.mjs
+- id: INV-020
+  part: A
+  title: "Recommend Cascade: two friends sharing one email get a single recommendation, different emails get one each"
+  how: unit
+  area:
+    - m-recommend
+  expect:
+    - no member is sent the same recommendation twice
+  refs:
+    - tests/js/cas1131-recommend-dedupe.test.mjs

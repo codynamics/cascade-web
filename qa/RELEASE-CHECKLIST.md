@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-184 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+191 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -20,6 +20,8 @@
   - each role can read and write only the rows the matrix allows
 - [ ] **ACCT-006** Starred films never carry from one account to the next on the same device (CAS-1610) _(browser, auto)_
   - sign-out clears the in-memory stars, no device copy of stars exists, and a new account shows none
+- [ ] **ACCT-017** About carries the data credits and the retired splash About page is gone _(unit, auto)_
+  - About shows the data credits; no stale About page remains
 - [ ] **ADMIN-001** Admin views render for an admin and are hidden from everyone else _(unit, auto)_
   - admin-only views are not reachable for a normal account
 - [ ] **ADMIN-002** Members list, member activity and onboarding views return every member to an admin and nothing to anyone else _(unit, auto)_
@@ -28,6 +30,10 @@
 - [ ] **ADMIN-003** Member emails and cascades lists are admin-only and carry the fields the admin tabs read _(unit, auto)_
   - admin_member_emails and admin_cascades return every member's rows to an admin and none to a non-admin
   - the admin_*_list functions are SECURITY DEFINER with the analytics_admins guard and not executable by anon
+- [ ] **ADMIN-006** Admin views refuse a non-admin and anon outright _(unit, auto)_
+  - a non-admin gets zero rows and anon is denied on every admin view
+- [ ] **ADMIN-007** Admin member emails come from a function, not auth.users, and the admin views are read-only _(unit, auto)_
+  - an admin reads every member row; no public view depends on auth.users; admin views are SELECT only
 - [ ] **ALERTS-001** Alerts opens on Today first, then remembers the period for the session _(browser, auto)_
   - first open of a session is Today; after picking a period it stays; reload or sign-out returns to Today
 - [ ] **ALERTS-002** Alerts jump-to lands flush and re-render never flashes _(browser, auto)_
@@ -68,6 +74,10 @@
   - friends load from loadFriends(); the picker adds a person by name and email
 - [ ] **INV-005** Recommend Cascade sends one recommendation per selected person _(browser, auto)_
   - signed-in only; one recommendations row per recipient with an email; WhatsApp/SMS hand-off for the rest
+- [ ] **INV-019** Friends picker: tapping a friend row selects then deselects it, with no separate tick button _(unit, auto)_
+  - a friend row toggles on one tap; channel buttons show only once selected
+- [ ] **INV-020** Recommend Cascade: two friends sharing one email get a single recommendation, different emails get one each _(unit, auto)_
+  - no member is sent the same recommendation twice
 - [ ] **LISTS-001** Moods and lists round-trip and keep their sort _(unit, auto)_
   - a mood saved then reloaded is identical; its sort survives opening a cascade
 - [ ] **LISTS-002** A list can be created from a Find search _(unit, auto)_
@@ -141,6 +151,10 @@
   - a muted centred line at the foot of Settings, for example "Cascade 1.0.0 (build N) · Staging"; production shows nothing after the build number
   - the numbers match the running build's BUILD_INFO on the web and in the iOS app (iOS half is checked by Lee on the device)
   - no sideways scroll at 390px
+- [ ] **SVC-015** Starting a new Cascade clears leftover service picks, a signed-in device keeps its own _(unit, auto)_
+  - service choices never leak from a previous run into onboarding
+- [ ] **SVC-016** Service analysis lists: only-here and marginal films are sorted and match the counts _(unit, auto)_
+  - each listed film belongs to exactly the stated service(s) and the lists match the totals
 - [ ] **TASTE-001** Taste screen edits survive a reload _(browser, auto)_
   - changing taste on #agentsScreen persists in the account and is still there after reload
 - [ ] **TASTE-002** One-agent model - single owner, single score, taste profile _(unit, auto)_

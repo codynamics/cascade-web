@@ -155,3 +155,14 @@
     - m-about
   expect:
     - "on the iPhone, the Privacy and support links open (in-app or Safari) and return to Cascade; nothing is clipped by the notch or home indicator"
+- id: ACCT-017
+  part: A
+  title: About carries the data credits and the retired splash About page is gone
+  how: unit
+  area:
+    - m-about
+  expect:
+    - About shows the data credits; no stale About page remains
+  refs:
+    - tests/js/cas1165-splash-about-removed.test.mjs
+    - #aboutScreen

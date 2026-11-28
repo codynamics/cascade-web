@@ -135,3 +135,23 @@
     - m-analysis
   expect:
     - "on the iPhone, the totals and lists fit 390pt wide with no sideways scroll and scroll smoothly"
+- id: SVC-015
+  part: A
+  title: Starting a new Cascade clears leftover service picks, a signed-in device keeps its own
+  how: unit
+  area:
+    - m-services
+  expect:
+    - service choices never leak from a previous run into onboarding
+  refs:
+    - tests/js/cas1106-onb-services-reset.test.mjs
+- id: SVC-016
+  part: A
+  title: "Service analysis lists: only-here and marginal films are sorted and match the counts"
+  how: unit
+  area:
+    - m-analysis
+  expect:
+    - each listed film belongs to exactly the stated service(s) and the lists match the totals
+  refs:
+    - tests/js/cas1250-svc-analysis-lists.test.mjs

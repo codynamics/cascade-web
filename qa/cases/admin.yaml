@@ -74,3 +74,23 @@
     - "the admin site's reported database version matches the production release"
   refs:
     - qa/prod_check.py
+- id: ADMIN-006
+  part: A
+  title: Admin views refuse a non-admin and anon outright
+  how: unit
+  area:
+    - ad-signin
+  expect:
+    - a non-admin gets zero rows and anon is denied on every admin view
+  refs:
+    - tests/js/cas1074-admin-views.test.mjs
+- id: ADMIN-007
+  part: A
+  title: Admin member emails come from a function, not auth.users, and the admin views are read-only
+  how: unit
+  area:
+    - ad-dashboard
+  expect:
+    - an admin reads every member row; no public view depends on auth.users; admin views are SELECT only
+  refs:
+    - tests/js/cas1227-admin-emails-function.test.mjs
