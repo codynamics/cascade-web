@@ -1,8 +1,4 @@
 {
- "signup": [
-  "production",
-  "review"
- ],
  "onboarding": [
   "production",
   "review"
@@ -27,20 +23,13 @@
   "real",
   "review"
  ],
- "login": [
-  "phone",
-  "production",
-  "review"
- ],
  "watch-tut": [
   "production",
   "real",
   "review"
  ],
  "firstdays": [
-  "phone",
-  "real",
-  "review"
+  "real"
  ],
  "alerts-email": [
   "real",

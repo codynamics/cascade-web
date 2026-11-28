@@ -199,3 +199,61 @@
   refs:
     - "#membScreen"
     - "#oafScreen"
+- id: MEMB-020
+  part: B
+  title: "Review: sign-up screen at 390x844 reads clearly, in order, and a valid promo code shows the right state"
+  how: claude
+  area:
+    - signup
+  expect:
+    - "on staging at 390x844 the sign-up screen shows its heading, email field, promo box and primary button in that order, with no clipped or overlapping text"
+    - "the copy is truthful: no invented count, urgency or timer, and no agent name"
+    - "after a valid promo code the box shows the accepted state and the price/free-month copy matches the code; an invalid code shows a plain message and does not block sign-up"
+    - "no console error"
+  refs:
+    - "#membScreen"
+    - tests/js/cas1571-signup-promo-states.test.mjs
+    - tests/js/cas1565-promo-code.test.mjs
+- id: MEMB-021
+  part: B
+  title: "Review: sign-out then sign-in returns the member to where the flow expects"
+  how: claude
+  area:
+    - login
+  expect:
+    - "on staging at 390x844 the sign-in screen shows the email field and the emailed-code step with plain copy and a way back"
+    - "signing out from the Menu lands on the splash with no flash of the main nav"
+    - "signing in again with an emailed code (a lee+ staging address only) returns to the app on the screen the member left, with their data present"
+  refs:
+    - tests/e2e/CAS-1577.spec.mjs
+    - tests/js/user-prefs-signin.test.mjs
+- id: MEMB-022
+  part: PROD
+  title: "Production: sign-in page and code-email step are reachable on cascademovies.com (read-only)"
+  how: claude
+  area:
+    - login
+  expect:
+    - "https://cascademovies.com shows the sign-in page and the email field; entering an address reaches the code step without error"
+    - "the page reports the production ENV (not staging) and the console shows no error"
+    - "no account is created, no code is requested for a real member, and CASCADEFRIENDS is never used"
+- id: MEMB-023
+  part: PROD
+  title: "Production: sign-up page loads on cascademovies.com and makes no sign-up (read-only)"
+  how: claude
+  area:
+    - signup
+  expect:
+    - "the sign-up / membership screen opens on cascademovies.com showing the iPhone-app message and no purchase button, with no console error"
+    - "the page reports the production ENV"
+    - "no sign-up is made and CASCADEFRIENDS is never entered; the real-user sign-up check is CAS-1591"
+- id: MEMB-024
+  part: C
+  title: "Phone: sign-in on the iPhone - keyboard, code autofill and safe-area"
+  how: lee-phone
+  area:
+    - login
+  expect:
+    - "the email field and the code field stay above the keyboard when focused"
+    - "the emailed code offers iOS autofill from the email and signs in with one tap"
+    - "the sign-in screen respects the top and bottom safe-area (nothing under the notch or home bar)"

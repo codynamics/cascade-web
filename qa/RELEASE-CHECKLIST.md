@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-116 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+123 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -264,6 +264,19 @@
 - [ ] **FIRSTDAYS-016** Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once (planned: CAS-1604) _(planned, manual)_
   - account a reaches 10 skewed Watched ratings by day 6, so its day-6 or day-7 17:00 email carries the taste line once
   - day 8's email does not carry it
+- [ ] **FIRSTDAYS-017** Review: the day-N banners and emails a new member gets read right, in order, on staging _(claude, manual)_
+  - at 390x844 on staging, for a freshly aged first-days account, each day's banner shows the right day's copy, once, and does not cover what it describes
+  - each day's email matches the expectation file for that day: right alerts, plain copy, no agent name, no invented count or urgency
+  - the order of banners and emails across days 0-10 matches qa/firstdays/*.json
+- [ ] **MEMB-020** Review: sign-up screen at 390x844 reads clearly, in order, and a valid promo code shows the right state _(claude, manual)_
+  - on staging at 390x844 the sign-up screen shows its heading, email field, promo box and primary button in that order, with no clipped or overlapping text
+  - the copy is truthful: no invented count, urgency or timer, and no agent name
+  - after a valid promo code the box shows the accepted state and the price/free-month copy matches the code; an invalid code shows a plain message and does not block sign-up
+  - no console error
+- [ ] **MEMB-021** Review: sign-out then sign-in returns the member to where the flow expects _(claude, manual)_
+  - on staging at 390x844 the sign-in screen shows the email field and the emailed-code step with plain copy and a way back
+  - signing out from the Menu lands on the splash with no flash of the main nav
+  - signing in again with an emailed code (a lee+ staging address only) returns to the app on the screen the member left, with their data present
 - [ ] **NOTIF-002** Daily and unseen alert digests render one card per film with tracked links _(unit, auto)_
   - every link carries src=email and cmp=<kind>; Watch On / Watched buttons are signed answer links
 - [ ] **NOTIF-003** Badge clears and push re-registers on sign-in _(unit, auto)_
@@ -273,10 +286,17 @@
 
 ## Part C
 
+- [ ] **FIRSTDAYS-018** Phone: the first-day banner on the iPhone _(lee-phone, manual)_
+  - on a new account on the iPhone the first-day banner shows fully inside the safe-area, does not cover the header or nav, and dismisses with one tap
+  - scrolling the screen behind the banner does not move or clip it
 - [ ] **LISTS-004** Long-pressing a genre row on iPhone never brings up the text magnifier _(lee-phone, manual)_
   - press and hold a genre name in the list sheet on iPhone; no magnifier or selection appears
 - [ ] **MEMB-006** A real purchase in the TestFlight build unlocks membership _(lee-phone, manual)_
   - buying in the iOS build marks the account a member and the web build then admits the same account
+- [ ] **MEMB-024** Phone: sign-in on the iPhone - keyboard, code autofill and safe-area _(lee-phone, manual)_
+  - the email field and the code field stay above the keyboard when focused
+  - the emailed code offers iOS autofill from the email and signs in with one tap
+  - the sign-in screen respects the top and bottom safe-area (nothing under the notch or home bar)
 - [ ] **NOTIF-004** A real alert arrives on the phone as push and as email _(lee-phone, manual)_
   - the QA account receives the push and the email for one test alert, and the email buttons open the confirmation page
 - [ ] **TUT-007** iPhone: Watch tutorial step 5 points at the Me chip and the bubble holds still _(device, manual)_
@@ -306,6 +326,14 @@
   - the admin site loads on production and a non-admin sign-in is refused (no data returned)
   - signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted
   - the admin site's reported database version matches the production release
+- [ ] **MEMB-022** Production: sign-in page and code-email step are reachable on cascademovies.com (read-only) _(claude, manual)_
+  - https://cascademovies.com shows the sign-in page and the email field; entering an address reaches the code step without error
+  - the page reports the production ENV (not staging) and the console shows no error
+  - no account is created, no code is requested for a real member, and CASCADEFRIENDS is never used
+- [ ] **MEMB-023** Production: sign-up page loads on cascademovies.com and makes no sign-up (read-only) _(claude, manual)_
+  - the sign-up / membership screen opens on cascademovies.com showing the iPhone-app message and no purchase button, with no console error
+  - the page reports the production ENV
+  - no sign-up is made and CASCADEFRIENDS is never entered; the real-user sign-up check is CAS-1591
 - [ ] **REL-005** Production serves the release commit _(claude, manual)_
   - https://cascademovies.com/version.json commit equals the release commit
   - the published catalogue is under 30 hours old

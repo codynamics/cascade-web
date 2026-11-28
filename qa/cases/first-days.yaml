@@ -231,3 +231,25 @@
   refs:
     - "monitor/firstdays.py"
     - "qa/firstdays/a.json"
+- id: FIRSTDAYS-017
+  part: B
+  title: "Review: the day-N banners and emails a new member gets read right, in order, on staging"
+  how: claude
+  area:
+    - firstdays
+  expect:
+    - "at 390x844 on staging, for a freshly aged first-days account, each day's banner shows the right day's copy, once, and does not cover what it describes"
+    - "each day's email matches the expectation file for that day: right alerts, plain copy, no agent name, no invented count or urgency"
+    - "the order of banners and emails across days 0-10 matches qa/firstdays/*.json"
+  refs:
+    - qa/firstdays/a.json
+    - qa/sim/age_account.py
+- id: FIRSTDAYS-018
+  part: C
+  title: "Phone: the first-day banner on the iPhone"
+  how: lee-phone
+  area:
+    - firstdays
+  expect:
+    - "on a new account on the iPhone the first-day banner shows fully inside the safe-area, does not cover the header or nav, and dismisses with one tap"
+    - "scrolling the screen behind the banner does not move or clip it"
