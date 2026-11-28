@@ -333,7 +333,8 @@ export async function finishFlow(page){
  * onboarded, with an agent, having never seen it — exactly what every caller here just built) — so by
  * default this also clears it, Skip-tour, the same way a person impatient to see their own listing would.
  * Every caller except CAS-976's own spec wants the plain, uninterrupted listing; pass
- * { skipTutorial: false } to see the tour as it actually first appears.
+ * { skipTutorial: false } to see the tour as it actually first appears (starts it, as a banner tap would);
+ * { skipTutorial: "leave" } to touch nothing and observe what the app does by itself (CAS-1735).
  * CAS-1030: membStart() (app_template.html) only proceeds straight to the listing for a guest (or an
  * already signed-in) device — membNeedsEmail() is also true for a device with a REAL (fake or not)
  * Supabase config that hasn't signed in yet, in which case membScreen renders an #membEmail field
@@ -362,11 +363,11 @@ export async function toListing(page, opts = {}){
   }
   await expect(page.locator("#membScreen.open")).toBeHidden({ timeout: 30_000 });
   await settleListing(page);
-  if(!skipTutorial){
+  if(skipTutorial === false){
     // CAS-1702: the tour no longer opens by itself after sign-up; callers that want to see it start it as a banner would.
     await page.evaluate(() => startTutorialV2());
   }
-  if(skipTutorial){
+  if(skipTutorial === true){
     const tour = page.locator("#tutScrim.open");
     // maybeStartTutorial() (already called synchronously above, inside membStartWork) schedules the
     // actual open via requestAnimationFrame(()=>requestAnimationFrame(startTutorial)) — a fixed

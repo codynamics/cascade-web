@@ -111,7 +111,7 @@ for(const key of TOUR_KEYS){
 }
 
 test("CAS-1702 AC1: no automatic tour after first run; Watch shows its banner instead", async ({ page }) => {
-  await guestOnboarded(page, { skipTutorial: false });
+  await guestOnboarded(page, { skipTutorial: "leave" });
   await fakeSignedIn(page, 0);
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);
