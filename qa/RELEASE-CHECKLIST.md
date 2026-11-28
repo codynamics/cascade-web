@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-154 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+184 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -195,6 +195,18 @@
 
 ## Part B
 
+- [ ] **ACCT-008** Review: Account at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Account screen (Menu -> Account): it shows sign-in details, sign-out, and the feedback row
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **ACCT-011** Review: Help at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Help screen (Menu -> Help): it shows help topics, the feedback form entry and any links
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **ACCT-014** Review: About at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the About screen (Menu -> About): it shows the app description, version, and the links to Privacy and support
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
 - [ ] **ADMIN-004** Admin Dashboard, Members, Movie data and System health tabs read sensibly at a glance _(claude, manual)_
   - Sign-in: a non-admin account is refused with a plain message; an admin account lands on the Dashboard
   - Dashboard: the cards, onboarding, activation and retention figures are present, labelled, and none shows NaN, undefined or an empty box
@@ -276,6 +288,22 @@
   - at 390x844 on staging, for a freshly aged first-days account, each day's banner shows the right day's copy, once, and does not cover what it describes
   - each day's email matches the expectation file for that day: right alerts, plain copy, no agent name, no invented count or urgency
   - the order of banners and emails across days 0-10 matches qa/firstdays/*.json
+- [ ] **INV-007** Review: Invite link landing at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open an invite link landing (?inv=<token>#/film/<id>): it shows the film and one Yes/No question on one screen
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **INV-010** Review: Friends at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Friends screen (Menu -> Friends): it shows the friends list or its empty state and the add-person picker
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **INV-013** Review: Invites at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Invites screen (Menu -> Invites): it shows sent invites with replies, or its empty state
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **INV-016** Review: Recommend at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Recommend screen (Menu -> Recommend): it shows the film and recipient pickers and the send controls
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
 - [ ] **MEMB-020** Review: sign-up screen at 390x844 reads clearly, in order, and a valid promo code shows the right state _(claude, manual)_
   - on staging at 390x844 the sign-up screen shows its heading, email field, promo box and primary button in that order, with no clipped or overlapping text
   - the copy is truthful: no invented count, urgency or timer, and no agent name
@@ -292,6 +320,18 @@
 - [ ] **NOTIF-005** Review: the alert email reads right and matches the Alerts screen _(claude, manual)_
   - a staging alert email (lee+ address only) has plain copy, correct films and buttons, no agent name and no invented count or urgency
   - the films and wording match what the Alerts screen shows for the same alert
+- [ ] **SVC-006** Review: Services at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Services screen (Menu -> Services): it shows the service list, its toggles and their saved state
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **SVC-009** Review: Settings at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Settings screen (Menu -> Settings): it shows the settings rows, the language entry and the build line at the foot
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **SVC-012** Review: Analysis at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Analysis screen (Menu -> Analysis): it shows the totals and lists, their titles and empty states
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
 - [ ] **TASTE-003** Agent behaviour suite passes (node and python halves) _(agent-suite, auto)_
   - npm run test:agents exits 0 - every PASS/FAIL line in qa-agents-report.txt is PASS or an agreed SKIP
 - [ ] **TASTE-005** Review: Taste screen at 390x844 - sliders and genre levels read right _(claude, manual)_
@@ -339,6 +379,12 @@
 
 ## Part C
 
+- [ ] **ACCT-010** iPhone: Account - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the Account rows are tappable at 44px, the keyboard does not cover a focused field, and sign-out is reachable but not tapped
+- [ ] **ACCT-013** iPhone: Help - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the feedback form: the keyboard does not hide the message or email field, the image picker opens the photo library, and the Send button stays reachable
+- [ ] **ACCT-016** iPhone: About - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the Privacy and support links open (in-app or Safari) and return to Cascade; nothing is clipped by the notch or home indicator
 - [ ] **ALERTS-009** Phone: a push tap opens Alerts on the iPhone, and Alerts scrolls cleanly _(lee-phone, manual)_
   - tapping a Cascade push on the iPhone opens the app on the Alerts screen showing that alert
   - the Alerts list scrolls smoothly and nothing sits under the safe-area
@@ -348,6 +394,14 @@
 - [ ] **FIRSTDAYS-018** Phone: the first-day banner on the iPhone _(lee-phone, manual)_
   - on a new account on the iPhone the first-day banner shows fully inside the safe-area, does not cover the header or nav, and dismisses with one tap
   - scrolling the screen behind the banner does not move or clip it
+- [ ] **INV-009** iPhone: Invite link landing - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, open an invite link from Messages: the app or page opens on the film with the Yes/No question, with no sideways scroll
+- [ ] **INV-012** iPhone: Friends - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the contact picker or share sheet opens, the add-person form keyboard does not cover the fields, and cancelling adds nobody
+- [ ] **INV-015** iPhone: Invites - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the list scrolls smoothly under the sticky header, replies are readable, and the share sheet opens from an invite and can be cancelled
+- [ ] **INV-018** iPhone: Recommend - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the share sheet and WhatsApp/SMS hand-off open and can be cancelled without sending; the keyboard does not cover the recipient field
 - [ ] **LISTS-004** Long-pressing a genre row on iPhone never brings up the text magnifier _(lee-phone, manual)_
   - press and hold a genre name in the list sheet on iPhone; no magnifier or selection appears
 - [ ] **MEMB-006** A real purchase in the TestFlight build unlocks membership _(lee-phone, manual)_
@@ -358,6 +412,12 @@
   - the sign-in screen respects the top and bottom safe-area (nothing under the notch or home bar)
 - [ ] **NOTIF-004** A real alert arrives on the phone as push and as email _(lee-phone, manual)_
   - the QA account receives the push and the email for one test alert, and the email buttons open the confirmation page
+- [ ] **SVC-008** iPhone: Services - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the toggles are comfortably tappable, the list scrolls and the sticky header stays clear of the notch
+- [ ] **SVC-011** iPhone: Settings - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, rows are tappable, the language screen opens and returns, and the build line at the foot is readable and not clipped by the home indicator
+- [ ] **SVC-014** iPhone: Analysis - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the totals and lists fit 390pt wide with no sideways scroll and scroll smoothly
 - [ ] **TASTE-007** Phone: Taste sliders on the iPhone - drag, scroll and safe-area _(lee-phone, manual)_
   - on the iPhone each slider drags smoothly with a thumb and does not fight the page scroll
   - the screen scrolls to the last genre and nothing sits under the home indicator
@@ -394,6 +454,15 @@
 
 ## Post-production check
 
+- [ ] **ACCT-009** Production: Account opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Account screen (Menu -> Account) opens and shows its data; sign-out is not tapped
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **ACCT-012** Production: Help opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Help screen (Menu -> Help) opens and shows its data; no feedback is submitted
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **ACCT-015** Production: About opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the About screen (Menu -> About) opens and shows its data; no external link is followed beyond opening it
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
 - [ ] **ADMIN-005** Admin site on production is read-only reachable, refuses a non-admin and shows its figures _(claude, manual)_
   - the admin site loads on production and a non-admin sign-in is refused (no data returned)
   - signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted
@@ -406,6 +475,18 @@
   - https://cascademovies.com opens Find for the production QA account; searching a well-known title returns that film, with no console error
   - the page reports the production ENV
   - nothing is written: no Watch On, verdict or list change, never lee+c1
+- [ ] **INV-008** Production: Invite link landing opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, an invite link landing (?inv=<token>#/film/<id>) opens and shows its data; no answer is submitted
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **INV-011** Production: Friends opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Friends screen (Menu -> Friends) opens and shows its data; no person is added or removed and nothing is sent to anyone real
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **INV-014** Production: Invites opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Invites screen (Menu -> Invites) opens and shows its data; no invite is sent or deleted
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **INV-017** Production: Recommend opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Recommend screen (Menu -> Recommend) opens and shows its data; nothing is sent to anyone real
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
 - [ ] **MEMB-022** Production: sign-in page and code-email step are reachable on cascademovies.com (read-only) _(claude, manual)_
   - https://cascademovies.com shows the sign-in page and the email field; entering an address reaches the code step without error
   - the page reports the production ENV (not staging) and the console shows no error
@@ -419,6 +500,15 @@
   - the published catalogue is under 30 hours old
 - [ ] **REL-006** One test alert reaches the production QA account only _(lee-phone, manual)_
   - the QA account (never lee+c1 or a real member) receives one hits_stream alert as push and email within 10 minutes
+- [ ] **SVC-007** Production: Services opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Services screen (Menu -> Services) opens and shows its data; no service is toggled
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **SVC-010** Production: Settings opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Settings screen (Menu -> Settings) opens and shows its data; no setting is changed
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **SVC-013** Production: Analysis opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Analysis screen (Menu -> Analysis) opens and shows its data; nothing is changed
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
 - [ ] **TASTE-006** Production: Taste screen loads on cascademovies.com for the QA account (read-only) _(claude, manual)_
   - the Taste screen opens from the Menu on cascademovies.com for the production QA account with its genres and levels present and no console error
   - the page reports the production ENV

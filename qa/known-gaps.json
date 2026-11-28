@@ -60,67 +60,37 @@
   "real"
  ],
  "invites": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-account": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-friends": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-invites": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-services": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-settings": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-analysis": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-tutorials": [
   "real"
  ],
  "m-recommend": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-help": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-about": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "ad-signin": [
   "real"
