@@ -164,11 +164,11 @@ export function runChecks(inp) {
     if (!Array.isArray(c.expect) || !c.expect.length) v.push(`[QA-DRIFT:CASE] ${at}: expect must list at least one line`);
     if (c.id) { if (seenIds.has(c.id)) v.push(`[QA-DRIFT:CASE] ${at}: duplicate id`); seenIds.add(c.id); }
     for (const ref of c.refs || []) {
-      named.add(ref);
+      named.add(ref); named.add(ref.split("::")[0]);
       if (ref.startsWith("#")) { if (!hasId(app, ref.slice(1))) v.push(`[QA-DRIFT:REF] ${at}: element id ${ref} is not in app_template.html`); }
       else if (/^[\w$.]+\(\)$/.test(ref)) { if (!hasFunction(app, ref.slice(0, -2))) v.push(`[QA-DRIFT:REF] ${at}: function ${ref} is not in app_template.html`); }
       else if (/^(tour|moment|digest):/.test(ref)) { /* coverage tag, checked in R3 against the code's own list */ }
-      else if (ref.includes("/")) { if (!inp.fileExists(ref)) v.push(`[QA-DRIFT:REF] ${at}: file ${ref} does not exist`); }
+      else if (ref.includes("/")) { if (!inp.fileExists(ref.split("::")[0])) v.push(`[QA-DRIFT:REF] ${at}: file ${ref} does not exist`); }
       else v.push(`[QA-DRIFT:REF] ${at}: unrecognised ref form "${ref}"`);
     }
   }

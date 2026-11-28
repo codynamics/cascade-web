@@ -7,6 +7,26 @@
   "production",
   "review"
  ],
+ "cinema-list": [
+  "bench",
+  "phone",
+  "production",
+  "real",
+  "review"
+ ],
+ "no-agent-name": [
+  "bench",
+  "production",
+  "real",
+  "review"
+ ],
+ "tut-banners": [
+  "bench",
+  "phone",
+  "production",
+  "real",
+  "review"
+ ],
  "login": [
   "phone",
   "production",

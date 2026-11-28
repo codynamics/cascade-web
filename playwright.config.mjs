@@ -17,7 +17,9 @@ export default defineConfig({
   workers: 1,
   retries: 2,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
+  // CAS-1710: qa.yml sets PLAYWRIGHT_JSON_OUTPUT_NAME so ci/qa_report.py can read per-test outcomes.
+  reporter: [...(process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]]),
+    ...(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME ? [["json"]] : [])],
   timeout: 90_000,
   expect: { timeout: 15_000 },
   use: {

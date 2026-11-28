@@ -121,7 +121,20 @@ jobs:
       - name: Engine invariants + data integrity
         run: |
           set -o pipefail
-          npm run test:engine 2>&1 | tee engine.log
+          # CAS-1710: also write a JUnit report so qa_report.py can score each case per test, not per job.
+          mkdir -p qa-reports
+          CMD=$(node -p "require('./package.json').scripts['test:engine']")
+          CMD="${CMD/node --test/node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=qa-reports/engine.xml}"
+          eval "$CMD" 2>&1 | tee engine.log
+
+      - name: Upload per-test report (CAS-1710)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports-engine
+          path: qa-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Capture failure detail
         if: failure()
@@ -266,7 +279,19 @@ jobs:
       - name: Scheduler worker unit tests (CAS-1000)
         run: |
           set -o pipefail
-          npm run test:scheduler 2>&1 | tee scheduler.log
+          mkdir -p qa-reports
+          CMD=$(node -p "require('./package.json').scripts['test:scheduler']")
+          CMD="${CMD/node --test/node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=qa-reports/scheduler.xml}"
+          eval "$CMD" 2>&1 | tee scheduler.log
+
+      - name: Upload per-test report (CAS-1710)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports-scheduler
+          path: qa-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Capture failure detail
         if: failure()
@@ -370,9 +395,20 @@ jobs:
         # after this job ends either way, so nothing is left running beyond this job's own lifetime.
         env:
           CASCADE_SHARE_STACK: "1"
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-reports/e2e.json
         run: |
           set -o pipefail
+          mkdir -p qa-reports
           npm run test:e2e -- --retries=1 2>&1 | tee e2e.log
+
+      - name: Upload per-test report (CAS-1710)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports-e2e
+          path: qa-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Keep the report when it goes red
         if: steps.e2e_run.outcome == 'failure'
@@ -614,10 +650,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Download per-test reports (CAS-1710)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: qa-reports-*
+          path: qa-reports
+          merge-multiple: true
+
       - name: Record results in cascade-qa (CAS-1588)
         continue-on-error: true
         env:
           QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
-          python ci/qa_report.py --workflow qa --source-job qa-report             --job engine=${{ needs.engine.result }} --job data=${{ needs.data.result }}             --job monitor=${{ needs.monitor.result }} --job lint=${{ needs.lint.result }}             --job scheduler=${{ needs.scheduler.result }} --job integrity=${{ needs.integrity.result }}
+          REPORTS=""; for f in qa-reports/*.xml qa-reports/*.json; do [ -f "$f" ] && REPORTS="$REPORTS --report $f"; done
+          python ci/qa_report.py --workflow qa --sync $REPORTS --source-job qa-report             --job engine=${{ needs.engine.result }} --job data=${{ needs.data.result }}             --job monitor=${{ needs.monitor.result }} --job lint=${{ needs.lint.result }}             --job scheduler=${{ needs.scheduler.result }} --job integrity=${{ needs.integrity.result }}

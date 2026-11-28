@@ -10,11 +10,20 @@ Roll-up (cases live in qa/cases/*.yaml, each names one or more `area:` ids from 
                       any failed -> Fail, all success -> Pass, otherwise -> Not run (or Blocked with --blocked)
   an area's result  = Fail if any case failed; Pass if every case passed; Partial if some passed and some did
                       not run; Not run / Blocked if none ran. Areas with no case in this run get no row.
+
+CAS-1710: per-test outcomes. `--report FILE` (repeatable; Playwright JSON or JUnit XML, e.g. node --test's junit
+reporter) is read, and a case's tests are the report entries whose file matches one of its file refs
+(`tests/e2e/x.spec.mjs`, or `tests/e2e/x.spec.mjs::title text` to pick tests by title). A case fails if any of its
+tests failed, passes if all passed, is Not run if none ran. Only a case with no identifiable test falls back to the
+job outcome (detail "job-level"). `status: planned` cases (or `how: planned`) are not written: never run, never
+reported as results. Every run also writes one qa_case_results row per case covered; --sync (qa.yml on staging)
+also syncs qa_areas and qa_cases from the repo.
 """
 import argparse
 import json
 import os
 import sys
+import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -77,10 +86,83 @@ def case_state(jobs, outcomes):
     return "pass" if states and all(s == "pass" for s in states) else "notrun"
 
 
-def rollup(cases, profile, outcomes, blocked=False):
-    """-> {area_id: (result, detail)} for the areas this workflow run covers."""
-    per_area = {}
+def case_status(case):
+    """'planned' for a case declared before its test exists (`status: planned`, or the older `how: planned`)."""
+    return "planned" if (case.get("status") or "").lower() == "planned" or case.get("how") == "planned" else "written"
+
+
+def _norm(path):
+    return (path or "").replace(chr(92), "/")
+
+
+def parse_report(path):
+    """-> [(file, title, state)] with state pass|fail|skip, from a Playwright JSON or a JUnit XML report."""
+    out = []
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    if text.lstrip().startswith("{"):
+        def walk(suite, trail):
+            for sub in suite.get("suites") or []:
+                walk(sub, trail + ([sub["title"]] if sub.get("title") and sub.get("title") != sub.get("file") else []))
+            for spec in suite.get("specs") or []:
+                states = []
+                for t in spec.get("tests") or []:
+                    st = t.get("status")
+                    states.append("fail" if st == "unexpected" else "skip" if st == "skipped" else "pass")
+                state = "fail" if "fail" in states else "pass" if "pass" in states else "skip"
+                out.append((_norm(spec.get("file") or suite.get("file")), " > ".join(trail + [spec.get("title", "")]), state))
+        for top in json.loads(text).get("suites") or []:
+            walk(top, [])
+        return out
+    for tc in ET.fromstring(text).iter("testcase"):
+        kids = {c.tag for c in tc}
+        state = "fail" if kids & {"failure", "error"} else "skip" if "skipped" in kids else "pass"
+        out.append((_norm(tc.get("file") or tc.get("classname")), tc.get("name") or "", state))
+    return out
+
+
+def load_reports(paths):
+    tests = []
+    for p in paths:
+        try:
+            tests.extend(parse_report(p))
+        except (OSError, ValueError, ET.ParseError, KeyError) as e:
+            print(f"qa_report: could not read report {os.path.basename(p)} ({type(e).__name__}); using job outcomes")
+    return tests
+
+
+def case_tests(case, tests):
+    """The report entries that belong to a case, from its file refs (`path` or `path::title text`)."""
+    found = []
+    for ref in case.get("refs") or []:
+        path, _, title = ref.partition("::")
+        if "/" not in path or not path.endswith((".mjs", ".js", ".py")):
+            continue
+        path = _norm(path)
+        for f, t, st in tests:
+            if (f == path or f.endswith("/" + path)) and (not title or title.lower() in t.lower()):
+                found.append((t, st))
+    return found
+
+
+def case_outcome(case, jobs, outcomes, tests):
+    """-> (state, detail): per-test when the case's tests are in a report, else the job outcome (job-level)."""
+    mine = case_tests(case, tests)
+    if mine:
+        bad = [t for t, st in mine if st == "fail"]
+        if bad:
+            return "fail", ("failed: " + "; ".join(bad))[:300]
+        ran = [t for t, st in mine if st == "pass"]
+        return ("pass", f"{len(ran)} tests") if ran else ("notrun", "all skipped")
+    return case_state(jobs, outcomes), "job-level"
+
+
+def case_results(cases, profile, outcomes, tests=()):
+    """-> [(case, state, detail)] for the written cases this workflow run covers."""
+    out = []
     for c in cases:
+        if case_status(c) == "planned":
+            continue
         if "cases" in profile:
             jobs = profile["cases"].get(c["id"])
         else:
@@ -88,9 +170,18 @@ def rollup(cases, profile, outcomes, blocked=False):
             by_ref = sorted({j for r in c.get("refs") or [] for pre, j in profile.get("refjobs", ()) if r.startswith(pre)})
             if jobs and by_ref:
                 jobs = by_ref
-        if not jobs:
+        # a case whose own tests appear in a report this run is covered even when `how` names no job for it
+        if not jobs and not ("cases" not in profile and case_kind(c) == profile["kind"] and case_tests(c, tests)):
             continue
-        st = case_state(jobs, outcomes)
+        st, detail = case_outcome(c, jobs or [], outcomes, tests)
+        out.append((c, st, detail))
+    return out
+
+
+def rollup(cases, profile, outcomes, blocked=False, tests=()):
+    """-> {area_id: (result, detail, counts)} for the areas this workflow run covers."""
+    per_area = {}
+    for c, st, _ in case_results(cases, profile, outcomes, tests):
         for a in c.get("area") or []:
             per_area.setdefault(a, []).append((c["id"], st))
     out = {}
@@ -108,7 +199,9 @@ def rollup(cases, profile, outcomes, blocked=False):
         detail = ", ".join(failed)
         if not detail and res != "Pass":
             detail = "not run: " + ", ".join(i for i, s in rows if s == "notrun")
-        out[a] = (res, detail[:300])
+        counts = {"cases_total": len(rows), "cases_run": sum(1 for _, s in rows if s != "notrun"),
+                  "cases_pass": sum(1 for _, s in rows if s == "pass"), "cases_fail": len(failed)}
+        out[a] = (res, detail[:300], counts)
     return out
 
 
@@ -128,18 +221,70 @@ def run_url(env=os.environ):
     return None
 
 
-def make_rows(args, outcomes, cases, round_id, build, commit, url):
+def make_rows(args, outcomes, cases, round_id, build, commit, url, tests=()):
     profile = PROFILES[args.workflow]
     rows = []
-    for area, (res, detail) in sorted(rollup(cases, profile, outcomes, args.blocked).items()):
+    for area, (res, detail, counts) in sorted(rollup(cases, profile, outcomes, args.blocked, tests).items()):
         rows.append({"round_id": round_id, "build": build, "commit": commit, "env": args.env or profile["env"],
                      "point": args.point or profile["point"], "kind": profile["kind"], "area_id": area,
                      "result": res, "source": f'{profile["source"]} {args.source_job}'.strip(),
-                     "detail": detail, "run_url": url})
+                     "detail": detail, "run_url": url, **counts})
     return rows
 
 
-COLS = ("round_id", "build", "commit", "env", "point", "kind", "area_id", "result", "source", "detail", "run_url")
+def make_case_rows(args, outcomes, cases, build, commit, url, tests=()):
+    """One qa_case_results row per written case this run covers (round_id is filled in when written)."""
+    profile = PROFILES[args.workflow]
+    res = {"pass": "Pass", "fail": "Fail", "notrun": "Blocked" if args.blocked else "Not run"}
+    return [{"round_id": None, "build": build, "commit": commit, "env": args.env or profile["env"],
+             "point": args.point or profile["point"], "kind": profile["kind"], "case_id": c["id"],
+             "result": res[st], "detail": detail, "run_url": url}
+            for c, st, detail in case_results(cases, profile, outcomes, tests)]
+
+
+COLS = ("round_id", "build", "commit", "env", "point", "kind", "area_id", "result", "source", "detail", "run_url",
+        "cases_total", "cases_run", "cases_pass", "cases_fail")
+CASE_COLS = ("round_id", "build", "commit", "env", "point", "kind", "case_id", "result", "detail", "run_url")
+
+# CAS-1710: the schema lives here, applied idempotently on every run, so nobody pastes SQL by hand.
+SCHEMA = (
+    "create table if not exists qa_areas (id text primary key, area_group text, name text, ord int, applies text[])",
+    "alter table qa_areas add column if not exists area_group text",
+    "alter table qa_areas add column if not exists name text",
+    "alter table qa_areas add column if not exists ord int",
+    "alter table qa_areas add column if not exists applies text[]",
+    "create table if not exists qa_cases (id text primary key, title text, area_ids text[], kind text, how text,"
+    " status text check (status in ('written','planned')), updated_at timestamptz)",
+    "create table if not exists qa_case_results (id bigserial primary key, at timestamptz default now(), round_id int,"
+    " build text, commit text, env text, point int, kind text, case_id text,"
+    " result text check (result in ('Pass','Fail','Not run','Blocked')), detail text, run_url text)",
+    "alter table qa_results add column if not exists cases_total integer",
+    "alter table qa_results add column if not exists cases_run integer",
+    "alter table qa_results add column if not exists cases_pass integer",
+    "alter table qa_results add column if not exists cases_fail integer",
+)
+
+
+def load_areas(root=ROOT):
+    with open(os.path.join(root, "qa", "areas.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def sync_inventory(cur, cases, areas):
+    """Upsert qa_areas from qa/areas.json and qa_cases from qa/cases/*.yaml; delete rows no longer in the repo."""
+    for i, a in enumerate(areas):
+        cur.execute("insert into qa_areas (id, area_group, name, ord, applies) values (%s,%s,%s,%s,%s)"
+                    " on conflict (id) do update set area_group=excluded.area_group, name=excluded.name,"
+                    " ord=excluded.ord, applies=excluded.applies",
+                    [a["id"], a.get("group"), a["name"], i + 1, list(a.get("applies") or [])])
+    cur.execute("delete from qa_areas where not (id = any(%s))", [[a["id"] for a in areas]])
+    for c in cases:
+        cur.execute("insert into qa_cases (id, title, area_ids, kind, how, status, updated_at) values (%s,%s,%s,%s,%s,%s, now())"
+                    " on conflict (id) do update set title=excluded.title, area_ids=excluded.area_ids, kind=excluded.kind,"
+                    " how=excluded.how, status=excluded.status, updated_at=now()",
+                    [c["id"], c.get("title"), list(c.get("area") or []), case_kind(c), c.get("how"), case_status(c)])
+    cur.execute("delete from qa_cases where not (id = any(%s))", [[c["id"] for c in cases]])
+
 
 
 def parse_dsn(dsn):
@@ -172,10 +317,14 @@ def warn_not_recorded(exc):
     print("::warning::" + msg)
 
 
-def write_rows(dsn, rows):
+def write_rows(dsn, rows, case_rows=(), cases=None, areas=None):
     import psycopg  # installed by the workflow step; imported late so a missing driver only warns
     with psycopg.connect(connect_timeout=15, **parse_dsn(dsn)) as conn:
         cur = conn.cursor()
+        for stmt in SCHEMA:
+            cur.execute(stmt)
+        if areas is not None:
+            sync_inventory(cur, cases or [], areas)
         cur.execute("select id from qa_rounds where closed_at is null order by started_at desc limit 1")
         r = cur.fetchone()
         rid = r[0] if r else None
@@ -183,6 +332,10 @@ def write_rows(dsn, rows):
             row["round_id"] = rid
             cur.execute(f'insert into qa_results ({", ".join(COLS)}) values ({", ".join(["%s"] * len(COLS))})',
                         [row[c] for c in COLS])
+        for row in case_rows:
+            row["round_id"] = rid
+            cur.execute(f'insert into qa_case_results ({", ".join(CASE_COLS)}) values ({", ".join(["%s"] * len(CASE_COLS))})',
+                        [row[c] for c in CASE_COLS])
         conn.commit()
     return rid
 
@@ -195,21 +348,26 @@ def main(argv=None):
     ap.add_argument("--point", type=int)
     ap.add_argument("--source-job", default="")
     ap.add_argument("--blocked", action="store_true", help="cases that did not run are Blocked (prerequisite missing)")
+    ap.add_argument("--report", action="append", default=[], help="a Playwright JSON or JUnit XML report (repeatable)")
+    ap.add_argument("--sync", action="store_true", help="also sync qa_areas and qa_cases from the repo (qa.yml on staging)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     try:
         outcomes = dict(j.split("=", 1) for j in args.job)
         build, commit = build_info()
-        rows = make_rows(args, outcomes, load_cases(), None, build, commit, run_url())
+        cases = load_cases()
+        tests = load_reports(args.report)
+        rows = make_rows(args, outcomes, cases, None, build, commit, run_url(), tests)
+        case_rows = make_case_rows(args, outcomes, cases, build, commit, run_url(), tests)
         if args.dry_run:
-            print(json.dumps(rows, indent=1))
+            print(json.dumps({"results": rows, "case_results": case_rows}, indent=1))
             return 0
         dsn = os.environ.get("QA_DATABASE_URL", "").strip()
         if not dsn:
             print("qa_report: QA_DATABASE_URL is not set - results not recorded (not a failure)")
             return 0
-        rid = write_rows(dsn, rows)
-        print(f"qa_report: wrote {len(rows)} rows (round {rid}) for {args.workflow}")
+        rid = write_rows(dsn, rows, case_rows, cases if args.sync else None, load_areas() if args.sync else None)
+        print(f"qa_report: wrote {len(rows)} area rows and {len(case_rows)} case rows (round {rid}) for {args.workflow}")
     except Exception as e:  # reporting must never turn a check red
         warn_not_recorded(e)
     return 0
