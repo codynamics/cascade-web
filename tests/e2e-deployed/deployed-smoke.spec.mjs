@@ -256,6 +256,10 @@ test("real user on the deployed site", async ({ page }) => {
     await page.locator("#authSignOut").click();
     await expect(page.locator("#splash")).toHaveClass(/open/);
 
+    // Supabase allows one sign-in code per address per 60s; asking sooner returns HTTP 429 (the app handles it, but it
+    // would also mean no fresh email). A real user who signs back in this fast is rate-limited too, so wait it out.
+    const sinceFirstCode = Date.now() - started;
+    if(sinceFirstCode < 62_000) await page.waitForTimeout(62_000 - sinceFirstCode);
     const signInStart = Date.now();
     await page.locator("#splashLogin").click();
     await page.locator("#authEmail").fill(QA_EMAIL);
