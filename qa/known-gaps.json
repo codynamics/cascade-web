@@ -167,33 +167,21 @@
   "review"
  ],
  "ad-signin": [
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "ad-dashboard": [
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "ad-members": [
-  "bench",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "ad-moviedata": [
-  "bench",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "ad-health": [
-  "real",
-  "review"
+  "real"
  ],
  "ad-compat": [
-  "production",
   "real"
  ]
 }

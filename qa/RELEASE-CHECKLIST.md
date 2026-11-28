@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-112 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+116 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -22,6 +22,12 @@
   - sign-out clears the in-memory stars, no device copy of stars exists, and a new account shows none
 - [ ] **ADMIN-001** Admin views render for an admin and are hidden from everyone else _(unit, auto)_
   - admin-only views are not reachable for a normal account
+- [ ] **ADMIN-002** Members list, member activity and onboarding views return every member to an admin and nothing to anyone else _(unit, auto)_
+  - admin_members, admin_member_activity and admin_member_onboarding return all members' rows for an admin, zero rows for a non-admin, and are denied to anon
+  - the member page reads the same views, so its data is gated the same way
+- [ ] **ADMIN-003** Member emails and cascades lists are admin-only and carry the fields the admin tabs read _(unit, auto)_
+  - admin_member_emails and admin_cascades return every member's rows to an admin and none to a non-admin
+  - the admin_*_list functions are SECURITY DEFINER with the analytics_admins guard and not executable by anon
 - [ ] **ALERTS-001** Alerts opens on Today first, then remembers the period for the session _(browser, auto)_
   - first open of a session is Today; after picking a period it stays; reload or sign-out returns to Today
 - [ ] **ALERTS-002** Alerts jump-to lands flush and re-render never flashes _(browser, auto)_
@@ -189,6 +195,13 @@
 
 ## Part B
 
+- [ ] **ADMIN-004** Admin Dashboard, Members, Movie data and System health tabs read sensibly at a glance _(claude, manual)_
+  - Sign-in: a non-admin account is refused with a plain message; an admin account lands on the Dashboard
+  - Dashboard: the cards, onboarding, activation and retention figures are present, labelled, and none shows NaN, undefined or an empty box
+  - Members: the list shows every member with sign-up date and activity; opening a member shows their onboarding steps and activity
+  - Movie data: the cinema, upcoming and rental film counts and the catalogue date are present and plausible against the app
+  - System health: build, catalogue age, uptime probe and client errors are shown and readable
+  - no tab shows an agent name or a console error
 - [ ] **ALERTS-004** Every moment fires for forward progress only, once per film _(unit, auto)_
   - each moment fires exactly when the film enters it and never on backward progress
 - [ ] **ALERTS-005** Film journeys behave - 12 scripted journeys _(journey, auto)_
@@ -289,6 +302,10 @@
 
 ## Post-production check
 
+- [ ] **ADMIN-005** Admin site on production is read-only reachable, refuses a non-admin and shows its figures _(claude, manual)_
+  - the admin site loads on production and a non-admin sign-in is refused (no data returned)
+  - signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted
+  - the admin site's reported database version matches the production release
 - [ ] **REL-005** Production serves the release commit _(claude, manual)_
   - https://cascademovies.com/version.json commit equals the release commit
   - the published catalogue is under 30 hours old
