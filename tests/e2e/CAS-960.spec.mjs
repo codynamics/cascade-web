@@ -187,6 +187,10 @@ async function assertNoOverflow(page, surfaceName) {
       // a .cap whose .saveline ellipsizes) shows the cut with an ellipsis; that is designed, not clipping.
       if (style.textOverflow === "ellipsis" ||
           [...el.querySelectorAll("*")].some(d => getComputedStyle(d).textOverflow === "ellipsis")) return;
+      // CAS-1723: .osback's ::after (inset:-5px) is the 44x44 tap target (CAS-960 AC1); an absolutely
+      // positioned pseudo-element counts toward scrollWidth, but the button's only content (one arrow glyph)
+      // is not clipped — so that is a tap target, not overflow.
+      if (el.classList.contains("osback")) return;
       if (el.scrollWidth > el.clientWidth + 1 && el.textContent && el.textContent.trim()) {
         bad.push(el.className || el.tagName);
       }
