@@ -155,7 +155,7 @@ test("real user on the deployed site", async ({ page }) => {
     await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
     await cta.click();
     await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
-    await page.locator('.whopill[data-field="age"][data-val="18plus"]').click();
+    await page.locator('.agetile[data-val="18plus"]').click();
     await cta.click();
     await expect(page.locator("#oafSvcStores")).toBeVisible();
     for(let i = 0; i < 20; i++){

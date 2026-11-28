@@ -91,7 +91,7 @@ test("CAS-1692 AC1/AC2: the onboarding done screen shows no 'Nova' and has no na
   await page.evaluate(() => window.oafOpen());
   const cta = page.locator("#oafCta");
   await cta.click();                                           // welcome -> who
-  await page.locator('.whopill[data-field="age"][data-val="under18"]').click();
+  await page.locator('.agetile[data-val="under18"]').click();
   await cta.click();                                           // who -> services
   await page.evaluate(n => { prefs.sub.clear(); prefs.sub.add([...SUB_SERVICES][0]); oafState.name = n; }, NAME);
   await cta.click();                                           // services -> favourites

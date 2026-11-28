@@ -269,7 +269,7 @@ export async function walkToServices(page, kind){
  * (both start unlit; the Young kids tile is disabled for Under 18). */
 export async function answerWho(page, { age = "18plus", partner = "no", children = "no" } = {}){
   await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
-  await page.locator(`.whopill[data-field="age"][data-val="${age}"]`).click();
+  await page.locator(`.agetile[data-val="${age}"]`).click();
   if(partner === "yes") await page.locator('.whotile[data-who="partner"]').click();
   if(children === "yes" && age === "18plus") await page.locator('.whotile[data-who="children"]').click();
 }

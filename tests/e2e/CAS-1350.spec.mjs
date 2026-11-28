@@ -32,7 +32,7 @@ test("CAS-1350/CAS-1699: the first run completes end to end, welcome through Sta
   await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
   await expectHeadingBelowHeader(page);
   await expect(page.locator("#oafCta")).toBeDisabled();
-  await page.locator('.whopill[data-field="age"][data-val="18plus"]').click();
+  await page.locator('.agetile[data-val="18plus"]').click();
   await page.locator('.whotile[data-who="partner"]').click();
   await page.locator('.whotile[data-who="children"]').click();
   await expect(page.locator("#oafCta")).toBeEnabled();
@@ -82,7 +82,7 @@ test("CAS-1699: under 18 with no partner goes favourites -> people", async ({ pa
   await freshApp(page);
   await page.evaluate(() => window.oafOpen());
   await page.locator("#oafCta").click();   // welcome -> who
-  await page.locator('.whopill[data-field="age"][data-val="under18"]').click();
+  await page.locator('.agetile[data-val="under18"]').click();
   await page.locator("#oafCta").click();   // who -> services
   await page.locator("#oafCta").click();   // services -> favourites
   await page.locator('.favcell[data-style="Action"] .favtoggle').click();
@@ -95,7 +95,7 @@ test("CAS-1350 AC3: '‹ Back' from the services step shows the who step visibly
   await freshApp(page);
   await page.evaluate(() => window.oafOpen());
   await page.locator("#oafCta").click();   // welcome -> who
-  await page.locator('.whopill[data-field="age"][data-val="under18"]').click();
+  await page.locator('.agetile[data-val="under18"]').click();
   await page.locator("#oafCta").click();   // who -> services
 
   await expect(page.locator("#oafInner .osh")).toHaveText("Which services do you have?");

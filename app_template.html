@@ -3173,13 +3173,11 @@
   #oafScreen .whotile.lit .whostat{color:var(--cyan)}
   #oafScreen .whotile.static.lit .whostat{color:var(--dim)}
   #oafScreen .whotile[aria-disabled="true"]{opacity:.4;cursor:not-allowed}
-  #oafScreen .whorow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:10px;border-radius:14px;background:#12182a;border:1px solid #232b44}
-  #oafScreen .whotxt{display:flex;flex-direction:column;gap:2px;min-width:0}
-  #oafScreen .whotxt b{font-size:15px;color:var(--ink)}
-  #oafScreen .whotxt small{font-size:12px;color:var(--dim)}
-  #oafScreen .whopills{display:flex;gap:8px;flex:0 0 auto}
-  #oafScreen .whopill{min-width:58px;padding:9px 14px;border-radius:999px;border:1px solid #2c3552;background:#161c2e;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
-  #oafScreen .whopill.on{background:var(--grad);border-color:transparent;color:#fff}
+  /* CAS-1707: the age question is a radio pair of .whotile tiles (.agetile) under its own sub-heading. */
+  #oafScreen .whoagehd{font-family:var(--font-display);font-size:17px;font-weight:700;margin:22px 0 2px;color:var(--ink)}
+  #oafScreen .whoagesub{margin:0 0 12px;color:var(--dim);font-size:13px;line-height:1.4}
+  #oafScreen .whotiles.agetiles{margin:0 0 14px}
+  #oafScreen .agetile .whoico.sm svg{width:28px;height:28px}
   @media (prefers-reduced-motion:reduce){ #oafScreen .whotile,#oafScreen .whotile .whoico{transition:none} }
   #oafScreen .oafdcount{display:flex;flex-direction:column;align-items:center;margin:18px 0 10px;
     animation:oafwIn .6s ease .3s both}
@@ -23073,13 +23071,12 @@ function oafSeedWhoLists(){
     oafState.familyInit=true;
   }
 }
-function oafWhoPillsHTML(field, left, right){
-  const cur = oafState[field];
-  return `<span class="whopills" role="group" aria-label="${escA(left[1])} or ${escA(right[1])}">${[left,right].map(([val,label])=>
-    `<button type="button" class="whopill${cur===val?" on":""}" data-field="${field}" data-val="${val}" aria-pressed="${cur===val}">${esc(label)}</button>`).join("")}</span>`;
-}
-function oafWhoRowHTML(field, q, sub, left, right){
-  return `<div class="whorow" id="oafWho_${field}"><span class="whotxt"><b>${esc(q)}</b><small>${esc(sub)}</small></span>${oafWhoPillsHTML(field,left,right)}</div>`;
+const OAF_AGE_TILES = [["18plus","18 or over",""],["under18","Under 18"," sm"]];
+function oafAgeTilesHTML(){
+  return `<div class="whotiles agetiles" role="radiogroup" aria-labelledby="oafAgeHd">${OAF_AGE_TILES.map(([val,label,sm])=>{
+    const on=oafState.age===val;
+    return `<button type="button" role="radio" class="whotile agetile${on?" lit":""}" data-val="${val}" aria-checked="${on}"><span class="whoico${sm}">${OAF_WHO_ICON_1}</span><span class="wholabel">${esc(label)}</span><span class="whostat">${on?"✓ Selected":"Tap to choose"}</span></button>`;
+  }).join("")}</div>`;
 }
 function oafWhoTileState(key){
   if(key==="you") return {lit:true, disabled:false, status:"Always on"};
@@ -23097,11 +23094,13 @@ function oafWhoHTML(){
   return `<h2 class="osh">Who watches movies with you?</h2>
     <p class="ossub">Tap anyone you regularly watch with. Each gets their own list of films you'll all enjoy.</p>
     <div class="whotiles">${oafWhoTileHTML("you","Just me","Your own list",OAF_WHO_ICON_1)}${oafWhoTileHTML("partner","My partner","Films for the two of you",OAF_WHO_ICON_1)}${oafWhoTileHTML("children","Young kids","Family-friendly films",OAF_WHO_ICON_2)}</div>
-    ${oafWhoRowHTML("age","How old are you?","Sets the age ratings you see",["under18","Under 18"],["18plus","18+"])}`;
+    <h3 class="whoagehd" id="oafAgeHd">How old are you?</h3>
+    <p class="whoagesub">You can change this later in the app.</p>
+    ${oafAgeTilesHTML()}`;
 }
 function oafWireWho(){
   const root=$("oafInner"); if(!root) return;
-  root.querySelectorAll(".whopill[data-field]").forEach(b=>{
+  root.querySelectorAll(".agetile").forEach(b=>{
     b.onclick=()=>{
       oafState.age=b.dataset.val;
       if(oafState.age==="under18") oafState.children="no";   // the Young kids tile is disabled for under-18s
@@ -23122,6 +23121,11 @@ function oafWireWho(){
 // Updates the tiles/pills/CTA in place (no rebuild) so a lit tile animates.
 function oafPaintWhoInPlace(){
   const root=$("oafInner"); if(!root) return;
+  root.querySelectorAll(".agetile").forEach(b=>{
+    const on=oafState.age===b.dataset.val;
+    b.classList.toggle("lit", on); b.setAttribute("aria-checked", String(on));
+    b.querySelector(".whostat").textContent = on ? "✓ Selected" : "Tap to choose";
+  });
   root.querySelectorAll(".whotile[data-who]").forEach(el=>{
     const t=oafWhoTileState(el.dataset.who);
     el.classList.toggle("lit", t.lit);
@@ -23130,10 +23134,6 @@ function oafPaintWhoInPlace(){
       if(t.disabled) el.setAttribute("aria-disabled","true"); else el.removeAttribute("aria-disabled");
     }
     const st=el.querySelector(".whostat"); if(st) st.textContent=t.status;
-  });
-  root.querySelectorAll(".whopill[data-field]").forEach(b=>{
-    const on=oafState[b.dataset.field]===b.dataset.val;
-    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
   });
   const cta=$("oafCta"); if(cta){ const b=oafBlocked(); cta.disabled=b; cta.classList.toggle("blocked", b); }
   $("oafFill").style.width = oafProgressPct(oafStep)+"%";

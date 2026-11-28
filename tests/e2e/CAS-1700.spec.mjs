@@ -10,7 +10,7 @@ async function toServices(page){
   await page.evaluate(() => window.oafOpen());
   const cta = page.locator("#oafCta");
   await cta.click();                                           // welcome -> who
-  await page.locator('.whopill[data-field="age"][data-val="18plus"]').click();
+  await page.locator('.agetile[data-val="18plus"]').click();
   await cta.click();                                           // who -> services
   await expect(page.locator("#oafInner .osh")).toHaveText("Which services do you have?");
   const chips = page.locator("#oafSvcSubs .chip.svc");

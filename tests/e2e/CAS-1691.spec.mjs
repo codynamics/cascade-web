@@ -5,7 +5,7 @@ import { freshApp } from "./helpers.mjs";
 
 const readLog = page => page.evaluate(() => JSON.parse(localStorage.getItem("cascade_log") || "[]"));
 const shownKeys = async page => (await readLog(page)).filter(e => e.type === "onbstep_shown").map(e => e.step.replace(/^oaf_/, ""));
-const pill = (page, field, val) => page.locator(`.whopill[data-field="${field}"][data-val="${val}"]`);
+const pill = (page, field, val) => page.locator(`.agetile[data-val="${val}"]`);
 const tile = (page, who) => page.locator(`.whotile[data-who="${who}"]`);
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -47,9 +47,9 @@ test("CAS-1699 AC2: the partner tile toggles; Under 18 disables Young kids and s
   const cta = page.locator("#oafCta");
   await cta.click();                                           // welcome -> who
   await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
-  await expect(page.locator(".whotile")).toHaveCount(3);
+  await expect(page.locator(".whotile[data-who]")).toHaveCount(3);
   await expect(page.locator(".whotile.lit")).toHaveCount(1);   // Just me is the only lit tile
-  await expect(page.locator(".whopill.on")).toHaveCount(0);    // no age preselected
+  await expect(page.locator(".agetile[aria-checked=\"true\"]")).toHaveCount(0);    // no age preselected
   await expect(cta).toBeDisabled();
   expect(await page.evaluate(() => [oafState.partner, oafState.children])).toEqual(["no", "no"]);
   await tile(page, "partner").click();
