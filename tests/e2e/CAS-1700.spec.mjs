@@ -29,7 +29,8 @@ test("CAS-1700 AC1: the ticked chips carry a transform during the transition, th
   const ticked = await page.locator("#oafSvcSubs .chip.svc.on").count();
   expect(ticked).toBeGreaterThanOrEqual(3);
   await cta.click();
-  await expect(page.locator("#oafInner .osh")).toHaveText("Which streaming service do you use most?");
+  // During the glide the faded-out ghost of the old screen (aria-hidden, appended last) is also in #oafInner, so it has two .osh.
+  await expect(page.locator("#oafInner .osh").first()).toHaveText("Which streaming service do you use most?");
   const during = await hasTransform(page);
   expect(during.length).toBe(ticked);
   expect(during.some(Boolean)).toBe(true);
