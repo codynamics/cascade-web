@@ -24,9 +24,7 @@
   "review"
  ],
  "watch-tut": [
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "firstdays": [
   "real"
@@ -38,33 +36,19 @@
   "real"
  ],
  "tut-lists": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "tut-alerts": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "tut-database": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "tut-agent": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "tut-invite": [
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "watch": [
   "real"
@@ -118,10 +102,7 @@
   "review"
  ],
  "m-tutorials": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "m-recommend": [
   "phone",

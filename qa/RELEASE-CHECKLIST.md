@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-135 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+154 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -298,6 +298,40 @@
   - on staging at 390x844 the Taste screen shows each genre with its level control fully on screen, nothing clipped or overlapping
   - setting a level and Never shows the matching state and plain copy; no agent name, no invented count or urgency
   - no console error
+- [ ] **TUT-009** Review: Watch tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Watch tour (tour:watch) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-011** Review: Lists (moods) tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Lists (moods) tour (tour:moods) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-014** Review: Alerts tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Alerts tour (tour:alerts) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-017** Review: Database tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Database tour (tour:database) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-020** Review: Agent tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Agent tour (tour:agent) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-023** Review: Invite tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Invite tour (tour:invite) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-025** Review: Tutorials screen at 390x844 - all tours listed and each opens _(claude, manual)_
+  - on staging at 390x844 Menu -> Tutorials lists every tour with a plain title and short copy, nothing clipped, no invented count or urgency
+  - each row opens its tour; the seen state matches what was played
+  - no console error
 - [ ] **WATCH-013** Review: Watch at 390x844 - Cinema releases naming, film card and Watch On read right _(claude, manual)_
   - on staging at 390x844 the Watch list shows the 'Cinema releases' naming, each film card's poster, title and Watch On control fully on screen with no clipped or overlapping text
   - copy is truthful: no agent name, no invented count, urgency or timer
@@ -331,6 +365,16 @@
   - on the iPhone, play the Watch tutorial with a member who has at least five lists; on step 5 the arrow is on the Me chip and the bubble does not move after it appears (scroll timing is not visible on a desktop browser)
 - [ ] **TUT-008** iPhone: Invite tutorial step 1 bubble appears once and holds still _(device, manual)_
   - on the iPhone, play the Invite tutorial; step 1's bubble appears once, after the card has settled, and does not glide or jump afterwards
+- [ ] **TUT-013** iPhone: Lists (moods) tutorial - safe-area, scroll and sticky header _(lee-phone, manual)_
+  - on the iPhone play the Lists (moods) tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears
+- [ ] **TUT-016** iPhone: Alerts tutorial - safe-area, scroll and sticky header _(lee-phone, manual)_
+  - on the iPhone play the Alerts tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears
+- [ ] **TUT-019** iPhone: Database tutorial - safe-area, scroll and sticky header _(lee-phone, manual)_
+  - on the iPhone play the Database tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears
+- [ ] **TUT-022** iPhone: Agent tutorial - safe-area, scroll and sticky header _(lee-phone, manual)_
+  - on the iPhone play the Agent tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears
+- [ ] **TUT-027** iPhone: Tutorials screen - scroll, tap targets and safe-area _(lee-phone, manual)_
+  - on the iPhone the Tutorials screen scrolls to its last row, each row is easy to tap, and nothing sits under the home indicator or the sticky header
 
 ## Part D
 
@@ -379,6 +423,27 @@
   - the Taste screen opens from the Menu on cascademovies.com for the production QA account with its genres and levels present and no console error
   - the page reports the production ENV
   - no level is changed, never a write to a real member, never lee+c1
+- [ ] **TUT-010** Production: Watch tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Watch opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-012** Production: Lists (moods) tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Lists (moods) opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-015** Production: Alerts tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Alerts opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-018** Production: Database tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Database opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-021** Production: Agent tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Agent opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-024** Production: Invite tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Invite opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-026** Production: Tutorials screen opens from the Menu on cascademovies.com (read-only) _(claude, manual)_
+  - the Tutorials screen opens from the Menu for the production QA account and lists every tour with no console error
+  - no tour is left half-played that would change the account's seen state beyond what a normal play does; never lee+c1
 - [ ] **WATCH-014** Production: Watch loads on cascademovies.com for the QA account with films present (read-only) _(claude, manual)_
   - https://cascademovies.com opens Watch for the production QA account with film cards present and no console error
   - the page reports the production ENV
