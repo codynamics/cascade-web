@@ -46,3 +46,14 @@
     - alerts-email
   expect:
     - the QA account receives the push and the email for one test alert, and the email buttons open the confirmation page
+- id: NOTIF-005
+  part: B
+  title: "Review: the alert email reads right and matches the Alerts screen"
+  how: claude
+  area:
+    - alerts-email
+  expect:
+    - "a staging alert email (lee+ address only) has plain copy, correct films and buttons, no agent name and no invented count or urgency"
+    - "the films and wording match what the Alerts screen shows for the same alert"
+  refs:
+    - monitor/emailer.py

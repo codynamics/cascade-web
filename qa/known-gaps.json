@@ -32,16 +32,10 @@
   "real"
  ],
  "alerts-email": [
-  "real",
-  "review"
+  "real"
  ],
  "alerts-push": [
   "real"
- ],
- "alerts-inapp": [
-  "phone",
-  "production",
-  "review"
  ],
  "tut-lists": [
   "phone",
@@ -73,21 +67,13 @@
   "review"
  ],
  "watch": [
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "database": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "taste": [
-  "phone",
-  "production",
-  "real",
-  "review"
+  "real"
  ],
  "invites": [
   "phone",

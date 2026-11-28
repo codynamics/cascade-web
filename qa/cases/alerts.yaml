@@ -88,3 +88,34 @@
   refs:
     - tests/js/cas1536-batch-view.test.mjs
     - tests/js/cas1537-alert-answer.test.mjs
+- id: ALERTS-007
+  part: B
+  title: "Review: the Alerts screen at 390x844 matches what was sent"
+  how: claude
+  area:
+    - alerts-inapp
+  expect:
+    - "on staging at 390x844 the Alerts screen lists each alert that was sent, with the same films and wording as the email, fully on screen"
+    - "film cards are ordinary cards; answering one updates the To decide row; no agent name, no invented count or urgency"
+    - "no console error"
+  refs:
+    - tests/js/cas1536-batch-view.test.mjs
+- id: ALERTS-008
+  part: PROD
+  title: "Production: the Alerts screen loads on cascademovies.com for the QA account (read-only)"
+  how: claude
+  area:
+    - alerts-inapp
+  expect:
+    - "the Alerts screen opens on cascademovies.com for the production QA account with its alerts present and no console error"
+    - "the page reports the production ENV"
+    - "no alert is answered, dismissed or sent; never a write to a real member, never lee+c1"
+- id: ALERTS-009
+  part: C
+  title: "Phone: a push tap opens Alerts on the iPhone, and Alerts scrolls cleanly"
+  how: lee-phone
+  area:
+    - alerts-inapp
+  expect:
+    - "tapping a Cascade push on the iPhone opens the app on the Alerts screen showing that alert"
+    - "the Alerts list scrolls smoothly and nothing sits under the safe-area"

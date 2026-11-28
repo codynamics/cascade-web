@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-123 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+135 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -206,6 +206,14 @@
   - each moment fires exactly when the film enters it and never on backward progress
 - [ ] **ALERTS-005** Film journeys behave - 12 scripted journeys _(journey, auto)_
   - each journey's expected alerts (and non-alerts) match what the monitor produces day by day
+- [ ] **ALERTS-007** Review: the Alerts screen at 390x844 matches what was sent _(claude, manual)_
+  - on staging at 390x844 the Alerts screen lists each alert that was sent, with the same films and wording as the email, fully on screen
+  - film cards are ordinary cards; answering one updates the To decide row; no agent name, no invented count or urgency
+  - no console error
+- [ ] **FIND-003** Review: Find at 390x844 - search results and film cards read right _(claude, manual)_
+  - on staging at 390x844 Find shows its search box and results with film cards fully on screen, nothing clipped
+  - a title search and a person search each return sensible results with plain copy, no agent name, no invented count
+  - no console error
 - [ ] **FIRSTDAYS-001** First-ten-days simulator expectations hold for accounts a-d _(firstdays, auto)_
   - each of the four first-days accounts gets exactly the alerts its expectation file lists, on the day it lists
 - [ ] **FIRSTDAYS-002** Catch-up alert is sent once for a new account, then daily alerts follow _(unit, auto)_
@@ -281,11 +289,28 @@
   - every link carries src=email and cmp=<kind>; Watch On / Watched buttons are signed answer links
 - [ ] **NOTIF-003** Badge clears and push re-registers on sign-in _(unit, auto)_
   - opening Alerts clears the badge; signing in re-registers the push token
+- [ ] **NOTIF-005** Review: the alert email reads right and matches the Alerts screen _(claude, manual)_
+  - a staging alert email (lee+ address only) has plain copy, correct films and buttons, no agent name and no invented count or urgency
+  - the films and wording match what the Alerts screen shows for the same alert
 - [ ] **TASTE-003** Agent behaviour suite passes (node and python halves) _(agent-suite, auto)_
   - npm run test:agents exits 0 - every PASS/FAIL line in qa-agents-report.txt is PASS or an agreed SKIP
+- [ ] **TASTE-005** Review: Taste screen at 390x844 - sliders and genre levels read right _(claude, manual)_
+  - on staging at 390x844 the Taste screen shows each genre with its level control fully on screen, nothing clipped or overlapping
+  - setting a level and Never shows the matching state and plain copy; no agent name, no invented count or urgency
+  - no console error
+- [ ] **WATCH-013** Review: Watch at 390x844 - Cinema releases naming, film card and Watch On read right _(claude, manual)_
+  - on staging at 390x844 the Watch list shows the 'Cinema releases' naming, each film card's poster, title and Watch On control fully on screen with no clipped or overlapping text
+  - copy is truthful: no agent name, no invented count, urgency or timer
+  - opening Watch On on a card shows its levels clearly and tapping away closes it; no console error
 
 ## Part C
 
+- [ ] **ALERTS-009** Phone: a push tap opens Alerts on the iPhone, and Alerts scrolls cleanly _(lee-phone, manual)_
+  - tapping a Cascade push on the iPhone opens the app on the Alerts screen showing that alert
+  - the Alerts list scrolls smoothly and nothing sits under the safe-area
+- [ ] **FIND-005** Phone: Find on the iPhone - keyboard, scroll and film card _(lee-phone, manual)_
+  - on the iPhone the search box opens the keyboard without covering the results, the results scroll smoothly and the film card opens and closes with one tap
+  - the header and nav stay inside the safe-area
 - [ ] **FIRSTDAYS-018** Phone: the first-day banner on the iPhone _(lee-phone, manual)_
   - on a new account on the iPhone the first-day banner shows fully inside the safe-area, does not cover the header or nav, and dismisses with one tap
   - scrolling the screen behind the banner does not move or clip it
@@ -299,6 +324,9 @@
   - the sign-in screen respects the top and bottom safe-area (nothing under the notch or home bar)
 - [ ] **NOTIF-004** A real alert arrives on the phone as push and as email _(lee-phone, manual)_
   - the QA account receives the push and the email for one test alert, and the email buttons open the confirmation page
+- [ ] **TASTE-007** Phone: Taste sliders on the iPhone - drag, scroll and safe-area _(lee-phone, manual)_
+  - on the iPhone each slider drags smoothly with a thumb and does not fight the page scroll
+  - the screen scrolls to the last genre and nothing sits under the home indicator
 - [ ] **TUT-007** iPhone: Watch tutorial step 5 points at the Me chip and the bubble holds still _(device, manual)_
   - on the iPhone, play the Watch tutorial with a member who has at least five lists; on step 5 the arrow is on the Me chip and the bubble does not move after it appears (scroll timing is not visible on a desktop browser)
 - [ ] **TUT-008** iPhone: Invite tutorial step 1 bubble appears once and holds still _(device, manual)_
@@ -326,6 +354,14 @@
   - the admin site loads on production and a non-admin sign-in is refused (no data returned)
   - signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted
   - the admin site's reported database version matches the production release
+- [ ] **ALERTS-008** Production: the Alerts screen loads on cascademovies.com for the QA account (read-only) _(claude, manual)_
+  - the Alerts screen opens on cascademovies.com for the production QA account with its alerts present and no console error
+  - the page reports the production ENV
+  - no alert is answered, dismissed or sent; never a write to a real member, never lee+c1
+- [ ] **FIND-004** Production: Find loads on cascademovies.com and a search returns films (read-only) _(claude, manual)_
+  - https://cascademovies.com opens Find for the production QA account; searching a well-known title returns that film, with no console error
+  - the page reports the production ENV
+  - nothing is written: no Watch On, verdict or list change, never lee+c1
 - [ ] **MEMB-022** Production: sign-in page and code-email step are reachable on cascademovies.com (read-only) _(claude, manual)_
   - https://cascademovies.com shows the sign-in page and the email field; entering an address reaches the code step without error
   - the page reports the production ENV (not staging) and the console shows no error
@@ -339,3 +375,11 @@
   - the published catalogue is under 30 hours old
 - [ ] **REL-006** One test alert reaches the production QA account only _(lee-phone, manual)_
   - the QA account (never lee+c1 or a real member) receives one hits_stream alert as push and email within 10 minutes
+- [ ] **TASTE-006** Production: Taste screen loads on cascademovies.com for the QA account (read-only) _(claude, manual)_
+  - the Taste screen opens from the Menu on cascademovies.com for the production QA account with its genres and levels present and no console error
+  - the page reports the production ENV
+  - no level is changed, never a write to a real member, never lee+c1
+- [ ] **WATCH-014** Production: Watch loads on cascademovies.com for the QA account with films present (read-only) _(claude, manual)_
+  - https://cascademovies.com opens Watch for the production QA account with film cards present and no console error
+  - the page reports the production ENV
+  - nothing is changed: no Watch On level, verdict or drop is set, never a write to a real member, never lee+c1
