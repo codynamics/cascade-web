@@ -12,7 +12,7 @@
 // below updates it in the same commit (see README.md).
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
@@ -120,19 +120,27 @@ test("real user on the deployed site", async ({ page }) => {
     step(`1 wait for ${URL_} to serve commit ${EXPECTED_COMMIT || "(any)"}`);
     if(EXPECTED_COMMIT){
       const deadline = Date.now() + 15 * 60_000;
-      let seen = "";
-      const ok = () => seen && (EXPECTED_COMMIT.startsWith(seen) || seen.startsWith(EXPECTED_COMMIT));
+      let seen = "", seenBuild = 0;
+      // CAS-1712: runs are serialised, so by the time this commit's run starts a NEWER push has often deployed over it
+      // (site "ahead" of EXPECTED_COMMIT) and waiting for equality never succeeds. The build counter in version.json only
+      // goes up, so a site at or past this checkout's own build contains this commit. Older builds still wait.
+      let wantBuild = 0;
+      try{ wantBuild = Number(JSON.parse(readFileSync("version.json", "utf8")).build) || 0; }catch(e){}
+      const ok = () => seen && (EXPECTED_COMMIT.startsWith(seen) || seen.startsWith(EXPECTED_COMMIT) || (wantBuild > 0 && seenBuild >= wantBuild));
       while(Date.now() < deadline){
         try{
           // version.json is where deployed-smoke.yml takes EXPECTED_COMMIT from; build-info.js can carry a different stamp.
           const r = await fetch(`${URL_}version.json?t=${Date.now()}`, { cache: "no-store" });
-          const m = /commit["']?\s*:\s*["']([0-9a-f]{7,40})["']/.exec(await r.text());
+          const txt = await r.text();
+          const m = /commit["']?\s*:\s*["']([0-9a-f]{7,40})["']/.exec(txt);
+          const b = /build["']?\s*:\s*(\d+)/.exec(txt);
           seen = m ? m[1] : "";
+          seenBuild = b ? Number(b[1]) : 0;
           if(ok()) break;
         }catch(e){}
         await new Promise(res => setTimeout(res, 15_000));
       }
-      expect(ok(), `DEPLOY: ${URL_} still serves commit "${seen || "unknown"}" after 15 minutes, expected ${EXPECTED_COMMIT}`).toBeTruthy();
+      expect(ok(), `DEPLOY: ${URL_} still serves commit "${seen || "unknown"}" after 15 minutes (build ${seenBuild}), expected ${EXPECTED_COMMIT} (build ${wantBuild})`).toBeTruthy();
     }
 
     // 2. environment
