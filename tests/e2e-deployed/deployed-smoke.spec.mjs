@@ -240,6 +240,10 @@ test("real user on the deployed site", async ({ page }) => {
     await page.locator("#notifyScreen .bigtoggle", { hasText: "Allow in-app notifications" }).click();
     await expect.poll(() => page.evaluate(() => notifyPrefs.inApp)).toBe(!inAppBefore);
     await page.waitForTimeout(3_000);   // let the change reach the database before signing out
+    // Sign-out asks "Some changes haven't saved yet. Sign out anyway?" while the account queue still owes a write,
+    // and Playwright dismisses that prompt, which cancels the sign-out. So wait until nothing is owed; if it never
+    // empties the sign-out below still fails visibly, the same as it would for a real user.
+    await expect.poll(() => page.evaluate(() => (window.CascadeAccountStore?.queue || []).length), { message: "PERSIST: changes were still unsent 30s after making them", timeout: 30_000 }).toBe(0);
     await page.locator("#notifyScreen .osback").click();
     await page.locator("#settingsScreen .osback").click();
 
