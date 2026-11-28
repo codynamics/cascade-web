@@ -24,10 +24,13 @@ async function toWatchScreen(page, kind){
 
 async function seedStreamFilms(page, cascadeId){
   await page.evaluate(({ cascadeId, onId, offId }) => {
+    // CAS-1729: clear the account-wide gates (language "xx" -> passesTasteBase, confirmed offer -> showable(),
+    // _fixture -> no status rederive), as tests/js/invariants.test.mjs's fixtureFilm does.
+    const FIX = { _fixture: true, language: "xx", availability_confidence: "confirmed", genres: [], age_rating: null };
     MOVIES.push({ tmdb_id: onId, title: "CAS-753 — On My Service", status: ["included_streaming"],
-      offers: [{ type: "sub", service: "Stan", price: null }] });
+      offers: [{ type: "sub", service: "Stan", price: null }], ...FIX });
     MOVIES.push({ tmdb_id: offId, title: "CAS-753 — Not My Service", status: ["included_streaming"],
-      offers: [{ type: "sub", service: "Mubi", price: null }] });
+      offers: [{ type: "sub", service: "Mubi", price: null }], ...FIX });
     [onId, offId].forEach(id => {
       const e = entryFor(id);
       e.pinnedTo = [cascadeId];
@@ -131,7 +134,8 @@ test("CAS-753 AC4: on with no services picked shows the honest dead end, not a s
 test("CAS-753 AC5: a cinema/upcoming film (no offers) is unaffected by the toggle either way", async ({ page }) => {
   const cascadeId = await toWatchScreen(page, "cinema");
   await page.evaluate(({ cascadeId, id }) => {
-    MOVIES.push({ tmdb_id: id, title: "CAS-753 — Upcoming Untouched", status: ["upcoming"], offers: [] });
+    MOVIES.push({ tmdb_id: id, title: "CAS-753 — Upcoming Untouched", status: ["upcoming"], offers: [],
+      _fixture: true, language: "xx", availability_confidence: "confirmed", genres: [], age_rating: null });
     entryFor(id).pinnedTo = [cascadeId];
     // CAS-1677: the one-agent Watch listing is the selected list's own pool, so pinnedTo alone never renders the
     // synthetic film; add it to the selected list by hand (as CAS-1676/CAS-1667/CAS-1669).

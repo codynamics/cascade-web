@@ -47,8 +47,13 @@ async function seedFilms(page, cascadeId){
     // clear-verdict tap silently failed, dropping the film out of filmMatchesWatchTab's non-tagged branch
     // (and therefore out of watchScopeRows() entirely) instead of restoring the card. wm_critic_score/
     // wm_user_rating are the fields that basis actually reads; comfortably high so this never rides a floor.
-    MOVIES.push({ tmdb_id: a, title: "CAS-752 — A", status: ["included_streaming"], offers: [], wm_critic_score: 90, wm_user_rating: 9.0 });
-    MOVIES.push({ tmdb_id: b, title: "CAS-752 — B", status: ["included_streaming"], offers: [], wm_critic_score: 90, wm_user_rating: 9.0 });
+    // CAS-1729: a synthetic film must clear the account-wide gates the one-agent listing (oamStagePool) applies —
+    // language "xx" clears passesTasteBase (the default Languages filter is ["en"] and a film with no language
+    // fails it), a confirmed offer clears showable(), and _fixture keeps rederiveStatuses() from rewriting the
+    // status (same shape as tests/js/invariants.test.mjs's fixtureFilm).
+    const FIX = { _fixture: true, language: "xx", availability_confidence: "confirmed", genres: [], age_rating: null };
+    MOVIES.push({ tmdb_id: a, title: "CAS-752 — A", status: ["included_streaming"], offers: [{ service: "Test", type: "sub", price: null }], wm_critic_score: 90, wm_user_rating: 9.0, ...FIX });
+    MOVIES.push({ tmdb_id: b, title: "CAS-752 — B", status: ["included_streaming"], offers: [{ service: "Test", type: "sub", price: null }], wm_critic_score: 90, wm_user_rating: 9.0, ...FIX });
     [a, b].forEach(id => {
       const e = entryFor(id);
       e.pinnedTo = [cascadeId];
