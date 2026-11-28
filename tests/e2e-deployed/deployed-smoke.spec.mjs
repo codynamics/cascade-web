@@ -265,6 +265,9 @@ test("real user on the deployed site", async ({ page }) => {
     await expect.poll(() => watchBusy(page), { timeout: 60_000 }).toBeGreaterThan(0);
 
     step("5c same lists, rating and setting after signing back in");
+    // The account's lists arrive in their own fetch, after the film cards (watchBusy) are already drawn, so read
+    // them only once they are present or the wait runs out; a list that never comes back still fails below.
+    await expect.poll(() => page.evaluate(() => cascades.length), { timeout: 30_000 }).toBeGreaterThan(0).catch(() => {});
     const listsAfter = await page.evaluate(() => cascades.map(c => c.name).join("|"));
     expect(listsAfter, `PERSIST: lists differ after signing back in (before: "${listsBefore}", after: "${listsAfter}")`).toBe(listsBefore);
     await expect.poll(() => page.evaluate(() => watched.size), { message: "PERSIST: the rating did not survive sign-out/in", timeout: 30_000 }).toBe(watchedBefore);
