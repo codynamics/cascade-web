@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-225 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+235 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -142,6 +142,31 @@
   - on iPhone the focused input is not covered by the keyboard on #membScreen and #oafScreen
 - [ ] **NOTIF-001** Tapping a notification lands on Alerts, not the film page _(browser, auto)_
   - pushNotificationActionPerformed opens Alerts (Today)
+- [ ] **ONBV2-001** No agent name anywhere - a stored name 'Nova' appears on no screen and nothing sets one (CAS-1708 D) _(browser, auto)_
+  - with a stored agent name Nova, Watch, Lists, the list sheet, Taste, Alerts, Settings and the done screen never show Nova
+  - mentions read your agent / Your agent; no control names or renames the agent
+- [ ] **ONBV2-002** Tutorial banners from day one with the right copy; the tour does not start after sign-up (CAS-1708 E) _(browser, auto)_
+  - after sign-up the tour does not start and the user lands on Watch
+  - the banner reads New to Cascade? Take the tour, with 1 minute, a line about the screen, View tutorial and a close button
+- [ ] **ONBV2-003** Tutorial banner placement on Watch, Taste, Alerts and Database (CAS-1708 E) _(browser, auto)_
+  - Watch: under the status boxes, above the first section; Taste: under Built from your N verdicts; Alerts: above Period; Database: under the heading, above search
+- [ ] **ONBV2-004** Tutorial banner glow stops with reduced motion (CAS-1708 E) _(browser, auto)_
+  - the glow runs 3 iterations; with reduced motion there is no animation
+- [ ] **ONBV2-005** Tutorial banner visit rules - first 3 visits per screen, 10 minutes away is not a visit, close hides for the visit and counts (CAS-1708 E) _(browser, auto)_
+  - a visit is app open or return after 30+ minutes; each screen's banner shows on its first 3 visits, at most once per visit, counted per screen
+  - the close button hides the banner for that visit only and counts as one of the 3
+- [ ] **ONBV2-006** View tutorial starts that screen's tour and its banner never shows again (CAS-1708 E) _(browser, auto)_
+  - tapping View tutorial on Taste starts the Taste tour; after it, Taste's banner never returns
+- [ ] **ONBV2-C01** Cinema releases pinned list made by onboarding - only-cinema-releases on, Upcoming and In cinemas only, How far back 1 year (CAS-1708 C) _(browser, auto)_
+  - the pinned list is Cinema releases with the only-cinema-releases setting on; it shows only Upcoming and In cinemas films; How far back = 1 year
+  - every genre Include; onboarding Favourites are Favourite; genres Off in onboarding stay Include here
+- [ ] **ONBV2-C02** Me list matches onboarding; Partner and Family lists exist when partner / kids are on (CAS-1708 B, C) _(browser, auto)_
+  - the Me list matches onboarding exactly (Off / Include / Favourite) with How many = Best 80
+  - with partner and/or kids on, the Partner and Family lists exist with the genres the removed screens preselected
+- [ ] **ONBV2-C03** Existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed pinned list keeps its name (CAS-1708 C) _(browser, auto)_
+  - seeded on the local stack: a default Latest and Best becomes Cinema releases with the setting on; a renamed pinned list keeps its name with the setting on; Me list and how-far-back untouched
+- [ ] **ONBV2-C04** Alerts follow Favourite genres only, not Cinema releases' all-Include genres (CAS-1708 C) _(browser, auto)_
+  - rental and streaming alerts still fire although Cinema releases is cinema-only; all genres on in Cinema releases adds no alerts for non-favourites
 - [ ] **OPS-001** Static lint guards pass _(unit, auto)_
   - device parity, XSS sinks, review-prompt copy, device-key allowlist, password sign-in guard and QA drift all pass
 - [ ] **OPS-002** Data-quality checks block app-breaking catalogue defects _(unit, auto)_

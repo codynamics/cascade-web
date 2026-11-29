@@ -1,0 +1,110 @@
+# CAS-1708 stage 2: parts C, D, E of the onboarding v2 case rewrite. C needs seeded accounts on the local/staging stack, so it is declared planned until its tests exist.
+- id: ONBV2-001
+  part: A
+  title: "No agent name anywhere - a stored name 'Nova' appears on no screen and nothing sets one (CAS-1708 D)"
+  how: browser
+  area:
+    - no-agent-name
+  expect:
+    - "with a stored agent name Nova, Watch, Lists, the list sheet, Taste, Alerts, Settings and the done screen never show Nova"
+    - "mentions read your agent / Your agent; no control names or renames the agent"
+  refs:
+    - tests/e2e/CAS-1692.spec.mjs
+- id: ONBV2-002
+  part: A
+  title: "Tutorial banners from day one with the right copy; the tour does not start after sign-up (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "after sign-up the tour does not start and the user lands on Watch"
+    - "the banner reads New to Cascade? Take the tour, with 1 minute, a line about the screen, View tutorial and a close button"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-003
+  part: A
+  title: "Tutorial banner placement on Watch, Taste, Alerts and Database (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "Watch: under the status boxes, above the first section; Taste: under Built from your N verdicts; Alerts: above Period; Database: under the heading, above search"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-004
+  part: A
+  title: "Tutorial banner glow stops with reduced motion (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "the glow runs 3 iterations; with reduced motion there is no animation"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-005
+  part: A
+  title: "Tutorial banner visit rules - first 3 visits per screen, 10 minutes away is not a visit, close hides for the visit and counts (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "a visit is app open or return after 30+ minutes; each screen's banner shows on its first 3 visits, at most once per visit, counted per screen"
+    - "the close button hides the banner for that visit only and counts as one of the 3"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-006
+  part: A
+  title: "View tutorial starts that screen's tour and its banner never shows again (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "tapping View tutorial on Taste starts the Taste tour; after it, Taste's banner never returns"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-C01
+  part: A
+  status: planned
+  title: "Cinema releases pinned list made by onboarding - only-cinema-releases on, Upcoming and In cinemas only, How far back 1 year (CAS-1708 C)"
+  how: browser
+  area:
+    - cinema-list
+  expect:
+    - "the pinned list is Cinema releases with the only-cinema-releases setting on; it shows only Upcoming and In cinemas films; How far back = 1 year"
+    - "every genre Include; onboarding Favourites are Favourite; genres Off in onboarding stay Include here"
+  refs:
+    - oafOpen()
+- id: ONBV2-C02
+  part: A
+  status: planned
+  title: "Me list matches onboarding; Partner and Family lists exist when partner / kids are on (CAS-1708 B, C)"
+  how: browser
+  area:
+    - cinema-list
+  expect:
+    - "the Me list matches onboarding exactly (Off / Include / Favourite) with How many = Best 80"
+    - "with partner and/or kids on, the Partner and Family lists exist with the genres the removed screens preselected"
+  refs:
+    - oafOpen()
+- id: ONBV2-C03
+  part: A
+  status: planned
+  title: "Existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed pinned list keeps its name (CAS-1708 C)"
+  how: browser
+  area:
+    - cinema-list
+  expect:
+    - "seeded on the local stack: a default Latest and Best becomes Cinema releases with the setting on; a renamed pinned list keeps its name with the setting on; Me list and how-far-back untouched"
+  refs:
+    - oafOpen()
+- id: ONBV2-C04
+  part: A
+  status: planned
+  title: "Alerts follow Favourite genres only, not Cinema releases' all-Include genres (CAS-1708 C)"
+  how: browser
+  area:
+    - cinema-list
+  expect:
+    - "rental and streaming alerts still fire although Cinema releases is cinema-only; all genres on in Cinema releases adds no alerts for non-favourites"
+  refs:
+    - oafOpen()
