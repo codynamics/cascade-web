@@ -8366,8 +8366,11 @@ function windowsLineHTML(m){
   const parts=WINDOW_SLOTS.map((key,i)=>{
     const cls=i===0?"w-cin-"+cin.key:"w-"+key;
     const label=WINDOWS_LABEL[key];
-    if(i===cur) return `<span class="wdl ${cls}"><b>${label}</b> now</span>`;
+    // CAS-1745: an Upcoming film sits in the cinema slot but is not in cinemas yet, so it prints its release
+    // date like any future window (same date the card shows) instead of "Cinema now".
+    if(i===cur && !(i===0 && cin.key==="upcoming")) return `<span class="wdl ${cls}"><b>${label}</b> now</span>`;
     const {dateStr,estCls,why}=windowDateInfo(m,key,i,cur);
+    if(i===cur && !dateStr) return `<span class="wdl ${cls}"><b>${label}</b> upcoming</span>`;
     if(!dateStr) return null;
     return `<span class="wdl ${cls} ${estCls}"${why?` title="${escA(why)}"`:""}><b>${label}</b> ${dateStr}</span>`;
   }).filter(Boolean);

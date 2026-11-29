@@ -121,6 +121,29 @@ test("CAS-1743: zero-friends Invite empty state does not point 'below' at an add
   expect(text).toContain("Add someone new");
 });
 
+// CAS-1745: the Invite sheet's header must say "Cinema now" only for a film actually in cinemas; an Upcoming
+// film prints its release date, and the Prem / Rent / Stream segments are untouched.
+test("CAS-1745: Invite header cinema segment is a date for an upcoming film and 'now' for one in cinemas", async ({ page }) => {
+  await signedInListing(page);
+  const id = await expandFirstCard(page);
+  await page.locator(`#card-${id} .exsharebtn`).click();
+  await expect(page.locator("#filmInviteBody .filminvwin")).toBeVisible();
+  const seg = async (status, cinemaDate) => page.evaluate(([fid, st, cd]) => {
+    const m = MOVIES.find(x => x.tmdb_id === fid);
+    m.status = st; m.cinema_date = cd;
+    renderFilmInviteSheet(m);
+    const el = document.querySelector("#filmInviteBody .filminvwin .wdl");
+    return { cinema: el.textContent.replace(/\s+/g, " ").trim(), all: document.querySelector("#filmInviteBody .filminvwin").textContent.replace(/\s+/g, " ").trim() };
+  }, [id, status, cinemaDate]);
+  const future = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10);
+  const up = await seg(["upcoming"], future);
+  expect(up.cinema).toMatch(/^Cinema \d/);
+  expect(up.all).not.toContain("Cinema now");
+  expect(up.all).toContain("Prem");
+  const now = await seg(["in_cinema"], new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10));
+  expect(now.cinema).toBe("Cinema now");
+});
+
 // AC4b: activating Invite opens the #filmInvite sheet showing the film's title.
 test("CAS-883 AC4b: activating Invite opens the sheet showing the film's title", async ({ page }) => {
   await signedInListing(page);
