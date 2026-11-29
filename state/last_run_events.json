@@ -1,48 +1,91 @@
 [
   {
-    "tmdb_id": 1643567,
-    "title": "Ghosts: The Possession of Button House",
-    "kind": "arrived",
-    "new_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "services": [
-      "Apple TV Store"
-    ],
-    "detected": "2026-11-28"
-  },
-  {
-    "tmdb_id": 1643567,
-    "title": "Ghosts: The Possession of Button House",
+    "tmdb_id": 1384216,
+    "title": "The Dog Stars",
     "kind": "left",
-    "lost_window": "pvod",
-    "label": "Premium Buy/Rent (~$30)",
-    "detected": "2026-11-28"
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-11-29"
   },
   {
-    "tmdb_id": 532944,
-    "title": "Ronnie Coleman: The King",
+    "tmdb_id": 1642859,
+    "title": "Iron Maiden: Burning Ambition",
     "kind": "arrived",
     "new_window": "included_streaming",
     "label": "Included Streaming",
     "services": [
-      "Tubi TV"
+      "Binge Amazon Channel"
     ],
-    "detected": "2026-11-28"
+    "detected": "2026-11-29"
   },
   {
-    "tmdb_id": 532944,
-    "title": "Ronnie Coleman: The King",
+    "tmdb_id": 1642859,
+    "title": "Iron Maiden: Burning Ambition",
     "kind": "left",
-    "lost_window": "pvod",
-    "label": "Premium Buy/Rent (~$30)",
-    "detected": "2026-11-28"
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-11-29"
+  },
+  {
+    "tmdb_id": 435987,
+    "title": "A Dessert for Constance",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-11-29"
+  },
+  {
+    "tmdb_id": 1073650,
+    "title": "Christmas Eve in Miller's Point",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "SBS On Demand"
+    ],
+    "detected": "2026-11-29"
+  },
+  {
+    "tmdb_id": 1073650,
+    "title": "Christmas Eve in Miller's Point",
+    "kind": "left",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-11-29"
+  },
+  {
+    "tmdb_id": 500890,
+    "title": "Ramen Shop",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-11-29"
+  },
+  {
+    "tmdb_id": 507527,
+    "title": "Getting Grace",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Filmzie"
+    ],
+    "detected": "2026-11-29"
   },
   {
     "tmdb_id": 507527,
     "title": "Getting Grace",
     "kind": "left",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-11-29"
+  },
+  {
+    "tmdb_id": 1002574,
+    "title": "Lovely Jackson",
+    "kind": "left",
     "lost_window": "included_streaming",
     "label": "Included Streaming",
-    "detected": "2026-11-28"
+    "detected": "2026-11-29"
   }
 ]
