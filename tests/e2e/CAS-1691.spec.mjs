@@ -126,10 +126,12 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the poster fan and count, no Memb
   await expect(scr.locator(".membh")).toHaveText("Become a member");
   await expect(scr.locator(".oafdposters .oafdposter")).toHaveCount(5);
   await expect(scr.locator(".oafdposters .oafdmore")).toHaveText("+ more");
-  await expect(scr.locator(".membwait")).toHaveText(`${doneCount.toLocaleString()} films waiting for you`);
-  await expect(scr.locator(".membfree")).toHaveText("Your first month is free.");
+  await expect(scr.locator(".membwait")).toHaveText(`${doneCount.toLocaleString()} films found for you`);
+  await expect(scr.locator(".membprice")).toContainText("First month free");
   const text = await scr.innerText();
-  expect(text).toContain("films waiting for you");
+  expect(text).toContain("films found for you");
+  expect(text).not.toContain("waiting for you");
+  expect(await scr.locator(".membenefits").count()).toBe(0);
   expect(text).toContain("By becoming a member you agree");
   expect(text).not.toContain("By continuing");
   expect(await scr.locator(".membtop").count()).toBe(0);

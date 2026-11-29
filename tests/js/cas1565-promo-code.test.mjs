@@ -22,7 +22,7 @@ function dom(E) {
     if (id === "membOffer") return /id="membOffer"/.test(body.innerHTML) ? offer : null;
     if (id === "membPromo") {
       if (!/id="membPromo"/.test(body.innerHTML)) return null;
-      if (!promo.innerHTML) promo.innerHTML = (/id="membPromo" class="membpromo">([\s\S]*?)<\/div>\s*(?:<div id="membCodeState"|<button class="membcta")/.exec(body.innerHTML) || [])[1] || "";
+      if (!promo.innerHTML) promo.innerHTML = (/id="membPromo" class="membpromo">([\s\S]*?)<\/div>\s*(?:<div id="membCodeState"|<button class="membcta"|<\/div>)/.exec(body.innerHTML) || [])[1] || "";
       return promo;
     }
     if (id.startsWith("membPromo")) {

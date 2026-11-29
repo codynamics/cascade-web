@@ -2262,14 +2262,26 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .membsub{margin:-2px 0 16px;color:var(--dim);font-size:15px}
   /* CAS-1699: sign-up screen - the user's own five-poster fan, the count, and the free-month line. */
   #membScreen .membh.one{text-align:left;margin-bottom:4px}
-  #membScreen .oafdposters{display:flex;justify-content:center;align-items:center;margin:8px 0 10px;height:100px}
-  #membScreen .oafdposter{width:62px;height:93px;border-radius:8px;background:#1b2130 center/cover;flex:none;margin-left:-14px;
+  #membScreen .oafdposters{display:flex;justify-content:center;align-items:center;margin:8px 0 8px;height:80px}
+  #membScreen .oafdposter{width:50px;height:74px;border-radius:7px;background:#1b2130 center/cover;flex:none;margin-left:-11px;
     box-shadow:0 6px 18px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.12);transform:rotate(var(--r)) translateY(var(--y))}
   #membScreen .oafdposter:first-child{margin-left:0}
   #membScreen .oafdposter:nth-child(1){--r:-10deg;--y:8px} #membScreen .oafdposter:nth-child(2){--r:-5deg;--y:2px}
   #membScreen .oafdposter:nth-child(3){--r:0deg;--y:0px;z-index:1} #membScreen .oafdposter:nth-child(4){--r:5deg;--y:2px}
   #membScreen .oafdposter:nth-child(5){--r:10deg;--y:8px}
   #membScreen .oafdmore{margin-left:10px;font-size:12px;font-weight:700;color:var(--dim)}
+  /* CAS-1755: the lists made for you, one price line, and the small print group under the button. */
+  #membScreen .membmoods{text-align:center;margin:14px 0 14px}
+  #membScreen .membtoldh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+  #membScreen .oafdmood{display:inline-flex;margin:0 4px 6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;
+    color:#fff;background:linear-gradient(135deg,rgba(124,92,255,.85),rgba(56,189,248,.75))}
+  #membScreen .membprice{margin:6px 0 14px;text-align:center;color:#cfd6e6;font-size:15px;line-height:1.4}
+  #membScreen .membprice b{color:#fff;font-weight:700}
+  #membScreen .memblegal{margin-top:22px;text-align:center}
+  #membScreen .memblegal .pnote{margin:0;font-size:13px;line-height:1.45;color:var(--dim)}
+  #membScreen .memblegal #membRestoreBtn{display:block;margin:18px auto 0;font-weight:700;color:#cddcff;text-decoration:none}
+  #membScreen .memblegal .membpromo{text-align:center;margin:14px 0 0}
+  #membScreen .memblegal .membpromo #membPromoLink{color:var(--dim)}
   #membScreen .membwait{margin:0;text-align:center;font-family:var(--font-display);font-weight:700;font-size:17px;color:#fff}
   #membScreen .membfree{margin:2px 0 18px;text-align:center;color:var(--dim);font-size:15px}
   #membScreen .membpromo #membPromoLink,#membScreen .pnote .linkbtn{font-weight:700;color:#cddcff;text-decoration:none}
@@ -25296,17 +25308,23 @@ function openOnbMembership(){
   const own = oafPendingDraft ? oafDraftMatches(oafPendingDraft).filter(m=>m.poster).slice(0,5) : [];
   const fan = own.length
     ? `<div class="oafdposters" aria-hidden="true">${own.map(m=>`<div class="oafdposter" style="background-image:url(https://image.tmdb.org/t/p/w185${m.poster})"></div>`).join("")}<span class="oafdmore">+ more</span></div>
-       <p class="membwait" id="membWait">${Number(oafDoneFound).toLocaleString()} films waiting for you</p>` : "";
+       <p class="membwait" id="membWait">${Number(oafDoneFound).toLocaleString()} films found for you</p>` : "";
+  // CAS-1755: the lists the done screen showed, same order, in the done screen's chip style.
+  const moods = (oafPendingDraft && oafPendingDraft.moods) || [];
+  const lists = moods.length
+    ? `<div class="membmoods" id="membLists"><div class="membtoldh">We’ve made these lists for you</div>${moods.map(md=>`<span class="oafdmood">${esc(md.name)}</span>`).join("")}</div>` : "";
+  // CAS-1755: email variant = found films + lists made + one price line, data entry up the screen, and the small
+  // print / Restore Purchases (native) / promo link (web) as one group under the button. No benefits, no price box.
   $("membBody").innerHTML = `
     <span class="cascpill" id="membPill">CASCADE</span>
     <h2 class="membh${needsEmail?" one":""}" id="membHead">${needsEmail?"Become a member":"Become a Cascade member"}</h2>
-    ${needsEmail ? `${fan}<p class="membfree" id="membFree">Your first month is free.</p>` : `<p class="membsub" id="membSub">Join to start watching. Your first month is free.</p>`}
+    ${needsEmail ? `${fan}${lists}${membPriceLineHTML()}` : `<p class="membsub" id="membSub">Join to start watching. Your first month is free.</p>
     <div class="membenefits">
       ${OB_MEMB_BENEFITS.map(b=>`<div class="mbrow">${b.art}
         <span class="mbtx"><span class="mbt">${b.html}</span></span></div>`).join("")}
     </div>
     ${membOfferHTML()}
-    <p class="memfine" id="membFine"${membFineText()?"":" hidden"}>${esc(membFineText())}</p>
+    <p class="memfine" id="membFine"${membFineText()?"":" hidden"}>${esc(membFineText())}</p>`}
     ${needsEmail ? `
     <div id="membEmailField">
       <div class="flabel">Email</div>
@@ -25317,7 +25335,6 @@ function openOnbMembership(){
         <button type="button" class="linkbtn" id="membSigninBtn" onclick="membSignInFromAcctExists()"
                 style="vertical-align:baseline">Sign in</button></p>
     </div>
-    ${membPromoHTML()}
     <div id="membCodeState" hidden>
       <p class="pnote" id="membCodeMsg"></p>
       <div class="flabel">Code</div>
@@ -25327,14 +25344,17 @@ function openOnbMembership(){
       <p class="pnote">Didn't get it?
         <button type="button" class="linkbtn" id="membResend" onclick="membResendCode()"
                 style="vertical-align:baseline">Resend code</button></p>
-    </div>
-    <p class="pnote">By becoming a member you agree to our
-      <button type="button" class="linkbtn" onclick="openPrivacy('membership')">Privacy policy</button> and
-      <a class="linkbtn" href="${MEMB_TERMS_URL}" target="_blank" rel="noopener">Terms of Use</a>.</p>` : ""}
+    </div>` : ""}
     <p class="fielderr" id="membPurchaseMsg" hidden></p>
     <button class="membcta" type="button" onclick="membStart()">${esc(membCtaLabel())}</button>
-    ${membIsNativeApp() ? `<button type="button" class="linkbtn" id="membRestoreBtn" onclick="membRestoreTap()">Restore Purchases</button>` : ""}
-    ${posters?`<div class="rvgrid membgrid" id="membPosterGrid">${posters}</div>`:""}`;
+    ${needsEmail ? `<div class="memblegal" id="membLegal">
+      <p class="pnote">By becoming a member you agree to our
+        <button type="button" class="linkbtn" onclick="openPrivacy('membership')">Privacy policy</button> and
+        <a class="linkbtn" href="${MEMB_TERMS_URL}" target="_blank" rel="noopener">Terms of Use</a>.</p>
+      ${membIsNativeApp() ? `<button type="button" class="linkbtn" id="membRestoreBtn" onclick="membRestoreTap()">Restore Purchases</button>` : ""}
+      ${membPromoHTML()}
+    </div>` : (membIsNativeApp() ? `<button type="button" class="linkbtn" id="membRestoreBtn" onclick="membRestoreTap()">Restore Purchases</button>` : "")}
+    ${needsEmail ? "" : (posters?`<div class="rvgrid membgrid" id="membPosterGrid">${posters}</div>`:"")}`;
   membResetCodeState();   // B10: always opens in State A
   membPromoReset("signup");   // CAS-1565
   membLoadProduct();      // CAS-971: StoreKit's localized price/trial text, native only
@@ -25466,7 +25486,7 @@ function membSetStateAVisible(visible){
   const d = visible ? "" : "none";
   // Lee, 14 Nov: the privacy consent line shows once, with the email it applies to, not again on the code step.
   // Lee, 16 Nov: the First month free box is the email step's only; the code step just asks for the code.
-  [$("membPill"), $("membOffer"), $("membFree"), $("membWait"), body.querySelector(".oafdposters"), body.querySelector(".membhaul"), body.querySelector(".membenefits"),
+  [$("membPill"), $("membOffer"), $("membFree"), $("membWait"), $("membLists"), body.querySelector(".oafdposters"), body.querySelector(".membhaul"), body.querySelector(".membenefits"),
    body.querySelector(".memfine"), $("membEmailField"), $("membPromo"), $("membPosterGrid"),
    // The privacy line specifically — the first .pnote is #membCodeMsg, which holds Change email (CAS-1445).
    body.querySelector('.pnote button[onclick^="openPrivacy"]')?.closest(".pnote")]
@@ -25773,6 +25793,21 @@ function membOfferHTML(){
   const o=membOfferParts();
   return `<div class="memboffer" id="membOffer"><span class="moprice">${esc(o.price)}</span><span class="moterms">${esc(o.terms)}</span></div>`;
 }
+// CAS-1755: the sign-up screen's one price line. The price string is the offer's own (membOfferParts), so the
+// App Store price shows when it differs; the free period reads off the product's intro offer, else the month.
+function membPriceLineHTML(){
+  const p=membProduct;
+  let lead="First month free";
+  if(p && p.priceString){
+    const intro=p.introductoryPrice;
+    if(intro && Number(intro.price)===0 && intro.subscriptionPeriod){
+      const n=(intro.subscriptionPeriod.numberOfUnits||intro.numberOfPeriods||1);
+      const unit=({0:"day",1:"week",2:"month",3:"year"})[intro.subscriptionPeriod.unit]||"month";
+      lead = n===1 ? `First ${unit} free` : `First ${n} ${unit}s free`;
+    } else lead="";
+  }
+  return `<p class="membprice" id="membOffer">${lead?`<b>${esc(lead)}</b>, then `:""}${esc(membOfferParts().price)}. Cancel any time.</p>`;
+}
 function membHasFreeTrial(p){ return !!(p && p.introductoryPrice && Number(p.introductoryPrice.price)===0); }
 function membCtaLabel(){
   // Lee, 23 Nov: on the email step this screen is plainly a sign-up — say so on the button.
@@ -25791,7 +25826,7 @@ async function membLoadProduct(){
   try{ const r=await pl.getProduct({productIdentifier:MEMB_PRODUCT_ID, productType:"subs"}); membProduct=r && r.product || null; }
   catch(e){ console.warn("Cascade: product lookup failed", e); }
   const fine=$("membFine"); if(fine) fine.textContent=membFineText();
-  const offer=$("membOffer"); if(offer){ offer.outerHTML=membOfferHTML(); if(membInCodeState) $("membOffer").style.display="none"; }
+  const offer=$("membOffer"); if(offer){ offer.outerHTML=offer.classList.contains("membprice") ? membPriceLineHTML() : membOfferHTML(); if(membInCodeState) $("membOffer").style.display="none"; }
   const btn=document.querySelector(".membcta"); if(btn && !btn.disabled) btn.textContent=membCtaLabel();
   return membProduct;
 }

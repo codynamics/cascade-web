@@ -35,7 +35,7 @@ function setup({ check = async () => ({ data: true, error: null }), hasAccount =
     if (id === "membBody") return body;
     if (id === "membOffer") return offer;
     if (id === "membPromo") {
-      if (!promo.innerHTML) promo.innerHTML = (/id="membPromo" class="membpromo">([\s\S]*?)<\/div>\s*(?:<div id="membCodeState"|<button class="membcta")/.exec(body.innerHTML) || [])[1] || "";
+      if (!promo.innerHTML) promo.innerHTML = (/id="membPromo" class="membpromo">([\s\S]*?)<\/div>\s*(?:<div id="membCodeState"|<button class="membcta"|<\/div>)/.exec(body.innerHTML) || [])[1] || "";
       return promo;
     }
     if (id.startsWith("membPromo")) {
