@@ -40,8 +40,11 @@ test("CAS-1594 taste: tapping a score-adjustment step saves that value and saves
 
   // CAS-1679: the reload half moved to the integrity suite (S15, signed in): a guest device keeps no agent of its
   // own, so a guest reload boots with cascades.length 0 and hung here (same cause as CAS-1680).
-  await page.locator(`#oaList .oarow[data-style="${style}"] .oarowleft`).click();
-  await page.locator(`#oaList .oarow[data-style="${style}"] .oacstep[data-key="${key}"][data-step="never"]`).click();
+  // CAS-1768: .oarowleft TOGGLES the row (oaToggleStyle), and saving a step leaves it open, so a second tap closed
+  // it and the Never step was never in the DOM. Open the row only if it is not already open.
+  const never = page.locator(`#oaList .oarow[data-style="${style}"] .oacstep[data-key="${key}"][data-step="never"]`);
+  if(!(await never.isVisible())) await page.locator(`#oaList .oarow[data-style="${style}"] .oarowleft`).click();
+  await never.click();
   await expect.poll(read).toBe("never");
 });
 
