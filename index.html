@@ -26448,7 +26448,8 @@ const TOURS = {
   database:{ title:"Database tutorial", steps:[
     {html:TUT_P("<b>Database</b>: every film in Cascade, whether your agent picked it or not."),
       before(){ closeSettings(); openFindScreen(); tutFindSearch(""); }, after(){ tutFindSearch(""); setFindSvc(null); showAgentsHome(); },
-      sel:["#moviesBtn","#movingBtn","#findBtn","#agentsBtn"], narrow:["#agentsBtn","#movingBtn","#moviesBtn"]},
+      // CAS-1746: only the Database tab is this step's target (it used to ring all four tabs, then fade three).
+      sel:["#findBtn"]},
     {html:TUT_P("Search by title, actor or director.", "Separate words with commas to combine them, like \"Nolan, Caine\"."),
       before(){ tutFindSearch("Nolan", true); }, sel:["#findSearchInput"], trail:["#findBtn"]},
     {html:TUT_P("Searched for something? Narrow the results to one of your streaming services."),
