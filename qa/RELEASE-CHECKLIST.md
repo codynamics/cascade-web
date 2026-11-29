@@ -137,7 +137,7 @@
 - [ ] **MEMB-017** Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1583 follow-up check) _(planned, manual)_
   - services, windows, taste, agent and lists are in user_prefs and in the app, before and after reload
 - [ ] **MEMB-018** Signed-out cold load goes straight to the splash (CAS-1577) _(browser, auto)_
-  - no flash of the main nav on a signed-out cold load
+  - no frame of the main nav paints on a cold load before the splash or onboarding (CAS-1753: shell hidden in the markup until boot decides); an onboarded signed-in account sees the nav and never the splash
 - [ ] **MEMB-019** The focused field stays above the keyboard on sign-up and agent-name screens (CAS-1579) _(device, manual)_
   - on iPhone the focused input is not covered by the keyboard on #membScreen and #oafScreen
 - [ ] **NOTIF-001** Tapping a notification lands on Alerts, not the film page _(browser, auto)_

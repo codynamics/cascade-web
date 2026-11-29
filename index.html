@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="boot">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -21,6 +21,10 @@
      window.CASCADE_CONFIG = { SUPABASE_URL, SUPABASE_ANON_KEY } (anon key only — public-safe;
      Row-Level Security protects the data). If the file is ever absent this 404s harmlessly and
      the page loads in guest mode (localStorage) instead. See config.example.js for the template. -->
+<script id="bootFailsafe">
+/* CAS-1753: failsafe — if boot never reaches revealShell (a script error), show the shell rather than a blank page. */
+setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 6000);
+</script>
 <script src="config.js"></script>
 <!-- CAS-765: Supabase client vendored the same way as the Capacitor globals below (see supabase-js.js's
      own header comment) — window.supabase.createClient, loaded as a plain global instead of a runtime
@@ -178,6 +182,10 @@
      distinguishing them. Removing it costs nothing and is the only way the lines are gone at every width. */
   /* CAS-554: 100vh overshoots the visible area in Safari (URL bar/toolbar) but is exactly the app's fullscreen
      viewport — 100dvh tracks whichever is actually visible, with the vh line kept as the pre-dvh fallback. */
+  /* CAS-1753: the shell is hidden in the markup itself (<html class="boot">) and revealed only once boot has
+     decided the destination, so no frame of the main nav can paint before the splash or onboarding. Hiding it
+     after a script ran (CAS-1577) left a window on slow boots. visibility keeps layout, so no reflow on reveal. */
+  html.boot .phone{visibility:hidden}
   .phone{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);
     position:relative;padding-bottom:40px}
   /* CAS-459: on iOS the WKWebView renders edge-to-edge under the notch/status-bar, so the sticky
@@ -28530,6 +28538,8 @@ else if(!openedShared){
   maybeStartTutorial();   // CAS-976: a returning user who finished onboarding before this shipped, or
                            // skipped it too fast to see all five cards, still gets it once on a normal boot.
 }
+// CAS-1753: boot has chosen the destination (splash, onboarding, preview or the app) — only now does the shell show.
+document.documentElement.classList.remove("boot");
 // CAS-940: first-touch acquisition capture. First touch wins — cascade_acq is written once and never
 // overwritten — but the utm_* params are stripped from the URL on every load that carries them, even a
 // later one that doesn't get to write anything, same reasoning as the inv strip below.

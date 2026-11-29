@@ -184,9 +184,10 @@
   area:
     - login
   expect:
-    - "no flash of the main nav on a signed-out cold load"
+    - "no frame of the main nav paints on a cold load before the splash or onboarding (CAS-1753: shell hidden in the markup until boot decides); an onboarded signed-in account sees the nav and never the splash"
   refs:
     - "tests/e2e/CAS-1577.spec.mjs"
+    - "tests/e2e/CAS-1753.spec.mjs"
 - id: MEMB-019
   part: A
   title: "The focused field stays above the keyboard on sign-up and agent-name screens (CAS-1579)"
