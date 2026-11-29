@@ -31432,7 +31432,11 @@ function acctFetchKeepalive(init){
         const { error } = isReviewEmail(email)
           ? await supa.auth.signInWithPassword({ email, password: code })
           : await supa.auth.verifyOtp({ email, token: code, type: 'email' });
-        if(!error) return { ok: true };
+        if(!error){
+          // CAS-1757: tell the code watch this code was used (best effort; never blocks or fails the sign-in).
+          try { Promise.resolve(supa.rpc('mark_code_verified')).catch(()=>{}); } catch(_e){}
+          return { ok: true };
+        }
         logClientHealthEvent("auth_failed", authFailedPayload(error));
         return { ok: false, error: error.message };
       } catch(err){

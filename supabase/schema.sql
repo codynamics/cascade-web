@@ -2109,3 +2109,69 @@ create table if not exists public.email_lines_sent (
   primary key (user_id, line)
 );
 alter table public.email_lines_sent enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- code_requests (CAS-1757) - every sign-in/sign-up code sent by the Send Email hook (migration 0019).
+-- Written by the send-code-email / code-watchdog edge functions (service_role); admins can read. The pg_cron
+-- job that runs the watchdog lives in the migration only (it needs pg_cron/pg_net/Vault, not on every stack).
+-- ---------------------------------------------------------------------------
+create table if not exists public.code_requests (
+  id              uuid primary key default gen_random_uuid(),
+  email           text not null,
+  user_id         uuid,
+  kind            text,                       -- the hook's email_action_type
+  requested_at    timestamptz not null default now(),
+  resend_id       text,
+  send_error      text,
+  delivery_status text,                       -- written by the Resend delivery feed (separate ticket)
+  delivery_at     timestamptz,
+  verified_at     timestamptz,
+  alerted_at      timestamptz,
+  alert_reason    text
+);
+
+create index if not exists code_requests_watch_idx on public.code_requests (alerted_at, verified_at, requested_at);
+create index if not exists code_requests_resend_id_idx on public.code_requests (resend_id);
+
+alter table public.code_requests enable row level security;
+
+drop policy if exists code_requests_select_admin on public.code_requests;
+create policy code_requests_select_admin on public.code_requests
+  for select to authenticated
+  using (exists (select 1 from public.analytics_admins a where a.user_id = auth.uid()));
+
+revoke all on public.code_requests from anon, authenticated;
+grant select on public.code_requests to authenticated;
+
+-- The client calls this once verifyEmailCode succeeds: marks the caller's own latest unverified request (last 30 min).
+create or replace function public.mark_code_verified()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_email text;
+begin
+  if auth.uid() is null then
+    return;
+  end if;
+  select lower(u.email) into v_email from auth.users u where u.id = auth.uid();
+  if v_email is null then
+    return;
+  end if;
+  update public.code_requests
+     set verified_at = now()
+   where id = (
+     select c.id from public.code_requests c
+      where lower(c.email) = v_email
+        and c.verified_at is null
+        and c.requested_at > now() - interval '30 minutes'
+      order by c.requested_at desc
+      limit 1
+   );
+end;
+$$;
+
+revoke all on function public.mark_code_verified() from public, anon;
+grant execute on function public.mark_code_verified() to authenticated;
