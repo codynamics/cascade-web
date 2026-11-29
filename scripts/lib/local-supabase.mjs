@@ -21,12 +21,22 @@ export function isStackRunning(){
 // progress and usually clears once the limit window rolls. Only a failed start is retried; the suites that
 // run afterwards are never retried or skipped here.
 const START_ATTEMPTS = Number(process.env.SUPABASE_START_ATTEMPTS || 4);
-const START_BACKOFF_SEC = Number(process.env.SUPABASE_START_BACKOFF_SEC || 45);
+const START_BACKOFF_SEC = Number(process.env.SUPABASE_START_BACKOFF_SEC || 20);
+
+// The default registry (public.ecr.aws) is the one that refuses the shared runners, and retrying it alone did
+// not clear in run 46301762097 (cold cache, 4 attempts over ~4.5 min). The CLI honours
+// SUPABASE_INTERNAL_IMAGE_REGISTRY, so try ghcr.io first (what the cached images are named after), then
+// docker.io, then the CLI default. An explicit SUPABASE_INTERNAL_IMAGE_REGISTRY in the environment wins.
+const REGISTRIES = process.env.SUPABASE_INTERNAL_IMAGE_REGISTRY
+  ? [process.env.SUPABASE_INTERNAL_IMAGE_REGISTRY]
+  : ["ghcr.io", "docker.io", "public.ecr.aws"];
 
 function startWithRetry(){
   for(let attempt = 1; ; attempt++){
+    const registry = REGISTRIES[(attempt - 1) % REGISTRIES.length];
     try{
-      run("npx", ["supabase", "start"]);
+      console.log(`[local-supabase] attempt ${attempt}: image registry ${registry}`);
+      run("npx", ["supabase", "start"], { SUPABASE_INTERNAL_IMAGE_REGISTRY: registry });
       return;
     }catch(err){
       if(attempt >= START_ATTEMPTS) throw err;
