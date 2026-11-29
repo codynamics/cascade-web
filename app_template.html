@@ -26704,7 +26704,16 @@ function tutScrollIntoPlace(step){
   const els=tutCurrent && tutCurrent.els ? tutCurrent.els : [];
   if(!els.length) return;
   const inCard = step.wholeCard || step.scope==="card";
-  if(!inCard){ els[0].scrollIntoView({block:"center", inline:"center"}); return; }
+  if(!inCard){
+    // CAS-1739: several targets in the mood row were positioned together by tutMoodRowTo; centring only the
+    // first would drag the others back out of the strip, so a multi-target step only settles vertically.
+    els[0].scrollIntoView({block:"center", inline: els.length>1 ? "nearest" : "center"});
+    // A step that points at nothing in the mood row, but trails the selected list chip, brings the row back to
+    // its start if that chip has been scrolled out of sight (else its trail ring would sit over empty space).
+    const row=document.querySelector(".moodrow");
+    if(row && !els.some(e=>row.contains(e)) && (tutCurrent.trail||[]).some(e=>row.contains(e) && !tutIsVisible(e))) tutMoodRowTo(null);
+    return;
+  }
   const z=tutZoomFactor(), top=tutStickyBottom()+10;
   const card=tourCardEl, cr=card.getBoundingClientRect(), tr=els[0].getBoundingClientRect();
   // Lee, 14 Nov: the tour card never sits on the film card. It docks under the whole film card, so the film
@@ -26866,9 +26875,14 @@ function tutorialReposition(){
   // Lee, 16 Nov: several targets side by side (the four nav chips) get a hairline pad, so their rings don't overlap.
   const pad = tutCurrent && tutCurrent.els && tutCurrent.els.length>1 ? 1 : 6;
   const z=tutZoomFactor();
-  const allEls = tutCurrent && tutCurrent.els ? tutCurrent.els : [];
+  // CAS-1739: targets scrolled out of their strip (a mood chip past the row's edge) get no ring or hole, unless
+  // none of them is on screen (then the step keeps them so it still points somewhere).
+  const resolvedEls = tutCurrent && tutCurrent.els ? tutCurrent.els : [];
+  const shownEls = resolvedEls.filter(tutIsVisible);
+  const allEls = shownEls.length ? shownEls : resolvedEls;
   const els = allEls.filter(el=>!tutShut.has(el));
-  const trail = tutCurrent && tutCurrent.trail ? tutCurrent.trail : [];
+  // CAS-1739: a trail chip scrolled out of its strip is not lit (its ring would glow over empty space).
+  const trail = (tutCurrent && tutCurrent.trail ? tutCurrent.trail : []).filter(el=>el===tourCardEl || tutIsVisible(el));
   const box = r => ({x:r.left-pad, y:r.top-pad, w:r.width+pad*2, h:r.height+pad*2});
   const inCard = step.wholeCard || step.scope==="card";
   const clipTop = inCard ? tutStickyBottom() : -Infinity;

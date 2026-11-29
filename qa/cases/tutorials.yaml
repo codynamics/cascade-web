@@ -103,6 +103,16 @@
     - "no step is skipped"
   refs:
     - tests/e2e/tutorial-geometry.spec.mjs
+- id: TUT-028
+  part: A
+  title: "Watch tutorial rings sit over visible targets and no stale ring remains (CAS-1739)"
+  how: browser
+  area:
+    - watch-tut
+  expect:
+    - "every Watch step, at 390x844 and desktop width: each ring and trail outline is inside the app column over a target that is visible in its scrolling strip, and only the current step's targets and trail are outlined"
+  refs:
+    - tests/e2e/CAS-1739.spec.mjs
 - id: TUT-007
   part: C
   title: "iPhone: Watch tutorial step 5 points at the Me chip and the bubble holds still"
