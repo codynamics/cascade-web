@@ -11,8 +11,13 @@ test("CAS-1746: Database tutorial rings only each step's own targets", async ({ 
   await page.locator("#navMenu .navitem", { hasText: "Tutorials" }).click();
   await page.locator(`#tutorialsScreen .tutrow[onclick*="'database'"]`).click();
   await expect(page.locator("#tutScrim")).toHaveClass(/open/);
-  for(let i = 0; i < 6; i++){
-    await expect.poll(() => page.evaluate(() => tutIdx)).toBe(i);
+  let last = -1;
+  for(let n = 0; n < 6; n++){
+    // A step whose anchor does not resolve is skipped (CAS-976), e.g. the service filter when the guest has no
+    // streaming services, so wait for the index to move on rather than for a fixed number.
+    await expect.poll(() => page.evaluate(() => tutIdx)).toBeGreaterThan(last);
+    const i = await page.evaluate(() => tutIdx);
+    last = i;
     await expect.poll(() => page.evaluate(() => tutCurrent && tutCurrent.els.length)).toBeGreaterThan(0);
     await page.waitForTimeout(1800);
     const r = await page.evaluate(() => ({
