@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-194 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+197 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -64,6 +64,17 @@
 - [ ] **FIRSTRUN-007** Signed-out cold load opens on the splash with no flash of the main nav _(browser, auto)_
   - an onboarded device with no stored session opens #splash at boot, with no frame of the app first
   - an onboarded device with a stored session opens the app, not the splash
+- [ ] **FIRSTRUN-008** Onboarding v2 - who tiles, services sections and favourite genres copy (CAS-1708 B) _(browser, auto)_
+  - Who watches movies with you? shows three tiles: Just me (Always on), My partner and Young kids (Tap to add, toggling to ✓ Added and back); Continue is disabled until age is answered
+  - Which services do you have? always shows the rental and streaming sections; no Where do you watch movies? step exists
+  - favourite genres: sub-line reads Switch on the genres you like. Make the ones you love a favourite.
+- [ ] **FIRSTRUN-009** Onboarding v2 - done screen has no agent name and no Cinema/Rent/Stream row, and sorts into Cinema releases (CAS-1708 B) _(browser, auto)_
+  - heading Your agent is ready. with Next: become a member and start watching.
+  - the YOUR AGENT IS WORKING FOR YOU box has only genres and services rows, no Cinema/Rent/Stream row, no agent name, no name field
+  - the list chips include Cinema releases and never Latest and Best
+- [ ] **FIRSTRUN-010** Onboarding v2 - Become a member and Check your email screens (CAS-1708 B) _(browser, auto)_
+  - CASCADE badge sits above a one-line Become a member heading; no Membership title
+  - Check your email: button reads Continue, no Membership title, Change email returns to the email entry
 - [ ] **INV-001** Invite arrival is recorded and a recipient sees the film and one question _(browser, auto)_
   - a ?inv=<token>#/film/<id> link shows the film and one Yes/No question on one screen
 - [ ] **INV-002** Sending an invite creates a real invites record, to one or several friends _(browser, auto)_
@@ -259,10 +270,10 @@
   - one push at 7:30 names the top two films
   - the 17:00 email lists only catch-up films not yet seen
   - the same stage is never announced twice
-- [ ] **FIRSTDAYS-005** Tutorial banner from day +1: hidden for good after a second ✕ _(browser, auto)_
+- [ ] **FIRSTDAYS-005** Tutorial banner from day one: first 3 visits per screen, at most one per visit (CAS-1702, replaces the day-2 / second-X rules) _(browser, auto)_
   - the banner shows only on a screen whose tutorial has not been played
-  - at most one banner per visit (a new visit is an app open or a return after 30+ minutes)
-  - after a second ✕ it never returns
+  - each screen's banner shows on its first 3 visits, at most once per visit, counted per screen (a new visit is an app open or a return after 30+ minutes)
+  - X hides the banner for that visit only and counts as one of the 3; it never ends the banners early
 - [ ] **FIRSTDAYS-006** Rating reminder card from day +2 while fewer than 5 Watched ratings (planned: CAS-1583 follow-up check) _(planned, manual)_
   - the card is never a rating sheet and has a ✕
   - shown at most 3 times in total, counted in user_prefs.view.rnudge.rem

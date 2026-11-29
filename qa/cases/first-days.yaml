@@ -63,14 +63,14 @@
     - "digest:catchup_alert"
 - id: FIRSTDAYS-005
   part: B
-  title: "Tutorial banner from day +1: hidden for good after a second ✕"
+  title: "Tutorial banner from day one: first 3 visits per screen, at most one per visit (CAS-1702, replaces the day-2 / second-X rules)"
   how: browser
   area:
     - firstdays
   expect:
     - "the banner shows only on a screen whose tutorial has not been played"
-    - "at most one banner per visit (a new visit is an app open or a return after 30+ minutes)"
-    - "after a second ✕ it never returns"
+    - "each screen's banner shows on its first 3 visits, at most once per visit, counted per screen (a new visit is an app open or a return after 30+ minutes)"
+    - "X hides the banner for that visit only and counts as one of the 3; it never ends the banners early"
   refs:
     - "tests/js/cas1534-tutorial-banner.test.mjs"
     - "qa/firstdays/a.json"
