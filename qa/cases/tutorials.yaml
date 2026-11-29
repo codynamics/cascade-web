@@ -113,6 +113,16 @@
     - "every Watch step, at 390x844 and desktop width: each ring and trail outline is inside the app column over a target that is visible in its scrolling strip, and only the current step's targets and trail are outlined"
   refs:
     - tests/e2e/CAS-1739.spec.mjs
+- id: TUT-029
+  part: A
+  title: "Database tutorial step 4 spotlights a Where it lists panel with the button its text names (CAS-1744)"
+  how: browser
+  area:
+    - tut-database
+  expect:
+    - "play the Database tutorial to the Where it lists step: the outlined result carries a Show in Watch or Add it to… button whenever any result does, and the step text only promises a button when a result has one"
+  refs:
+    - tests/e2e/CAS-1744.spec.mjs
 - id: TUT-007
   part: C
   title: "iPhone: Watch tutorial step 5 points at the Me chip and the bubble holds still"

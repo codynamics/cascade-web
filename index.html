@@ -26450,9 +26450,18 @@ const TOURS = {
       before(){ tutFindSearch("Nolan", true); }, sel:["#findSearchInput"], trail:["#findBtn"]},
     {html:TUT_P("Searched for something? Narrow the results to one of your streaming services."),
       before(){ tutFindSearch("Nolan"); }, sel:["#findSvcFilt"], trail:["#findBtn"]},
-    {html:TUT_P("This shows which of your lists the film is in. Tap <b>Show in Watch</b> to jump to it.",
-      "If it isn't in a list you'd expect, tap <b>Add it to…</b> to put it there."),
-      before(){ tutFindSearch("Nolan"); }, sel:["#findListWrap .wilpanel"], trail:["#findBtn"]},
+    // CAS-1744: the panel's buttons depend on the film (a Premium film has none), so the spotlight goes to the
+    // first result whose panel carries a button this step names, and the copy says "when a result has a button".
+    {html:TUT_P("This shows which of your lists the film is in, or why it isn't. When a result has a button, tap it: <b>Show in Watch</b> jumps to the list.",
+      "If a film isn't in a list you'd expect, its button offers a fix, like <b>Add it to…</b>."),
+      before(){ tutFindSearch("Nolan"); },
+      get sel(){
+        const wrap=$("findListWrap"); if(!wrap) return ["#findListWrap .wilpanel"];
+        const pick=[...wrap.querySelectorAll(".wilpanel")].find(p=>[...p.querySelectorAll(".wilbtn")].some(b=>/^(Show in Watch|Add it to)/.test(b.textContent.trim())));
+        if(!pick) return ["#findListWrap .wilpanel"];
+        wrap.querySelectorAll("[data-tutwil]").forEach(e=>e.removeAttribute("data-tutwil"));
+        pick.setAttribute("data-tutwil","1"); return ["#findListWrap .wilpanel[data-tutwil]"]; },
+      trail:["#findBtn"]},
     {html:TUT_P("Like a search? Tap <b>Save as list</b> to turn it into a list, so its films are always one tap away in Watch."),
       before(){ tutFindSearch("Nolan"); }, sel:["#findSaveAsMoodBtn"], trail:["#findBtn"]},
   ]},

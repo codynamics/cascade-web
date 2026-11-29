@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-192 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+193 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -181,6 +181,8 @@
   - no step is skipped
 - [ ] **TUT-028** Watch tutorial rings sit over visible targets and no stale ring remains (CAS-1739) _(browser, auto)_
   - every Watch step, at 390x844 and desktop width: each ring and trail outline is inside the app column over a target that is visible in its scrolling strip, and only the current step's targets and trail are outlined
+- [ ] **TUT-029** Database tutorial step 4 spotlights a Where it lists panel with the button its text names (CAS-1744) _(browser, auto)_
+  - play the Database tutorial to the Where it lists step: the outlined result carries a Show in Watch or Add it to… button whenever any result does, and the step text only promises a button when a result has one
 - [ ] **TUT-GEO** Every tour step lands on its target and holds still (390x844) _(browser, auto)_
   - ring on the target, arrow tip on the target, bubble on screen and clear of it, nothing moves 500 ms after the bubble shows, no step skipped. Any ticket that adds, removes or changes a tour step updates tests/e2e/tutorial-geometry.spec.mjs in the same commit
 - [ ] **WATCH-001** Header carries Watch, Alerts, Find and Agents in one row at every phone width _(browser, auto)_
