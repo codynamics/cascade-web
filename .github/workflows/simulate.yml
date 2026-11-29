@@ -62,6 +62,13 @@ jobs:
         with:
           node-version: 20
 
+      - name: Ensure the four QA accounts exist (CAS-1687)
+        run: |
+          # Idempotent: a no-op when all four exist; otherwise rebuild the set (reset = teardown + create, so a
+          # partial set never leaves `create` refusing). Staging only - the guard in qa.sim.accounts and the step above.
+          if python -m qa.sim.accounts list | grep -q '(missing)'; then
+            python -m qa.sim.accounts reset
+          fi
       - name: Account ids (the four QA accounts)
         run: python -m qa.sim.accounts list | tee "$RUNNER_TEMP/accounts.txt"
 
