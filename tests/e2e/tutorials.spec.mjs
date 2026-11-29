@@ -52,6 +52,10 @@ test("CAS-1551 tutorials: the tutorial list, TOURS and the Tutorials screen's ro
 
 for(const key of TOUR_KEYS){
   test(`CAS-1551 tutorials: the ${key} tutorial runs every step to its closing card`, async ({ page }) => {
+    // CAS-1769: the walk is one test over a whole tour (the Alerts tour is the longest); on a loaded CI shard in the
+    // iOS project it took 60-72s, and its slowest runs hit the 90s test timeout mid-walk, which Playwright reports
+    // as "locator.click: Target page, context or browser has been closed" on the last click. Triple the budget.
+    test.slow();
     await guestOnboarded(page);
     if(key === "invite") await fakeSignedIn(page, 10);   // the Invite tour (and its row) need an account
     await startFromMenu(page, key);
