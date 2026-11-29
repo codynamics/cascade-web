@@ -44,3 +44,7 @@ supabase/.branches/
 playwright-report-integrity/
 qa-artifacts/
 qa-reports/
+
+# CAS-1711: per-test report written by the deployed-smoke run
+deployed-smoke-report.json
+smoke-result.json
