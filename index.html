@@ -3151,16 +3151,18 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     #membScreen .oafwfilm,#membScreen .oafwico.agent svg circle{animation:none}
   }
   /* Done screen (Lee, 13 Nov pm): the agent comes alive, counts what it has found, plays back the answers. */
-  #oafScreen .oafdhero{display:flex;flex-direction:column;align-items:center;text-align:center;margin:6px 0 4px}
-  #oafScreen .oafdbot{position:relative;width:76px;height:76px;border-radius:22px;display:grid;place-items:center;
+  #oafScreen .oafdhero{display:flex;flex-direction:column;align-items:center;text-align:center;margin:0 0 2px}
+  #oafNav.morebelow::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:36px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(10,14,26,0),var(--bg))}
+  #oafScreen .oafdbot{position:relative;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;
     color:#fff;background:linear-gradient(135deg,#8b5cf6,#38bdf8);box-shadow:0 0 28px rgba(139,92,246,.55);
     animation:oafdPop .6s cubic-bezier(.2,1.4,.4,1) both}
-  #oafScreen .oafdbot svg{width:40px;height:40px;position:relative}
-  #oafScreen .oafdbot .ring{position:absolute;inset:-6px;border-radius:26px;border:2px solid rgba(139,92,246,.6);
+  #oafScreen .oafdbot svg{width:28px;height:28px;position:relative}
+  #oafScreen .oafdbot .ring{position:absolute;inset:-5px;border-radius:20px;border:2px solid rgba(139,92,246,.6);
     animation:oafdRing 2.4s ease-out .4s infinite}
   #oafScreen .oafdbot .ring.r2{animation-delay:1.6s}
   #oafScreen .oafdbot svg circle{animation:oafwBlink 3s ease-in-out 1s infinite}
-  #oafScreen .oafdtitle{margin:16px 0 2px;text-align:center}
+  #oafScreen .oafdtitle{margin:10px 0 2px;text-align:center}
   #oafScreen .oafdsub{margin:0;color:var(--dim);font-size:14px}
   /* CAS-1699: Who watches movies with you? - three tiles are the controls (lit = gradient border + icon tile + glow). */
   #oafScreen .whotiles{display:flex;gap:10px;margin:20px 0 14px;align-items:stretch}
@@ -7506,6 +7508,7 @@ let _kbFitTimer = null, _kbFitLayer = null;
 function kbFitClear(layer){
   if(!layer) return;
   layer.style.top=""; layer.style.height=""; layer.style.bottom="";
+  if(layer.id==="oafScreen"){ const n=document.getElementById("oafNav"); if(n) n.style.bottom=""; }   // CAS-1754
 }
 function kbFitActiveInput(){
   const a=document.activeElement;
@@ -7519,6 +7522,8 @@ function kbFitApply(center){
   if(!vv || Math.round(vv.height)>=Math.round(window.innerHeight)){ kbFitClear(hit.layer); return; }
   _kbFitLayer=hit.layer;
   hit.layer.style.top=vv.offsetTop+"px"; hit.layer.style.bottom="auto"; hit.layer.style.height=vv.height+"px";
+  // CAS-1754: the fixed Continue bar rides the keyboard's top edge too, so it stays visible while typing.
+  if(hit.layer.id==="oafScreen"){ const n=document.getElementById("oafNav"); if(n) n.style.bottom=Math.max(0, window.innerHeight-vv.offsetTop-vv.height)+"px"; }
   if(center){
     clearTimeout(_kbFitTimer);
     _kbFitTimer=setTimeout(()=>{
@@ -22773,6 +22778,16 @@ function oafTopSvc(){
   return oafState.topSvc && prefs.sub.has(oafState.topSvc) ? oafState.topSvc : null;
 }
 function oafPerson(){ return oafState ? (oafState.person||"").trim() : ""; }
+// CAS-1754: the list is named with the person's canonical name when the typed name matches a director/cast member
+// in the film data ("tom cruise" -> "Tom Cruise"); otherwise the typed name, title-cased.
+function oafPersonName(){
+  const typed=oafPerson(); if(!typed) return "";
+  const k=normSearchText(typed);
+  for(const m of (typeof MOVIES!=="undefined" ? MOVIES : [])){
+    for(const n of [m.director, ...(m.cast||[])]) if(n && normSearchText(n)===k) return n;
+  }
+  return typed.replace(/\S+/g, w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase());
+}
 // Only the windows picked on the where step ever carry an alert — a window not picked is never set on, in
 // the done screen's own alert rows and in oneAgentBuildDraft's styles[s].al, whatever oafState itself holds.
 function oafActiveWindows(){
@@ -22886,7 +22901,7 @@ function oneAgentBuildDraft(){
     dateStyles: oafState.partner==="yes" ? Object.keys(oafState.together) : [],
     familyStyles: oafState.children==="yes" ? Object.keys(oafState.family) : [],
     topSvc: oafTopSvc(),
-    person: oafPerson(),
+    person: oafPersonName(),
   };
   const moods = oneAgentStarterMoods(who, ages);
   return {styles, moods, name:""};   // CAS-1692: agents carry no name
@@ -23059,7 +23074,7 @@ function oafPeopleHTML(){
   return `<h2 class="osh">A favourite actor or director?</h2>
     <p class="ossub">We'll make them a list, so you never miss their films. Or skip this.</p>
     <label class="oafpfield"><input type="text" class="osfield" id="oafP_person" placeholder="e.g. Cate Blanchett" maxlength="40"
-      autocomplete="off" value="${escA(oafState.person||"")}" aria-label="Favourite actor or director">
+      autocomplete="off" enterkeyhint="next" value="${escA(oafState.person||"")}" aria-label="Favourite actor or director">
 </label>`;
 }
 function oafWirePeople(){
@@ -23070,6 +23085,8 @@ function oafWirePeople(){
       $("oafCta").textContent = oafPerson() ? "Continue" : "Skip";
     };
     input.oninput=()=>{ oafState[key]=input.value; sync(); };
+    // CAS-1754: Return does what Continue does.
+    input.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); input.blur(); window.oafGoContinue(); } };
     sync();
   });
 }
@@ -23089,7 +23106,7 @@ function oafSeedWhoLists(){
     oafState.familyInit=true;
   }
 }
-const OAF_AGE_TILES = [["18plus","18 or over",""],["under18","Under 18"," sm"]];
+const OAF_AGE_TILES = [["under18","Under 18"," sm"],["18plus","18 or over",""]];   // CAS-1754: Under 18 on the left
 function oafAgeTilesHTML(){
   return `<div class="whotiles agetiles" role="radiogroup" aria-labelledby="oafAgeHd">${OAF_AGE_TILES.map(([val,label,sm])=>{
     const on=oafState.age===val;
@@ -23218,7 +23235,7 @@ function oafDoneHTML(){
     </div>
     <div class="oafdcount"><b id="oafDoneCount">0</b><span>films already found for you</span></div>
     ${posters ? `<div class="oafdposters" aria-hidden="true">${posters}<span class="oafdmore">+ more</span></div>` : ""}
-    <div class="oafdmoods"><div class="oafdtoldh">Sorted into your lists</div>
+    <div class="oafdmoods"><div class="oafdtoldh">We’ve made these lists for you</div>
       ${draft.moods.map((m,i)=>`<span class="oafdmood" style="--i:${i}">${esc(m.name)}</span>`).join("")}</div>
     <div class="oafdtold"><div class="oafdtoldh">Your agent is working for you</div>${told}</div>`;
 }
@@ -23262,6 +23279,20 @@ function oafBlocked(){
   if(oafStep==="topSvc") return !oafState.topSvc;
   return false;
 }
+// CAS-1754: the iOS form bar (arrows + tick) does nothing useful on the people step - hide it there, restore elsewhere.
+let oafAccessoryHidden = false;
+function oafAccessoryBar(visible){
+  const K=(typeof Capacitor!=="undefined" && Capacitor.Plugins) ? Capacitor.Plugins.Keyboard : null;
+  if(!K || !K.setAccessoryBarVisible || oafAccessoryHidden===!visible) return;
+  oafAccessoryHidden=!visible;
+  try{ K.setAccessoryBarVisible({isVisible:visible}); }catch(e){}
+}
+// CAS-1754: soft fade above Proceed on the done screen while there is more to scroll.
+function oafUpdateFade(){
+  const sc=$("oafScreen"), nav=$("oafNav"); if(!sc||!nav) return;
+  nav.classList.toggle("morebelow", oafStep==="done" && sc.scrollHeight-sc.scrollTop-sc.clientHeight>8);
+}
+{ const sc=document.getElementById("oafScreen"); if(sc) sc.addEventListener("scroll",oafUpdateFade,{passive:true}); }
 // Paints the current step into #oafInner plus the shared header/footer chrome — never touches scroll
 // position, so a chip toggle's own repaint (a chip toggle) doesn't jump the screen back to the top.
 function oafPaint(){
@@ -23280,6 +23311,8 @@ function oafPaint(){
   const blocked = oafBlocked();
   cta.disabled = blocked;
   cta.classList.toggle("blocked", blocked);
+  oafAccessoryBar(oafStep!=="people");
+  oafUpdateFade();
   if(oafStep==="who") oafWireWho();
   else if(oafStep==="services") oafWireServices();
   else if(oafStep==="favourites") oafWireFavourites();
@@ -23375,6 +23408,7 @@ function oafGoContinueInner(){
 // Closes the overlay chrome without touching oafState/draft (shared by Start watching, Back-to-splash and the
 // hand-off to membership).
 function oafHide(){
+  oafAccessoryBar(true);
   $("oafScreen").classList.remove("open");
   $("oafHdr").hidden=true; $("oafNav").hidden=true;   // Lee, 1 Nov: these stayed over Watch after Start watching
   lockBodyScroll(false);
