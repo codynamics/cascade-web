@@ -26,7 +26,11 @@ async function seedStreamFilms(page, cascadeId){
   await page.evaluate(({ cascadeId, onId, offId }) => {
     // CAS-1729: clear the account-wide gates (language "xx" -> passesTasteBase, confirmed offer -> showable(),
     // _fixture -> no status rederive), as tests/js/invariants.test.mjs's fixtureFilm does.
-    const FIX = { _fixture: true, language: "xx", availability_confidence: "confirmed", genres: [], age_rating: null };
+    // CAS-1765: NOT _fixture — matchesServices() returns true for a fixture film (CAS-491), so the service gate
+    // under test never ran and the not-my-service film always listed. claimedStatus stands in for the pipeline's
+    // claim, which deriveStatus() reads (captureClaimedStatus only runs at load).
+    const FIX = { language: "xx", availability_confidence: "confirmed", genres: [], age_rating: null,
+      claimedStatus: ["included_streaming"] };
     MOVIES.push({ tmdb_id: onId, title: "CAS-753 — On My Service", status: ["included_streaming"],
       offers: [{ type: "sub", service: "Stan", price: null }], ...FIX });
     MOVIES.push({ tmdb_id: offId, title: "CAS-753 — Not My Service", status: ["included_streaming"],
@@ -77,8 +81,10 @@ test("CAS-753 AC1/AC2: default on hides a film only on an unpicked service; the 
   // so this uses a Drama-favourite list over rule-passing fixtures instead of seedStreamFilms.
   await toWatchScreen(page, "stream");
   await page.evaluate(({ onId, offId }) => {
-    const FIX = { _fixture: true, language: "xx", availability_confidence: "confirmed", genres: ["Drama"],
-      age_rating: null, wm_user_rating: 90, wm_critic_score: 90 };
+    // CAS-1765: NOT _fixture (matchesServices() lets every fixture film through, CAS-491); claimedStatus is what
+    // deriveStatus() reads for a film pushed after load.
+    const FIX = { language: "xx", availability_confidence: "confirmed", genres: ["Drama"],
+      age_rating: null, wm_user_rating: 90, wm_critic_score: 90, claimedStatus: ["included_streaming"] };
     MOVIES.push({ tmdb_id: onId, title: "CAS-753 — On My Service", status: ["included_streaming"],
       offers: [{ type: "sub", service: "Stan", price: null }], ...FIX });
     MOVIES.push({ tmdb_id: offId, title: "CAS-753 — Not My Service", status: ["included_streaming"],
