@@ -26516,11 +26516,10 @@ function tutMenuShow(on){
 // (finished=false — no "That's Watch", no step count). The moods line appears once a "moods" tutorial
 // exists (Lee, 14 Nov), so it is never pointing at something that isn't there.
 function tutWatchFinaleHTML(finished){
-  // Lee, 16 Nov: one list — "There are tutorials for Moods, Alerts, Database and your Agent too". Moods is
-  // named only once that tutorial exists.
-  const names=[...(TOURS.moods ? ["<b>Lists</b>"] : []), "<b>Alerts</b>", "<b>Database</b>", "<b>Taste</b>"];
+  // CAS-1740: list-free on purpose. A named list went stale every time a tutorial was added (Invite a friend
+  // was missing), so this points at the Tutorials screen instead of repeating its contents.
   return TUT_P((finished ? "That's Watch. " : "") + "You can replay this tutorial any time.",
-    `There are tutorials for ${names.slice(0,-1).join(", ")} and ${names[names.length-1]} too, under <b>Tutorials</b> in the menu.`);
+    "There are other tutorials too, under <b>Tutorials</b> in the menu.");
 }
 function tutMadeMoodsHTML(){
   const get=id=>watchMoods.find(m=>m.id===id), b=m=>`<b>${esc(m.name)}</b>`;
