@@ -70,8 +70,27 @@ test.afterEach(async ({ page }) => {
 });
 
 test("CAS-753 AC1/AC2: default on hides a film only on an unpicked service; the Filters toggle restores it", async ({ page }) => {
-  const cascadeId = await toWatchScreen(page, "stream");
-  await seedStreamFilms(page, cascadeId);
+  // CAS-1674 (Decision 30 Nov, option a): the account-wide "only my services" toggle is superseded by the
+  // per-list service scope — a list on "My services" (the default) hides a film only on a service you haven't
+  // picked; a list set to "Any service" (Lee, 9 Nov) or to one service is not limited to your services. The
+  // films must meet the list's own rules (a hand-added mood.in film bypasses every gate, services included),
+  // so this uses a Drama-favourite list over rule-passing fixtures instead of seedStreamFilms.
+  await toWatchScreen(page, "stream");
+  await page.evaluate(({ onId, offId }) => {
+    const FIX = { _fixture: true, language: "xx", availability_confidence: "confirmed", genres: ["Drama"],
+      age_rating: null, wm_user_rating: 90, wm_critic_score: 90 };
+    MOVIES.push({ tmdb_id: onId, title: "CAS-753 — On My Service", status: ["included_streaming"],
+      offers: [{ type: "sub", service: "Stan", price: null }], ...FIX });
+    MOVIES.push({ tmdb_id: offId, title: "CAS-753 — Not My Service", status: ["included_streaming"],
+      offers: [{ type: "sub", service: "Mubi", price: null }], ...FIX });
+    const styles = {};
+    Object.keys(TASTE_SHORT).forEach(g => { styles[g] = { bar: 0, al: { cinema: true, rent: true, stream: true } }; });
+    cascades[0].styles = styles;
+    saveCascades();
+    watchMoods = [{ ...oamMoodDefaultFields(), id: "cas753", v2: true, name: "CAS-753", styles: ["Drama"], favs: ["Drama"] }];
+    watchMoodSel = "cas753";
+    invalidateComputeCaches();
+  }, { onId: FILM_ON, offId: FILM_OFF });
   await setMyServices(page, ["Stan"]);
   await page.evaluate(() => render());
   await toStreamTab(page);
@@ -80,15 +99,16 @@ test("CAS-753 AC1/AC2: default on hides a film only on an unpicked service; the 
   await expect(page.locator(`#card-${FILM_OFF}`)).toHaveCount(0);
   const before = Number(await page.locator('#groups .group[data-g="included_streaming"] .gcount').textContent());
 
-  // AC2: the mood sheet's own toggle (styled like the sheet's other rows) restores the hidden film, and the
-  // section count moves to match — CAS-1247: it's a draft now, so it takes a Save, not just a close, to
-  // actually apply (closing without saving discards, by design — see cas1247's own AC6).
-  await page.locator(".moodchip.on").click();
-  const sw = page.locator("#watchMineOnlySwitch");
-  await expect(sw).toHaveClass(/\bon\b/);
-  await sw.click();
-  await expect(sw).not.toHaveClass(/\bon\b/);
-  await page.locator("#moodSaveBtn").click();
+  // AC2: the list sheet's "Any service" chip restores the hidden film (draft — it takes a Save to apply), and
+  // the section count moves to match.
+  await page.evaluate(() => {
+    window.openOamMoodSheetFor("cas753");
+    if (!oamSecOpen.has("svc")) window.oamToggleSec("svc");
+  });
+  const anyBtn = page.locator('#watchSheetBody .chip:text-is("Any service")');
+  await expect(page.locator('#watchSheetBody .chip:text-is("My services")')).toHaveAttribute("aria-pressed", "true");
+  await anyBtn.click();
+  await page.locator('#watchSheetBody button:text-is("Save")').click();
 
   await expect(page.locator(`#card-${FILM_OFF}`)).toBeVisible();
   const after = Number(await page.locator('#groups .group[data-g="included_streaming"] .gcount').textContent());
