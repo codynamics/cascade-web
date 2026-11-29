@@ -51,7 +51,7 @@ test("CAS-1708 B3: favourite genres sub-line, and the done screen has no agent n
   await cta.click();                                           // services -> favourites (one service: no topSvc)
   await settled(page);
   await expect(page.locator("#oafInner .osh")).toHaveText("Your favourite genres");
-  await expect(page.locator("#oafInner .ossub")).toHaveText("Switch on the genres you like. Make the ones you love a favourite.");
+  await expect(page.locator("#oafInner .ossub").first()).toHaveText("Switch on the genres you like. Make the ones you love a favourite.");
   await page.locator('.favcell[data-style="Drama"] .favbtn.check').click();
   await cta.click();                                           // favourites -> people
   await cta.click();                                           // people -> done
