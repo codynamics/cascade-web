@@ -26684,7 +26684,14 @@ function tutorialAdvance(dir){
     // tour card is held back until the settle pass has placed it.
     const sig0 = tourCardId+":"+(tourCardId!=null && expandedSet.has(tourCardId));
     if(step.before) step.before();
-    const resolved=tutResolveStep(step);
+    let resolved=tutResolveStep(step);
+    // CAS-1720: a card-scoped anchor that doesn't resolve is retried once before it is skipped. A captured
+    // card that has since been detached or has no rect (a slow runner re-rendering the listing) is the one
+    // transient cause; re-capture it and look again. A card that is genuinely absent still skips (CAS-976).
+    if(!resolved && step.scope==="card"){
+      const stale = !tourCardEl || !tourCardEl.isConnected || tourCardEl.getBoundingClientRect().width<=0;
+      if(stale){ if(tutV2Active) v2CaptureCard(); else tutCaptureCard(); resolved=tutResolveStep(step); }
+    }
     if(resolved){
       tutHoldCard = (step.scope==="card" || step.wholeCard) && sig0 !== tourCardId+":"+(tourCardId!=null && expandedSet.has(tourCardId));
       tutIdx=idx; tutCurrent=resolved; showTutorialCard(); return true;
