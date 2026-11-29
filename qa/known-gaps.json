@@ -7,90 +7,18 @@
   "bench",
   "phone",
   "production",
-  "real",
   "review"
  ],
  "no-agent-name": [
   "bench",
   "production",
-  "real",
   "review"
  ],
  "tut-banners": [
   "bench",
   "phone",
   "production",
-  "real",
   "review"
- ],
- "watch-tut": [
-  "real"
- ],
- "firstdays": [
-  "real"
- ],
- "alerts-email": [
-  "real"
- ],
- "alerts-push": [
-  "real"
- ],
- "tut-lists": [
-  "real"
- ],
- "tut-alerts": [
-  "real"
- ],
- "tut-database": [
-  "real"
- ],
- "tut-agent": [
-  "real"
- ],
- "tut-invite": [
-  "real"
- ],
- "watch": [
-  "real"
- ],
- "database": [
-  "real"
- ],
- "taste": [
-  "real"
- ],
- "invites": [
-  "real"
- ],
- "m-account": [
-  "real"
- ],
- "m-friends": [
-  "real"
- ],
- "m-invites": [
-  "real"
- ],
- "m-services": [
-  "real"
- ],
- "m-settings": [
-  "real"
- ],
- "m-analysis": [
-  "real"
- ],
- "m-tutorials": [
-  "real"
- ],
- "m-recommend": [
-  "real"
- ],
- "m-help": [
-  "real"
- ],
- "m-about": [
-  "real"
  ],
  "ad-signin": [
   "real"

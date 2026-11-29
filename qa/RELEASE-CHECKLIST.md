@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-197 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+225 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -469,6 +469,66 @@
 
 ## Part D
 
+- [ ] **REAL-020** The deployed staging site serves this build (version stamp) _(browser, auto)_
+  - version.json on the site is at or past this commit's build
+  - CASCADE_CONFIG.ENV is staging; own case so a stale stamp fails only this one
+- [ ] **REAL-021** A new person's Cinema releases list and Me list exist after onboarding _(browser, auto)_
+  - the Watch list chips show Cinema releases and the account has a list
+- [ ] **REAL-022** No agent name is asked for or shown on Watch, Alerts, Database or Taste _(browser, auto)_
+  - none of the four main screens contains agent-naming text
+- [ ] **REAL-030** Day-one tutorial banners show on Alerts, Database and Taste; X hides one _(browser, auto)_
+  - a new account sees the banner on each screen on its first visit
+  - tapping X removes that banner for the visit
+- [ ] **REAL-040** Watch: film card opens, a Watched answer is saved _(browser, auto)_
+  - the card stays usable after opening the film page
+  - a Watched answer is recorded
+- [ ] **REAL-050** Database: a film title typed in the search is found _(browser, auto)_
+  - the Database screen lists the film searched for
+- [ ] **REAL-060** Taste: the Taste screen opens for an account that has rated a film _(browser, auto)_
+  - the Taste (agents) screen opens with content
+- [ ] **REAL-070** Alerts in the app: Alerts opens and the in-app setting can be switched and restored _(browser, auto)_
+  - Alerts screen has content
+  - Allow in-app notifications toggles both ways
+- [ ] **REAL-071** Alerts by email: the email setting saves (Blocked until the mailbox secrets exist) _(browser, auto)_
+  - Send me alerts by email toggles; reported Blocked while MS_* secrets are missing (CAS-1574)
+- [ ] **REAL-072** Alerts by push: Notification Settings offers the push setting _(browser, auto)_
+  - the Notification Settings screen opens and names push or notifications
+- [ ] **REAL-080** Invite a friend: the invite sheet opens for a film and cancels without sending _(browser, auto)_
+  - #filmInvite opens with an Invite action and closes on Cancel; nothing is sent
+- [ ] **REAL-090** Menu: Account opens and shows the account _(browser, auto)_
+  - the Account screen opens
+- [ ] **REAL-091** Menu: Friends opens _(browser, auto)_
+  - the Friends screen opens
+- [ ] **REAL-092** Menu: Movie Invites opens _(browser, auto)_
+  - the Movie Invites screen opens
+- [ ] **REAL-093** Menu: My Streaming Services opens _(browser, auto)_
+  - the services screen opens
+- [ ] **REAL-094** Menu: Settings opens and lists Notification Settings _(browser, auto)_
+  - the Settings screen opens with Notification Settings
+- [ ] **REAL-095** Menu: Streaming Analysis opens _(browser, auto)_
+  - the Streaming Analysis screen opens
+- [ ] **REAL-096** Menu: Tutorials opens and lists the tours _(browser, auto)_
+  - the Tutorials screen opens with the Watch tour
+- [ ] **REAL-097** Menu: Recommend Cascade opens _(browser, auto)_
+  - the Recommend Cascade sheet opens
+- [ ] **REAL-098** Menu: Help opens _(browser, auto)_
+  - the Help screen opens
+- [ ] **REAL-099** Menu: About opens and shows the build line _(browser, auto)_
+  - the About screen opens with its Build section
+- [ ] **REAL-100** Lists tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-101** Alerts tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-102** Database tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-103** Taste tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-104** Invite a friend tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-105** Watch tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-110** Early account days: a day-0 account has an error-free Alerts screen _(browser, auto)_
+  - Alerts text holds no undefined or NaN
 - [ ] **REAL-001** A new person signs up on the deployed staging site and uses the core features _(browser, auto)_
   - the deployed site serves this commit and reports CASCADE_CONFIG.ENV staging
   - sign-up with promo code CASCADEFRIENDS sends the real six-digit code email from the staging sender with no confirmation link

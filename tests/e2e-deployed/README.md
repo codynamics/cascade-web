@@ -13,6 +13,14 @@ hosts. The test account is deleted before and after every run.
 
 Production is NOT covered here: it is a separate ticket.
 
+## Per-area cases (CAS-1711)
+
+`deployed-areas.spec.mjs` runs after the sign-up spec: one fresh `lee+cqa-areas-<run>@` person signs up once, then each
+test is one case from `qa/cases/real-areas.yaml` (REAL-020 .. REAL-110: build stamp, onboarding results, banners, Watch,
+Database, Taste, Alerts, invites, every menu item, each tutorial). Playwright writes `deployed-smoke-report.json` and
+`ci/qa_report.py --report` records each case on its own. Email-reading cases are skipped (reported Blocked) until the `MS_*`
+secrets exist. The build-stamp check (REAL-020) is its own case. The admin-website areas are a separate ticket.
+
 ## Keeping it current
 
 Any ticket that changes sign-up, onboarding, first-run setup, or the features the spec uses (film card, watched answer,
