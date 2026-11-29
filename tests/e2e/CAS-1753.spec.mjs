@@ -46,7 +46,13 @@ async function load(page, { session, onboarded }){
       const n = document.getElementById("navMenuBtn");
       if(n){
         const r = n.getBoundingClientRect(), cs = getComputedStyle(n);
-        if(r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0) window.__cas1753.navFrames++;
+        if(r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0){
+          // Painted means actually seen: the splash / onboarding layers are opaque and sit above the shell, so a
+          // frame where one of them covers the nav's centre shows no nav (WebKit reveals the shell and opens the
+          // splash in the same frame, which computed style alone cannot tell apart from a flash).
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if(top && (top === n || n.contains(top) || (top.closest && top.closest(".phone")))) window.__cas1753.navFrames++;
+        }
       }
       const s = document.getElementById("splash");
       if(s && s.classList.contains("open")) window.__cas1753.splashSeen = true;
