@@ -277,20 +277,22 @@ def load_areas(root=ROOT):
         return json.load(fh)
 
 
-def sync_inventory(cur, cases, areas):
-    """Upsert qa_areas from qa/areas.json and qa_cases from qa/cases/*.yaml; delete rows no longer in the repo."""
+def sync_inventory(cur, cases, areas, prune=True):
+    """Upsert qa_areas from qa/areas.json and qa_cases from qa/cases/*.yaml; with `prune`, delete rows no longer in the repo."""
     for i, a in enumerate(areas):
         cur.execute("insert into qa_areas (id, area_group, name, ord, applies) values (%s,%s,%s,%s,%s)"
                     " on conflict (id) do update set area_group=excluded.area_group, name=excluded.name,"
                     " ord=excluded.ord, applies=excluded.applies",
                     [a["id"], a.get("group"), a["name"], i + 1, list(a.get("applies") or [])])
-    cur.execute("delete from qa_areas where not (id = any(%s))", [[a["id"] for a in areas]])
+    if prune:
+        cur.execute("delete from qa_areas where not (id = any(%s))", [[a["id"] for a in areas]])
     for c in cases:
         cur.execute("insert into qa_cases (id, title, area_ids, kind, how, status, updated_at) values (%s,%s,%s,%s,%s,%s, now())"
                     " on conflict (id) do update set title=excluded.title, area_ids=excluded.area_ids, kind=excluded.kind,"
                     " how=excluded.how, status=excluded.status, updated_at=now()",
                     [c["id"], c.get("title"), list(c.get("area") or []), case_kind(c), c.get("how"), case_status(c)])
-    cur.execute("delete from qa_cases where not (id = any(%s))", [[c["id"] for c in cases]])
+    if prune:
+        cur.execute("delete from qa_cases where not (id = any(%s))", [[c["id"] for c in cases]])
 
 
 
@@ -324,14 +326,16 @@ def warn_not_recorded(exc):
     print("::warning::" + msg)
 
 
-def write_rows(dsn, rows, case_rows=(), cases=None, areas=None):
+def write_rows(dsn, rows, case_rows=(), cases=None, areas=None, prune=False):
     import psycopg  # installed by the workflow step; imported late so a missing driver only warns
     with psycopg.connect(connect_timeout=15, **parse_dsn(dsn)) as conn:
         cur = conn.cursor()
         for stmt in SCHEMA:
             cur.execute(stmt)
-        if areas is not None:
-            sync_inventory(cur, cases or [], areas)
+        # CAS-1751: qa_case_results.case_id / qa_results.area_id can carry a foreign key to the inventory tables, so
+        # every run upserts the inventory before inserting results (a ForeignKeyViolation otherwise drops the whole
+        # write). Only --sync (areas passed in as `prune`) also deletes rows no longer in the repo.
+        sync_inventory(cur, cases or [], areas if areas is not None else load_areas(), prune=prune)
         cur.execute("select id from qa_rounds where closed_at is null order by started_at desc limit 1")
         r = cur.fetchone()
         rid = r[0] if r else None
@@ -375,7 +379,7 @@ def main(argv=None):
         if not dsn:
             print("qa_report: QA_DATABASE_URL is not set - results not recorded (not a failure)")
             return 0
-        rid = write_rows(dsn, rows, case_rows, cases if args.sync else None, load_areas() if args.sync else None)
+        rid = write_rows(dsn, rows, case_rows, cases, load_areas(), prune=args.sync)
         print(f"qa_report: wrote {len(rows)} area rows and {len(case_rows)} case rows (round {rid}) for {args.workflow}")
     except Exception as e:  # reporting must never turn a check red
         warn_not_recorded(e)
