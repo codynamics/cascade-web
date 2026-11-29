@@ -31,6 +31,7 @@
   else name = "staging";
   window.CASCADE_CONFIG = {
     ENV: name,
+    OTP_LENGTH: 8,   // CAS-1752: the auth projects' email-code length (ci/env_parity.py keeps both equal)
     SUPABASE_URL: ENVIRONMENTS[name].SUPABASE_URL,
     SUPABASE_ANON_KEY: ENVIRONMENTS[name].SUPABASE_ANON_KEY,
   };

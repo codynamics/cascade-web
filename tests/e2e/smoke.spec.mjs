@@ -1206,7 +1206,8 @@ test("CAS-1169 AC3: a valid new email moves straight to the code step on #membSc
 
   await expect(page.locator("#membCode")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("#authModal")).not.toHaveClass(/open/);
-  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).toBe("membCode");
+  // CAS-1752: focus now follows two animation frames after the step shows, so poll for it.
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe("membCode");
   expect(await page.locator("#membEmail").evaluate(el => el.readOnly)).toBe(true);
 
   // CAS-1316: the code step is a short, focused page scrolled to #membScreen's top rather than scrolled
@@ -1223,6 +1224,46 @@ test("CAS-1169 AC3: a valid new email moves straight to the code step on #membSc
   const ctaBox = await page.locator(".membcta").boundingBox();
   expect(codeBox.y).toBeGreaterThanOrEqual(0);
   expect(ctaBox.y + ctaBox.height).toBeLessThanOrEqual(viewport.height);
+});
+
+// CAS-1752: sign-up code step - instant "Sending code…", scrolled to top before the keypad, field matches OTP length.
+test("CAS-1752: Sending code… at once, step at scrollTop 0 before focus, placeholder/maxlength match the OTP length", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/config.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: `window.CASCADE_CONFIG = { SUPABASE_URL: "https://fake-project.supabase.test", SUPABASE_ANON_KEY: "fake-anon-key-not-a-real-secret", OTP_LENGTH: 8 };`,
+  }));
+  // The OTP request takes 2 s: the button must already say so.
+  await page.route("**/supabase-js.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: withActiveMember(CAS1169_FAKE_SUPABASE_GLOBAL.replace(
+      "signInWithOtp: async () => ({ data: {}, error: null }),",
+      "signInWithOtp: async () => { await new Promise(r => setTimeout(r, 2000)); return { data: {}, error: null }; },")),
+  }));
+  await gotoFresh(page);
+  await page.waitForFunction(() => window.CascadeAuth && window.CascadeAuth.client);
+  await cas913WalkToShortlist(page);
+  await finishFlow(page);
+
+  await page.locator("#membEmail").fill("cas1752@example.com");
+  await page.evaluate(() => {
+    window.__cas1752 = { focusSeen: null };
+    const code = document.getElementById("membCode"), st = document.getElementById("membCodeState"), scr = document.getElementById("membScreen");
+    code.addEventListener("focus", () => { window.__cas1752.focusSeen = { stepVisible: !st.hidden && st.offsetParent !== null, scrollTop: scr.scrollTop }; });
+  });
+  await page.locator(".membcta").click();
+  await expect(page.locator(".membcta")).toHaveText("Sending code…", { timeout: 100 });
+  await expect(page.locator(".membcta")).toHaveAttribute("aria-busy", "true", { timeout: 100 });
+
+  await expect(page.locator("#membCode")).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => window.__cas1752.focusSeen)).not.toBeNull();
+  const seen = await page.evaluate(() => window.__cas1752.focusSeen);
+  expect(seen.stepVisible).toBe(true);
+  expect(seen.scrollTop).toBe(0);
+  expect(await page.locator("#membScreen").evaluate(el => el.scrollTop)).toBe(0);
+
+  expect(await page.locator("#membCode").getAttribute("placeholder")).toBe("12345678");
+  expect(await page.locator("#membCode").getAttribute("maxlength")).toBe("8");
 });
 
 test("CAS-1169 AC4: a wrong code stays in State B with an error; Change email returns to State A; a correct code lands on the listing", async ({ page }) => {

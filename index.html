@@ -25181,7 +25181,7 @@ function openMembership(agentKey, nameOverride, cascade){
       <p class="pnote" id="membCodeMsg"></p>
       <div class="flabel">Code</div>
       <input id="membCode" class="namein" type="text" inputmode="numeric" autocomplete="one-time-code"
-             placeholder="123456" onkeydown="if(event.key==='Enter'){event.preventDefault();membStart();}">
+             ${membOtpAttrs()} onkeydown="if(event.key==='Enter'){event.preventDefault();membStart();}">
       <p class="fielderr" id="membCodeErr" role="alert" hidden></p>
       <p class="pnote">Didn't get it?
         <button type="button" class="linkbtn" id="membResend" onclick="membResendCode()"
@@ -25280,7 +25280,7 @@ function openOnbMembership(){
       <p class="pnote" id="membCodeMsg"></p>
       <div class="flabel">Code</div>
       <input id="membCode" class="namein" type="text" inputmode="numeric" autocomplete="one-time-code"
-             placeholder="123456" onkeydown="if(event.key==='Enter'){event.preventDefault();membStart();}">
+             ${membOtpAttrs()} onkeydown="if(event.key==='Enter'){event.preventDefault();membStart();}">
       <p class="fielderr" id="membCodeErr" role="alert" hidden></p>
       <p class="pnote">Didn't get it?
         <button type="button" class="linkbtn" id="membResend" onclick="membResendCode()"
@@ -25365,6 +25365,17 @@ function membAcctExistsHide(){
 // code belongs to, for Resend and for the message under the field. -----------------------------------
 let membInCodeState=false;
 let membCodeEmail=null;
+// CAS-1752: the code field shows and accepts exactly as many digits as the auth project's OTP length
+// (8 on both projects; ci/env_parity.py holds them equal). Read from CASCADE_CONFIG.OTP_LENGTH (config.js),
+// never a literal in the markup; an absent or implausible value falls back to 8.
+function membOtpLength(){
+  const n=parseInt(window.CASCADE_CONFIG && window.CASCADE_CONFIG.OTP_LENGTH, 10);
+  return (n>=4 && n<=10) ? n : 8;
+}
+function membOtpAttrs(){
+  const n=membOtpLength();
+  return `placeholder="${"1234567890".slice(0,n)}" maxlength="${n}"`;
+}
 // CAS-1316: .membh's text belongs to whichever page opened #membScreen ("Cascade Membership" or
 // "Membership benefits") — saved here so membBackToEmail can restore the exact heading State B
 // overwrote with "Check your email", rather than hard-coding one caller's copy into the other's path.
@@ -25432,7 +25443,6 @@ function membShowCodeState(email){
   const code=$("membCode"); if(code) code.value="";
   const state=$("membCodeState"); if(state) state.hidden=false;
   membStartResendTimer();
-  if(code) code.focus();
   // CAS-1316: the code step is its own short page — the offer/benefits chrome and the email field
   // step aside, and the heading takes over their line, so the field and button sit above the keyboard
   // without needing to scroll the button into view (that used to land the person mid-page, CAS-1169 AC3).
@@ -25441,6 +25451,14 @@ function membShowCodeState(email){
   membSetStateAVisible(false);
   const cta=document.querySelector(".membcta"); if(cta && !cta.classList.contains("busy")) cta.textContent=membCtaLabel();
   const scr=$("membScreen"); if(scr) scr.scrollTop=0;
+  // CAS-1752: the keypad opens only once the step has laid out at the top of its scroller — focusing
+  // straight after un-hiding it let iOS scroll first and leave the old position (the heading and field
+  // off-screen). Two frames, then focus; CAS-1579's kbFit then keeps the field above the keyboard.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!membInCodeState || !code) return;
+    if(scr) scr.scrollTop=0;
+    code.focus();
+  }));
 }
 // B9: back to State A — email editable and focused, code step gone, countdown stopped, both errors clear.
 // Also stands down onbMembershipInFlight: the code just abandoned can no longer land a session for this
@@ -25564,7 +25582,7 @@ window.membStart=()=>{
   };
   if(btn){
     btn.disabled=true; btn.classList.add("busy"); btn.setAttribute("aria-busy","true");
-    btn.innerHTML=`<span class="btnspin"></span>${needsEmail?"Sending your code…":"Starting your membership…"}`;
+    btn.innerHTML=`<span class="btnspin"></span>${needsEmail?"Sending code…":"Starting your membership…"}`;
   }
   logEvent("membership_start");
   // The membership screen stays up until the listing is ready, so the spinner is what the user watches
