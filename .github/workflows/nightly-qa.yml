@@ -46,7 +46,18 @@ jobs:
         run: |
           mkdir -p nightly-logs
           set -o pipefail
-          npm run test:e2e:full -- --retries=1 --shard=${{ matrix.shard }}/4 2>&1 | tee nightly-logs/e2e-${{ matrix.shard }}.log
+          # CAS-1737: also write a Playwright JSON report so qa_report.py scores each case per test, not per job.
+          mkdir -p nightly-reports
+          export PLAYWRIGHT_JSON_OUTPUT_NAME="$PWD/nightly-reports/e2e-${{ matrix.shard }}.json"
+          npm run test:e2e:full -- --retries=1 --reporter=list,json --shard=${{ matrix.shard }}/4 2>&1 | tee nightly-logs/e2e-${{ matrix.shard }}.log
+      - name: Keep the shard per-test report (CAS-1737)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-e2e-${{ matrix.shard }}
+          path: nightly-reports/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Keep the shard log
         if: always()
         uses: actions/upload-artifact@v4
@@ -185,6 +196,12 @@ jobs:
           pattern: log-*
           path: all-logs
           merge-multiple: true
+      - name: Download the per-test reports (CAS-1737)
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          path: all-reports
+          merge-multiple: true
       - name: Merge the e2e shards into one log
         run: |
           mkdir -p logs
@@ -217,4 +234,4 @@ jobs:
           QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
-          python ci/qa_report.py --workflow nightly-qa --source-job report             --job e2e=${{ needs.e2e.result }} --job agents=${{ needs.agents.result }}             --job integrity=${{ needs.integrity.result }} --job simulate=${{ needs.simulate.result }}
+          python ci/qa_report.py --workflow nightly-qa --source-job report             --job e2e=${{ needs.e2e.result }} --job agents=${{ needs.agents.result }}             --job integrity=${{ needs.integrity.result }} --job simulate=${{ needs.simulate.result }} --report all-reports/e2e-1.json --report all-reports/e2e-2.json --report all-reports/e2e-3.json --report all-reports/e2e-4.json

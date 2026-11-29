@@ -19,7 +19,7 @@ PROFILE = qa_report.PROFILES["qa"]
 
 class Rollup(unittest.TestCase):
     def roll(self, **jobs):
-        return {a: r for a, (r, _) in qa_report.rollup(CASES, PROFILE, jobs).items()}
+        return {a: r for a, (r, _, _c) in qa_report.rollup(CASES, PROFILE, jobs).items()}
 
     def test_all_pass(self):
         self.assertEqual(self.roll(engine="success", lint="success", data="success"), {"watch": "Pass", "taste": "Pass"})
@@ -101,3 +101,29 @@ class Cas1595Secrecy(unittest.TestCase):
         self.assertIn("::warning::qa_report: results NOT recorded (RuntimeError)", out)
         for secret in ("ss#w", "p@ss", "supabase", "postgres.abc"):
             self.assertNotIn(secret, out)
+
+
+class Cas1737PerTest(unittest.TestCase):
+    """CAS-1737: a nightly job that failed somewhere must only fail the cases whose own tests failed."""
+    PROFILE = qa_report.PROFILES["nightly-qa"]
+    CASES = [
+        {"id": "B-1", "how": "browser", "part": "B", "area": ["watch"], "refs": ["tests/e2e/a.spec.mjs"]},
+        {"id": "B-2", "how": "browser", "part": "B", "area": ["watch"], "refs": ["tests/e2e/b.spec.mjs"]},
+    ]
+
+    def test_one_failing_test_fails_only_its_cases(self):
+        tests = [("tests/e2e/a.spec.mjs", "opens", "fail"), ("tests/e2e/b.spec.mjs", "closes", "pass")]
+        got = {c["id"]: (st, d) for c, st, d in
+               qa_report.case_results(self.CASES, self.PROFILE, {"e2e": "failure"}, tests)}
+        self.assertEqual(got["B-1"][0], "fail")
+        self.assertIn("opens", got["B-1"][1])
+        self.assertEqual(got["B-2"][0], "pass")
+
+    def test_missing_report_falls_back_to_job_level_with_reason(self):
+        missing = []
+        tests = qa_report.load_reports(["does/not/exist.json"], missing)
+        self.assertEqual((tests, missing), ([], ["does/not/exist.json"]))
+        got = qa_report.case_results(self.CASES, self.PROFILE, {"e2e": "failure"}, tests, "no report file: does/not/exist.json")
+        for _, st, detail in got:
+            self.assertEqual(st, "fail")
+            self.assertEqual(detail, "job-level (no report file: does/not/exist.json)")

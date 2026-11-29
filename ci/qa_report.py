@@ -121,9 +121,15 @@ def parse_report(path):
     return out
 
 
-def load_reports(paths):
+def load_reports(paths, missing=None):
+    """-> all per-test entries; paths that could not be read are appended to `missing` as 'path (reason)'."""
     tests = []
     for p in paths:
+        if not os.path.isfile(p):
+            if missing is not None:
+                missing.append(f"{p}")
+            print(f"qa_report: no report file: {p}; using job outcomes")
+            continue
         try:
             tests.extend(parse_report(p))
         except (OSError, ValueError, ET.ParseError, KeyError) as e:
@@ -145,7 +151,7 @@ def case_tests(case, tests):
     return found
 
 
-def case_outcome(case, jobs, outcomes, tests):
+def case_outcome(case, jobs, outcomes, tests, why=""):
     """-> (state, detail): per-test when the case's tests are in a report, else the job outcome (job-level)."""
     mine = case_tests(case, tests)
     if mine:
@@ -154,10 +160,10 @@ def case_outcome(case, jobs, outcomes, tests):
             return "fail", ("failed: " + "; ".join(bad))[:300]
         ran = [t for t, st in mine if st == "pass"]
         return ("pass", f"{len(ran)} tests") if ran else ("notrun", "all skipped")
-    return case_state(jobs, outcomes), "job-level"
+    return case_state(jobs, outcomes), "job-level" + (f" ({why})" if why else "")
 
 
-def case_results(cases, profile, outcomes, tests=()):
+def case_results(cases, profile, outcomes, tests=(), why=""):
     """-> [(case, state, detail)] for the written cases this workflow run covers."""
     out = []
     for c in cases:
@@ -173,7 +179,7 @@ def case_results(cases, profile, outcomes, tests=()):
         # a case whose own tests appear in a report this run is covered even when `how` names no job for it
         if not jobs and not ("cases" not in profile and case_kind(c) == profile["kind"] and case_tests(c, tests)):
             continue
-        st, detail = case_outcome(c, jobs or [], outcomes, tests)
+        st, detail = case_outcome(c, jobs or [], outcomes, tests, why)
         out.append((c, st, detail))
     return out
 
@@ -232,14 +238,14 @@ def make_rows(args, outcomes, cases, round_id, build, commit, url, tests=()):
     return rows
 
 
-def make_case_rows(args, outcomes, cases, build, commit, url, tests=()):
+def make_case_rows(args, outcomes, cases, build, commit, url, tests=(), why=""):
     """One qa_case_results row per written case this run covers (round_id is filled in when written)."""
     profile = PROFILES[args.workflow]
     res = {"pass": "Pass", "fail": "Fail", "notrun": "Blocked" if args.blocked else "Not run"}
     return [{"round_id": None, "build": build, "commit": commit, "env": args.env or profile["env"],
              "point": args.point or profile["point"], "kind": profile["kind"], "case_id": c["id"],
              "result": res[st], "detail": detail, "run_url": url}
-            for c, st, detail in case_results(cases, profile, outcomes, tests)]
+            for c, st, detail in case_results(cases, profile, outcomes, tests, why)]
 
 
 COLS = ("round_id", "build", "commit", "env", "point", "kind", "area_id", "result", "source", "detail", "run_url",
@@ -356,9 +362,11 @@ def main(argv=None):
         outcomes = dict(j.split("=", 1) for j in args.job)
         build, commit = build_info()
         cases = load_cases()
-        tests = load_reports(args.report)
+        missing = []
+        tests = load_reports(args.report, missing)
+        why = ("no report file: " + ", ".join(missing))[:200] if missing else             ("no per-test report for this job" if not tests else "this job wrote no per-test report")
         rows = make_rows(args, outcomes, cases, None, build, commit, run_url(), tests)
-        case_rows = make_case_rows(args, outcomes, cases, build, commit, run_url(), tests)
+        case_rows = make_case_rows(args, outcomes, cases, build, commit, run_url(), tests, why)
         if args.dry_run:
             print(json.dumps({"results": rows, "case_results": case_rows}, indent=1))
             return 0
