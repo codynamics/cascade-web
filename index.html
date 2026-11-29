@@ -8947,7 +8947,7 @@ function renderFilmInviteSheet(m){
   const list=friendsSorted();
   const rows = list.length
     ? list.map(f=>friendRowHTML(f,{selectable:true, ctx:"invite", selMap:inviteFriendSel})).join("")
-    : `<div class="fempty">No friends yet — add someone below.</div>`;
+    : `<div class="fempty">No friends yet — use “+ Add someone new”.</div>`;   // CAS-1743: the add button sits above this line, so the copy names no direction
   const selIds=[...inviteFriendSel.keys()];
   const selCount=selIds.length;
   const selFriend=selCount===1 ? friends.find(f=>String(f.id)===selIds[0]) : null;

@@ -105,6 +105,22 @@ test("CAS-883 AC4a: the expanded card shows Invite, never Share; the film page (
   expect(await page.locator("#filmPage").innerText()).not.toContain("Share");
 });
 
+// CAS-1743: with zero friends, the Invite sheet's empty-state copy and its add control must agree in position.
+test("CAS-1743: zero-friends Invite empty state does not point 'below' at an add control that sits above it", async ({ page }) => {
+  await signedInListing(page);
+  const id = await expandFirstCard(page);
+  await page.evaluate(() => { friends = []; });
+  await page.locator(`#card-${id} .exsharebtn`).click();
+  const empty = page.locator("#filmInvitePicker .fempty");
+  await expect(empty).toBeVisible();
+  const text = (await empty.textContent()) || "";
+  const addY = (await page.locator("#filmInviteBody .fnewbtn").boundingBox()).y;
+  const emptyY = (await empty.boundingBox()).y;
+  if(/below/i.test(text)) expect(addY).toBeGreaterThan(emptyY);
+  if(/above/i.test(text)) expect(addY).toBeLessThan(emptyY);
+  expect(text).toContain("Add someone new");
+});
+
 // AC4b: activating Invite opens the #filmInvite sheet showing the film's title.
 test("CAS-883 AC4b: activating Invite opens the sheet showing the film's title", async ({ page }) => {
   await signedInListing(page);
