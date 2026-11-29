@@ -386,6 +386,21 @@ jobs:
       - name: Ensure psql is available
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client)
 
+      # CAS-1748: the Supabase CLI's image registry rate-limits shared runners ("toomanyrequests: Data limit
+      # exceeded"), which reddened this job from run 1530. Cache the pulled images keyed on the pinned CLI
+      # version (package-lock.json) so a warm run loads them locally and pulls nothing; a cold run still
+      # pulls, with retry/back-off in scripts/lib/local-supabase.mjs.
+      - name: Restore Supabase images
+        id: supabase-images
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/supabase-images.tar
+          key: ${{ runner.os }}-supabase-images-${{ hashFiles('package-lock.json') }}
+
+      - name: Load cached Supabase images
+        if: steps.supabase-images.outputs.cache-hit == 'true'
+        run: docker load -i ~/supabase-images.tar
+
       - name: End to end (smoke gate, signed in)
         id: e2e_run
         continue-on-error: true
@@ -449,6 +464,23 @@ jobs:
         run: |
           set -o pipefail
           npm run test:integrity 2>&1 | tee integrity.log
+
+      # CAS-1748: save the images only when a suite got far enough to run against the stack (so they were
+      # fully pulled), never a partial pull.
+      - name: Save Supabase images
+        id: images-saved
+        if: always() && steps.supabase-images.outputs.cache-hit != 'true' && (steps.e2e_run.outcome == 'success' || steps.integrity_run.outcome == 'success')
+        run: |
+          imgs="$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E 'supabase|postgrest|kong|mailpit|vector|imgproxy|logflare|edge-runtime|studio|gotrue|realtime|storage-api|postgres-meta' | grep -v '<none>' | sort -u)"
+          echo "$imgs"
+          if [ -n "$imgs" ]; then docker save $imgs -o ~/supabase-images.tar && echo "saved=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Cache the Supabase images
+        if: always() && steps.supabase-images.outputs.cache-hit != 'true' && (steps.e2e_run.outcome == 'success' || steps.integrity_run.outcome == 'success') && steps.images-saved.outputs.saved == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/supabase-images.tar
+          key: ${{ runner.os }}-supabase-images-${{ hashFiles('package-lock.json') }}
 
       # CAS-1093 (decision, 2026-10-01 build chat): unlike the smoke suite's "if: failure()" report upload,
       # this runs every time — a green run's traces are what a *next* flake needs to compare against, and

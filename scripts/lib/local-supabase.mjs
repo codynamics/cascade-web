@@ -16,7 +16,29 @@ export function isStackRunning(){
   return spawnSync("npx", ["supabase", "status"], { encoding: "utf8" }).status === 0;
 }
 
-const MIGRATIONS_DIR = "supabase/migrations";
+// CAS-1748: the CLI pulls its images from a public registry that rate-limits shared CI runners
+// ("toomanyrequests: Data limit exceeded"). Layers already pulled are kept, so retrying with back-off makes
+// progress and usually clears once the limit window rolls. Only a failed start is retried; the suites that
+// run afterwards are never retried or skipped here.
+const START_ATTEMPTS = Number(process.env.SUPABASE_START_ATTEMPTS || 4);
+const START_BACKOFF_SEC = Number(process.env.SUPABASE_START_BACKOFF_SEC || 45);
+
+function startWithRetry(){
+  for(let attempt = 1; ; attempt++){
+    try{
+      run("npx", ["supabase", "start"]);
+      return;
+    }catch(err){
+      if(attempt >= START_ATTEMPTS) throw err;
+      const wait = START_BACKOFF_SEC * attempt;
+      console.log(`[local-supabase] supabase start failed (attempt ${attempt}/${START_ATTEMPTS}): ${err.message}; stopping any partial stack and retrying in ${wait}s`);
+      spawnSync("npx", ["supabase", "stop", "--no-backup"], { stdio: "inherit" });
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait * 1000);
+    }
+  }
+}
+
+const MIGRATIONS_DIR ="supabase/migrations";
 const MIGRATIONS_BAK = "supabase/migrations.local-supabase-bak";
 
 // Why migrations/ is hidden before `supabase start`: see scripts/test-integrity.mjs's original header —
@@ -28,7 +50,7 @@ export function startStack(){
   fs.renameSync(MIGRATIONS_DIR, MIGRATIONS_BAK);
   fs.mkdirSync(MIGRATIONS_DIR);
   try{
-    run("npx", ["supabase", "start"]);
+    startWithRetry();
   }finally{
     fs.rmSync(MIGRATIONS_DIR, { recursive: true, force: true });
     fs.renameSync(MIGRATIONS_BAK, MIGRATIONS_DIR);
