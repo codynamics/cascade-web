@@ -89,6 +89,20 @@ test("CAS-884 AC6a: the nav menu contains Recommend Cascade, and opening it open
   await expect(page.locator("#recommend")).toHaveClass(/open/);
 });
 
+// CAS-1741: with zero friends, the empty-state copy and the add control must agree in position.
+test("CAS-1741: zero-friends empty state does not point 'below' at an add control that sits above it", async ({ page }) => {
+  await bootSignedIn(page, []);
+  await openRecommendSheet(page);
+  const empty = page.locator("#recommendPicker .fempty");
+  await expect(empty).toBeVisible();
+  const text = (await empty.textContent()) || "";
+  const addY = (await page.locator("#recommendBody .fnewbtn").boundingBox()).y;
+  const emptyY = (await empty.boundingBox()).y;
+  if(/below/i.test(text)) expect(addY).toBeGreaterThan(emptyY);
+  if(/above/i.test(text)) expect(addY).toBeLessThan(emptyY);
+  expect(text).toContain("Add someone new");
+});
+
 // AC6b: opening it shows a pre-filled message naming Cascade.
 test("CAS-884 AC6b: opening the sheet shows a pre-filled message naming Cascade", async ({ page }) => {
   await bootSignedIn(page, FIXTURE_FRIENDS);

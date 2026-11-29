@@ -16654,7 +16654,7 @@ function renderRecommendForm(){
   const list=friendsSorted();
   const rows = list.length
     ? list.map(f=>friendRowHTML(f,{selectable:true, ctx:"recommend", selMap:recommendFriendSel})).join("")
-    : `<div class="fempty">No friends yet — add someone below.</div>`;
+    : `<div class="fempty">No friends yet — use “+ Add someone new”.</div>`;   // CAS-1741: the add button sits above this line, so the copy names no direction
   const n=recommendFriendSel.size;
   const ctaLabel = n ? `Recommend to ${n} ${n===1?"person":"people"}` : "Recommend";
   $("recommendBody").innerHTML = `
