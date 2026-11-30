@@ -15,6 +15,7 @@
     - tests/e2e/CAS-1700.spec.mjs
     - tests/e2e/CAS-1707.spec.mjs
     - tests/e2e/CAS-1773.spec.mjs
+    - tests/e2e/CAS-1772.spec.mjs
     - "#oafScreen"
     - oafOpen()
 - id: FIRSTRUN-002
