@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-235 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+237 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -494,6 +494,17 @@
 
 ## Part D
 
+- [ ] **ONBPROD-001** Production: first-run onboarding opens on cascademovies.com and walks the steps up to, not past, account creation (read-only) _(claude, manual)_
+  - https://cascademovies.com opened signed out at 390x844 shows the splash then the Welcome step, with nothing clipped or off screen and no console error
+  - Who watches movies with you?, Which services do you have?, Your favourite genres and A favourite actor or director? each open in turn and their choices respond to a tap
+  - Which streaming service do you use most? appears only when 2 or more streaming services were chosen
+  - Your agent is ready and Become a member open and show their copy and price; stop on Become a member, before any email is typed
+  - the page reports the production ENV (not staging) and shows no STAGING tag
+  - nothing is written: no sign-up is made, no email or code is entered, no purchase or promo code is used (never CASCADEFRIENDS), never lee+c1
+- [ ] **ONBPROD-002** Production: an already-onboarded production QA account lands on the app, not on onboarding (read-only) _(claude, manual)_
+  - uses the production QA account named by the release chat: opening https://cascademovies.com signed in goes to the app and does not reopen the onboarding wizard
+  - the account's existing agents and lists are unchanged; no step is completed and no setting is changed
+  - no console error; sign-out is not tapped; nothing is created, changed or deleted
 - [ ] **REAL-020** The deployed staging site serves this build (version stamp) _(browser, auto)_
   - version.json on the site is at or past this commit's build
   - CASCADE_CONFIG.ENV is staging; own case so a stale stamp fails only this one
