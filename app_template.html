@@ -25236,6 +25236,7 @@ function openMembership(agentKey, nameOverride, cascade){
   // CAS-387: a configured, signed-out build needs an email to create the real account this button
   // starts — a signed-in return visit (or a guest/no-config build, per CascadeAuth.enabled) skips it.
   const needsEmail = membNeedsEmail();
+  membPromoMode="signup";   // CAS-1774: the promo link paints as a link here, not as the invite screen's primary button
   $("membBody").innerHTML = `
     <span class="cascpill" id="membPill">CASCADE</span>
     <h2 class="membh" id="membHead">Cascade Membership</h2>
@@ -25342,6 +25343,7 @@ function openOnbMembership(){
     ? `<div class="membmoods" id="membLists"><div class="membtoldh">We’ve made these lists for you</div>${moods.map(md=>`<span class="oafdmood">${esc(md.name)}</span>`).join("")}</div>` : "";
   // CAS-1755: email variant = found films + lists made + one price line, data entry up the screen, and the small
   // print / Restore Purchases (native) / promo link (web) as one group under the button. No benefits, no price box.
+  membPromoMode="signup";   // CAS-1774
   $("membBody").innerHTML = `
     <span class="cascpill" id="membPill">CASCADE</span>
     <h2 class="membh${needsEmail?" one":""}" id="membHead">${needsEmail?"Become a member":"Become a Cascade member"}</h2>
@@ -25817,12 +25819,16 @@ function membOfferParts(){
   return MEMB_OFFER_FALLBACK;
 }
 function membOfferHTML(){
+  if(!membIsNativeApp()) return `<div class="memboffer" id="membOffer"><span class="moterms">${esc(MEMB_WEB_INVITE_NOTE)}</span></div>`;   // CAS-1774
   const o=membOfferParts();
   return `<div class="memboffer" id="membOffer"><span class="moprice">${esc(o.price)}</span><span class="moterms">${esc(o.terms)}</span></div>`;
 }
 // CAS-1755: the sign-up screen's one price line. The price string is the offer's own (membOfferParts), so the
 // App Store price shows when it differs; the free period reads off the product's intro offer, else the month.
+const MEMB_WEB_INVITE_NOTE="Cascade on the web is by promo code (invite). Otherwise membership starts in the Cascade iPhone app.";
 function membPriceLineHTML(){
+  // CAS-1774: the web never sells the membership, so it shows no price: it says up front that the web is by promo code.
+  if(!membIsNativeApp()) return `<p class="membprice" id="membOffer">${esc(MEMB_WEB_INVITE_NOTE)}</p>`;
   const p=membProduct;
   let lead="First month free";
   if(p && p.priceString){
@@ -25838,7 +25844,7 @@ function membPriceLineHTML(){
 function membHasFreeTrial(p){ return !!(p && p.introductoryPrice && Number(p.introductoryPrice.price)===0); }
 function membCtaLabel(){
   // Lee, 23 Nov: on the email step this screen is plainly a sign-up — say so on the button.
-  if(membNeedsEmail()) return membInCodeState ? "Continue" : "Become a member";   // CAS-1699: the code step's button just continues
+  if(membNeedsEmail()) return (membInCodeState || !membIsNativeApp()) ? "Continue" : "Become a member";   // CAS-1774: no purchase wording on the web   // CAS-1699: the code step's button just continues
   if(!membIsNativeApp()) return "Continue";
   return (membProduct && !membHasFreeTrial(membProduct)) ? "Subscribe" : "Start free trial";
 }
@@ -25935,13 +25941,14 @@ async function membEnsureMember(go){
 // CAS-1531: the web's only screen for a signed-in non-member. Painted into #membBody, so closeMembership()
 // and the screen's chrome are the same as every other membership page.
 function membShowInviteOnly(promoErr){
+  membPromoMode="invite";   // CAS-1774: painted before the reset below, so the promo link renders as the primary action
   $("membBody").innerHTML = `
     <span class="cascpill" id="membPill">CASCADE</span>
     <h2 class="membh" id="membHead">Cascade on the web is invite-only</h2>
     <p class="pnote" id="membInviteMsg">Cascade on the web is invite-only. If a friend gave you a promo code, enter it below. Otherwise membership starts in the Cascade iPhone app.</p>
     ${promoErr ? `<p class="fielderr" id="membInviteReason" role="alert">${esc(membPromoMsg(promoErr))}</p>` : ""}
     ${membPromoHTML()}
-    <button class="membcta" type="button" id="membSignOutBtn" onclick="membInviteSignOut()">Sign out</button>`;
+    <button class="linkbtn" type="button" id="membSignOutBtn" onclick="membInviteSignOut()">Sign out</button>`;
   membResetCodeState();
   membPromoReset("invite");
   $("membScreen").scrollTop=0;
@@ -25968,6 +25975,7 @@ function membPromoInner(){
   if(membPromoOpen) return `<div class="flabel">Promo code</div>
       <div class="membpromobox"><input class="namein" id="membPromoCode" autocapitalize="characters" autocomplete="off" spellcheck="false"><button type="button" class="membpromoapply" id="membPromoApply">Apply</button></div>
       <div class="membpromoerr"><p class="fielderr" id="membPromoErr" role="alert" hidden></p><button type="button" class="linkbtn" id="membPromoClear" hidden>Clear</button></div>`;
+  if(membPromoMode==="invite") return `<button type="button" class="membcta" id="membPromoLink">Enter a promo code</button>`;   // CAS-1774: the way forward on the web is the main action
   return `<button type="button" class="linkbtn" id="membPromoLink">Have a promo code?</button>`;
 }
 function membPromoHTML(){

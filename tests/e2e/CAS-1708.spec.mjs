@@ -91,7 +91,7 @@ test("CAS-1708 B4: Become a member — CASCADE badge above a one-line heading; C
   const lines = await scr.locator(".membh").evaluate(e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
   expect(lines).toBeLessThanOrEqual(1.2);                             // the heading sits on one line
   expect(await scr.locator("h2", { hasText: /^Membership$/ }).count()).toBe(0);
-  await expect(page.locator(".membcta")).toHaveText("Become a member");
+  await expect(page.locator(".membcta")).toHaveText("Continue");
   // Check your email: Continue, no Membership title, Change email returns to the email entry.
   await page.evaluate(() => membShowCodeState("someone@example.com"));
   await expect(scr.locator(".membh")).toHaveText("Check your email");

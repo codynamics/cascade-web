@@ -127,7 +127,7 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the poster fan and count, no Memb
   await expect(scr.locator(".oafdposters .oafdposter")).toHaveCount(5);
   await expect(scr.locator(".oafdposters .oafdmore")).toHaveText("+ more");
   await expect(scr.locator(".membwait")).toHaveText(`${doneCount.toLocaleString()} films found for you`);
-  await expect(scr.locator(".membprice")).toContainText("First month free");
+  await expect(scr.locator(".membprice")).toContainText("by promo code");   // CAS-1774: web shows no price
   const text = await scr.innerText();
   expect(text).toContain("films found for you");
   expect(text).not.toContain("waiting for you");
@@ -137,7 +137,7 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the poster fan and count, no Memb
   expect(await scr.locator(".membtop").count()).toBe(0);
   expect(await scr.locator("h2", { hasText: /^Membership$/ }).count()).toBe(0);
   await expect(page.locator("#membEmail")).toBeVisible();
-  await expect(page.locator(".membcta")).toHaveText("Become a member");
+  await expect(page.locator(".membcta")).toHaveText("Continue");
   for(const loc of ["#membPromoLink", '#membScreen .pnote button[onclick^="openPrivacy"]', '#membScreen .pnote a.linkbtn']){
     const el = page.locator(loc);
     expect(await el.evaluate(e => getComputedStyle(e).textDecorationLine)).toBe("none");
@@ -151,7 +151,7 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the poster fan and count, no Memb
   await expect(page.locator(".membcta")).toHaveText("Continue");
   expect(await scr.locator(".membtop").count()).toBe(0);
   await page.evaluate(() => membBackToEmail());
-  await expect(page.locator(".membcta")).toHaveText("Become a member");
+  await expect(page.locator(".membcta")).toHaveText("Continue");
 });
 
 test("CAS-1699: Under 18, no partner, one service — welcome, who, services, favourites, people, done", async ({ page }) => {
