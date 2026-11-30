@@ -42,7 +42,7 @@ jobs:
           python-version: "3.12"
       - name: Compare staging and production settings
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PARITY_TOKEN: ${{ secrets.SUPABASE_PARITY_TOKEN }}
         run: python3 -I ci/env_parity.py | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
 
   rehearse:

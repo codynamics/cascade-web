@@ -1,6 +1,6 @@
 """CAS-1576: staging vs production sign-in / email settings parity.
 
-    SUPABASE_ACCESS_TOKEN=... python3 -I ci/env_parity.py
+    SUPABASE_PARITY_TOKEN=... python3 -I ci/env_parity.py
 
 Reads each project's auth config through the Supabase Management API (GET /v1/projects/{ref}/config/auth),
 the deployed edge function slugs (GET /v1/projects/{ref}/functions) and public.schema_migrations
@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 
 MARKER_RE = re.compile(r"staging", re.I)
@@ -145,19 +146,28 @@ def repo_migrations():
     return [f.split("_", 1)[0] for f in os.listdir(MIG_DIR) if re.match(r"^\d{4}_.+\.sql$", f)]
 
 
-def api(token, method, path, body=None):
+class ParityReadError(Exception):
+    pass
+
+
+def api(token, method, path, body=None, project="?"):
     req = urllib.request.Request(API + path, method=method, headers={
         "Authorization": "Bearer " + token, "Content-Type": "application/json", "User-Agent": "cascade-env-parity"},
         data=json.dumps(body).encode() if body is not None else None)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise ParityReadError("%s project: %s %s returned HTTP %s %s" % (project, method, path, e.code, e.reason))
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise ParityReadError("%s project: %s %s failed: %s" % (project, method, path, e))
 
 
-def fetch(token, ref):
-    auth = api(token, "GET", "/v1/projects/%s/config/auth" % ref)
-    funcs = {f["slug"] for f in api(token, "GET", "/v1/projects/%s/functions" % ref)}
+def fetch(token, ref, project="?"):
+    auth = api(token, "GET", "/v1/projects/%s/config/auth" % ref, project=project)
+    funcs = {f["slug"] for f in api(token, "GET", "/v1/projects/%s/functions" % ref, project=project)}
     rows = api(token, "POST", "/v1/projects/%s/database/query" % ref,
-               {"query": "select version from public.schema_migrations"})
+               {"query": "select version from public.schema_migrations"}, project=project)
     return auth, funcs, {str(r["version"]) for r in rows}
 
 
@@ -170,12 +180,16 @@ def render(rows):
 
 
 def main():
-    token = os.environ.get("SUPABASE_ACCESS_TOKEN", "")
+    token = os.environ.get("SUPABASE_PARITY_TOKEN", "")
     if not token:
-        print("env-parity: SUPABASE_ACCESS_TOKEN is not set.")
+        print("env-parity FAIL: SUPABASE_PARITY_TOKEN is not set (read-only token scoped to both Supabase organisations).")
         return 2
-    sa, sf, sm = fetch(token, STAGING_REF)
-    pa, pf, pm = fetch(token, PRODUCTION_REF)
+    try:
+        sa, sf, sm = fetch(token, STAGING_REF, "staging")
+        pa, pf, pm = fetch(token, PRODUCTION_REF, "production")
+    except ParityReadError as e:
+        print("env-parity FAIL: could not read settings - %s. Check that SUPABASE_PARITY_TOKEN has access to this project's organisation." % e)
+        return 1
     rows = compare_auth(sa, pa)
     rows += email_marker_rows(pa, "production") + email_marker_rows(sa, "staging") + non_auth_marker_rows()
     rows += compare_sets("edge functions", sf, pf)
