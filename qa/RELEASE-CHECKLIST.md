@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-237 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+246 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -376,6 +376,51 @@
 - [ ] **NOTIF-005** Review: the alert email reads right and matches the Alerts screen _(claude, manual)_
   - a staging alert email (lee+ address only) has plain copy, correct films and buttons, no agent name and no invented count or urgency
   - the films and wording match what the Alerts screen shows for the same alert
+- [ ] **ONBREV-001** Review: onboarding - Welcome at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Welcome step (first step after the splash)
+  - right means: the welcome copy and the button to continue read correctly and make sense as the start of setup; the heading, any intro line and the primary button are all visible
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-002** Review: onboarding - Who watches movies with you? at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Who watches movies with you? step
+  - right means: the question, the Me / Partner / Family style choices and the age tiles read correctly; choices respond to a tap and show a selected state; the step makes sense after Welcome
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-003** Review: onboarding - Which services do you have? at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Which services do you have? step
+  - right means: the question and the list of streaming, rental and store services read correctly; a tapped service shows a selected state; the footer button stays reachable and the list scrolls inside the step without hiding the button
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-004** Review: onboarding - Which streaming service do you use most? at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Which streaming service do you use most? step, reached only after choosing 2 or more streaming services (with 0 or 1 it is skipped)
+  - right means: the question reads correctly and lists only the streaming services chosen on the previous step; one can be chosen; the step is skipped with fewer than 2 streaming services
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-005** Review: onboarding - Your favourite genres at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Your favourite genres step
+  - right means: the heading and the genre grid read correctly; genres respond to a tap with a clear selected state; the grid fits the screen or scrolls without clipping the heading or the button
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-006** Review: onboarding - A favourite actor or director? at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the A favourite actor or director? step
+  - right means: the heading, the search field and the chosen-people chips read correctly; typing shows results; the step is clearly optional and can be passed; the keyboard does not hide the field
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-007** Review: onboarding - Your agent is ready at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Your agent is ready step
+  - right means: the copy refers to your agent (never a name such as Nova); the chips summarising the choices wrap without a lone chip on a row; the count shown is truthful for the choices made
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-008** Review: onboarding - Become a member at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Become a member step
+  - right means: the benefit rows, the price and the sign-up fields read correctly and truthfully with no invented urgency or count; the email field and button sit high and clear of the keyboard; the legal line and the Have a promo code? link are visible; nothing is entered or purchased
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-009** Review: onboarding - Check your email at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Check your email step, reached with a fresh lee+ address on staging
+  - right means: the copy tells the user a code was sent to the address entered and what to do next; the code field and the resend / change email options are visible and not clipped; the step makes sense after Become a member
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
 - [ ] **SVC-006** Review: Services at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
   - on staging at 390x844 open the Services screen (Menu -> Services): it shows the service list, its toggles and their saved state
   - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
