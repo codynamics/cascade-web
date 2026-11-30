@@ -14,6 +14,8 @@ import re
 import sys
 import urllib.request
 
+MARKER_RE = re.compile(r"staging", re.I)
+
 STAGING_REF = "oenvezqluwqdwlzfhisc"
 PRODUCTION_REF = "ypccfyatejejslzlfrbf"
 API = "https://api.supabase.com"
@@ -42,6 +44,7 @@ MUST_DIFFER = {
     "uri_allow_list": None,
     "smtp_sender_name": ("Cascade Staging", "Cascade"),
 }
+SENDER_NAME = {"staging": "Cascade Staging", "production": "Cascade"}
 SECRET_RE = re.compile(r"pass|secret|token|key|jwt|hook", re.I)
 
 
@@ -77,6 +80,45 @@ def compare_auth(stg, prod):
         a, b = stg.get(k), prod.get(k)
         if _norm(a) != _norm(b):
             rows.append((k, a, b, "WARN (unlisted setting differs)"))
+    return rows
+
+
+def email_marker_rows(auth, role):
+    """CAS-1771: the staging-marker check on one project's auth emails. role "production": no auth email subject or
+    body, and not the sender name, may say "staging" (the sender must be exactly "Cascade"). role "staging": the
+    inverse - the marker must be present (sender name "Cascade Staging"), which proves the check would catch a swap.
+    Returns [(path, "<email>", "<role>", verdict)]."""
+    prod = role == "production"
+    rows = []
+    for t in TEMPLATES:
+        for label, key in (("subject", "mailer_subjects_" + t), ("body", "mailer_templates_%s_content" % t)):
+            if prod:
+                hit = bool(MARKER_RE.search(str(auth.get(key) or "")))
+                rows.append(("auth email %s %s" % (t, label), "", role,
+                             "FAIL (staging marker in production %s template: %s)" % (label, key) if hit
+                             else "PASS (no staging marker)"))
+    name = auth.get("smtp_sender_name")
+    if prod:
+        ok = name == SENDER_NAME["production"]
+        rows.append(("auth email sender name", "", role, "PASS (no staging marker)" if ok else
+                     "FAIL (production sender name is %r, expected 'Cascade': smtp_sender_name)" % (name,)))
+    else:
+        ok = name == SENDER_NAME["staging"]
+        rows.append(("auth email sender name", "", role, "PASS (staging marker present)" if ok else
+                     "FAIL (staging sender name is %r, expected 'Cascade Staging': smtp_sender_name)" % (name,)))
+    return rows
+
+
+def non_auth_marker_rows():
+    """CAS-1771: every non-auth email path (monitor/ emails, the send-code-email edge function) rendered with
+    production config; any staging marker in subject, sender or body fails. Nothing is sent."""
+    sys.path.insert(0, os.path.join(ROOT, "ci"))
+    import email_paths
+    rows = []
+    for name, parts in email_paths.render_all().items():
+        bad = email_paths.staging_hits(parts)
+        rows.append((name, "", "production", "FAIL (staging marker in production email: %s)" % name if bad
+                     else "PASS (no staging marker)"))
     return rows
 
 
@@ -135,6 +177,7 @@ def main():
     sa, sf, sm = fetch(token, STAGING_REF)
     pa, pf, pm = fetch(token, PRODUCTION_REF)
     rows = compare_auth(sa, pa)
+    rows += email_marker_rows(pa, "production") + email_marker_rows(sa, "staging") + non_auth_marker_rows()
     rows += compare_sets("edge functions", sf, pf)
     rows += compare_sets("schema_migrations", sm, pm, expected=repo_migrations())
     print(render(rows))
