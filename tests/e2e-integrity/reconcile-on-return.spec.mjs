@@ -207,9 +207,14 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   // starts this device's own `cascades` at [] unconditionally, which is the thing AC4/AC5 actually need to
   // prove: NOTHING, stale or otherwise, may paint before the fan-out settles.
 
-  // AC5: every /rest/v1/ response delayed 3s at boot.
+  // AC5: every /rest/v1/ response is held at boot until the test releases it. CAS-1778: this was a fixed 3s
+  // timer, raced by `waitForFunction` + a 1200ms sleep - on a slow runner those could outlast the 3s, the
+  // fan-out settled, groups rendered and the "still loading" assertions failed intermittently. Holding the
+  // requests behind an explicit gate makes "mid-load" a state the test controls, not a wall-clock window.
+  let releaseRest;
+  const restGate = new Promise(r => { releaseRest = r; });
   await page.route("**/rest/v1/**", async route => {
-    await new Promise(r => setTimeout(r, 3000));
+    await restGate;
     await route.continue();
   });
   const allRequests = recordRestRequests(page);
@@ -222,8 +227,10 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   await page.reload();
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
 
-  // Still well inside the 3s delay: no group (so no film count), the loading state instead.
-  await page.waitForTimeout(1200);
+  // The fan-out is held: no group (so no film count), the loading state instead. Wait for the app's own
+  // loading-state signal rather than a timer, then give any early (wrong) render a moment to show itself.
+  await page.waitForSelector("#groups .acctloading");
+  await page.waitForTimeout(500);
   const duringLoad = await page.evaluate(() => ({
     groups: document.querySelectorAll("#groups .group").length,
     loading: !!document.querySelector("#groups .acctloading"),
@@ -232,6 +239,7 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   expect(duringLoad.loading, "the loading state must be showing instead").toBe(true);
   expect(restWrites(requests), "no non-GET request may start before the fan-out has settled").toEqual([]);
 
+  releaseRest();
   await settleListing(page);
   await waitForAccountLoads(page);
 
