@@ -24406,7 +24406,9 @@ function syncWatchChip(){
   if(showing && !$("moviesBtn").classList.contains("active")){
     const had=Object.values(watchHeldOpen).some(s=>s.size);
     settleWatchHeldOpen();
-    if(had) render();
+    // CAS-1764: render() on an unchanged nav key only patches the settled list (CAS-1236), which keeps the held
+    // stub row; returning to the listing must be a real rebuild, so mark it navigated first.
+    if(had){ markWatchNavigated(); render(); }
   }
   $("moviesBtn").classList.toggle("active", showing);
   // CAS-1223: #watchTop (the stage/agent block) lives in #cascbar, not the shared header — unlike the old
