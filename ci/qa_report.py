@@ -322,8 +322,32 @@ NOT_RECORDED = "qa_report: results NOT recorded ({}). Check the QA_DATABASE_URL 
 def warn_not_recorded(exc):
     """Fixed message only: the error class, never the driver's text (it can echo the connection string)."""
     msg = NOT_RECORDED.format(type(exc).__name__)
+    diag = getattr(exc, "diag", None)  # CAS-1780: which table/column Postgres rejected (names only, never values)
+    col = ", ".join(x for x in (getattr(diag, "table_name", None), getattr(diag, "column_name", None)) if x)
+    if col:
+        msg += f" [{col}]"
     print(msg)
     print("::warning::" + msg)
+
+
+INT_COLS = ("round_id", "build", "point", "cases_total", "cases_run", "cases_pass", "cases_fail")
+
+
+def as_int(v):
+    """CAS-1780: an integer column only ever gets an int or None. '', 'abc', a sha or a run id string -> None
+    (Postgres raises InvalidTextRepresentation for a non-numeric string sent to an integer column)."""
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    try:
+        return int(str(v).strip())
+    except ValueError:
+        return None
+
+
+def row_values(row, cols):
+    return [as_int(row[c]) if c in INT_COLS else row[c] for c in cols]
 
 
 def write_rows(dsn, rows, case_rows=(), cases=None, areas=None, prune=False):
@@ -342,11 +366,11 @@ def write_rows(dsn, rows, case_rows=(), cases=None, areas=None, prune=False):
         for row in rows:
             row["round_id"] = rid
             cur.execute(f'insert into qa_results ({", ".join(COLS)}) values ({", ".join(["%s"] * len(COLS))})',
-                        [row[c] for c in COLS])
+                        row_values(row, COLS))
         for row in case_rows:
             row["round_id"] = rid
             cur.execute(f'insert into qa_case_results ({", ".join(CASE_COLS)}) values ({", ".join(["%s"] * len(CASE_COLS))})',
-                        [row[c] for c in CASE_COLS])
+                        row_values(row, CASE_COLS))
         conn.commit()
     return rid
 

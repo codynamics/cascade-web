@@ -58,7 +58,11 @@ class NeverRed(unittest.TestCase):
             self.assertEqual(qa_report.main(["--workflow", "qa", "--job", "engine=success"]), 0)
 
     def test_database_error_warns_and_exits_zero(self):
-        with mock.patch.dict(os.environ, {"QA_DATABASE_URL": "postgresql://nobody@127.0.0.1:1/x"}):
+        # CAS-1780: write_rows is mocked so no psycopg is needed (the data job has none) and the real
+        # "results NOT recorded" ::warning:: annotation is not emitted by a unit test.
+        import io
+        from contextlib import redirect_stdout
+        with mock.patch.dict(os.environ, {"QA_DATABASE_URL": "postgresql://nobody@127.0.0.1:1/x"}),                 mock.patch.object(qa_report, "write_rows", side_effect=OSError("down")), redirect_stdout(io.StringIO()):
             self.assertEqual(qa_report.main(["--workflow", "qa", "--job", "engine=success"]), 0)
 
     def test_every_covered_area_gets_a_row(self):
@@ -101,6 +105,31 @@ class Cas1595Secrecy(unittest.TestCase):
         self.assertIn("::warning::qa_report: results NOT recorded (RuntimeError)", out)
         for secret in ("ss#w", "p@ss", "supabase", "postgres.abc"):
             self.assertNotIn(secret, out)
+
+
+class Cas1780IntColumns(unittest.TestCase):
+    """CAS-1780: every value bound to an integer column is an int or None, whatever the run supplies."""
+    def test_values_for_integer_columns_are_int_or_none(self):
+        row = {c: "x" for c in qa_report.COLS}
+        for bad in ("", None, "abc", "d5cd556", "46315621544x", " 4322 ", 4322, True):
+            for c in qa_report.INT_COLS:
+                row[c] = bad
+            vals = dict(zip(qa_report.COLS, qa_report.row_values(row, qa_report.COLS)))
+            for c in qa_report.INT_COLS:
+                self.assertTrue(vals[c] is None or type(vals[c]) is int, (c, bad, vals[c]))
+        self.assertEqual(qa_report.as_int(" 4322 "), 4322)
+        self.assertIsNone(qa_report.as_int(""))
+
+    def test_real_run_rows_with_empty_build(self):
+        class A:
+            workflow, env, point, source_job, blocked = "qa", None, None, "x", False
+        cases = qa_report.load_cases()
+        rows = qa_report.make_rows(A, {"engine": "success"}, cases, None, "", "abc", "http://r")
+        crows = qa_report.make_case_rows(A, {"engine": "success"}, cases, None, "abc", "http://r")
+        for r, cols in [(r, qa_report.COLS) for r in rows] + [(r, qa_report.CASE_COLS) for r in crows]:
+            for c, v in zip(cols, qa_report.row_values(r, cols)):
+                if c in qa_report.INT_COLS:
+                    self.assertTrue(v is None or type(v) is int, (c, v))
 
 
 class Cas1737PerTest(unittest.TestCase):
