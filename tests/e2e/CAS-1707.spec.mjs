@@ -10,8 +10,8 @@ test("who step age tiles", async ({ page }) => {
   await page.locator("#oafCta").click();                       // welcome -> who
   const tiles = page.locator(".agetile");
   await expect(tiles).toHaveCount(2);
-  await expect(tiles.nth(0)).toContainText("18 or over");
-  await expect(tiles.nth(1)).toContainText("Under 18");
+  await expect(tiles.nth(0)).toContainText("Under 18");       // CAS-1754: Under 18 is on the left
+  await expect(tiles.nth(1)).toContainText("18 or over");
   await expect(page.locator(".whopill")).toHaveCount(0);
   await expect(page.locator('.agetile[aria-checked="true"]')).toHaveCount(0);
   await expect(page.locator('[role="radiogroup"] .agetile')).toHaveCount(2);
