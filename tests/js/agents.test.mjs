@@ -435,7 +435,7 @@ test("LST-7: a hand-added film is kept by the Best N cut even when it would not 
 test("STR-1 (CAS-1528): starter lists follow the first-run answers, in the order the first run asks", () => {
   const all = E.oneAgentStarterMoods({ partner:true, kids:true, topSvc:"nfx", person:"Christopher Nolan",
     dateStyles:["Romance"], familyStyles:["Family"] }, ["M"]);
-  deq(all.map(m => m.id), ["releases","me","topsvc","fav-person","date","family"]);
+  deq(all.map(m => m.id), ["releases","me","date","family","topsvc","fav-person"]);
   deq(E.oneAgentStarterMoods({}, ["M"]).map(m => m.id), ["releases","me"], "no answers: just the two defaults");
   deq(E.oneAgentStarterMoods({ partner:true }, ["M"]).map(m => m.id), ["releases","me","date"]);
   deq(E.oneAgentStarterMoods({ kids:true }, ["M"]).map(m => m.id), ["releases","me","family"]);

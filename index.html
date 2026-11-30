@@ -22875,16 +22875,15 @@ function oneAgentStarterMoods(who, ages){
   // Lee, 14 Nov: a mood for the streaming service they use most (named after it, default agent settings), and
   // one for each favourite actor/director (a keyword mood on their name). Ids are fixed so the Watch tutorial
   // can point at them.
-  // Lee, 23 Nov: the lists follow the order the first run asks its questions — service, then actor/director,
-  // then partner, then family (OAF_ORDER).
-  if(who.topSvc) list.push({...oamMoodDefaultFields(), id:"topsvc", name:oafSvcTagName(who.topSvc).slice(0,24),
-    svc:who.topSvc, show:"40", ages, watched:true});
-  if(who.person) list.push({...oamMoodDefaultFields(), id:"fav-person", name:who.person.slice(0,24), people:who.person,
-    show:"all", ages, watched:true});
+    // CAS-1773: Me, Partner, Family, then the service list, then the favourite-person list (new accounts only).
   if(who.partner) list.push({...oamMoodDefaultFields(), id:"date", name:"Partner",
     styles:[...(who.dateStyles||[])], show:"40", ages, watched:true});
   if(who.kids) list.push({...oamMoodDefaultFields(), id:"family", name:"Family",
     styles:[...(who.familyStyles||[])], show:"40", ages:["G","PG","M"], watched:true});
+  if(who.topSvc) list.push({...oamMoodDefaultFields(), id:"topsvc", name:oafSvcTagName(who.topSvc).slice(0,24),
+    svc:who.topSvc, show:"40", ages, watched:true});
+  if(who.person) list.push({...oamMoodDefaultFields(), id:"fav-person", name:who.person.slice(0,24), people:who.person,
+    show:"all", ages, watched:true});
   // Lee, 14 Nov: no Starred mood for new accounts (starring films and the "only starred" mood filter remain;
   // existing accounts keep a Starred mood they already have).
   return list;
@@ -23289,6 +23288,19 @@ function oafFitTagRows(){
     }
   });
 }
+// CAS-1773: no chip alone on a row. Measure the rows at full width; if any row holds one chip (with 2+ rows),
+// narrow the chip box until every row has at least two.
+function oafBalanceChips(){
+  const box=document.querySelector("#oafScreen .oafdmoods"); if(!box) return;
+  const chips=[...box.querySelectorAll(".oafdmood")];
+  box.style.maxWidth="";
+  const rows=()=>{ const m=new Map(); chips.forEach(c=>m.set(c.offsetTop,(m.get(c.offsetTop)||0)+1)); return [...m.values()]; };
+  const bad=()=>{ const r=rows(); return r.length>1 && r.some(n=>n===1); };
+  if(!bad()) return;
+  const full=box.clientWidth;
+  for(let w=full-8; w>=full*0.5; w-=8){ box.style.maxWidth=w+"px"; box.style.marginInline="auto"; if(!bad()) return; }
+  box.style.maxWidth=""; box.style.marginInline="";
+}
 function oafAnimateDone(){
   const el=$("oafDoneCount"); if(!el) return;
   const target=oafDoneFound, reduce=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -23345,7 +23357,7 @@ function oafPaint(){
       c.onclick=()=>{ if(oafBusy) return; oafState.topSvc=c.dataset.val; oafPaint(); oafPopChosen(); };
     });
   else if(oafStep==="people") oafWirePeople();
-  else if(oafStep==="done"){ oafFitTagRows(); oafAnimateDone(); }
+  else if(oafStep==="done"){ oafFitTagRows(); oafBalanceChips(); oafAnimateDone(); }
 }
 // CAS-1513: first-run step events. data.step = "oaf_" + the step key; a migration (oafMode "migrate") logs none.
 const OAF_ORDER = ["welcome","who","services","topSvc","favourites","people","done"];
