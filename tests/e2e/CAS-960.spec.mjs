@@ -192,7 +192,10 @@ async function assertNoOverflow(page, surfaceName) {
       // is not clipped — so that is a tap target, not overflow.
       if (el.classList.contains("osback")) return;
       if (el.scrollWidth > el.clientWidth + 1 && el.textContent && el.textContent.trim()) {
-        bad.push(el.className || el.tagName);
+        // CAS-1763: evidence for the nightly log — each offender's scrollWidth/clientWidth, plus its card's width.
+        const card = el.closest(".card");
+        bad.push(`${el.className || el.tagName} (scrollWidth ${el.scrollWidth} / clientWidth ${el.clientWidth}` +
+          (card ? `, card width ${Math.round(card.getBoundingClientRect().width)}` : "") + ")");
       }
     });
     return bad.slice(0, 10);
