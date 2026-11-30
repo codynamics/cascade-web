@@ -110,7 +110,7 @@ test("CAS-1699 AC5: the done box lists only the person's own genres, favourites 
   expect(await page.evaluate(() => Object.keys(oneAgentBuildDraft().styles).length)).toBeGreaterThan(2);
 });
 
-test("CAS-1699 AC6/AC7: the sign-up screen has the poster fan and count, no Membership heading; the code step button is Continue", async ({ page }) => {
+test("CAS-1699 AC6/AC7: the sign-up screen has the compact benefits and offer box (no poster fan), no Membership heading; the code step button is Continue", async ({ page }) => {
   await freshApp(page);
   const cta = await toFavourites(page);
   await page.locator('.favcell[data-style="Action"] .favtoggle').click();
@@ -124,14 +124,12 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the poster fan and count, no Memb
   await expect(page.locator("#membScreen.open")).toBeVisible();
   const scr = page.locator("#membScreen");
   await expect(scr.locator(".membh")).toHaveText("Become a member");
-  await expect(scr.locator(".oafdposters .oafdposter")).toHaveCount(5);
-  await expect(scr.locator(".oafdposters .oafdmore")).toHaveText("+ more");
-  await expect(scr.locator(".membwait")).toHaveText(`${doneCount.toLocaleString()} films found for you`);
-  await expect(scr.locator(".membprice")).toContainText("by promo code");   // CAS-1774: web shows no price
+  await expect(scr.locator(".memboffer")).toContainText("by promo code");   // CAS-1774: web shows no price
   const text = await scr.innerText();
-  expect(text).toContain("films found for you");
-  expect(text).not.toContain("waiting for you");
-  expect(await scr.locator(".membenefits").count()).toBe(0);
+  // CAS-1775 replaced CAS-1755's layout: compact benefits and the offer box, no poster fan, no list chips.
+  expect(await scr.locator(".oafdposters").count()).toBe(0);
+  expect(await scr.locator(".oafdmood").count()).toBe(0);
+  expect(await scr.locator(".membenefits .mbrow").count()).toBe(3);
   expect(text).toContain("By becoming a member you agree");
   expect(text).not.toContain("By continuing");
   expect(await scr.locator(".membtop").count()).toBe(0);

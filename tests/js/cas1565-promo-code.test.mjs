@@ -180,8 +180,9 @@ test("CAS-1774: web sign-up says promo-code-only before the email, shows no pric
   assert.match(w.d.body.innerHTML, />Continue<\/button>/);
   const n = setup({ native: true, rpc: async () => ({ data: false }) });
   n.E.openOnbMembership();
-  assert.match(n.d.body.innerHTML, /First month free/);
+  assert.match(n.d.body.innerHTML, /Your first month is free\./);   // CAS-1775: the offer box, not the one-line price
   assert.match(n.d.body.innerHTML, />Become a member<\/button>/);
+  assert.match(n.d.body.innerHTML, />Have an offer code\?<\/button>/);
 });
 
 test("CAS-1774: invite-only screen makes the promo code the primary action; Sign out is secondary", () => {
