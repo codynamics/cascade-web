@@ -10,6 +10,11 @@ on:
   schedule:
     - cron: "0 15 * * *"
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to test (CAS-1779)
+        default: staging
+        type: string
 
 permissions:
   contents: read
@@ -29,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -73,7 +78,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -103,7 +108,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -142,7 +147,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - name: Refuse to run against the live project
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
@@ -193,10 +198,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Record the tested commit (CAS-1779)
+        run: |
+          TESTED_SHA="$(git rev-parse HEAD)"
+          echo "QA_TESTED_COMMIT=$TESTED_SHA" >> "$GITHUB_ENV"
+          echo "### Nightly QA tested ${{ inputs.ref || 'staging' }} @ $TESTED_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Download every suite log
         uses: actions/download-artifact@v4
         with:
@@ -231,7 +241,7 @@ jobs:
           [ "$SIMULATE_RESULT" != "success" ] && FAILED="$FAILED,journeys"
           python -m qa.nightly_tickets --logs logs --failed "${FAILED#,}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            --commit "${{ github.sha }}"
+            --commit "$QA_TESTED_COMMIT"
 
       # CAS-1588: record this run's results per QA area in the cascade-qa database. Never turns the run red.
       - name: Record results in cascade-qa (CAS-1588)

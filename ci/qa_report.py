@@ -216,7 +216,7 @@ def build_info(root=ROOT):
     try:
         with open(os.path.join(root, "version.json"), encoding="utf-8") as fh:
             v = json.load(fh)
-        return v.get("build"), v.get("commit")
+        return v.get("build"), os.environ.get("QA_TESTED_COMMIT") or v.get("commit")
     except (OSError, ValueError):
         return None, None
 
