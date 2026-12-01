@@ -26540,7 +26540,7 @@ const TUT_W = ["#moviesBtn"], TUT_WM = ["#moviesBtn", ".moodrow .moodchip.on"],
       TUT_WMS = ["#moviesBtn", ".moodrow .moodchip.on", ".stgroups .stagestop.on"];
 const TOURS = {
   watch:{ title:"Watch tutorial", steps:[
-    {html:TUT_P("You're all set. Here's a quick tour of <b>Watch</b>, the main area in Cascade, where your films live."), center:true},
+    {html:TUT_P("Here's a quick tour of <b>Watch</b>, the main area in Cascade, where your films live."), center:true},
     // All four sections light, then Agent, Database and Alerts fade out one by one, leaving Watch.
     {html:TUT_P("<b>Watch</b>: every film that Cascade has found for you."),
       sel:["#moviesBtn","#movingBtn","#findBtn","#agentsBtn"], narrow:["#agentsBtn","#findBtn","#movingBtn"],
@@ -26549,15 +26549,16 @@ const TOURS = {
     // the moods made from the setup answers, then how to edit and add moods.
     {html:TUT_P("Your Watch area is organised into <b>lists</b>.", "Lists are filtered collections of movies."),
       before(){ setWatchMood("releases"); tutMoodRowTo(null); }, sel:[".moodrow"], trail:TUT_W},
-    {html:TUT_P("<b>Cinema releases</b> is your main list: the top 20% of every genre your agent follows."),
+    {html:TUT_P("<b>Cinema releases</b> is your main list: the best films coming to and showing in cinemas, in the genres you've picked for it."),
       before(){ tutMoodRowTo(null); }, sel:[`.moodrow .moodchip[data-mood="releases"]`], trail:TUT_W},
-    {html:TUT_P("Some lists have been created from the questions you answered."),
+    {html:TUT_P("Some lists have been created from the questions you answered during account creation."),
       before(){ tutMoodRowTo([`.moodrow .moodchip[data-mood="me"]`,`.moodrow .moodchip[data-mood="date"]`,`.moodrow .moodchip[data-mood="family"]`]); },
       sel:[`.moodrow .moodchip[data-mood="me"]`,`.moodrow .moodchip[data-mood="date"]`,`.moodrow .moodchip[data-mood="family"]`], trail:TUT_W},
     // Lee, 14 Nov: point at the moods setup made from the first-run answers. Skipped (CAS-976 rule) when the
     // account has neither.
-    {get html(){ return tutMadeMoodsHTML(); }, sel:[`.moodrow .moodchip[data-mood="topsvc"]`,`.moodrow .moodchip[data-mood="fav-person"]`],
-      before(){ tutRevealMadeMoods(); }, trail:TUT_W},
+    // CAS-1785: generic copy (no list names); with neither a service nor a person list it points at + List.
+    {get html(){ return tutMadeMoodsHTML(); }, get sel(){ return tutMadeMoodsSel(); },
+      before(){ tutRevealMadeMoods(); }, trail:TUT_W},   // CAS-1785: also reveals + List when neither made list exists
     {get html(){ return TUT_P(`You can edit any list: tap its <span class="tutico">${MOOD_EDIT_SVG}</span> filter icon.` +
         (TOURS.moods ? " There's a detailed tutorial on lists in the main menu." : ""),
       "You can also create your own lists with <b>+ List</b>."); },
@@ -26595,7 +26596,7 @@ const TOURS = {
       get sel(){ return [`.moodrow .moodchip[data-mood="${tutMoodsTourMoodId()}"] .moodedit`]; }, trail:TUT_WM, tap:true},
     {html:TUT_P("Give the list a name. It's the label on the list row."),
       before(){ tutOpenMoodsTourSheet(); }, after(){ closeWatchSheetQuiet(); }, sel:["#oamMoodName"]},
-    {html:TUT_P("A list starts with your agent's genre preferences, so you get the films that matter most to you.",
+    {html:TUT_P("A list starts with the genres you've picked for it, so you get the films that matter most to you.",
       "Switch genres on or off to make a special list. For example, to create a list with only drama movies, switch everything else off."),
       before(){ tutOpenMoodsTourSheet(); tutSheetMode("genre"); tutSheetAdvanced(false); }, sel:["#watchSheet .oamfavgrid .favcell"]},
     // Lee, 2026-11-17: the Agent settings / Agent override switch sits under the genre rows.
@@ -26711,13 +26712,13 @@ function tutWatchFinaleHTML(finished){
     "There are other tutorials too, under <b>Tutorials</b> in the menu.");
 }
 function tutMadeMoodsHTML(){
-  const get=id=>watchMoods.find(m=>m.id===id), b=m=>`<b>${esc(m.name)}</b>`;
-  const svc=get("topsvc"), per=get("fav-person");
-  const bits=[];
-  if(svc) bits.push(`${b(svc)}, for the streaming service you use most`);
-  if(per) bits.push(`${b(per)}, for your favourite actor or director`);
-  return TUT_P(`We've also set up ${bits.length>1?"these lists":"this list"} for you: ${bits.join("; and ")}.`,
-    `You can change or remove ${bits.length>1?"them":"it"} any time.`);
+  return TUT_P("You can also set up lists for specific streaming services, including ones you're not signed up to, so you can see what you're missing.",
+    "You can even set up lists for your favourite actors and directors, and for award-winning films.",
+    "There's a full tutorial on lists in Menu › Tutorials.");
+}
+function tutMadeMoodsSel(){
+  const sel=["topsvc","fav-person"].filter(id=>watchMoods.some(m=>m.id===id)).map(id=>`.moodrow .moodchip[data-mood="${id}"]`);
+  return sel.length ? sel : ["#moodAddBtn"];
 }
 // Moods tutorial helpers. The tour edits nothing: the sheet is opened on a fresh draft and closed unsaved.
 function tutMoodsTourMoodId(){
@@ -26769,7 +26770,7 @@ function tutMoodRowTo(sel){
 // The made moods sit at the end of the mood row — scroll it so they're on screen for the step.
 function tutRevealMadeMoods(){
   // CAS-1582: both made chips together (the step points at both), not just the first one centred.
-  tutMoodRowTo([`.moodrow .moodchip[data-mood="topsvc"]`,`.moodrow .moodchip[data-mood="fav-person"]`]);
+  tutMoodRowTo(tutMadeMoodsSel());
 }
 // Kept for anything that still reads the v2 script by name — it is the Watch tour.
 const V2_TOUR_STEPS = TOURS.watch.steps;
