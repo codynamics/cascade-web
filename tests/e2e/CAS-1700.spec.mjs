@@ -44,10 +44,18 @@ test("CAS-1700 AC2: reduced motion — no transform, and the step changes within
   await page.emulateMedia({ reducedMotion: "reduce" });
   await freshApp(page);
   const cta = await toServices(page);
-  const t0 = Date.now();
-  await cta.click();
+  // Time the app, not Playwright: click() first waits for the button to be actionable (visible/stable), which
+  // is slow on CI and has nothing to do with the transition. Click in the page and measure to the heading change.
+  const ms = await page.evaluate(() => new Promise(res => {
+    const t0 = performance.now();
+    const done = () => document.querySelector("#oafInner .osh")?.textContent === "Which streaming service do you use most?";
+    new MutationObserver((_, o) => { if(done()){ o.disconnect(); res(performance.now() - t0); } })
+      .observe(document.getElementById("oafInner"), { childList: true, subtree: true, characterData: true });
+    document.getElementById("oafCta").click();
+    if(done()) res(performance.now() - t0);
+  }));
+  expect(ms).toBeLessThan(300);
   await expect(page.locator("#oafInner .osh")).toHaveText("Which streaming service do you use most?");
-  expect(Date.now() - t0).toBeLessThan(300);
   expect((await hasTransform(page)).some(Boolean)).toBe(false);
 });
 
