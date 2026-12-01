@@ -49,7 +49,7 @@ test("AC1/AC2/AC3: stage groups, moods, and the removed controls", async ({ page
   // gone): the built-in list is "releases", named Cinema releases, pinned first and selected on open.
   const chipNames = await page.locator(".moodchip").allTextContents();
   expect(chipNames[0]).toContain("Cinema releases");
-  await expect(page.locator('.moodchip[data-mood="releases"]')).toHaveClass(/on/);
+  await expect(page.locator('.moodchip[data-mood="releases"]')).toHaveClass(/\bon\b/);
 });
 
 test("AC5: no account write on boot; selecting a mood pushes exactly one mood field", async ({ page }) => {
@@ -64,7 +64,7 @@ test("AC5: no account write on boot; selecting a mood pushes exactly one mood fi
     window.setWatchMood(extra.id);
   });
   await settleListing(page);
-  await expect(page.locator('.moodchip[data-mood="t-cas1663-extra"]')).toHaveClass(/on/);
+  await expect(page.locator('.moodchip[data-mood="t-cas1663-extra"]')).toHaveClass(/\bon\b/);
 
   const pushed = await page.evaluate(() => {
     const calls = [];
@@ -101,7 +101,7 @@ test("AC7/AC8: creating and deleting a mood", async ({ page }) => {
   await page.locator("#oamMoodName").fill("Friday");
   await page.locator("#watchSheetBody .oamhead .donebtn").click();
   await expect(page.locator(".moodchip")).toHaveCount(base + 1);
-  await expect(page.locator('.moodchip[data-mood]').last()).toHaveClass(/on/);
+  await expect(page.locator('.moodchip[data-mood]').last()).toHaveClass(/\bon\b/);
 
   // Delete it back off: first tap arms, second tap (within 4s) deletes.
   await page.locator('.moodchip.on').click();
