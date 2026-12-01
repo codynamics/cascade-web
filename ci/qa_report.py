@@ -326,6 +326,9 @@ def warn_not_recorded(exc):
     col = ", ".join(x for x in (getattr(diag, "table_name", None), getattr(diag, "column_name", None)) if x)
     if col:
         msg += f" [{col}]"
+    stage = getattr(exc, "qa_stage", None)  # CAS-1783: which write step failed (a label only, never a value)
+    if stage:
+        msg += f" at {stage}"
     print(msg)
     print("::warning::" + msg)
 
@@ -350,28 +353,62 @@ def row_values(row, cols):
     return [as_int(row[c]) if c in INT_COLS else row[c] for c in cols]
 
 
+SCHEMA_TABLES = ("qa_areas", "qa_cases", "qa_rounds", "qa_results", "qa_case_results")
+
+
+def describe_schema(dsn, tables=SCHEMA_TABLES):
+    """CAS-1783: print each table's column names and data types (never values) so a type mismatch such as
+    InvalidTextRepresentation is visible in the run log. Best effort; never raises."""
+    try:
+        import psycopg
+        with psycopg.connect(connect_timeout=15, **parse_dsn(dsn)) as conn:
+            cur = conn.cursor()
+            cur.execute("select table_name, column_name, data_type, udt_name from information_schema.columns"
+                        " where table_schema = 'public' and table_name = any(%s) order by table_name, ordinal_position",
+                        [list(tables)])
+            by = {}
+            for t, c, dt, udt in cur.fetchall():
+                by.setdefault(t, []).append(f"{c} {udt if dt in ('USER-DEFINED', 'ARRAY') else dt}")
+            for t in tables:
+                print(f"qa_report: schema {t}: " + (", ".join(by.get(t, [])) or "(missing)"))
+    except Exception as e:  # diagnostics only
+        print(f"qa_report: could not describe schema ({type(e).__name__})")
+
+
 def write_rows(dsn, rows, case_rows=(), cases=None, areas=None, prune=False):
     import psycopg  # installed by the workflow step; imported late so a missing driver only warns
-    with psycopg.connect(connect_timeout=15, **parse_dsn(dsn)) as conn:
-        cur = conn.cursor()
-        for stmt in SCHEMA:
-            cur.execute(stmt)
-        # CAS-1751: qa_case_results.case_id / qa_results.area_id can carry a foreign key to the inventory tables, so
-        # every run upserts the inventory before inserting results (a ForeignKeyViolation otherwise drops the whole
-        # write). Only --sync (areas passed in as `prune`) also deletes rows no longer in the repo.
-        sync_inventory(cur, cases or [], areas if areas is not None else load_areas(), prune=prune)
-        cur.execute("select id from qa_rounds where closed_at is null order by started_at desc limit 1")
-        r = cur.fetchone()
-        rid = r[0] if r else None
-        for row in rows:
-            row["round_id"] = rid
-            cur.execute(f'insert into qa_results ({", ".join(COLS)}) values ({", ".join(["%s"] * len(COLS))})',
-                        row_values(row, COLS))
-        for row in case_rows:
-            row["round_id"] = rid
-            cur.execute(f'insert into qa_case_results ({", ".join(CASE_COLS)}) values ({", ".join(["%s"] * len(CASE_COLS))})',
-                        row_values(row, CASE_COLS))
-        conn.commit()
+    stage = "connect"
+    try:
+        with psycopg.connect(connect_timeout=15, **parse_dsn(dsn)) as conn:
+            cur = conn.cursor()
+            stage = "schema"
+            for stmt in SCHEMA:
+                cur.execute(stmt)
+            # CAS-1751: qa_case_results.case_id / qa_results.area_id can carry a foreign key to the inventory tables, so
+            # every run upserts the inventory before inserting results (a ForeignKeyViolation otherwise drops the whole
+            # write). Only --sync (areas passed in as `prune`) also deletes rows no longer in the repo.
+            stage = "sync qa_areas/qa_cases"
+            sync_inventory(cur, cases or [], areas if areas is not None else load_areas(), prune=prune)
+            stage = "select qa_rounds"
+            cur.execute("select id from qa_rounds where closed_at is null order by started_at desc limit 1")
+            r = cur.fetchone()
+            rid = r[0] if r else None
+            stage = "insert qa_results"
+            for row in rows:
+                row["round_id"] = rid
+                cur.execute(f'insert into qa_results ({", ".join(COLS)}) values ({", ".join(["%s"] * len(COLS))})',
+                            row_values(row, COLS))
+            stage = "insert qa_case_results"
+            for row in case_rows:
+                row["round_id"] = rid
+                cur.execute(f'insert into qa_case_results ({", ".join(CASE_COLS)}) values ({", ".join(["%s"] * len(CASE_COLS))})',
+                            row_values(row, CASE_COLS))
+            conn.commit()
+    except Exception as e:
+        e.qa_stage = stage
+        if stage != "connect":
+            describe_schema(dsn)
+        raise
     return rid
 
 

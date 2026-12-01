@@ -107,6 +107,21 @@ class Cas1595Secrecy(unittest.TestCase):
             self.assertNotIn(secret, out)
 
 
+class Cas1783Stage(unittest.TestCase):
+    """CAS-1783: the not-recorded annotation names the write stage that failed (a label, never a value)."""
+    def test_warning_names_stage(self):
+        import io
+        from contextlib import redirect_stdout
+        e = ValueError("invalid input syntax 'secret-value'")
+        e.qa_stage = "sync qa_areas/qa_cases"
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            qa_report.warn_not_recorded(e)
+        out = buf.getvalue()
+        self.assertIn("::warning::qa_report: results NOT recorded (ValueError). Check the QA_DATABASE_URL secret. at sync qa_areas/qa_cases", out)
+        self.assertNotIn("secret-value", out)
+
+
 class Cas1780IntColumns(unittest.TestCase):
     """CAS-1780: every value bound to an integer column is an int or None, whatever the run supplies."""
     def test_values_for_integer_columns_are_int_or_none(self):
