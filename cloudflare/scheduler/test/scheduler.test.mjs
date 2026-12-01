@@ -47,7 +47,7 @@ const SIDES = [
 ];
 
 function labels(epochMs) {
-  return dispatchesForTick(epochMs).map((d) => (d.inputs ? `${d.workflow}:${d.inputs.phase}` : d.workflow));
+  return dispatchesForTick(epochMs).map((d) => (d.inputs && d.inputs.phase ? `${d.workflow}:${d.inputs.phase}` : d.workflow));
 }
 
 test("wrangler.toml declares exactly one cron, */5 * * * *", () => {
@@ -72,6 +72,12 @@ for (const { name, date, offset } of SIDES) {
     assert.deepEqual(labels(at(1, 0)), ["daily.yml"]);
     assert.deepEqual(labels(at(1, 5)), []);
     assert.deepEqual(labels(at(0, 55)), []);
+  });
+
+  test(`${name}: 02:00 dispatches nightly-qa.yml once (CAS-1790); 01:55 and 02:05 do not`, () => {
+    assert.deepEqual(labels(at(2, 0)), ["nightly-qa.yml"]);
+    assert.deepEqual(labels(at(2, 5)), []);
+    assert.deepEqual(labels(at(1, 55)), []);
   });
 
   test(`${name}: 03:00 dispatches alerts.yml phase=find once; 02:55 and 03:05 do not`, () => {
@@ -111,6 +117,7 @@ for (const { name, date, offset } of SIDES) {
     }
     assert.deepEqual(tally, {
       "daily.yml": 1,
+      "nightly-qa.yml": 1,
       "alerts.yml:find": 1,
       "alerts.yml:push": 1,
       "alerts.yml:email": 1,

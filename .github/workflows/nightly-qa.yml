@@ -5,6 +5,10 @@ name: Nightly QA (CAS-1557)
 # and raises one Jira ticket per failing item that has no open `Nightly QA:` ticket (qa/nightly_tickets.py).
 # Not part of the push gate. A green night: the run summary says so and nothing else happens. No email.
 # GitHub cron is UTC and best effort: 15:00 UTC is 02:00 Sydney during daylight saving (03:00 in winter).
+# CAS-1790: GitHub dropped or delayed the cron (7-8 h late on 26-29 Nov, absent on 30 Nov). The Cloudflare scheduler
+# Worker (cloudflare/scheduler, the same one that dispatches uptime.yml) now also dispatches this workflow at 02:00
+# Sydney; the cron stays as a fallback. The `guard` job makes a second start the same UTC night a no-op: the
+# earliest non-cancelled run of the night does the work, any later scheduled/scheduler run skips every job.
 
 on:
   schedule:
@@ -15,15 +19,51 @@ on:
         description: Branch, tag or SHA to test (CAS-1779)
         default: staging
         type: string
+      nightly:
+        description: Set by the scheduler Worker (CAS-1790) - skip if another run already started tonight
+        default: false
+        type: boolean
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CASCADE_ENV: staging
 
 jobs:
+  # CAS-1790: one full nightly per UTC date. Applies to the cron and the scheduler's dispatch only; a hand-started
+  # run (workflow_dispatch without `nightly`) always runs. Fails open: if the API lookup errors, run.
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Skip if an earlier run already started tonight
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NIGHTLY: ${{ inputs.nightly }}
+        run: |
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" != "schedule" ] && [ "$NIGHTLY" != "true" ]; then
+            echo "Manual run - no duplicate check."
+            exit 0
+          fi
+          TODAY="$(date -u +%F)"
+          EARLIER="$(gh api "repos/${{ github.repository }}/actions/workflows/nightly-qa.yml/runs?created=${TODAY}&per_page=100"             --jq "[.workflow_runs[] | select(.id < ${{ github.run_id }}) | select(.conclusion != \"cancelled\") | select(.event == \"schedule\" or .event == \"workflow_dispatch\")] | length" 2>/dev/null)" || EARLIER=""
+          case "$EARLIER" in
+            ''|*[!0-9]*) echo "Could not list runs - running (fail open)."; exit 0 ;;
+          esac
+          if [ "$EARLIER" -gt 0 ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "### Nightly QA skipped: an earlier run already started on $TODAY (UTC)" >> "$GITHUB_STEP_SUMMARY"
+          fi
   e2e:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 60
@@ -72,6 +112,8 @@ jobs:
           retention-days: 7
 
   agents:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 30
@@ -102,6 +144,8 @@ jobs:
           retention-days: 7
 
   integrity:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 45
@@ -136,6 +180,8 @@ jobs:
   # Every journey and the first ten days, send=false, against STAGING (same guards as simulate.yml). One job: both
   # use the same four QA accounts, so they must not overlap.
   simulate:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 45
@@ -191,8 +237,8 @@ jobs:
           retention-days: 7
 
   report:
-    needs: [e2e, agents, integrity, simulate]
-    if: always()
+    needs: [guard, e2e, agents, integrity, simulate]
+    if: always() && needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     steps:
