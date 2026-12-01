@@ -38,7 +38,7 @@ test("CAS-1708 E1: banners from day one carry '1 minute', a line about the scree
   await fakeSignedIn(page, 0);
   const ban = page.locator("#tutbanSlot .tutban");
   await expect(ban).toBeVisible();
-  await expect(ban.locator(".tutbant")).toHaveText("New to Cascade? Take the tour");
+  await expect(ban.locator(".tutbant")).toHaveText("New to Cascade?");
   await expect(ban.locator(".tutbans")).toContainText("1 minute");
   await expect(ban.locator(".tutbango")).toHaveText("View tutorial");
   await expect(ban.locator(".tutbanx")).toBeVisible();

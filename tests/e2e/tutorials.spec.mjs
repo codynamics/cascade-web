@@ -122,8 +122,20 @@ test("CAS-1702 AC1: no automatic tour after first run; Watch shows its banner in
   await expect(page.locator("#moviesBtn")).toHaveClass(/active/);
   const ban = page.locator("#tutbanSlot .tutban");
   await expect(ban).toBeVisible();
-  await expect(ban.locator(".tutbant")).toHaveText("New to Cascade? Take the tour");
-  await expect(ban.locator(".tutbans")).toHaveText("1 minute · see how Watch works");
+  await expect(ban.locator(".tutbant")).toHaveText("New to Cascade?");
+  await expect(ban.locator(".tutbans")).toHaveText("Take the 1-minute tour");
+  // CAS-1784: whole box in view below the sticky rail, same side margins as a section header, two lines tall.
+  const g = await page.evaluate(() => {
+    const b = document.querySelector("#tutbanSlot .tutban").getBoundingClientRect();
+    const bar = document.querySelector("#cascbar"), h = document.querySelector("#groups .grouphead");
+    const hr = h && h.getBoundingClientRect();
+    return { top:b.top, bottom:b.bottom, left:b.left, right:b.right, height:b.height, vh:innerHeight,
+             barBottom: bar ? bar.getBoundingClientRect().bottom : 0, hl: hr && hr.left, hrr: hr && hr.right };
+  });
+  expect(g.top).toBeGreaterThanOrEqual(g.barBottom + 8 - 1);
+  expect(g.bottom).toBeLessThanOrEqual(g.vh);
+  expect(g.height).toBeLessThanOrEqual(88);
+  if (g.hl != null) { expect(Math.abs(g.left - g.hl)).toBeLessThanOrEqual(1); expect(Math.abs(g.right - g.hrr)).toBeLessThanOrEqual(1); }
 });
 
 async function openTaste(page){
@@ -166,17 +178,17 @@ test("CAS-1702 AC3: on visit 1 Taste, Alerts and Database each show their own ba
   await guestOnboarded(page);
   await fakeSignedIn(page, 0);
   await openTaste(page);
-  await expect(page.locator("#agentsBody .tutban .tutbant")).toHaveText("New to Taste? Take the tour");
-  await expect(page.locator("#agentsBody .tutban .tutbans")).toHaveText("1 minute · see how your agent learns");
+  await expect(page.locator("#agentsBody .tutban .tutbant")).toHaveText("New to Taste?");
+  await expect(page.locator("#agentsBody .tutban .tutbans")).toHaveText("Take the 1-minute tour");
   await page.evaluate(() => closeAgentsScreen());
   await page.locator("#movingBtn").click();
   await expect(page.locator("#movingScreen")).toHaveClass(/open/);
-  await expect(page.locator("#movingBody .tutban .tutbant")).toHaveText("New to Alerts? Take the tour");
+  await expect(page.locator("#movingBody .tutban .tutbant")).toHaveText("New to Alerts?");
   await page.evaluate(() => closeMovingScreen());
   await page.locator("#findBtn").click();
   await expect(page.locator("#findScreen")).toHaveClass(/open/);
-  await expect(page.locator("#findBody .tutban .tutbant")).toHaveText("New to Database? Take the tour");
-  await expect(page.locator("#findBody .tutban .tutbans")).toHaveText("1 minute · search every film, anywhere");
+  await expect(page.locator("#findBody .tutban .tutbant")).toHaveText("New to Database?");
+  await expect(page.locator("#findBody .tutban .tutbans")).toHaveText("Take the 1-minute tour");
 });
 
 test("CAS-1702 AC4: X hides Watch's banner for the visit, it returns next visit, and the dismissed visit counts", async ({ page }) => {

@@ -4912,6 +4912,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .tutban,.tutbanic{animation:tutbanpulse 2.8s ease-in-out 3}
   @media (prefers-reduced-motion:reduce){.tutban,.tutbanic{animation:none}}
   .mvhead:has(.tutban){position:static}
+  /* CAS-1784: on Watch the slot is outside any padded wrapper, so the banner took the full width; give it the same 12px
+     side margin as .grouphead and the film cards, and a scroll-margin so it never tucks under the sticky rail. */
+  #tutbanSlot .tutban{margin-left:12px;margin-right:12px}
+  .tutban{scroll-margin-top:calc(var(--hdrh,0px) + 8px)}
   /* CAS-1566: Watch reminder / Taste card (verbatim from the ticket) */
   .rnudge{display:flex;align-items:center;gap:10px;margin:10px 12px;padding:12px;border-radius:14px;background:rgba(124,92,255,.14);border:1px solid rgba(124,92,255,.55)}
   .rnudge .ic{flex:none;width:34px;height:34px;border-radius:50%;background:#7C5CFF;display:flex;align-items:center;justify-content:center;font-size:17px}
@@ -26248,10 +26252,10 @@ let tutVisitShown=false, tutHiddenAt=0;
 const TUT_BANNER_MAX_SHOWN=3, TUT_VISIT_GAP_MS=30*60*1000;
 let tutVisitState={};   // key -> "shown" | "dismissed", for this visit only
 const TUT_BANNERS={
-  watch:  {key:"watch",    title:"New to Cascade? Take the tour",   sub:"1 minute · see how Watch works"},
-  agent:  {key:"agent",    title:"New to Taste? Take the tour",     sub:"1 minute · see how your agent learns"},
-  alerts: {key:"alerts",   title:"New to Alerts? Take the tour",    sub:"1 minute · see what your agent tells you"},
-  find:   {key:"database", title:"New to Database? Take the tour",  sub:"1 minute · search every film, anywhere"},
+  watch:  {key:"watch",    title:"New to Cascade?",   sub:"Take the 1-minute tour"},
+  agent:  {key:"agent",    title:"New to Taste?",     sub:"Take the 1-minute tour"},
+  alerts: {key:"alerts",   title:"New to Alerts?",    sub:"Take the 1-minute tour"},
+  find:   {key:"database", title:"New to Database?",  sub:"Take the 1-minute tour"},
   moods:  {key:"moods",    title:"New to Lists?"},
   friends:{key:"invite",   title:"Inviting friends?"},
   invites:{key:"invite",   title:"Inviting friends?"},
@@ -26331,6 +26335,9 @@ function tutBannerMount(screen, host, place){
     sn.shown=(sn.shown||0)+1;
     pushViewField("tutSeen", tutSeenMap);
     logEvent("tutorial_banner_shown",{key:cfg.key, screen});
+    // CAS-1784: first showing of a visit - make sure nothing is scrolled away above it, so it is never half under the sticky rail.
+    if(screen==="watch") window.scrollTo(0,0);
+    else { const sc=host.closest(".uscreen"); if(sc) sc.scrollTop=0; }
   }
 }
 function tutBannerAfterFirst(screen, host){
