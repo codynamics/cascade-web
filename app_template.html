@@ -4918,7 +4918,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-1724: at large text scale the title/sub no longer squeeze into a sliver beside the button - the text takes
      its own full row first (flex-wrap), and a long word breaks rather than overflowing. */
   .tutban{flex-wrap:wrap}
-  .tutbantx{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+  .tutbantx{flex:1 1 96px;min-width:0;overflow-wrap:anywhere}
   .tutbant{font-size:14px;font-weight:800;color:#fff}
   .tutbans{font-size:12px;color:#aab3c5;margin-top:1px}
   .tutbango{flex:none;background:#6B4BEF;color:#fff;border:0;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:800}
@@ -4930,7 +4930,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .mvhead:has(.tutban){position:static}
   /* CAS-1784: on Watch the slot is outside any padded wrapper, so the banner took the full width; give it the same 12px
      side margin as .grouphead and the film cards, and a scroll-margin so it never tucks under the sticky rail. */
-  #tutbanSlot .tutban{margin-left:12px;margin-right:12px}
+  #tutbanSlot .tutban{margin-left:10px;margin-right:10px}
   .tutban{scroll-margin-top:calc(var(--hdrh,0px) + 8px)}
   /* CAS-1566: Watch reminder / Taste card (verbatim from the ticket) */
   .rnudge{display:flex;align-items:center;gap:10px;margin:10px 12px;padding:12px;border-radius:14px;background:rgba(124,92,255,.14);border:1px solid rgba(124,92,255,.55)}
