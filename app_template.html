@@ -805,6 +805,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     font-size:16.5px;font-weight:750;line-height:1.25;cursor:pointer}
   .titletext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .card.expanded .titletext,.filmpage .titletext{overflow:visible;white-space:normal;text-overflow:clip}
+  /* CAS-1763: at the largest text scale (--ui-scale 1.6) the expanded card's text column is ~88px beside the 112px
+     poster, and the title was squeezed to 0 width by the rating/cert chips (nowrap row, titletext min-width:0). The
+     expanded row wraps instead, so the title takes a line of its own; unchanged wherever the row already fits. */
+  .card.expanded .title,.filmpage .title{flex-wrap:wrap}
+  .card.expanded .titletext,.filmpage .titletext{flex:1 1 auto;overflow-wrap:anywhere}
   .cert{flex:none;display:inline-block;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;
     border:1px solid #5b6472;color:#d6dce6;background:#232a35;vertical-align:middle;letter-spacing:.3px;white-space:nowrap}
   .cert.mature{border-color:#c0563f;color:#ffb9a6;background:rgba(192,86,63,.16)}
@@ -835,6 +840,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .synopsis{grid-area:syn;font-size:13px;color:#c8d0da;line-height:1.38;margin:0;
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .card.expanded .synopsis,.filmpage .synopsis{-webkit-line-clamp:unset;display:block}
+  .card.expanded .synopsis,.filmpage .synopsis{overflow-wrap:anywhere}   /* CAS-1763: a long word wraps instead of clipping in the narrow column */
   /* CAS-436: .expand now renders as its own band below .cfoot (a sibling of .cbody/.cfoot, not nested in
      .cbody), so it carries its own horizontal inset matching theirs instead of inheriting .cbody's padding. */
   .expand{max-height:0;opacity:0;overflow:hidden;padding:0 13px 13px;transition:max-height .4s ease,opacity .3s ease}
@@ -1265,6 +1271,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-360: a claim about the film's release history (had an AU cinema release), not an accolade — its
      own colour rather than borrowing gold from the awards chips beside it. */
   .m.cinema{border-color:rgba(122,162,255,.4);color:#c3cdf2}
+  /* CAS-1763: the Cinema Release chip is fixed-height nowrap overflow:hidden, so it clipped in the narrow expanded
+     column at the largest text scale. Expanded, it may wrap onto a second line instead of cutting its label. */
+  .card.expanded .m.cinema,.filmpage .m.cinema{height:auto;min-height:24px;padding-top:2px;padding-bottom:2px;white-space:normal}
   /* CAS-436: .awx is now the .cval of the Awards .credit row (see above) — its own show/hide and spacing
      rules are inherited from .credit/.expand, so it only needs its internal line layout. */
   .awx{display:flex;flex-direction:column;gap:5px}
@@ -1291,6 +1300,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      deliberately recessive dots; the one window that is true right now is the only thing lit. */
   .bandw{background:var(--band);border-top:1px solid var(--line);padding:8px 13px}
   .avail2{display:flex;align-items:center;min-height:30px}
+  /* CAS-1763: expanded, the timeline row wraps rather than overflowing the card at the largest text scale. */
+  .card.expanded .avail2{flex-wrap:wrap;row-gap:6px}
   /* CAS-1302: the star is the row's last flex child, flex:none like the dots/caps either side of it — the
      .wline segments (flex:1 1 16px, below) are what shrink to leave it room, same as they already do for
      each other. Its own box is a static circle now, not the poster overlay .starbtn still defaults to. */
