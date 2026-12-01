@@ -100,5 +100,8 @@ test("CAS-1565 promo: the applied confirmation line scrolls clear of the Continu
   await expect(ok).toBeVisible();
   await expect(page.locator("#membOffer")).toContainText("Your first year is free with your code.");
   const [okBox, ctaBox] = await Promise.all([ok.boundingBox(), page.locator("#membScreen .membcta").boundingBox()]);
-  expect(okBox.y + okBox.height).toBeLessThanOrEqual(ctaBox.y);
+  // CAS-1775 moved the code link (and so the confirmation line) below the Continue button; the Continue button is in
+  // flow, not fixed. The intent stands: the line must not sit under/overlap the button, whichever side it is on.
+  const clear = okBox.y + okBox.height <= ctaBox.y || okBox.y >= ctaBox.y + ctaBox.height;
+  expect(clear).toBe(true);
 });
