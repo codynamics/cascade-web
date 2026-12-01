@@ -123,12 +123,22 @@ test("a film card's Watched control lands an answer", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => watched.size), { timeout: 10_000 }).toBeGreaterThan(0);
 });
 
+// CAS-1863: CAS-1786 deliberately lands a new account on Me > Streaming after onboarding. These tests were
+// written against the older landing (the Cinema releases list on the Upcoming stage), so they take the same two
+// taps a member would — the list, then the status — to stand where they always asserted from.
+async function toCinemaReleases(page){
+  await page.locator('.moodchip[data-mood="releases"]').click();
+  await page.locator(".stagestop", { hasText: "Upcoming" }).click();
+  await settleListing(page);
+}
+
 // CAS-1037: toggleFilmOpt used to repaint the chip and leave the panel open — the one place a level pick
 // didn't dismiss its menu the way the Watched panel's pickWatch always has.
 test("a film card's Watch On control dismisses its panel after picking a level (CAS-1037)", async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
+  await toCinemaReleases(page);
 
   const first = page.locator("#groups .card").first();
   await expect(first).toBeVisible();
@@ -739,6 +749,7 @@ test("Watch Cinema tab leads with Upcoming; the Streaming tab does not (CAS-750)
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
+  await toCinemaReleases(page);
 
   // CAS-1309 split Upcoming into "Next week" (upcoming_soon) then "Upcoming" — either still leads the tab.
   const cinemaFirst = await page.locator("#groups .group").first().getAttribute("data-g");
@@ -772,6 +783,7 @@ test("CAS-1180: a watched film shows as a stub when its own chip is on (AC1, AC3
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
+  await toCinemaReleases(page);
   await trackAStreamingFilm(page);
   await page.locator(".stagestop", { hasText: "Streaming" }).click();
   await disableMineOnlyOnCurrentTab(page);
@@ -1618,6 +1630,7 @@ test("CAS-919: the score row reads Watchmode fields as People/Critics, a missing
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
+  await toCinemaReleases(page);
 
   // CAS-1191: cascadeScore now blends ratings into an upcoming film's score too, so writing
   // wm_user_rating/wm_critic_score below can move this card's score across the onboarded agent's own
