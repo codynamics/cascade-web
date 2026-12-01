@@ -9,13 +9,13 @@ async function openAlertsWithThreeStatuses(page){
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
-  // Seed one found film per status (cinema/rent/stream) on this device's own ledger, owned by the one agent.
+  // Seed one found film per status (in_cinema/rental/included_streaming, the real primaryStatus values) on this device's own ledger, owned by the one agent.
   await page.evaluate(() => {
     const cid = cascades[0].id;
     const seen = new Set();
-    for(const g of ["cinema","rent","stream"]){
+    for(const g of ["in_cinema","rental","included_streaming"]){
       const ms = MOVIES.filter(m => primaryStatus(m)===g && !watched.has(m.tmdb_id) && !seen.has(m.tmdb_id)).slice(0,3);
-      ms.forEach(m => { seen.add(m.tmdb_id); firstFound[String(m.tmdb_id)] = TODAY; });
+      ms.forEach(m => { seen.add(m.tmdb_id); firstFound[String(m.tmdb_id)] = TODAY; notify[m.tmdb_id] = { ...(notify[m.tmdb_id]||{}), cascadeIds:[cid] }; });
     }
     window.__cas1475Cid = cid;
   });
