@@ -4401,6 +4401,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .tutlist .tutrow b{display:block;font-size:15px}
   .tutlist .tutrow small{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
   .tutlist .tutrow .chev{margin-left:auto;color:var(--faint)}
+  .tutlist .tutrow .tuttx{min-width:0;flex:1 1 auto}
+  .tutlist .tutrow .tutchip{flex:none;margin-left:auto;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#1c1a14;white-space:nowrap}
+  .tutlist .tutrow .tutchip.started{color:#c9a24e}
+  .tutlist .tutrow .tutchip.done{color:var(--cyan)}
+  .tutlist .tutrow .tutchip+.chev{margin-left:0}
   /* ---- Minimum client build gate (CAS-1108) ---- .tutscrim above tops out at 120; this has to sit above
      literally everything (it is the one state nothing — not onboarding, not a sheet, not the tutorial — may
      be interacted through), hence 200. */
@@ -26331,17 +26336,30 @@ function tutBannerDecide(o){
   if(o.blocked || o.visit==="dismissed") return false;
   if(!(o.steps>0)) return false;
   const s=(o.seen||{})[o.key];
-  if(s && s.played) return false;
+  if(s && (s.started||s.played)) return false;   // CAS-1787: banners key off started (old played counts)
   if(o.visit==="shown") return true;   // already counted this visit: a re-render redraws it
   if(s && (s.shown||0)>=TUT_BANNER_MAX_SHOWN) return false;
   return true;
 }
 function tutMarkPlayed(key){
   if(!key) return;
-  const s=tutSeenMap[key]||(tutSeenMap[key]={played:false, dismissed:0, shown:0});
-  if(s.played) return;
-  s.played=true;
+  const s=tutSeenMap[key]||(tutSeenMap[key]={played:false, started:false, dismissed:0, shown:0});
+  if(s.played && s.started) return;
+  s.played=true; s.started=true;
   pushViewField("tutSeen", tutSeenMap);
+}
+// CAS-1787: the member reached the final step and tapped Done.
+function tutMarkCompleted(key){
+  if(!key) return;
+  const s=tutSeenMap[key]||(tutSeenMap[key]={played:true, started:true, dismissed:0, shown:0});
+  if(s.completed) return;
+  s.completed=true; s.played=true; s.started=true;
+  pushViewField("tutSeen", tutSeenMap);
+}
+// "started" | "completed" | "" for a tour key; an old {played:true} record is started, never completed.
+function tutStatusOf(key){
+  const s=tutSeenMap[key]; if(!s) return "";
+  return s.completed ? "completed" : (s.started||s.played) ? "started" : "";
 }
 // Carry-up merge: played ORs, dismissed takes the larger count.
 function tutAdoptSeen(v){
@@ -26349,7 +26367,7 @@ function tutAdoptSeen(v){
   for(const k in v){
     const r=v[k]; if(!r || typeof r!=="object") continue;
     const l=tutSeenMap[k]||{played:false, dismissed:0, shown:0};
-    tutSeenMap[k]={played:!!(l.played||r.played), dismissed:Math.max(l.dismissed||0, +r.dismissed||0), shown:Math.max(l.shown||0, +r.shown||0)};
+    tutSeenMap[k]={played:!!(l.played||r.played), started:!!(l.started||r.started||l.played||r.played), completed:!!(l.completed||r.completed), dismissed:Math.max(l.dismissed||0, +r.dismissed||0), shown:Math.max(l.shown||0, +r.shown||0)};
   }
 }
 function tutBannerBlocked(screen){
@@ -26872,7 +26890,7 @@ function maybeStartTutorial(){
   }
 }
 function tutOpen(){
-  tutIdx=-1; tutCurrent=null; tutFinale=false;
+  tutIdx=-1; tutCurrent=null; tutFinale=false; tutFinaleSkipped=false;
   tutMarkPlayed(tutKey||"watch");   // CAS-1534: any start counts as played
   window.addEventListener("resize", tutorialReposition);
   window.addEventListener("scroll", tutorialReposition, true);
@@ -27192,17 +27210,23 @@ function tutorialReposition(){
   arrow.className="tutarrow"+(dir?" "+dir:"");
   card.style.top=top/z+"px"; card.style.left=left/z+"px";
 }
-function tutorialNext(){ if(!tutorialAdvance(1)) endTutorial(true); }
+function tutorialNext(){
+  if(!tutorialAdvance(1)){
+    // CAS-1787: Done on the final step is the only way a tour counts as completed (the Watch skip box doesn't).
+    if(tutKey && !tutFinaleSkipped) tutMarkCompleted(tutKey);
+    endTutorial(true);
+  }
+}
 function tutorialBack(){ tutorialAdvance(-1); }
 // Lee, 14 Nov: skipping the Watch tutorial before its last step shows its closing box (pointing at the
 // menu) instead of vanishing; Done there ends it. Other tutorials, and the finale itself, just end.
-let tutFinale=false;
+let tutFinale=false, tutFinaleSkipped=false;
 function tutorialSkip(){
   if(tutKey==="watch" && !tutFinale && tutIdx<tutSteps.length-1){
     // Undo whatever earlier steps opened before showing the box over the plain listing.
     tutSteps.forEach(st=>{ if(st.after) st.after(); });
     tutExpandCard(false);
-    tutFinale=true;
+    tutFinale=true; tutFinaleSkipped=true;
     tutSteps=[{html:tutWatchFinaleHTML(false), sel:["#navMenuBtn"]}];
     tutIdx=-1;
     if(tutorialAdvance(1)) return;
@@ -27240,6 +27264,10 @@ const TUTORIAL_ROWS = [
   {key:"invite", icon:"invite", name:"Invite a friend", sub:"Asking someone to watch a film with you.", needsAccount:true},
 ];
 const TUT_FIND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`;
+function tutChipHTML(key){
+  const st=tutStatusOf(key);
+  return st==="completed" ? `<span class="tutchip done">✓ Watched</span>` : st==="started" ? `<span class="tutchip started">Started</span>` : "";
+}
 function tutorialsBodyHTML(){
   const ic = k => k==="find" ? TUT_FIND_SVG : k==="invite" ? ICON.share : OAF_DONE_ICONS[k];
   const a=window.CascadeAuth, signedIn=!!(a && a.enabled && a.status==="signed-in");
@@ -27247,7 +27275,7 @@ function tutorialsBodyHTML(){
       <h2 class="osh">Tutorials</h2></div>
     <p class="ossub">Short guided tours over your own Cascade. Play any of them as often as you like.</p>
     <div class="ucard tutlist">${TUTORIAL_ROWS.filter(t=>!t.needsAccount || signedIn).map(t=>`<button type="button" class="tutrow" onclick="playTutorial('${t.key}')">
-      <span class="ic" aria-hidden="true">${ic(t.icon)}</span><span><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span>
+      <span class="ic" aria-hidden="true">${ic(t.icon)}</span><span class="tuttx"><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span>${tutChipHTML(t.key)}
       <span class="chev" aria-hidden="true">›</span></button>`).join("")}</div>`;
 }
 window.openTutorials=()=>{

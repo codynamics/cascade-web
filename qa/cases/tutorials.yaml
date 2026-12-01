@@ -349,3 +349,14 @@
     - m-tutorials
   expect:
     - "on the iPhone the Tutorials screen scrolls to its last row, each row is easy to tap, and nothing sits under the home indicator or the sticky header"
+- id: TUT-031
+  part: A
+  title: Tutorials rows show Started / ✓ Watched from the tour's own progress
+  how: browser
+  area:
+    - m-tutorials
+  expect:
+    - "a fresh account's Tutorials rows carry no chip; skipping a tour part-way shows Started; finishing with Done shows ✓ Watched in the ✓ Added cyan; an old {played:true} record shows Started"
+  refs:
+    - tests/e2e/CAS-1787.spec.mjs
+    - tutStatusOf()
