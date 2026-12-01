@@ -131,7 +131,12 @@ test.describe.serial("real site: every app area", () => {
       if(st === "favourites" && await page.evaluate(() => oafFavCount() === 0)) await page.locator("#oafFavGrid .favcell .favtoggle").first().click();
       else if(st === "topSvc") await page.locator("#oafTopSvcOpts .chip").first().click();
       await cta.click();
-      await expect(page.locator("#oafScreen:not([data-busy]), #membScreen.open").first()).toBeVisible();
+      // CAS-1808: wait for the next setup step OR the sign-up screen. The old `.first()` locator picked #oafScreen
+      // even while it was closing (hidden) with #membScreen.open already matching, and timed out.
+      await page.waitForFunction(() => {
+        const o = document.querySelector("#oafScreen");
+        return !!document.querySelector("#membScreen.open") || !!(o && o.classList.contains("open") && !o.hasAttribute("data-busy"));
+      }, null, { timeout: 20_000 });
     }
     await expect(page.locator("#membScreen.open")).toBeVisible();
     await page.locator("#membEmail").fill(AREAS_EMAIL);
