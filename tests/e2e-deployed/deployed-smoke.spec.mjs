@@ -1,5 +1,5 @@
 // CAS-1574: the real-user check. One person, on the DEPLOYED site, against that environment's real database and
-// real email: sign up with a promo code, read the six-digit code from the real email, do first-run setup, use the
+// real email: sign up with a promo code, read the eight-digit code from the real email, do first-run setup, use the
 // core features once each, sign out, sign back in, and see the same things. Then delete the account.
 //
 // Inputs (env): DEPLOYED_URL, DEPLOYED_ENV (staging), EXPECTED_COMMIT, QA_EMAIL, PROMO_CODE,
@@ -83,10 +83,14 @@ function checkEmail(msg){
   console.log(`[smoke] email subject: ${msg.subject}`);
   expect(addr.address && addr.address.toLowerCase(), `EMAIL: sender address was ${addr.address}, expected ${FROM_ADDR}`).toBe(FROM_ADDR);
   expect(addr.name, `EMAIL: sender name was "${addr.name}", expected "${SENDER}"`).toBe(SENDER);
-  const m = /^(\d{6}) is your Cascade sign-in code$/.exec(msg.subject || "");
-  expect(m, `EMAIL: subject was "${msg.subject}", expected "<six digits> is your Cascade sign-in code"`).not.toBeNull();
+  // CAS-1757: the subject is the fixed "Your Cascade sign-in code" (the code itself is in the body, CAS-1752: 8 digits).
+  // CAS-1771/1772: staging mail carries a "[Staging] " prefix; production mail must never carry it.
+  const wantSubject = ENV_ === "staging" ? "[Staging] Your Cascade sign-in code" : "Your Cascade sign-in code";
+  expect(msg.subject, `EMAIL: subject was "${msg.subject}", expected "${wantSubject}"`).toBe(wantSubject);
+  expect(/\[Staging\]/i.test(msg.subject || ""), `EMAIL: the [Staging] prefix must appear on staging only (env ${ENV_})`).toBe(ENV_ === "staging");
   const body = (msg.body && msg.body.content) || "";
-  expect(body.includes(m[1]), "EMAIL: the body does not contain the code from the subject").toBe(true);
+  const m = /(?<!\d)(\d{8})(?!\d)/.exec(body);
+  expect(m, "EMAIL: the body does not contain an 8-digit sign-in code").not.toBeNull();
   expect(/https?:\/\/\S*(confirm|verify|token|auth\/v1)/i.test(body),
     "EMAIL: the body holds a confirmation link - the site sent a confirm-your-email link instead of a code").toBe(false);
   return m[1];
