@@ -171,3 +171,21 @@ class Cas1737PerTest(unittest.TestCase):
         for _, st, detail in got:
             self.assertEqual(st, "fail")
             self.assertEqual(detail, "job-level (no report file: does/not/exist.json)")
+
+
+class Cas1864ArrayColumns(unittest.TestCase):
+    """CAS-1864: qa_areas.applies is jsonb (JSON text), qa_cases.area_ids is text[] (a list of str)."""
+
+    def test_applies_is_json_text_and_area_ids_is_a_str_list(self):
+        calls = []
+        cur = mock.Mock()
+        cur.execute.side_effect = lambda sql, params=None: calls.append((sql, params))
+        qa_report.sync_inventory(cur, [{"id": "X-1", "title": "t", "area": ["a", "b"], "how": "browser"}],
+                                 [{"id": "a", "name": "A", "group": "g", "applies": ["bench", "real"]}], prune=False)
+        area_sql, area_params = calls[0]
+        self.assertIn("%s::jsonb", area_sql)
+        self.assertEqual(area_params[4], '["bench", "real"]')
+        self.assertIsInstance(area_params[4], str)
+        case_params = calls[1][1]
+        self.assertEqual(case_params[2], ["a", "b"])
+        self.assertTrue(all(type(v) is str for v in case_params[2]))

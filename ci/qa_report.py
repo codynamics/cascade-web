@@ -255,11 +255,11 @@ CASE_COLS = ("round_id", "build", "commit", "env", "point", "kind", "case_id", "
 
 # CAS-1710: the schema lives here, applied idempotently on every run, so nobody pastes SQL by hand.
 SCHEMA = (
-    "create table if not exists qa_areas (id text primary key, area_group text, name text, ord int, applies text[])",
+    "create table if not exists qa_areas (id text primary key, area_group text, name text, ord int, applies jsonb)",
     "alter table qa_areas add column if not exists area_group text",
     "alter table qa_areas add column if not exists name text",
     "alter table qa_areas add column if not exists ord int",
-    "alter table qa_areas add column if not exists applies text[]",
+    "alter table qa_areas add column if not exists applies jsonb",
     "create table if not exists qa_cases (id text primary key, title text, area_ids text[], kind text, how text,"
     " status text check (status in ('written','planned')), updated_at timestamptz)",
     "create table if not exists qa_case_results (id bigserial primary key, at timestamptz default now(), round_id int,"
@@ -278,12 +278,14 @@ def load_areas(root=ROOT):
 
 
 def sync_inventory(cur, cases, areas, prune=True):
-    """Upsert qa_areas from qa/areas.json and qa_cases from qa/cases/*.yaml; with `prune`, delete rows no longer in the repo."""
+    """CAS-1864: qa_areas.applies is jsonb in the live database (sent as a JSON string cast ::jsonb; a Python list
+    is adapted to a Postgres array and is rejected with InvalidTextRepresentation), qa_cases.area_ids is text[]
+    (sent as a list of str). Upsert qa_areas from qa/areas.json and qa_cases from qa/cases/*.yaml; with `prune`, delete rows no longer in the repo."""
     for i, a in enumerate(areas):
-        cur.execute("insert into qa_areas (id, area_group, name, ord, applies) values (%s,%s,%s,%s,%s)"
+        cur.execute("insert into qa_areas (id, area_group, name, ord, applies) values (%s,%s,%s,%s,%s::jsonb)"
                     " on conflict (id) do update set area_group=excluded.area_group, name=excluded.name,"
                     " ord=excluded.ord, applies=excluded.applies",
-                    [a["id"], a.get("group"), a["name"], i + 1, list(a.get("applies") or [])])
+                    [a["id"], a.get("group"), a["name"], i + 1, json.dumps(list(a.get("applies") or []))])
     if prune:
         cur.execute("delete from qa_areas where not (id = any(%s))", [[a["id"] for a in areas]])
     for c in cases:
