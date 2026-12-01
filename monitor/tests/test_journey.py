@@ -184,6 +184,13 @@ class Wiring(unittest.TestCase):
         self.assertIsNone(js.fetch_user_held_ids())
         self.assertEqual(sorted(js.fetch_push_tokens()), sorted(accounts.values()))   # synthetic device tokens
 
+    def test_a_fresh_account_is_never_owed_a_live_catchup(self):   # CAS-1815
+        store, accounts = build_store()
+        for uid in accounts.values():
+            store.set_user_created_at(uid, "2099-01-01T00:00:00+00:00")
+        js = journey.JourneyStore(store, accounts, send=False)
+        self.assertEqual(js.fetch_user_created_at(), {})
+
     def test_send_off_never_touches_the_real_senders(self):
         j = one_step_journey({"a": [{"moment": "hits_cinema", "channels": ["in_app", "push", "email"]}]})
         with mock.patch("monitor.phases.send_via_apns") as apns, mock.patch("monitor.phases.send_via_resend") as mail, \

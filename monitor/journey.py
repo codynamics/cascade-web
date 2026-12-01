@@ -299,6 +299,12 @@ class JourneyStore:
     def fetch_user_held_ids(self):
         return None
 
+    def fetch_user_created_at(self) -> dict:
+        # CAS-1815: a freshly (re)created QA account is inside the 24 h day +1 catch-up window (CAS-1535), so every
+        # step would also deliver the real Me-list catch-up. A journey injects the catch-up rows it wants itself
+        # (the `catchup` member action); it must never be owed a live one.
+        return {}
+
     def fetch_push_tokens(self):
         if self._send:
             return self._inner.fetch_push_tokens()
