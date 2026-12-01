@@ -51,11 +51,19 @@ test("CAS-1144 AC2/AC3: a Watch filter hiding everything prices an honest Edit t
   // armed manually, so it is admitted and placed on Streaming with no dependence on real catalogue taste
   // matching or a specific service pick.
   await page.evaluate(({ cascadeId, id }) => {
-    MOVIES.push({ tmdb_id: id, title: "CAS-1144 — Streaming Film", status: ["included_streaming"], offers: [] });
+    // CAS-1799: as cas753.spec.mjs (CAS-1729/CAS-1765/CAS-1676) — the film needs the account-wide gates cleared
+    // (language "xx", confirmed offer, claimedStatus for deriveStatus) and, because the one-agent Watch listing
+    // (CAS-1341) is the selected list's own pool, it must be added to that list by hand (mood.in is always admitted).
+    MOVIES.push({ tmdb_id: id, title: "CAS-1144 — Streaming Film", status: ["included_streaming"],
+      offers: [{ type: "sub", service: "Stan", price: null }], language: "xx", availability_confidence: "confirmed",
+      genres: [], age_rating: null, claimedStatus: ["included_streaming"] });
     const e = entryFor(id);
     e.pinnedTo = [cascadeId];
     e.wins = { stream: true };
     e.winsSource = { stream: "manual" };
+    if(!watchMoods.some(m => m && m.v2)) watchMoods = oamMoodDefaultsNow();
+    const mood = watchMoods.find(m => m && m.v2 && m.id === watchMoodSel) || watchMoods.find(m => m && m.v2);
+    if(mood) mood.in = [...(mood.in || []), id];
   }, { cascadeId, id: FILM_ID });
   await page.evaluate(() => { setWatchMineOnly(false); setWatchTab("stream"); render(); });
   await settleListing(page);
