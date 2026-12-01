@@ -11258,6 +11258,7 @@ const watchStageScrollTarget = stop => stop.tabKey==="in_cinema" ? stop.key : WA
 window.setWatchStage = key => {
   landingTabPendingAccountData = false;   // CAS-1280: a real stage tap wins over a late cold-boot re-pick
   const stop=watchStageStopsNow().find(s=>s.key===key); if(!stop) return;
+  watchWantedStage=watchWantedShown=key;   // CAS-1786: a tap is the member's own choice of status
   if(watchTab!==stop.tabKey){
     if(stop.tabKey==="in_cinema") watchCinemaStage=key;
     setWatchTab(stop.tabKey);
@@ -12000,12 +12001,53 @@ function applyMoodToState(mood){
   sortPicked = true;
 }
 applyMoodToState(currentMood());   // C3: applied at boot, from the in-memory defaults
+// CAS-1786: switching lists keeps the status. watchWantedStage is the status the member last chose (or was
+// landed on); watchWantedShown is the status that was actually on screen when it was recorded. If the
+// two differ at the next switch, something else (a deep link, a fallback) moved the stage since, so the
+// wanted one is stale and the stage on screen is what's carried.
+let watchWantedStage = null, watchWantedShown = null;
+function watchStageKeyNow(){ return watchTab==="in_cinema" ? watchCinemaStage : watchTab; }
+function watchSetStageKey(key){
+  const stop=watchStageStopsNow().find(s=>s.key===key); if(!stop) return false;
+  watchTab=stop.tabKey;
+  if(stop.tabKey==="in_cinema") watchCinemaStage=stop.key;
+  return true;
+}
+function watchRememberStage(){ watchWantedStage=watchWantedShown=watchStageKeyNow(); }
+// Carry the status to the list just selected: the wanted one if this list has films in it, otherwise the
+// first status with films, left to right (Upcoming, Now showing, Rental, Streaming). The wanted one stays
+// remembered, so switching on to a list that has it restores it. A list with no films anywhere stays put.
+function watchCarryStageToList(){
+  const cur=watchStageKeyNow();
+  const want=(watchWantedStage && watchWantedShown===cur) ? watchWantedStage : cur;
+  const stops=watchStageStopsNow(); if(!stops.length) return;
+  const wantStop=stops.find(s=>s.key===want);
+  const next=(wantStop && watchStageCountFor(wantStop)>0) ? wantStop : stops.find(s=>watchStageCountFor(s)>0);
+  if(next) watchSetStageKey(next.key);
+  watchWantedStage=want; watchWantedShown=watchStageKeyNow();
+}
+// CAS-1786: a fresh sign-in or a new account lands on Me › Streaming (no Me: the first list after Cinema
+// releases, else Cinema releases). Deep links, held batch links and push taps win (they set the yield flag).
+// A reopen never gets here: only the auth-change path sets watchLandingPending.
+let watchLandingPending = false, watchLandingYield = false;
+function applySignInLanding(){
+  watchLandingPending=false;
+  if(watchLandingYield){ watchLandingYield=false; return false; }
+  const list=watchMoodsList();
+  const target=list.find(m=>m.id==="me") || list.find(m=>m.id!=="releases") || list.find(m=>m.id==="releases") || list[0];
+  if(!target) return false;
+  // Arrival at a load's outcome, not a tap: nothing is written (CAS-1243), unlike setWatchMood.
+  if(target.id!==watchMoodSel){ watchMoodSel=target.id; applyMoodToState(target); }
+  watchSetStageKey("stream");
+  watchRememberStage();
+  return true;
+}
 window.setWatchMood = id => {
   const mood=watchMoods.find(m=>m.id===id); if(!mood || id===watchMoodSel) return;
   watchMoodSel=id;
   applyMoodToState(mood);
+  watchCarryStageToList();   // CAS-1786
   oamEnsureStageNotDimmedForMood(mood);   // CAS-1384
-  watchEnsureStageNonEmpty();   // Lee, 2026-11-17
   pushViewField("mood", id);   // C4: selecting a different mood
   logEvent("watch_mood", {action:"select"});
   watchSkipRecomputeOnce = true;   // Lee, 2026-11-20: navigation only — see render()
@@ -12465,6 +12507,7 @@ function pickLandingWatchTab(){
 function applyDeepLink(){
   const dest = pendingDeepLink; if(!dest) return;
   pendingDeepLink = null;
+  watchLandingYield = true;   // CAS-1786: a deep link wins over the Me › Streaming landing
   if(dest==="cinema" || dest==="streaming"){
     const target = dest==="cinema" ? "in_cinema" : "stream";
     const liveTabs = watchTabsNow().map(t=>t.key);
@@ -12505,6 +12548,7 @@ let pendingPushAlertId=null;
 async function applyPendingPushAlert(){
   if(!pendingPushAlert) return;
   pendingPushAlert=false;
+  watchLandingYield=true;   // CAS-1786
   const id=pendingPushAlertId; pendingPushAlertId=null;
   openAlertsFromPush(id);
   await markRealAlertsRead();
@@ -24141,6 +24185,7 @@ function applyPendingBatch(){
   const b=pendingBatch; if(!b) return;
   if(!batchSignedIn() || !onboardingSeen() || flowOn || briefOn) return;
   pendingBatch=null;
+  watchLandingYield=true;   // CAS-1786
   return openBatchView(b.id, b.film).then(ok=>{ if(ok && typeof window.markRealAlertsRead==="function") window.markRealAlertsRead(); return ok; });
 }
 // To decide: every emailed batch from the last 30 days that still has a film the member hasn't answered.
@@ -27249,6 +27294,10 @@ async function membStartWork(viaNewSignup){
   }
   // CAS-933: finishing onboarding lands by the same rule the boot path uses — Watch, never Moving.
   watchTab = pickLandingWatchTab();
+  // CAS-1786: finishing onboarding (account creation) lands on Me › Streaming. Any deep link is applied
+  // below, after this, so it still wins.
+  watchLandingYield=false;
+  applySignInLanding();
   showFoundList();
   render();
   // CAS-915/CAS-1280: land after the listing has laid out — the Watch listing scrolls the page itself
@@ -29307,12 +29356,14 @@ function acctFetchKeepalive(init){
     // correction. CAS-1280: a late landing must never yank someone already reading either — scrollY is
     // still exactly 0 only if nothing (the person, or this cold boot itself) has scrolled the page since
     // it loaded, since nothing before this point ever moves it.
-    const shouldLandAfterFanout = landingTabPendingAccountData && window.scrollY===0;
+    let shouldLandAfterFanout = landingTabPendingAccountData && window.scrollY===0;
     if(landingTabPendingAccountData){
       landingTabPendingAccountData = false;
       const landingTab = pickLandingWatchTab();
       if(landingTab !== watchTab) watchTab = landingTab;
     }
+    // CAS-1786: a fresh sign-in overrides the pick above with Me › Streaming (unless a deep link took over).
+    if(watchLandingPending && applySignInLanding()) shouldLandAfterFanout = true;
     // CAS-1241 (B4/B5): render() cannot be trusted to run recomputeFound() here — accountFanoutSettled()
     // (CAS-1236) is still false until agentFilmsReady flips below, and render() returns before ever
     // calling recomputeFound() while that's the case (every render() call this whole fan-out has made so
@@ -29434,6 +29485,8 @@ function acctFetchKeepalive(init){
         // would race it, reaching the server before the one complete_membership() call the ticket
         // requires. membCompleteNewMembership() clears the flag and drives the equivalent fan-out itself
         // once that RPC actually resolves.
+        // CAS-1786: a fresh sign-in (not boot-restore) lands on Me › Streaming once the fan-out settles.
+        watchLandingPending = true; watchLandingYield = false;
         if(!onbMembershipInFlight) fireAccountFanout('auth-change');
         // CAS-1205: unconditional, ahead of applyPendingAnswer — swaps an already-open film page from the
         // visitor to the member version even when there's no pending answer to apply (rule 9). When there
