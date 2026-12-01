@@ -1,15 +1,15 @@
 {
-  "date": "2026-11-30",
+  "date": "2026-12-01",
   "tmdb": {
-    "calls": 10139,
+    "calls": 10136,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 1395,
-    "remaining_monthly_credits": 1105,
+    "quota_used": 1464,
+    "remaining_monthly_credits": 1036,
     "calls": 69,
     "errors": 0,
     "mismatch": 0,
@@ -17,15 +17,15 @@
     "quarantined": 34
   },
   "oscarbase": {
-    "calls": 750,
-    "errors": 0
+    "calls": 33,
+    "errors": 1
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 52,
+        "fetched": 50,
         "matched": 30,
-        "unmatched": 22,
+        "unmatched": 20,
         "unmatched_titles": [
           "Maatrubhumi: May War Rest in Peace (Hindi, Eng Sub)",
           "Eetha (Hindi, Eng Sub)",
@@ -36,50 +36,46 @@
           "Festive Fun with Peppa Cinema Experience",
           "Yeh Prem Mol Liya (Hindi, Eng Sub)",
           "Andr\u00e9 Rieu's 2026 Christmas Concert: Let It Snow",
-          "Hadoota (Arabic, Eng Sub)",
           "2 Aile Arasinda (Turkish, Eng Sub)",
+          "Hadoota (Arabic, Eng Sub)",
           "Heated Rivalry",
           "MAYAN (Malayalam, Eng Sub)",
           "Hail Mary (Malayalam, Eng sub)",
-          "Gunmaaster G9 (Hindi, Eng Sub)",
           "Dune: Part Two - Re-issue",
           "Dune - Re-issue",
+          "Gunmaaster G9 (Hindi, Eng Sub)",
           "Scene (Tamil, Eng Sub)",
           "Sanjog (Punjabi, Eng Sub)",
-          "OM - Chapter 1: Udhiram - The Blood Wood (Tamil, Eng Sub)",
-          "Aakasamlo Oka Tara (Telugu, Eng Sub)",
-          "Andrew Lloyd Webber's Starlight Express - On Stage"
+          "OM - Chapter 1: Udhiram - The Blood Wood (Tamil, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 57,
+        "fetched": 55,
         "matched": 29,
-        "unmatched": 28,
+        "unmatched": 26,
         "unmatched_titles": [
           "Disney's Hexed",
           "Festive Fun With Peppa",
           "Home Alone",
           "Yeh Prem Mol Liya",
-          "Gunmaaster G9",
-          "Cosmic Samson",
-          "Hail Mary",
           "Love Actually",
-          "ENE Repeat",
+          "Hail Mary",
           "Dune - Double Feature",
-          "Andrew Lloyd Webber's Starlight Express - Live on Stage",
+          "Cosmic Samson",
+          "Gunmaaster G9",
           "The Holiday",
-          "Om \u2013 Chapter 1: Udhiram \u2013 The Blood Wood",
-          "Sanjog",
+          "Andrew Lloyd Webber's Starlight Express - Live on Stage",
+          "ENE Repeat",
           "Elf",
           "Made in the West",
+          "Om \u2013 Chapter 1: Udhiram \u2013 The Blood Wood",
           "The Polar Express",
           "Arthur Christmas",
           "Home Alone 2 - Lost In New York",
-          "3D Deep Sea",
+          "Sanjog",
           "Asteroid Hunters",
-          "Hakos Baelz 1st Concert \u201cREGALIA\u201d: Live Viewing in Cinemas",
-          "Shrek (25th Anniversary)",
+          "3D Deep Sea",
           "3D Under the Sea",
           "Aakasamlo Oka Tara (Telugu)",
           "Bachelor Party D'eux",
