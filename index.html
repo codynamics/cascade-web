@@ -19696,6 +19696,14 @@ const SHARP_STEPS = {
         <p class="ossumline" id="onbStepSay">${SHARP_STEPS.services.say(stepCount(SHARP_STEPS.services))}</p>`;
     },
     wire(){
+      // CAS-1803: a service chip is a straight-through write like the switch below (CAS-480), but it only
+      // ran onbRefresh() — the Watch list/stage line behind this spoke stayed on the old services until some
+      // unrelated action re-rendered. Same deferred-past-paint repaint (CAS-1178) as the switch, coalesced.
+      let svcChipRaf=null;
+      const repaintBehind=()=>{
+        if(svcChipRaf!=null) cancelAnimationFrame(svcChipRaf);
+        svcChipRaf=requestAnimationFrame(()=>{ svcChipRaf=requestAnimationFrame(()=>{ svcChipRaf=null; render(); }); });
+      };
       // Each section draws itself, so the two are the same control twice rather than two that can drift.
       // `primary`, when given, fixes the always-shown set/order (CAS-369) instead of leading with the
       // catalogue's top N; "+ more" then reveals only the rest, alphabetically.
@@ -19727,6 +19735,7 @@ const SHARP_STEPS = {
             c.classList.toggle("on", on); c.setAttribute("aria-pressed", String(on));
             onChipToggle("svc"); updatePrefSwitch(); updatePrefBtn();
             onbRefresh();
+            repaintBehind();
           };
           box.appendChild(c);
         });
