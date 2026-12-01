@@ -203,6 +203,28 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   await waitForAccountLoads(page);
   expect(await page.evaluate(() => cascades[0].watchMarkers.stream)).toBe(70);
 
+  // CAS-1804: Nightly QA #5 saw the final "nothing non-GET" check fail on one POST to agent_films (passed on
+  // retry). That POST is the app's legitimate first-ever admission write: the first boot's admissions
+  // (recomputeFound passes that run after the account loads, as user_prefs/film_watch apply) can still be
+  // queued or in flight when waitForAccountLoads returns, so a reload straight after leaves the server one
+  // admission short and the reloaded device correctly writes it. Quiesce the first boot before "rebooting":
+  // the acct queue is empty and the server's agent_films count has held steady across two reads 1s apart.
+  // Only the setup changes; every assertion on the reloaded boot is untouched.
+  const agentFilmCount = async () => {
+    const { count, error } = await admin.from("agent_films")
+      .select("movie_id", { count: "exact", head: true }).eq("user_id", user.id);
+    if(error) throw new Error(`counting agent_films failed: ${error.message}`);
+    return count;
+  };
+  await expect.poll(async () => {
+    const queued = await page.evaluate(() => window.CascadeAccountStore.queue.length);
+    if(queued) return false;
+    const a = await agentFilmCount();
+    await page.waitForTimeout(1000);
+    const b = await agentFilmCount();
+    return a === b && !(await page.evaluate(() => window.CascadeAccountStore.queue.length));
+  }, { timeout: 30_000, message: "first boot never finished persisting its admissions" }).toBe(true);
+
   // CAS-1221: there is no on-device mirror left to doctor (cascade_cascades is never written) — a reload
   // starts this device's own `cascades` at [] unconditionally, which is the thing AC4/AC5 actually need to
   // prove: NOTHING, stale or otherwise, may paint before the fan-out settles.
