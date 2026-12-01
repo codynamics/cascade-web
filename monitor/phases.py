@@ -96,7 +96,7 @@ def push_copy_for(rows, agent_name: str = "Your agent") -> dict:
         seen.add(mid)
         titles.append(r.get("title") or "A film")
     n = len(titles)
-    title = headline_for("Your agent", n)   # CAS-1692: no agent names
+    title = headline_for("Cascade", n)   # CAS-1692: no agent names
     if n == 1:
         body = f"{titles[0]} is in your Alerts."
     elif n == 2:

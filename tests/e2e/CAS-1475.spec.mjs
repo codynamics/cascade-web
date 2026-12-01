@@ -61,10 +61,10 @@ test("CAS-1475: Jump to lands flush, stays put after the user scrolls, and re-re
 
 test("CAS-1475: subtitle is singular for one active agent, plural for two", async ({ page }) => {
   await openAlertsWithThreeStatuses(page);
-  await expect(page.locator("#movingHead .ossub")).toHaveText("What your agent found and what moved.");
+  await expect(page.locator("#movingHead .ossub")).toHaveText("What's new in your lists, and what moved.");
   await page.evaluate(() => {
     const c = normCascade({ kind:"stream", status:[] }); c.id = "cas1475-second"; c.paused = false; c.order = 1; c.name = "Second";
     cascades.push(c); renderMovingScreen();
   });
-  await expect(page.locator("#movingHead .ossub")).toHaveText("What your agents found and what moved.");
+  await expect(page.locator("#movingHead .ossub")).toHaveText("What's new in your lists, and what moved.");
 });

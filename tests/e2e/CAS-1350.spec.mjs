@@ -62,9 +62,9 @@ test("CAS-1350/CAS-1699: the first run completes end to end, welcome through Sta
   await expect(page.locator("#oafCta")).toHaveText("Skip");
   await page.locator("#oafCta").click();   // people -> done
 
-  await expect(page.locator("#oafInner .osh")).toHaveText("Your agent is ready.");
+  await expect(page.locator("#oafInner .osh")).toHaveText("Your lists are ready.");
   await expectHeadingBelowHeader(page);
-  await expect(page.locator("#oafInner .oafdtold .oafdtoldh")).toHaveText("Your agent is working for you");
+  await expect(page.locator("#oafInner .oafdtold .oafdtoldh")).toHaveText("Your genres and services");
   await expect(page.locator("#oafDoneCount")).not.toHaveText("0", { timeout: 4000 });
   await expect(page.locator("#oafCta")).toHaveText("Proceed");
   // CAS-1368: the moods table follows the answers (partner+kids both on) — and the done screen shows it.

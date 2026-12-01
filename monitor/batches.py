@@ -14,7 +14,7 @@ import datetime as _dt
 from zoneinfo import ZoneInfo
 
 SYDNEY = ZoneInfo("Australia/Sydney")
-FALLBACK_AGENT_NAME = "Your agent"   # CAS-1692: agents have no names; every surface says "your agent"
+FALLBACK_AGENT_NAME = "Cascade"   # CAS-1692: agents have no names; every surface says "your agent"
 
 
 def sydney_date(ts) -> str:

@@ -38,7 +38,7 @@ test("CAS-1144 AC1/AC3: no agent tracking the tab names the real reason and offe
 
   const empty = page.locator("#groups .empty");
   await expect(empty).toBeVisible();
-  await expect(empty.locator(".eh")).toHaveText("None of your agents track Streaming.");
+  await expect(empty.locator(".eh")).toHaveText("None of your lists show Streaming.");
   await expect(empty).not.toContainText(/Drop the|Look beyond my services/);
 
   await empty.locator(".ebtn", { hasText: "Open Agents" }).click();

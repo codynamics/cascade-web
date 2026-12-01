@@ -539,7 +539,7 @@ def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_
     other = _ordered_by_score([h for h in hits if h.transition.moment != "catchup"], scores)
     ordered = cu + other
     n = len({h.transition.movie_id for h in ordered})
-    agent = "Your agent"   # CAS-1692
+    agent = "Cascade"
     subject = headline_for(agent, n)
     see_all = _see_all_link(site_url, batch_id, kind, "see_all")
     groups = _compact_groups(ordered)
@@ -762,7 +762,7 @@ def _wrap_html(body_rows, site_url, kind, esc) -> str:
         '</td></tr>'
         + body_rows +
         '<tr><td style="padding-top:20px;font-size:12px;color:#8b95a5;">'
-        'Cascade only writes when one of your agents has something worth your time. '
+        'Cascade only writes when something is worth your time. '
         f'<a href="{esc(track_url(site_url, kind, "change_alerts"))}" style="color:#6b48f2;font-weight:700;text-decoration:none;">'
         'Change what I&rsquo;m told</a>'
         '</td></tr>'
@@ -839,7 +839,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
             text_lines.append("")
     text_lines += [
         f"Change what I'm told: {track_url(site_url, kind, 'change_alerts')}",
-        "Cascade only writes when one of your agents has something worth your time.",
+        "Cascade only writes when something is worth your time.",
     ]
     text = "\n".join(text_lines)
 
@@ -854,7 +854,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
             '<tr><td style="padding-bottom:4px;">'
             f'<div style="font-size:20px;font-weight:800;color:#141A2A;">{esc(header_text)}</div>'
             f'<div style="font-size:13px;color:#6b7280;margin-top:2px;">'
-            f'{esc(_weekday_date(today.isoformat()))} · picked by your agents</div>'
+            f'{esc(_weekday_date(today.isoformat()))} · picked from your lists</div>'
             '</td></tr>'
             '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
             + "".join(_card_html(h, esc, site_url, _score_of(scores, h.transition.movie_id),

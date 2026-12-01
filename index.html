@@ -6695,7 +6695,7 @@ function recomputeFound(){
   }
   MOVIES.forEach(m=>{
     const candidates = cascades.filter(c=>{
-      if(c.paused) return false;                    // guest mode (CAS-79): a paused agent watches nothing, so
+      if(c.paused) return false;                    // guest mode (CAS-79): a paused agent tracks nothing, so
                                                       // it adds no Found membership — and since the poll's watchlist
                                                       // IS the Found set, it raises no alerts either.
       // CAS-279: a hand-move outranks the criteria in BOTH directions, and it has to do so here as well as
@@ -10095,13 +10095,13 @@ function earnedWindowForScore(owner, score){
 // CAS-1233: `earned` can itself be null (below every marker at admission) — that is not "no placement",
 // since the film is listed regardless and a listed film always carries a Watch On. The fallback is the
 // same forward walk `standing` already does, just run from the film's current rung with no score test —
-// the earliest window at or after it that this agent follows — and, when the film has already travelled
-// past every window this agent follows, the agent's own last followed window, so there is always
+// the earliest window at or after it that this agent tracks — and, when the film has already travelled
+// past every window this agent tracks, the agent's own last followed window, so there is always
 // somewhere to land.
 function autoPlacementFor(owner, m, earned){
   const rung=STATUS_RUNG[primaryStatus(m)];
   // CAS-1233: rung 0 (upcoming) now joins this walk too (previously gated to rung>0) — "at or after
-  // upcoming" is every real window, so the earliest one this agent follows. For earned!=null this can
+  // upcoming" is every real window, so the earliest one this agent tracks. For earned!=null this can
   // never push `standing` past `earned` itself (earned's own forward scan is strictly more selective,
   // score-gated as well as followed-gated, so its index can only be the same or later), so existing
   // non-null-earned placements are unaffected.
@@ -11122,7 +11122,7 @@ const settleFoundView = () => { heldOpen.clear(); };
 // title whose run is over with nothing else ever found for it in AU, not a film worth anticipating. CAS-170's
 // invariant already holds every other estimated window to "only a cinema run may be estimated" — upcoming
 // gets the same rule here, at the one gate that decides whether a stale estimate reaches a listing.
-// CAS-674: "list whatever the agent watches" (CAS-228, when listStatus was never singled out) has to mean
+// CAS-674: "list whatever the agent tracks" (CAS-228, when listStatus was never singled out) has to mean
 // the same windows matchesCriteria's own status filter admits — an EXACT match against c.status — not
 // inScope's "still ahead of" test, which is the broader WATCH question (CAS-67) and was letting a
 // single-window agent (e.g. status:["included_streaming"]) list films from windows still ahead of it that
@@ -14951,8 +14951,8 @@ function emptyResultsHTML(){
   if(!acs.some(c=>windowUsable(c, watchTab))){
     return `<div class="empty">
       <div class="emoji">🔍</div>
-      <div class="eh">None of your agents track ${tabLabel}.</div>
-      <div class="ep">Turn on ${tabLabel} in an agent's Cascade score to see films here.</div>
+      <div class="eh">None of your lists show ${tabLabel}.</div>
+      <div class="ep">Turn on ${tabLabel} in a list's settings to see films here.</div>
       <div class="ebtns"><button class="ebtn" onclick="openAgentsScreen()"><span>Open Agents</span></button></div>
     </div>`;
   }
@@ -14970,7 +14970,7 @@ function emptyResultsHTML(){
   return `<div class="empty">
     <div class="emoji">🔍</div>
     <div class="eh">Nothing in ${tabLabel} yet.</div>
-    <div class="ep">Films your agents find appear here when they arrive.</div>
+    <div class="ep">Films in your lists appear here when they arrive.</div>
   </div>`;
 }
 
@@ -15943,7 +15943,7 @@ function renderWhereWhen(){
   $("wwBody").innerHTML=`
     <div class="ostop"><button class="osback" type="button" onclick="closeWhereWhen()" aria-label="Back">←</button>
       <h2 class="osh">Status tracking</h2></div>
-    <p class="ossub">Turn on the windows you watch in. Your agents follow each film into them and tell you
+    <p class="ossub">Turn on the windows you watch in. Cascade follows each film into them and tells you
       when it arrives in the one it's set to Watch On.</p>
     <div id="wwLanes"></div>`;
   drawWatchLanes();
@@ -16117,7 +16117,7 @@ const HELP_ARTICLES = [
    body:"Alerts is where Cascade tells you what's happened lately, split into two kinds of row. New is a film's first appearance for a given agent — something it's never found before. Changed is everything else: a film the agent already had, that's now moved to a different window. A film is never counted as both at once.\n\nYou choose how far back to look — Today, Week, 2 weeks or Month — and Alerts shows only what falls inside that window, measured back from right now. Every row names the agent that actually owns the film today, so nothing is shown under an agent that no longer has it."},
   {slug:"notifications", title:"Notifications", refs:["#notifyScreen","#wwScreen"],
    summary:"Exactly what will reach you, by which channel, and when the daily report runs.",
-   body:"Cascade can tell you about a film two ways: as a push notification, and by email. Your agent checks overnight. New films are in Alerts by morning, with one push at about 7:30am. The 5pm email only lists the ones you haven't already seen in the app. Which of those exist for you at all is your account's own decision — an individual agent can only switch an available channel off for itself, never turn on one your account hasn't enabled.\n\nWhat actually triggers a notification is a window being switched on in Status tracking — Upcoming, In cinema, Premium, Rent, Stream: watch in a window and Cascade tells you when a film arrives there. Upcoming has two switches of its own, for a film that hasn't opened yet: When announced (the day it first reaches Cascade) and Opening next week (a week out from its published cinema date). Turn a window off there and nothing on it will alert you, however an agent tracking it is set up.\n\nEach agent also carries its own Alerts switch, on its Edit screen. It starts on for every agent — switch it off and that agent keeps watching quietly, with nothing sent about it, whatever your account's window switches say; switch it on and it follows them like any other agent.\n\nThe push and the email each gather whatever every agent found overnight, rather than notifying you separately every time something is found."},
+   body:"Cascade can tell you about a film two ways: as a push notification, and by email. Cascade checks overnight. New films are in Alerts by morning, with one push at about 7:30am. The 5pm email only lists the ones you haven't already seen in the app. Which of those exist for you at all is your account's own decision — an individual agent can only switch an available channel off for itself, never turn on one your account hasn't enabled.\n\nWhat actually triggers a notification is a window being switched on in Status tracking — Upcoming, In cinema, Premium, Rent, Stream: watch in a window and Cascade tells you when a film arrives there. Upcoming has two switches of its own, for a film that hasn't opened yet: When announced (the day it first reaches Cascade) and Opening next week (a week out from its published cinema date). Turn a window off there and nothing on it will alert you, however an agent tracking it is set up.\n\nEach agent also carries its own Alerts switch, on its Edit screen. It starts on for every agent — switch it off and that agent keeps watching quietly, with nothing sent about it, whatever your account's window switches say; switch it on and it follows them like any other agent.\n\nThe push and the email each gather whatever turned up overnight, rather than notifying you separately every time something is found."},
   {slug:"your-account-and-data", title:"Your account and data", refs:["#accountScreen"],
    summary:"What is stored, where, and how to delete it.",
    body:`Signed out, everything Cascade knows about you — your agents, what you've watched, your preferences — is stored only on this device, in this browser or app install. Nothing about it reaches anywhere else.\n\nSigned in, that same information is mirrored to your account so it's there again on another device you sign into. Signing out doesn't erase it — it's still on your account, waiting for you to sign back in.\n\nDeleting your account is on the Account screen itself: type DELETE to confirm, and it permanently removes your agents, everything they've found for you, what you've marked watched, your invites and friends, your notification history and your sign-in — there's nothing left to undo.${MEMBERSHIP_ENABLED ? " It doesn't cancel an active App Store subscription, which you'll need to manage separately." : ""}`},
@@ -17054,7 +17054,7 @@ function onbFavsCritV2(ans, s, yearsBack){
   const big = onbBigWindowV2(ans);
   const marks = onbFavsMarkersV2(big, s);
   // CAS-912's own "only the BIG window rings" no longer has a lever to pull: CAS-1123 removed the
-  // separate Notify switch, so every trailing window this agent watches rings too now (Lee's decision).
+  // separate Notify switch, so every trailing window this agent tracks rings too now (Lee's decision).
   const ww={}; WATCH_LEVEL_KEYS.forEach(k=>{ if(marks[k]!=null) ww[k]={list:true}; });
   return {
     kind: ans.cinema==="yes" ? "cinema" : "stream",
@@ -17515,7 +17515,7 @@ const HOME_WINDOWS = [
    alerts:{included_streaming:true}},
 ];
 // CAS-723: one list, not one per kind — c.kind retires as a window-scoping input, so there is no more
-// Cinema/Streaming split to carry two arrays for. Every agent watches every window enabled in Where & when
+// Cinema/Streaming split to carry two arrays for. Every agent tracks every window enabled in Where & when
 // you'll watch; the old cinema-only array's notifyOnly flag on the HOME_WINDOWS spread (which forced Premium/
 // Rent/Streaming to Notify-only for a Cinema agent) goes with it — a window here can now always be Listed.
 const AGENT_WINDOWS = [
@@ -17595,7 +17595,7 @@ function migrateWatch(w){
 }
 // Reading an EXISTING agent's `status` back into window switches, for a draft that arrives with windows but no
 // saved switch state (the ?step= preview path, and an agent saved before CAS-228). A window whose status the
-// agent watches comes on, because that is all its `status` can tell us. `listStatus`, when the agent has it,
+// agent tracks comes on, because that is all its `status` can tell us. `listStatus`, when the agent has it,
 // is the finer answer and wins.
 function watchFromStatus(status, listStatus){
   const st=new Set(status||[]), ls=listStatus&&listStatus.length ? new Set(listStatus) : null, w={};
@@ -17628,7 +17628,7 @@ function watchToStatuses(watch){
   return [...out];
 }
 // …and the LISTING scope is only the windows you asked to see. Empty means "no window was singled out", which
-// listedBy reads as "list whatever the agent watches" — the pre-CAS-228 behaviour, and the right answer for an
+// listedBy reads as "list whatever the agent tracks" — the pre-CAS-228 behaviour, and the right answer for an
 // agent that has never been through this screen.
 function listToStatuses(watch){
   const out=new Set(), w=migrateWatch(watch);
@@ -18115,7 +18115,7 @@ function tbWorldHTML(){
   // Only say it when the bar is actually taking something off: "brings that to 764" against 764 films
   // would be a sentence describing nothing happening.
   return (f.now!=null && f.now < f.base)
-    ? `${world} Your agent's bar brings that to <span class="cnt">${f.now}</span>.`
+    ? `${world} Your list's bar brings that to <span class="cnt">${f.now}</span>.`
     : world;
 }
 // CAS-164: the same sentence, wherever it is printed — the page's own count above the rows, and one inside
@@ -19449,7 +19449,7 @@ const SHARP_STEPS = {
       // set once for every agent rather than confirmed per agent on the way in. The bar is the one door left.
       const framing = a
         ? `<p class="ossub"><b>${esc(a.name)}</b> ${esc(a.frame)} Set the bar below to lock it in.</p>`
-        : `<p class="ossub">Set the bar below to lock in what your agent brings you.</p>`;
+        : `<p class="ossub">Set the bar below to lock in what your list brings you.</p>`;
       // CAS-175: the big number in the context of the pool it came out of, so the two screens read as one
       // funnel — your world, then what this agent's bar leaves of it — instead of two unrelated counts.
       const funnel = n < f.base
@@ -19483,9 +19483,9 @@ const SHARP_STEPS = {
     // CAS-159: the count sits ABOVE the rows, not under them like the bar page's summary line. Opening the
     // Genres row pushes 19 chips down the page, and a count living below that is a count you cannot see
     // while you are changing the very thing it measures. Up here it also finishes the subtitle's sentence:
-    // "The world your agents search." / "1,461 films in your world."
+    // "The world your lists search." / "1,461 films in your world."
     body(){
-      return `<p class="ossub">The world your agents search. Tap a row to change it — one opens at a time.</p>
+      return `<p class="ossub">The world your lists search. Tap a row to change it — one opens at a time.</p>
         <p class="ossumline tbworld">${tbWorldHTML()}</p>
         <div class="tbrows" id="tbRows"></div>
         <div class="tbfoot"><span class="dotg"></span>Set once — every agent inherits it</div>`;
@@ -19496,7 +19496,7 @@ const SHARP_STEPS = {
   // The screen the model change exists for. It reads as one sentence: your agent finds films to YOUR
   // standard (the other two doors), and this is where it catches them and how loudly it tells you.
   // The count moves live as lanes are ticked, because ticking a lane really does widen or narrow what the
-  // agent watches — a screen whose controls didn't move the number would be a form, not a choice.
+  // agent tracks — a screen whose controls didn't move the number would be a form, not a choice.
   watching: {
     title: "Status tracking",
     progress: 70,
@@ -19506,10 +19506,10 @@ const SHARP_STEPS = {
     body(){
       // CAS-1123 (Lee, 2026-10-01): one switch per window now — a window that's on is both listed and
       // alerted — so the old "List"/"Follow are independent" subtitle no longer describes this screen.
-      // CAS-723: every agent watches every window now, so the home-window services hint is no longer
+      // CAS-723: every agent tracks every window now, so the home-window services hint is no longer
       // conditional on a "stream" kind — it applies whenever Premium/Rent/Streaming can be in play, which is
       // now always.
-      return `<p class="ossub">Turn on the windows you watch in. Your agents follow each film into them and
+      return `<p class="ossub">Turn on the windows you watch in. Cascade follows each film into them and
           tell you when it arrives in the one it's set to Watch On.</p>
         <div id="wwLanes"></div>
         <div class="usec wwsec">Notify me by</div>
@@ -19657,7 +19657,7 @@ const SHARP_STEPS = {
     title(){ return menuStepOn ? "My Streaming Services" : ""; },
     progress: 95,
     noAgent: true,
-    // CAS-381: what the agent WATCHES stays unfiltered (matchesTaste drops myServices — CAS-132: an agent
+    // CAS-381: what the agent TRACKS stays unfiltered (matchesTaste drops myServices — CAS-132: an agent
     // goes on following a film whatever you subscribe to today), so `total` below is always the raw
     // onbCount(). But this screen's own headline/CTA (`count()` below) is what the toggle is FOR — "Only
     // show films on my services" — so once it's on, the header and Continue count switch to the same
@@ -19691,7 +19691,7 @@ const SHARP_STEPS = {
           <div class="chips" id="onbStepSvcs"></div></div>
         <button type="button" class="bigtoggle svconly${prefs.on?" on":""}" id="onbSvcOnly">
           <span class="btmain">Only show films on my services</span><span class="btcheck">✓</span></button>
-        <p class="osexplain">Your agent keeps watching everything either way — this only changes what
+        <p class="osexplain">Cascade keeps watching everything either way — this only changes what
           the list shows you.</p>
         <p class="ossumline" id="onbStepSay">${SHARP_STEPS.services.say(stepCount(SHARP_STEPS.services))}</p>`;
     },
@@ -19786,7 +19786,7 @@ const SHARP_STEPS = {
     body(){
       return `<p class="kflead">Don't worry if your selections are so precise that few movies are found right
           now.</p>
-        <p class="kflead">Your agent will keep searching — and tell you about movies as they appear.</p>
+        <p class="kflead">Cascade will keep searching — and tell you about movies as they appear.</p>
         ${MEMBERSHIP_ENABLED ? `
         <!-- CAS-226: two tiers now, per the prototype's .exprice. This reverses the CAS-188 note that used to
              live here, which kept the price as ONE sentence on ONE source line because that sentence had been
@@ -19838,7 +19838,7 @@ const SHARP_STEPS = {
           <div class="rslider">
             <div class="rstops logstops" aria-hidden="true">${YEARS_STOPS.map(n=>`<i class="${(y && n && n<=y)?'lit':''}" style="left:${posForYears(n)}%"></i>`).join("")}</div>
             <input id="onbStepYears" type="range" min="0" max="100" step="1"
-                   value="${posForYears(y)}" aria-label="How far back should your agent look?">
+                   value="${posForYears(y)}" aria-label="How far back should your list look?">
           </div>
           <div class="rlabels loglabels" id="onbStepYearLabels">${YEARS_STOPS.map(n=>`<button type="button" class="ysnap ${n===y?'lit':''}"
             data-y="${n}" style="left:${posForYears(n)}%">${esc(yearsShort(n))}</button>`).join("")}</div>
@@ -20118,7 +20118,7 @@ const SHARP_STEPS = {
     progress: 93,
     body(){
       return `<div class="obwrap"><h2 class="obhd">Which streaming services do you have?</h2></div>
-        <p class="ossub">Your agents only offer you what you can actually press play on.</p>
+        <p class="ossub">Your lists only offer you what you can actually press play on.</p>
         <div class="svcsec"><div class="svcsech">My Rental Services</div>
           <div class="chips" id="obSvcStores"></div></div>
         <div class="svcsec"><div class="svcsech">My Streaming Services</div>
@@ -20296,7 +20296,7 @@ let onbStepKey=null;
 // a cinema listing is this month's releases and asking someone to date-limit it would be a control with
 // nothing to do.
 // CAS-229: `watching` is deliberately NOT in either list. Onboarding makes assumptions about where and when
-// the agent watches (watchPrefsDefaults(), above) rather than asking; the per-window List/Notify controls live only
+// the agent tracks (watchPrefsDefaults(), above) rather than asking; the per-window List/Notify controls live only
 // in Agent Settings, reached from the Briefing. The one notification question onboarding does ask is
 // `notifysettings`, which is about how we reach YOU (in-app, email) — not about which windows, so it stays.
 // If you are adding a step here, that is the line: onboarding may ask how to reach you, never which windows.
@@ -21572,7 +21572,7 @@ const ONE_AGENT_MOOD_BUILTINS=[
   // "Only films with a cinema release" filter on, How far back 1 yr, watched films in, and the Mood Override
   // On at 100% (every film in every on genre, whatever its score). releasesV:3.
   // CAS-1491 (Lee, 2026-11-20): All Latest and Best of the best merged into ONE list, Latest and Best — top 20%
-  // of every genre the agent follows, Best 40, by score, watched in, any age of film. releasesV:4. Best of the
+  // of every genre the agent tracks, Best 40, by score, watched in, any age of film. releasesV:4. Best of the
   // best is gone (new and existing accounts); the id stays "releases" (pinned first, Watch opens on it).
   {id:"releases", name:"Cinema releases", styles:[], topShare:20, show:"40", sort:"score", watched:true, cinemaOnly:true, handOnly:false, awards:"any", years:0, svc:null, releasesV:5, releasesSortV:1},
   // CAS-1693 (Lee, 2026-11-27): Latest and Best is now "Cinema releases" — same list, its only-cinema-releases setting on. releasesV:5.
@@ -21904,7 +21904,7 @@ function oamFromFindLineText(d, c){
   const T=d.fromFind.total;
   const N=oamFromFindCount(findRowsCache, oamMoodFromDraft(d), c);
   let text=`This list will show ${N} of the ${T} films Find listed.`;
-  if(N<T) text+=" The rest are below your agent's scores or genres, or already watched.";
+  if(N<T) text+=" The rest are below your list's scores or genres, or already watched.";
   return text;
 }
 // CAS-1395: Find's "Save as mood" tap — closes Find through its own existing close path, then opens a new-
@@ -22569,7 +22569,7 @@ function oamWilCase(m, c){
   const name=oneAgentShortName(main);
   const style=(c.styles||{})[main];
   if(!style || style.bar==null){
-    return {sentence:notListed(`${esc(name)} is off in your agent.`),
+    return {sentence:notListed(`${esc(name)} is off in your lists.`),
       buttons:[{label:`Turn ${esc(name)} on`, primary:true, action:`oamWilTurnOnGenre(${id},'${escA(main)}')`}]};
   }
   const combo=c.combo||{};
@@ -22607,7 +22607,7 @@ function oamWilCase(m, c){
   // the film on ages/awards/years alone — that is the true reason, not "none of your moods include".
   const gate=oamWilMoodGateReason(m, c, main);
   if(gate) return {sentence:gate, buttons:[{label:"Add to a list by hand", action:`oamWilAddToMood(${id})`}]};
-  return {sentence:`Not in a list. Your agent picks it, but none of your lists include ${esc(name)}.`,
+  return {sentence:`Not in a list. Cascade scores it, but none of your lists include ${esc(name)}.`,
     buttons:[{label:"Add to a list", action:`oamWilAddToMood(${id})`}]};
 }
 function oamWilButtonHTML(b){
@@ -23043,7 +23043,7 @@ function oafWelcomeHTML(){
 // oafWireServices below, a direct copy of that step's own draw() closures against these ids instead.
 function oafServicesHTML(){
   return `<h2 class="osh">Which services do you have?</h2>
-    <p class="ossub">Your agent only offers movies that are available on your services.</p>
+    <p class="ossub">Your lists only offer movies that are available on your services.</p>
     <div class="svcsec"><div class="svcsech">My Rental Services</div><div class="chips" id="oafSvcStores"></div></div>
     <div class="svcsec"><div class="svcsech">My Streaming Services</div><div class="chips" id="oafSvcSubs"></div></div>`;
 }
@@ -23262,7 +23262,7 @@ function oafPaintWhoInPlace(){
 // get an alert — see oneAgentBuildDraft).
 function oafAlertRowsHTML(){
   const favs = ONE_AGENT_SETUP_STYLES.filter(s=>oafState.favs[s]==="fav");
-  if(!favs.length) return `<p class="ossub">Heart a genre on your agent any time and it will alert you when its films arrive.</p>`;
+  if(!favs.length) return `<p class="ossub">Heart a genre in your list any time and Cascade will alert you when its films arrive.</p>`;
   return oafActiveWindows().map(w=>
     `<p class="ossub" style="display:flex;align-items:center;gap:6px;margin:0 0 6px">
        <i class="onbdot" style="background:${w.color}"></i><b style="color:${w.color}">${esc(w.label)}</b>
@@ -23315,14 +23315,14 @@ function oafDoneHTML(){
     .map((m,i)=>`<div class="oafdposter" style="--i:${i};background-image:url(https://image.tmdb.org/t/p/w185${m.poster})"></div>`).join("");
   return `<div class="oafdhero">
       <div class="oafdbot" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span>${OAF_DONE_ICONS.agent}</div>
-      <h2 class="osh oafdtitle">Your agent is ready.</h2>
+      <h2 class="osh oafdtitle">Your lists are ready.</h2>
       <p class="oafdsub">Next: become a member and start watching.</p>
     </div>
     <div class="oafdcount"><b id="oafDoneCount">0</b><span>films already found for you</span></div>
     ${posters ? `<div class="oafdposters" aria-hidden="true">${posters}<span class="oafdmore">+ more</span></div>` : ""}
     <div class="oafdmoods"><div class="oafdtoldh">We’ve made these lists for you</div>
       ${draft.moods.map((m,i)=>`<span class="oafdmood" style="--i:${i}">${esc(m.name)}</span>`).join("")}</div>
-    <div class="oafdtold"><div class="oafdtoldh">Your agent is working for you</div>${told}</div>`;
+    <div class="oafdtold"><div class="oafdtoldh">Your genres and services</div>${told}</div>`;
 }
 let oafDoneFound = 0;
 // Short, still-recognisable service names for the done screen's tags (Lee, 14 Nov: "Prime", "SBS").
@@ -23595,7 +23595,7 @@ function oafReopenFromMembership(){
 // different things about what this screen covers.
 // CAS-1475: singular for an account with exactly one active (non-paused) agent — a v2 account has one.
 function movingAgentsWord(){ return cascades.filter(c=>!c.paused).length===1 ? "agent" : "agents"; }
-function movingSubtitle(){ return `What your ${movingAgentsWord()} found and what moved.`; }
+function movingSubtitle(){ return `What's new in your lists, and what moved.`; }
 // CAS-848: the shared classification rule (also used by monitor/emailer.py's daily digest) — New = the
 // film's first appearance for this agent; Changed = anything else (a window move on a film the agent
 // already had). Nothing is both.
@@ -23966,7 +23966,7 @@ function renderMovingScreen(markSeen){
   if(!shownRows.length){
     $("movingBody").innerHTML = `${head}${alertHTML}<div class="mvempty">
       <p class="mvemptymain">${esc(movingEmptyCopy(movingWindow))}</p>
-      <p class="mvemptysub">Your ${movingAgentsWord()} ${movingAgentsWord()==="agent"?"is":"are"} still watching. You'll see it here first.</p>
+      <p class="mvemptysub">Nothing new yet. You'll see it here first.</p>
     </div>`;
     syncHeaderHeight();
     return;
@@ -26258,9 +26258,9 @@ function tutRemoveSampleYou(){
 const TOUR_STEPS = [
   {text:"Welcome to Cascade. Here's a one-minute tour of how it works.", center:true},
   {text:"Cascade has four places. Here's what each one does.", sel:[".hdr-actions"]},
-  {text:"Watch — the films your agents have found, organised by where you can watch them: cinema, rental or streaming.", sel:["#moviesBtn"]},
+  {text:"Watch — the films in your lists, organised by where you can watch them: cinema, rental or streaming.", sel:["#moviesBtn"]},
   {text:"Alerts — films you're tracking that have just arrived somewhere you watch.", sel:["#movingBtn"]},
-  {text:"Find — search any film in Cascade, whether an agent found it or not.", sel:["#findBtn"]},
+  {text:"Find — search any film in Cascade, whether it is in a list or not.", sel:["#findBtn"]},
   {text:"Agents — each one hunts for a different kind of film for you, every day.", sel:["#agentsBtn"]},
   {text:"This is a film card. Tap any card to open it.",
     before(){ showAgentsHome(); tutCaptureCard(); }, wholeCard:true},
@@ -26271,7 +26271,7 @@ const TOUR_STEPS = [
     before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.notify",".ctl.casc",".ctl.watch"]},
   {text:"When to watch. Your agent suggests the best time — cinema, rental or streaming — and you can change it any time. Listed for cinema but you'd rather wait? Tell it to wait for streaming. Not for you? Choose Never.",
     scope:"card", sel:[".ctl.notify"]},
-  {text:"Which agent found it. You can hand a film to a different agent — spot one the kids would love? Move it to your Family agent.",
+  {text:"Which list it came from. You can hand a film to a different list — spot one the kids would love? Move it to your Family list.",
     scope:"card", sel:[".ctl.casc"]},
   {text:"Seen it? Tell your agents, and what you thought. Every verdict teaches them what you like.",
     scope:"card", sel:[".ctl.watch"]},
@@ -26286,7 +26286,7 @@ const TOUR_STEPS = [
     before(){ closeSettings(); openAgentsScreen(); }, after(){ showAgentsHome(); }, sel:["#agList .agrow"]},
   {text:"Change your streaming services any time from this menu, under My Streaming Services — and see which services suit you best in Streaming Analysis.",
     before(){ closeSettings(); showAgentsHome(); }, sel:["#navMenuBtn"]},
-  {text:"You're all set. Your agents report every morning.",
+  {text:"You're all set. Cascade reports every morning.",
     before(){ closeSettings(); showAgentsHome(); }, center:true},
 ];
 // ---- GUIDED TOUR v2 (CAS-1349, v2/one-agent accounts only) -------------------------------------------
@@ -26639,7 +26639,7 @@ const TOURS = {
       before(){ tutExpandCard(true); }, scope:"card", sel:[".trailers",".notrailer"], trail:TUT_WMS, trailCard:true},
     {html:TUT_P("Watching with someone? Invite a friend to watch this. They get a link with the film and a simple Yes / No, no app needed, so you can see who's in."),
       before(){ tutExpandCard(true); }, scope:"card", sel:[".exsharebtn"], trail:TUT_WMS, trailCard:true, needsAccount:true},
-    {html:TUT_P("For your favourite genres, your agent automatically sets alerts so you never miss the most important movies when they arrive at the cinema, on rental and on streaming.",
+    {html:TUT_P("For your favourite genres, Cascade automatically sets alerts so you never miss the most important movies when they arrive at the cinema, on rental and on streaming.",
       "You can also set an alert yourself on any individual movie."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.notify"], trail:TUT_WMS, trailCard:true},
     {html:TUT_P("This shows which lists a movie appears in.",
@@ -26659,8 +26659,8 @@ const TOURS = {
       get sel(){ return [`.moodrow .moodchip[data-mood="${tutMoodsTourMoodId()}"] .moodedit`]; }, trail:TUT_WM, tap:true},
     {html:TUT_P("Give the list a name. It's the label on the list row."),
       before(){ tutOpenMoodsTourSheet(); }, after(){ closeWatchSheetQuiet(); }, sel:["#oamMoodName"]},
-    {html:TUT_P("A list starts with the genres you've picked for it, so you get the films that matter most to you.",
-      "Switch genres on or off to make a special list. For example, to create a list with only drama movies, switch everything else off."),
+    {html:TUT_P("Each list has its own genres. Off leaves a genre out, ✓ includes it, and ♥ makes it a favourite: favourites come first and show more of their films.",
+      "For example, for a list of only dramas, switch every other genre off."),
       before(){ tutOpenMoodsTourSheet(); tutSheetMode("genre"); tutSheetAdvanced(false); }, sel:["#watchSheet .oamfavgrid .favcell"]},
     // Lee, 2026-11-17: the Agent settings / Agent override switch sits under the genre rows.
     {html:TUT_P("Love a genre? Tap <b>♥</b> to make it a favourite: it comes first in this list and shows more of its films. Use <b>All on</b> or <b>All off</b> to start over."),
@@ -26686,7 +26686,7 @@ const TOURS = {
   // Lee, 17 Nov: the Database tutorial — searches "Nolan" on the real Database screen (session-only search,
   // nothing saved), then points at the service chips, a result's "Where it lists" panel and Save as mood.
   database:{ title:"Database tutorial", steps:[
-    {html:TUT_P("<b>Database</b>: every film in Cascade, whether your agent picked it or not."),
+    {html:TUT_P("<b>Database</b>: every film in Cascade, whether it is in your lists or not."),
       before(){ closeSettings(); openFindScreen(); tutFindSearch(""); }, after(){ tutFindSearch(""); setFindSvc(null); showAgentsHome(); },
       // CAS-1746: only the Database tab is this step's target (it used to ring all four tabs, then fade three).
       sel:["#findBtn"]},
@@ -26722,7 +26722,7 @@ const TOURS = {
       center:true},
     {html:TUT_P("So your agent tracks each genre together with its sub-genres. As you rate films it adjusts scores for each combination, like Sci-fi with Thriller, up or down. Every adjustment shows here. Each sub-genre has a row of steps; tap one to set it yourself."),
       before(){ v2OpenFirstOnStyle(); }, sel:["#oaAdjustSection .oasechdr"], trail:["#agentsBtn"]},
-    {html:TUT_P("That's it. Your agent checks the whole catalogue overnight and reports every morning."),
+    {html:TUT_P("That's it. Cascade checks the whole catalogue overnight and reports every morning."),
       before(){ oaOpenStyle=null; oaOrderSnapshot=null; closeSettings(); showAgentsHome(); }, center:true},
   ]},
   // Lee, 21 Nov: the Invite a friend tutorial. Signed-in only (the invite button needs an account), so every
@@ -27258,9 +27258,9 @@ function endTutorial(markSeen){
 const TUTORIAL_ROWS = [
   {key:"watch", icon:"watch", name:"Watch", sub:"Lists, viewing status and the film card."},
   {key:"moods", icon:"watch", name:"Lists", sub:"The powerful filters behind every list."},
-  {key:"alerts", icon:"alerts", name:"Alerts", sub:"What your agent tells you about, and when."},
+  {key:"alerts", icon:"alerts", name:"Alerts", sub:"What Cascade tells you about, and when."},
   {key:"database", icon:"find", name:"Database", sub:"Finding any film in Cascade."},
-  {key:"agent", icon:"agent", name:"Taste", sub:"How your agent learns your taste."},
+  {key:"agent", icon:"agent", name:"Taste", sub:"How your agent tunes scores to your taste."},
   {key:"invite", icon:"invite", name:"Invite a friend", sub:"Asking someone to watch a film with you.", needsAccount:true},
 ];
 const TUT_FIND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`;
@@ -27496,7 +27496,7 @@ function renderInvite(){
     b.innerHTML=`
       <div class="invdone">
         <div class="dn-ic">${c?c.icon:"✅"}</div>
-        <div class="invh">Your agent is on the job.</div>
+        <div class="invh">Cascade is on the job.</div>
         <p class="invp">It's watching for you now — you'll see everything it finds under 🔔 Found for you.</p>
       </div>
       <div class="invstatus">
@@ -28322,7 +28322,7 @@ function keepRowInPlace(id, repaint){
 // it — this call just asks; it does not control what the user sees.
 // Thresholds (stated here, and in the completion comment, because AC3 wants a single place that owns
 // them): at least 3 sessions AND at least one agent has actually found a match, i.e. Cascade has
-// demonstrably done its job before it asks. Fired from the moment a user marks a film their agent found
+// demonstrably done its job before it asks. Fired from the moment a user marks a film their agent had picked
 // as watched (window.setOpinion, below) — not on launch, not mid-onboarding, not after an error.
 const REVIEW_PROMPT_MIN_SESSIONS = 3;
 // CAS-1222: in-memory now, adopted off the account's own user_prefs.view.reviewSessions/reviewAskedVer
@@ -28435,7 +28435,7 @@ window.setOpinion=(id,kind)=>{
   pushFilmVerdict(id, on ? kind : null);   // CAS-1096: one acctOp on this one row — upsert the new
                                             // verdict, or an explicit delete when the tap cleared it.
   logEvent("opinion",{key: on?kind:"cleared"});
-  // CAS-969: a moment of delivered value — a film the agent found is being marked watched, not un-marked
+  // CAS-969: a moment of delivered value — a film the agent had picked is being marked watched, not un-marked
   // or ruled out ("not for me"). Fire-and-forget; see maybeRequestReview()'s own header for why this can
   // never gate anything below it.
   if(on && wasFound && kind!=="notfor") maybeRequestReview();

@@ -109,7 +109,7 @@
   area:
     - onboarding
   expect:
-    - "heading Your agent is ready. with Next: become a member and start watching."
+    - "heading Your lists are ready. with Next: become a member and start watching."
     - "the YOUR AGENT IS WORKING FOR YOU box has only genres and services rows, no Cinema/Rent/Stream row, no agent name, no name field"
     - "the list chips include Cinema releases and never Latest and Best"
   refs:

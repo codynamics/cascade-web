@@ -34,7 +34,7 @@ test("CAS-1699 AC1: partner on, kids on, 18+, two streaming services — exact s
   await page.locator('.favcell[data-style="Action"] .favtoggle').click();
   await cta.click();                                           // favourites -> people
   await cta.click();                                           // people -> done
-  await expect(page.locator("#oafInner .osh")).toHaveText("Your agent is ready.");
+  await expect(page.locator("#oafInner .osh")).toHaveText("Your lists are ready.");
   expect(await shownKeys(page)).toEqual(["welcome", "who", "services", "topSvc", "favourites", "people", "done"]);
   expect(await page.evaluate(() => oafCountedKeys())).toEqual(["welcome", "who", "services", "topSvc", "favourites", "people", "done"]);
   expect(await page.evaluate(() => [...oafState.where].sort())).toEqual(["cinema", "rent", "stream"]);
@@ -103,7 +103,7 @@ test("CAS-1699 AC5: the done box lists only the person's own genres, favourites 
   await page.locator('.favcell[data-style="Action"] .favbtn.heart').click();
   await cta.click();                                           // favourites -> people
   await cta.click();                                           // people -> done
-  await expect(page.locator("#oafInner .osh")).toHaveText("Your agent is ready.");
+  await expect(page.locator("#oafInner .osh")).toHaveText("Your lists are ready.");
   const chips = await page.locator("#oafInner .oafdrow.genres .oafdtag:not(.more)").allTextContents();
   expect(chips.map(t => t.trim())).toEqual(["♥ Action", "Drama"]);
   // The agent still carries the Partner/Family-only genres, they are just not listed.
@@ -116,7 +116,7 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the compact benefits and offer bo
   await page.locator('.favcell[data-style="Action"] .favtoggle').click();
   await cta.click();                                           // favourites -> people
   await cta.click();                                           // people -> done
-  await expect(page.locator("#oafInner .osh")).toHaveText("Your agent is ready.");
+  await expect(page.locator("#oafInner .osh")).toHaveText("Your lists are ready.");
   // A brand-new signed-out visitor on a configured build sees the email-entry variant: membNeedsEmail() is true.
   await page.evaluate(() => { window.CascadeAuth = Object.assign(window.CascadeAuth || {}, { enabled: true, status: "signed-out" }); });
   const doneCount = await page.evaluate(() => oafDoneFound);

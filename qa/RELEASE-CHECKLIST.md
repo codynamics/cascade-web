@@ -69,7 +69,7 @@
   - Which services do you have? always shows the rental and streaming sections; no Where do you watch movies? step exists
   - favourite genres: sub-line reads Switch on the genres you like. Make the ones you love a favourite.
 - [ ] **FIRSTRUN-009** Onboarding v2 - done screen has no agent name and no Cinema/Rent/Stream row, and sorts into Cinema releases (CAS-1708 B) _(browser, auto)_
-  - heading Your agent is ready. with Next: become a member and start watching.
+  - heading Your lists are ready. with Next: become a member and start watching.
   - the YOUR AGENT IS WORKING FOR YOU box has only genres and services rows, no Cinema/Rent/Stream row, no agent name, no name field
   - the list chips include Cinema releases and never Latest and Best
 - [ ] **FIRSTRUN-010** Onboarding v2 - Become a member and Check your email screens (CAS-1708 B) _(browser, auto)_
@@ -545,7 +545,7 @@
   - https://cascademovies.com opened signed out at 390x844 shows the splash then the Welcome step, with nothing clipped or off screen and no console error
   - Who watches movies with you?, Which services do you have?, Your favourite genres and A favourite actor or director? each open in turn and their choices respond to a tap
   - Which streaming service do you use most? appears only when 2 or more streaming services were chosen
-  - Your agent is ready and Become a member open and show their copy and price; stop on Become a member, before any email is typed
+  - Your lists are ready and Become a member open and show their copy and price; stop on Become a member, before any email is typed
   - the page reports the production ENV (not staging) and shows no STAGING tag
   - nothing is written: no sign-up is made, no email or code is entered, no purchase or promo code is used (never CASCADEFRIENDS), never lee+c1
 - [ ] **ONBPROD-002** Production: an already-onboarded production QA account lands on the app, not on onboarding (read-only) _(claude, manual)_

@@ -55,9 +55,9 @@ test("CAS-1708 B3: favourite genres sub-line, and the done screen has no agent n
   await page.locator('.favcell[data-style="Drama"] .favbtn.check').click();
   await cta.click();                                           // favourites -> people
   await cta.click();                                           // people -> done
-  await expect(page.locator("#oafInner .osh")).toHaveText("Your agent is ready.");
+  await expect(page.locator("#oafInner .osh")).toHaveText("Your lists are ready.");
   await expect(page.locator("#oafInner .oafdsub")).toHaveText("Next: become a member and start watching.");
-  await expect(page.locator("#oafInner .oafdtoldh").last()).toHaveText(/your agent is working for you/i);
+  await expect(page.locator("#oafInner .oafdtoldh").last()).toHaveText(/your genres and services/i);
   const rows = await page.locator("#oafInner .oafdtold .oafdrow").evaluateAll(els => els.map(e => e.className.replace(/oafdrow\s*/, "").trim()));
   expect(rows.every(r => r === "genres" || r === "svcs")).toBe(true);
   const text = await page.locator("#oafInner").innerText();
@@ -80,7 +80,7 @@ test("CAS-1708 B4: Become a member — CASCADE badge above a one-line heading; C
   await page.locator('.favcell[data-style="Drama"] .favbtn.check').click();
   await cta.click();
   await cta.click();
-  await expect(page.locator("#oafInner .osh")).toHaveText("Your agent is ready.");
+  await expect(page.locator("#oafInner .osh")).toHaveText("Your lists are ready.");
   await page.evaluate(() => { window.CascadeAuth = Object.assign(window.CascadeAuth || {}, { enabled: true, status: "signed-out" }); });
   await cta.click();                                           // done -> membership
   const scr = page.locator("#membScreen");
