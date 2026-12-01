@@ -39,7 +39,7 @@ test("CAS-1708 E1: banners from day one carry '1 minute', a line about the scree
   const ban = page.locator("#tutbanSlot .tutban");
   await expect(ban).toBeVisible();
   await expect(ban.locator(".tutbant")).toHaveText("New to Cascade?");
-  await expect(ban.locator(".tutbans")).toContainText("1 minute");
+  await expect(ban.locator(".tutbans")).toHaveText("Take the 1-minute tour");   // CAS-1784 copy
   await expect(ban.locator(".tutbango")).toHaveText("View tutorial");
   await expect(ban.locator(".tutbanx")).toBeVisible();
   await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);   // the tour does not start itself
