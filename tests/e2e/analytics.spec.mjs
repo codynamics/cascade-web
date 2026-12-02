@@ -103,7 +103,12 @@ test("CAS-941: switching Watch tab logs watch_tab; re-tapping the active tab log
   const fromTab = await page.evaluate(() => watchTab);
   // CAS-1223: the old header tab strip (#watchTabs .wtabbtn) is gone — the stage line in #watchTop replaced
   // it; "Streaming" is still its own single stop there (only the Cinema tab split into Upcoming/In Cinema).
-  const streamBtn = page.locator("#watchTop .stagestop", { hasText: "Streaming" });
+  // CAS-1875: the landing tab depends on the catalogue (pickLandingWatchTab: Streaming when Cinema has
+  // nothing, e.g. on CI's data), so "Streaming" can already be the active stop and a tap on it is the
+  // no-op this test asserts later. Tap a stop that is NOT the current tab: Streaming, or Now showing
+  // (the in_cinema tab) when Streaming is already on.
+  const targetTab = fromTab === "stream" ? "in_cinema" : "stream";
+  const streamBtn = page.locator(`#watchTop .stagestop[data-stage="${targetTab}"]`);
   await expect(streamBtn).toBeVisible();
 
   await streamBtn.click();
@@ -112,7 +117,7 @@ test("CAS-941: switching Watch tab logs watch_tab; re-tapping the active tab log
   let log = await readLog(page);
   let tabs = log.filter(e => e.type === "watch_tab");
   expect(tabs.length).toBe(1);
-  expect(tabs[0].tab).toBe("stream");
+  expect(tabs[0].tab).toBe(targetTab);
   expect(tabs[0].from).toBe(fromTab);
 
   // AC4d: tapping the already-active tab is a no-op — the setWatchTab early-out fires first.
