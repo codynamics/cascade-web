@@ -1,5 +1,5 @@
 // CAS-1574: the real-user check. One person, on the DEPLOYED site, against that environment's real database and
-// real email: sign up with a promo code, read the eight-digit code from the real email, do first-run setup, use the
+// real email: sign up with a promo code, read the sign-in code (OTP_LENGTH digits) from the real email, do first-run setup, use the
 // core features once each, sign out, sign back in, and see the same things. Then delete the account.
 //
 // Inputs (env): DEPLOYED_URL, DEPLOYED_ENV (staging), EXPECTED_COMMIT, QA_EMAIL, PROMO_CODE,
@@ -13,6 +13,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync } from "node:fs";
+import { OTP_LENGTH, OTP_RE } from "./otp.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
@@ -89,8 +90,8 @@ function checkEmail(msg){
   expect(msg.subject, `EMAIL: subject was "${msg.subject}", expected "${wantSubject}"`).toBe(wantSubject);
   expect(/\[Staging\]/i.test(msg.subject || ""), `EMAIL: the [Staging] prefix must appear on staging only (env ${ENV_})`).toBe(ENV_ === "staging");
   const body = (msg.body && msg.body.content) || "";
-  const m = /(?<!\d)(\d{8})(?!\d)/.exec(body);
-  expect(m, "EMAIL: the body does not contain an 8-digit sign-in code").not.toBeNull();
+  const m = OTP_RE.exec(body);
+  expect(m, `EMAIL: the body does not contain a ${OTP_LENGTH}-digit sign-in code`).not.toBeNull();
   expect(/https?:\/\/\S*(confirm|verify|token|auth\/v1)/i.test(body),
     "EMAIL: the body holds a confirmation link - the site sent a confirm-your-email link instead of a code").toBe(false);
   return m[1];

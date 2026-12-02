@@ -10,6 +10,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
+import { OTP_RE } from "./otp.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
@@ -54,18 +55,18 @@ async function graphToken(){
   if(!r.ok) throw new Error(`Microsoft Graph token request failed (${r.status})`);
   return (await r.json()).access_token;
 }
-/** The sign-in code from the real email to AREAS_EMAIL, received after `since`. Reads the subject only. */
+/** The sign-in code from the real email to AREAS_EMAIL, received after `since`. Reads the body (the subject is fixed, CAS-1757). */
 async function readCode(since){
   const token = await graphToken();
   const mailbox = process.env.MS_MAILBOX || "lee@codynamics.com.au";
   const deadline = Date.now() + 2 * 60_000;
   const sinceIso = new Date(since - 5_000).toISOString();
   while(Date.now() < deadline){
-    const q = `$filter=receivedDateTime ge ${sinceIso}&$orderby=receivedDateTime desc&$top=25&$select=subject,toRecipients`;
-    const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/messages?${q}`, { headers: { Authorization: `Bearer ${token}` } });
+    const q = `$filter=receivedDateTime ge ${sinceIso}&$orderby=receivedDateTime desc&$top=25&$select=subject,toRecipients,body`;
+    const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/messages?${q}`, { headers: { Authorization: `Bearer ${token}`, Prefer: 'outlook.body-content-type="text"' } });
     if(!r.ok) throw new Error(`Microsoft Graph mailbox read failed (${r.status})`);
     const msg = (await r.json()).value.find(m => (m.toRecipients || []).some(t => (t.emailAddress.address || "").toLowerCase() === AREAS_EMAIL.toLowerCase()));
-    const m = msg && /^(\d{6}) is your Cascade sign-in code$/.exec(msg.subject || "");
+    const m = msg && /sign-in code/i.test(msg.subject || "") && OTP_RE.exec((msg.body && msg.body.content) || "");
     if(m) return m[1];
     await new Promise(res => setTimeout(res, 5_000));   // polling a real mailbox, not waiting on a screen
   }

@@ -6,7 +6,7 @@ called by `qa.yml` after the gate is green on every push to `staging`. A red run
 are not marked On Staging and are requeued.
 
 It waits (up to 15 min) for the site to serve the commit stamped in the pushed commit's `version.json`, checks
-`CASCADE_CONFIG.ENV`, signs up as `lee+CascadeQA@codynamics.com.au` with promo code CASCADEFRIENDS, reads the six-digit
+`CASCADE_CONFIG.ENV`, signs up as `lee+CascadeQA@codynamics.com.au` with promo code CASCADEFRIENDS, reads the sign-in (length from config.js OTP_LENGTH, via otp.mjs)
 code from the real email, does first-run setup, opens a film, saves a watched answer, changes an alert setting, signs
 out and back in and checks all three persisted, then fails on any console error or failed request to the site's own
 hosts. The test account is deleted before and after every run.
