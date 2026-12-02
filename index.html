@@ -5303,6 +5303,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
       <button class="applybtn" id="authContinue">Continue</button>
     </div>
     <p class="pnote" style="margin-top:10px">Trouble signing in?
+    <!-- CAS-1865: placeholder/maxlength set from membOtpAttrs's source (CASCADE_CONFIG.OTP_LENGTH) at load -->
       <button type="button" class="linkbtn" id="authContact" style="vertical-align:baseline">Contact us</button></p>
   </div>
 
@@ -25528,8 +25529,13 @@ function membAcctExistsHide(){
 let membInCodeState=false;
 let membCodeEmail=null;
 // CAS-1752: the code field shows and accepts exactly as many digits as the auth project's OTP length
-// (8 on both projects; ci/env_parity.py holds them equal). Read from CASCADE_CONFIG.OTP_LENGTH (config.js),
-// never a literal in the markup; an absent or implausible value falls back to 8.
+(function(){
+  const ac=document.getElementById("authCode"), n=membOtpLength();
+  if(ac){ ac.placeholder="1234567890".slice(0,n); ac.maxLength=n; }
+})();
+// (per environment since CAS-1865: staging 6, production 8). Read from CASCADE_CONFIG.OTP_LENGTH (config.js),
+// never a literal in the markup; an absent or implausible value falls back to 8. The sign-in dialog's #authCode
+// reads the same value (below), so the two screens cannot disagree.
 function membOtpLength(){
   const n=parseInt(window.CASCADE_CONFIG && window.CASCADE_CONFIG.OTP_LENGTH, 10);
   return (n>=4 && n<=10) ? n : 8;
@@ -25538,6 +25544,10 @@ function membOtpAttrs(){
   const n=membOtpLength();
   return `placeholder="${"1234567890".slice(0,n)}" maxlength="${n}"`;
 }
+(function(){
+  const ac=document.getElementById("authCode"), n=membOtpLength();
+  if(ac){ ac.placeholder="1234567890".slice(0,n); ac.maxLength=n; }
+})();
 // CAS-1316: .membh's text belongs to whichever page opened #membScreen ("Cascade Membership" or
 // "Membership benefits") — saved here so membBackToEmail can restore the exact heading State B
 // overwrote with "Check your email", rather than hard-coding one caller's copy into the other's path.

@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-255 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+256 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -140,6 +140,8 @@
   - no frame of the main nav paints on a cold load before the splash or onboarding (CAS-1753: shell hidden in the markup until boot decides); an onboarded signed-in account sees the nav and never the splash
 - [ ] **MEMB-019** The focused field stays above the keyboard on sign-up and agent-name screens (CAS-1579) _(device, manual)_
   - on iPhone the focused input is not covered by the keyboard on #membScreen and #oafScreen
+- [ ] **MEMB-025** Sign-up and sign-in code fields show the same number of digits as the emailed code _(unit, auto)_
+  - the Check your email code field (#membCode) and the sign-in dialog code field (#authCode) both take placeholder digits and maxlength from CASCADE_CONFIG.OTP_LENGTH (staging 6, production 8)
 - [ ] **NOTIF-001** Tapping a notification lands on Alerts, not the film page _(browser, auto)_
   - pushNotificationActionPerformed opens Alerts (Today)
 - [ ] **ONBV2-001** No agent name anywhere - a stored name 'Nova' appears on no screen and nothing sets one (CAS-1708 D) _(browser, auto)_

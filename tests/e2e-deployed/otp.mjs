@@ -3,7 +3,8 @@
 import { readFileSync } from "node:fs";
 
 const src = readFileSync(new URL("../../config.js", import.meta.url), "utf8");
-const m = /OTP_LENGTH\s*:\s*(\d+)/.exec(src);
+// CAS-1865: OTP_LENGTH is per environment; the deployed specs run against staging.
+const m = /staging\s*:\s*\{\s*OTP_LENGTH\s*:\s*(\d+)/.exec(src);
 if(!m) throw new Error("config.js has no CASCADE_CONFIG.OTP_LENGTH");
 export const OTP_LENGTH = parseInt(m[1], 10);
 /** Matches a sign-in code of exactly OTP_LENGTH digits (not part of a longer digit run); group 1 is the code. */

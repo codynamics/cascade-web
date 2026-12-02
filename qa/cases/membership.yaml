@@ -258,3 +258,13 @@
     - "the email field and the code field stay above the keyboard when focused"
     - "the emailed code offers iOS autofill from the email and signs in with one tap"
     - "the sign-in screen respects the top and bottom safe-area (nothing under the notch or home bar)"
+- id: MEMB-025
+  part: A
+  title: Sign-up and sign-in code fields show the same number of digits as the emailed code
+  how: unit
+  area:
+    - signup
+  expect:
+    - "the Check your email code field (#membCode) and the sign-in dialog code field (#authCode) both take placeholder digits and maxlength from CASCADE_CONFIG.OTP_LENGTH (staging 6, production 8)"
+  refs:
+    - tests/js/cas1865-otp-placeholder.test.mjs
