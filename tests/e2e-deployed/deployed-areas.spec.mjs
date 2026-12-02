@@ -83,7 +83,7 @@ async function toWatch(page){
       if(await page.locator("#tutScrim.open").count()) await page.locator("#tutNextBtn").click();
       await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);
     }
-    const back = page.locator(".uscreen.open .osback:visible, #oafScreen.open .osback:visible, .modal.open .donebtn:visible").last();
+    const back = page.locator(".uscreen.open .osback:visible, #oafScreen.open .osback:visible, .uscreen.open .donebtn:visible, .modal.open .donebtn:visible").last();
     if(!(await back.count())) break;
     await back.click();
     await frames(page);
