@@ -24,25 +24,29 @@ test.afterEach(async ({ page }) => {
   }, FILM_ID);
 });
 
-test("CAS-1144 AC1/AC3: no agent tracking the tab names the real reason and offers Open Agents", async ({ page }) => {
+test("CAS-1144 AC1/AC3: with nothing listed on the tab the empty state names the real reason and offers Edit this list", async ({ page }) => {
   await toWatchScreen(page, "stream");
+  // CAS-1792: every account is one-agent now (CAS-1341), so emptyResultsHTML() takes oamEmptyResultsHTML() and
+  // the old "None of your lists show Streaming" / Open Agents state (the v1 per-agent path) is unreachable —
+  // the listing is the selected list's own pool whatever watchMarkers say. The equivalent current state of
+  // "this tab shows nothing and there is nothing to price" is an emptied tab: keep AC1's setup (no agent
+  // tracks Streaming; CAS-1613: a v2 agent can have no watchMarkers object at all) and empty the listing with
+  // a title that matches nothing, as AC2 does (CAS-1697).
   await page.evaluate(() => {
-    // CAS-1144: every agent — nothing tracks Streaming. CAS-1613: a v2 agent (CAS-1425) can arrive with no
-    // watchMarkers object at all, which windowUsable() already reads as "tracks nothing", so create it empty
-    // rather than assuming the v1 shape.
     cascades.forEach(c => { c.watchMarkers = c.watchMarkers || {}; c.watchMarkers.stream = null; });
     render();
   });
-  await page.evaluate(() => setWatchTab("stream"));
+  await page.evaluate(() => { setWatchTab("stream"); watchSearch[watchTab] = "zzz-no-such-title"; render(); });
   await settleListing(page);
 
   const empty = page.locator("#groups .empty");
   await expect(empty).toBeVisible();
-  await expect(empty.locator(".eh")).toHaveText("None of your lists show Streaming.");
+  await expect(empty.locator(".eh")).toContainText(/^No titles in .+ here yet\.$/);
   await expect(empty).not.toContainText(/Drop the|Look beyond my services/);
 
-  await empty.locator(".ebtn", { hasText: "Open Agents" }).click();
-  await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
+  await expect(empty.locator(".ebtn")).toHaveCount(1);
+  await empty.locator(".ebtn", { hasText: "Edit this list" }).click();
+  await expect(page.locator("#watchSheet")).toHaveClass(/open/);
 });
 
 test("CAS-1144 AC2/AC3: a Watch filter hiding everything prices an honest Edit this mood, not legacy relax buttons", async ({ page }) => {
