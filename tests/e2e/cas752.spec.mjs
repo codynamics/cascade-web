@@ -180,6 +180,17 @@ test("CAS-752 AC3: tapping the stub's control to clear the verdict restores the 
 test("CAS-752 AC4: leaving the Watch listing and returning rebuilds it without the film", async ({ page }) => {
   const cascadeId = await toWatchScreen(page);
   await seedFilms(page, cascadeId);
+  // CAS-1887: AC4 is "the ordinary Watched filter drops a film whose verdict predates this visit", which only
+  // holds when the selected list does NOT include watched films. Since CAS-1411/CAS-1412 that is the list's own
+  // `watched` flag (a signed-in account's saved list can have it on - a new list starts with it on), and a list
+  // that includes watched films correctly keeps the disliked film as a stub after the rebuild. Pin the selected
+  // list to "not including watched" so the case tests the behaviour it is named for on any account.
+  await page.evaluate(() => {
+    const mood = currentOamMood();
+    mood.watched = false;
+    WATCH_LEVEL_KEYS.forEach(t => { watchWatchedSel[t] = moodWatchedSel(mood); });
+    render();
+  });
   await toStreamTab(page);
 
   await page.evaluate(id => setOpinion(id, "disliked"), FILM_A);
