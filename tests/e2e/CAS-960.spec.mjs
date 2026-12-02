@@ -35,7 +35,13 @@ async function scanSurface(page, name, includeSelector) {
     for (const n of v.nodes.slice(0, 5)) lines.push(`    - ${n.target.join(" ")}`);
   }
   appendFileSync(REPORT_PATH, lines.join("\n") + "\n");
-  return { all: results.violations, serious };
+  // CAS-1801: on failure the assertion prints each violating node, its selector and (for colour-contrast) the
+  // foreground/background axe measured, not just the rule id.
+  const detail = serious.flatMap(v => v.nodes.map(n => {
+    const d = (n.any || []).map(c => c.data).find(x => x && x.fgColor) || {};
+    return `${v.id} ${n.target.join(" ")}` + (d.fgColor ? ` fg=${d.fgColor} bg=${d.bgColor} ratio=${d.contrastRatio}` : "");
+  }));
+  return { all: results.violations, serious, detail };
 }
 
 async function reachListing(page) {
@@ -48,8 +54,8 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
   test("onboarding — splash", async ({ page }) => {
     await freshApp(page);
     await expect(page.locator("#splashCta")).toBeVisible();
-    const { serious } = await scanSurface(page, "onboarding — splash");
-    expect(serious.map(v => v.id)).toEqual([]);
+    const { detail } = await scanSurface(page, "onboarding — splash");
+    expect(detail).toEqual([]);
   });
 
   // CAS-1548: onboarding is the one-agent first run (#oafScreen, CAS-1344) — the old #onbStepInner/.obhd
@@ -60,8 +66,8 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
     await page.locator("#splashCta").click();
     await expect(page.locator("#oafScreen")).toHaveClass(/open/);
     await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
-    const { serious } = await scanSurface(page, "onboarding — #oafScreen welcome", "#oafScreen");
-    expect(serious.map(v => v.id)).toEqual([]);
+    const { detail } = await scanSurface(page, "onboarding — #oafScreen welcome", "#oafScreen");
+    expect(detail).toEqual([]);
     const unnamed = await page.evaluate(() => [...document.querySelectorAll("#oafScreen button")]
       .filter(b => b.offsetParent !== null && !(b.getAttribute("aria-label") || b.textContent || "").trim())
       .map(b => b.id || b.className));
@@ -73,8 +79,8 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
     await page.locator("#splashCta").click();
     await page.locator("#oafCta").click();
     await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
-    const { serious } = await scanSurface(page, "onboarding — #oafScreen who", "#oafScreen");
-    expect(serious.map(v => v.id)).toEqual([]);
+    const { detail } = await scanSurface(page, "onboarding — #oafScreen who", "#oafScreen");
+    expect(detail).toEqual([]);
     const unnamed = await page.evaluate(() => [...document.querySelectorAll("#oafScreen button, #oafScreen .obopt")]
       .filter(b => b.offsetParent !== null && !(b.getAttribute("aria-label") || b.textContent || "").trim())
       .map(b => b.id || b.className));
@@ -83,8 +89,8 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
 
   test("Watch listing", async ({ page }) => {
     await reachListing(page);
-    const { serious } = await scanSurface(page, "Watch listing");
-    expect(serious.map(v => v.id)).toEqual([]);
+    const { detail } = await scanSurface(page, "Watch listing");
+    expect(detail).toEqual([]);
   });
 
   test("the film card, expanded", async ({ page }) => {
@@ -93,8 +99,8 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
     await expect(card).toBeVisible();
     await card.locator(".title").click();
     await expect(card).toHaveClass(/expanded/);
-    const { serious } = await scanSurface(page, "the film card (expanded)");
-    expect(serious.map(v => v.id)).toEqual([]);
+    const { detail } = await scanSurface(page, "the film card (expanded)");
+    expect(detail).toEqual([]);
   });
 
   test("Agents", async ({ page }) => {
@@ -104,16 +110,16 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
     // Scoped to #agentsScreen: it's a full-screen overlay (display:flex) sitting on top of the Watch
     // listing, which stays in the DOM underneath (covered, not display:none) — an unscoped scan would
     // also pick up Watch's own nodes and double-report anything already caught by the Watch listing test.
-    const { serious } = await scanSurface(page, "Agents", "#agentsScreen");
-    expect(serious.map(v => v.id)).toEqual([]);
+    const { detail } = await scanSurface(page, "Agents", "#agentsScreen");
+    expect(detail).toEqual([]);
   });
 
   test("Moving", async ({ page }) => {
     await reachListing(page);
     await page.locator("#movingBtn").click();
     await expect(page.locator("#movingScreen")).toHaveClass(/open/);
-    const { serious } = await scanSurface(page, "Moving", "#movingScreen");
-    expect(serious.map(v => v.id)).toEqual([]);
+    const { detail } = await scanSurface(page, "Moving", "#movingScreen");
+    expect(detail).toEqual([]);
   });
 });
 
