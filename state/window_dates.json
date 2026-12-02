@@ -807,7 +807,7 @@
     "included_streaming": "2026-07-20"
   },
   "698687": {
-    "rental": "2026-11-07"
+    "included_streaming": "2026-12-02"
   },
   "1151031": {
     "included_streaming": "2026-10-03"
@@ -957,7 +957,8 @@
   },
   "1255833": {
     "upcoming": "2026-07-21",
-    "in_cinema": "2026-10-15"
+    "in_cinema": "2026-10-15",
+    "rental": "2026-12-02"
   },
   "1341138": {
     "upcoming": "2026-07-21",
@@ -1141,7 +1142,8 @@
     "included_streaming": "2026-07-22"
   },
   "1232546": {
-    "rental": "2026-08-16"
+    "rental": "2026-08-16",
+    "included_streaming": "2026-12-02"
   },
   "634492": {
     "included_streaming": "2026-07-22"
@@ -1261,7 +1263,7 @@
     "included_streaming": "2026-07-22"
   },
   "1008409": {
-    "rental": "2026-08-15"
+    "included_streaming": "2026-12-02"
   },
   "1291335": {
     "rental": "2026-07-22",
@@ -18999,7 +19001,8 @@
   },
   "1398486": {
     "upcoming": "2026-08-17",
-    "in_cinema": "2026-09-04"
+    "in_cinema": "2026-09-04",
+    "rental": "2026-12-02"
   },
   "1057888": {
     "upcoming": "2026-08-17",
@@ -19042,7 +19045,8 @@
   },
   "1503762": {
     "upcoming": "2026-08-18",
-    "in_cinema": "2026-10-15"
+    "in_cinema": "2026-10-15",
+    "rental": "2026-12-02"
   },
   "1739632": {
     "included_streaming": "2026-08-18"
@@ -19835,7 +19839,8 @@
   },
   "1376400": {
     "upcoming": "2026-09-09",
-    "in_cinema": "2026-10-29"
+    "in_cinema": "2026-10-29",
+    "rental": "2026-12-02"
   },
   "1472844": {
     "included_streaming": "2026-11-13"
@@ -20435,7 +20440,7 @@
     "included_streaming": "2026-09-17"
   },
   "913290": {
-    "pvod": "2026-09-17"
+    "included_streaming": "2026-12-02"
   },
   "168259": {
     "included_streaming": "2026-09-17"
@@ -22190,7 +22195,7 @@
     "included_streaming": "2026-09-17"
   },
   "450322": {
-    "included_streaming": "2026-09-17"
+    "rental": "2026-12-02"
   },
   "351694": {
     "rental": "2026-09-17"
@@ -23568,7 +23573,7 @@
     "included_streaming": "2026-09-17"
   },
   "336804": {
-    "rental": "2026-09-17"
+    "included_streaming": "2026-12-02"
   },
   "429174": {
     "rental": "2026-09-17"
@@ -24123,7 +24128,7 @@
     "included_streaming": "2026-09-17"
   },
   "854513": {
-    "included_streaming": "2026-11-08"
+    "rental": "2026-12-02"
   },
   "799375": {
     "included_streaming": "2026-09-17"
@@ -25584,7 +25589,7 @@
     "included_streaming": "2026-09-17"
   },
   "937753": {
-    "included_streaming": "2026-09-17"
+    "rental": "2026-12-02"
   },
   "597588": {
     "included_streaming": "2026-09-17"
@@ -26557,7 +26562,7 @@
     "included_streaming": "2026-09-17"
   },
   "511424": {
-    "included_streaming": "2026-09-17"
+    "rental": "2026-12-02"
   },
   "611751": {
     "included_streaming": "2026-09-17"
@@ -29263,7 +29268,7 @@
     "rental": "2026-09-17"
   },
   "341244": {
-    "included_streaming": "2026-09-17"
+    "released": "2026-12-02"
   },
   "403274": {
     "rental": "2026-09-17"
@@ -29618,7 +29623,8 @@
     "included_streaming": "2026-09-17"
   },
   "551024": {
-    "released": "2026-11-04"
+    "released": "2026-11-04",
+    "included_streaming": "2026-12-02"
   },
   "392955": {
     "rental": "2026-09-17"
@@ -31080,7 +31086,7 @@
     "rental": "2026-09-17"
   },
   "552407": {
-    "included_streaming": "2026-09-17"
+    "released": "2026-12-02"
   },
   "801622": {
     "included_streaming": "2026-09-17"
@@ -32136,7 +32142,7 @@
     "included_streaming": "2026-10-02"
   },
   "310593": {
-    "included_streaming": "2026-10-02"
+    "rental": "2026-12-02"
   },
   "303991": {
     "included_streaming": "2026-10-02"
