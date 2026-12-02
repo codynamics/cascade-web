@@ -158,3 +158,31 @@
   expect:
     - "on cascademovies.com for the production QA account, Watch, Alerts, Database and Taste show no agent name, name field or rename control"
     - "nothing is changed or created; never lee+c1, never CASCADEFRIENDS"
+- id: TUTBAN-001
+  part: B
+  title: "Review: day-one tutorial banners on Alerts, Database and Taste at 390x844 - copy, placement, X hides one banner, height holds (CAS-1871)"
+  how: claude
+  area:
+    - tut-banners
+  expect:
+    - "on staging at 390x844 with an account that has just finished onboarding, open Alerts, Database and Taste in turn: each shows its own tutorial banner with truthful copy and a View tutorial control"
+    - "tapping X on one banner hides only that banner; the other screens still show theirs"
+    - "at 390px height the banner does not push the main content off screen or clip it (CAS-1814); no sideways scroll, no console error"
+- id: TUTBAN-002
+  part: C
+  title: "iPhone: tutorial banners on Alerts, Database and Taste - X is tappable, height behaviour holds"
+  how: lee-phone
+  area:
+    - tut-banners
+  expect:
+    - "on the iPhone with a new account, the banner on Alerts, Database and Taste shows once on first visit; X is tappable at 44px and hides only that banner"
+    - "the banner leaves room for the screen's content above the home bar and the keyboard does not cover Database search when focused (CAS-1814)"
+- id: TUTBAN-003
+  part: PROD
+  title: "Production: tutorial banners render on Alerts, Database and Taste for a day-one account (read-only)"
+  how: claude
+  area:
+    - tut-banners
+  expect:
+    - "on cascademovies.com for the production QA account, where a screen's banner is still due, Alerts, Database and Taste show their banner; X hides that one banner only"
+    - "no tutorial is completed, no setting is changed; never lee+c1, never CASCADEFRIENDS"

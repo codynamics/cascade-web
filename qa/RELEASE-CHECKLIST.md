@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-252 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+255 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -430,6 +430,10 @@
 - [ ] **NONAME-001** Review: no agent name on Watch, Alerts, Database or Taste at 390x844 - nothing asks for, shows or renames an agent name (CAS-1870) _(claude, manual)_
   - on staging at 390x844 with an account that has finished onboarding, open Watch, Alerts, Database and Taste in turn: none shows an agent name, a name field or a rename control
   - copy that refers to the agent reads 'your agent' / 'Your agent' only; no console error
+- [ ] **TUTBAN-001** Review: day-one tutorial banners on Alerts, Database and Taste at 390x844 - copy, placement, X hides one banner, height holds (CAS-1871) _(claude, manual)_
+  - on staging at 390x844 with an account that has just finished onboarding, open Alerts, Database and Taste in turn: each shows its own tutorial banner with truthful copy and a View tutorial control
+  - tapping X on one banner hides only that banner; the other screens still show theirs
+  - at 390px height the banner does not push the main content off screen or clip it (CAS-1814); no sideways scroll, no console error
 - [ ] **SVC-006** Review: Services at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
   - on staging at 390x844 open the Services screen (Menu -> Services): it shows the service list, its toggles and their saved state
   - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
@@ -525,6 +529,9 @@
 - [ ] **CINLIST-002** iPhone: Cinema releases and Me lists - chip scroll, touch and list switching _(lee-phone, manual)_
   - on the iPhone, the list chips on Watch scroll sideways with one finger, each chip is tappable at 44px, and switching between Cinema releases and Me list keeps the scroll position sensible
   - the list's settings sheet opens, the keyboard does not hide a focused field, and nothing is clipped by the home bar
+- [ ] **TUTBAN-002** iPhone: tutorial banners on Alerts, Database and Taste - X is tappable, height behaviour holds _(lee-phone, manual)_
+  - on the iPhone with a new account, the banner on Alerts, Database and Taste shows once on first visit; X is tappable at 44px and hides only that banner
+  - the banner leaves room for the screen's content above the home bar and the keyboard does not cover Database search when focused (CAS-1814)
 - [ ] **SVC-008** iPhone: Services - touch, keyboard and share sheet _(lee-phone, manual)_
   - on the iPhone, the toggles are comfortably tappable, the list scrolls and the sticky header stays clear of the notch
 - [ ] **SVC-011** iPhone: Settings - touch, keyboard and share sheet _(lee-phone, manual)_
@@ -685,6 +692,9 @@
 - [ ] **NONAME-002** Production: no agent name on Watch, Alerts, Database or Taste (read-only) _(claude, manual)_
   - on cascademovies.com for the production QA account, Watch, Alerts, Database and Taste show no agent name, name field or rename control
   - nothing is changed or created; never lee+c1, never CASCADEFRIENDS
+- [ ] **TUTBAN-003** Production: tutorial banners render on Alerts, Database and Taste for a day-one account (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, where a screen's banner is still due, Alerts, Database and Taste show their banner; X hides that one banner only
+  - no tutorial is completed, no setting is changed; never lee+c1, never CASCADEFRIENDS
 - [ ] **REL-005** Production serves the release commit _(claude, manual)_
   - https://cascademovies.com/version.json commit equals the release commit
   - the published catalogue is under 30 hours old
