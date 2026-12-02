@@ -46,10 +46,13 @@ test("AC1/AC2/AC3: stage groups, moods, and the removed controls", async ({ page
   }
 
   // AC3 (CAS-1662: rewritten for the one-agent lists, CAS-1491/CAS-1693 — the old Top scores/Releases pair is
-  // gone): the built-in list is "releases", named Cinema releases, pinned first and selected on open.
+  // gone): the built-in list is "releases", named Cinema releases, pinned first (CAS-1879: the selected chip on open is Me, CAS-1786).
   const chipNames = await page.locator(".moodchip").allTextContents();
   expect(chipNames[0]).toContain("Cinema releases");
-  await expect(page.locator('.moodchip[data-mood="releases"]')).toHaveClass(/\bon\b/);
+  // CAS-1879: since CAS-1786 a fresh sign-in lands on "Me" (the first list after Cinema releases; Cinema releases
+  // only when there is no other list), so the selected chip on open is that one, not always "releases".
+  const landing = (await page.locator('.moodchip[data-mood="me"]').count()) ? "me" : "releases";
+  await expect(page.locator(`.moodchip[data-mood="${landing}"]`)).toHaveClass(/\bon\b/);
 });
 
 test("AC5: no account write on boot; selecting a mood pushes exactly one mood field", async ({ page }) => {
