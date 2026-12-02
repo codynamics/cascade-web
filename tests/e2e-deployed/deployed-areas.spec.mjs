@@ -176,7 +176,8 @@ test.describe.serial("real site: every app area", () => {
   // ---- onboarding results ------------------------------------------------------------------------------------
   test("REAL-021 Cinema releases list and the Me list made by onboarding", async () => {
     await toWatch(page);
-    await expect(page.locator("#listChrome")).toContainText("Cinema releases");
+    // CAS-1874: the list chips are rendered in .moodrow (#listChrome is intentionally empty now); Cinema releases is pinned first.
+    await expect(page.locator('.moodrow .moodchip[data-mood="releases"]')).toContainText("Cinema releases");
     expect(listsAtStart.length, "LISTS: the new account has no list").toBeGreaterThan(0);
   });
 
@@ -207,7 +208,7 @@ test.describe.serial("real site: every app area", () => {
   // ---- Watch, Database, Taste, Alerts -------------------------------------------------------------------------
   test("REAL-040 Watch: lists, film card, Watch On and a Watched answer", async () => {
     await toWatch(page);
-    await expect(page.locator("#listChrome")).toBeVisible();
+    await expect(page.locator(".moodrow .moodchip").first()).toBeVisible();   // CAS-1874: was #listChrome, now empty
     const first = page.locator("#groups .card").first();
     await first.locator(".titletext").first().click();
     if(await page.locator("#filmPage.open").count()){
