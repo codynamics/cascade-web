@@ -146,9 +146,27 @@ test("CAS-753 AC3: the toggle no longer persists on its own across a reload; a b
 });
 
 test("CAS-753 AC4: on with no services picked shows the honest dead end, not a silent empty list", async ({ page }) => {
-  const cascadeId = await toWatchScreen(page, "stream");
-  await seedStreamFilms(page, cascadeId);
-  await page.evaluate(() => { prefs.sub.clear(); prefs.store.clear(); prefs.on = false; savePrefs(); });
+  await toWatchScreen(page, "stream");
+  // CAS-1796: the dead end belongs to a list limited to My services with none picked, so seed rule-passing Drama films
+  // in a Drama-favourite list (as AC1/AC2) — NOT hand-added mood.in films, which bypass the services gate — and keep
+  // the account's services switch on with nothing picked.
+  await page.evaluate(({ onId, offId }) => {
+    const FIX = { language: "xx", availability_confidence: "confirmed", genres: ["Drama"],
+      age_rating: null, wm_user_rating: 90, wm_critic_score: 90, claimedStatus: ["included_streaming"] };
+    MOVIES.push({ tmdb_id: onId, title: "CAS-753 — On My Service", status: ["included_streaming"],
+      offers: [{ type: "sub", service: "Stan", price: null }], ...FIX });
+    MOVIES.push({ tmdb_id: offId, title: "CAS-753 — Not My Service", status: ["included_streaming"],
+      offers: [{ type: "sub", service: "Mubi", price: null }], ...FIX });
+    const styles = {};
+    Object.keys(TASTE_SHORT).forEach(g => { styles[g] = { bar: 0, al: { cinema: true, rent: true, stream: true } }; });
+    cascades[0].styles = styles;
+    saveCascades();
+    watchMoods = [{ ...oamMoodDefaultFields(), id: "cas753", v2: true, name: "CAS-753", styles: ["Drama"], favs: ["Drama"] }];
+    watchMoodSel = "cas753";
+    invalidateComputeCaches();
+    prefs.sub.clear(); prefs.store.clear(); prefs.on = true; savePrefs();
+    render();
+  }, { onId: FILM_ON, offId: FILM_OFF });
   await toStreamTab(page);
 
   const empty = page.locator("#groups .empty");

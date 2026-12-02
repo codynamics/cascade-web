@@ -21807,7 +21807,18 @@ function oamVisibleRows(){
   if(wsearch) pool=pool.filter(m=>m.title.toLowerCase().includes(wsearch));
   // Lee, 2026-11-20: every list, All Latest included, honours its own Show setting — no list is exempt.
   const rows = oamApplyShowCap(pool, mood, c, heldThisTab);
-  return {rows, preSheetRows, preMineOnlyRows:rows, mineOnly:false};
+  // CAS-1796 (CAS-753 AC4): the honest dead end. A list limited to YOUR services (not Any service / one service) with
+  // none picked comes up empty for a reason the person can fix, so say so: mineOnly is on, and preMineOnlyRows is what
+  // the same list would hold with the services gate off. Only worked out when the list is empty and nothing is picked.
+  const limited = !oamMoodSkipsMyServices(mood) && c.myServices!==false && (prefs.on || anyScope(c));
+  let preMineOnlyRows = rows;
+  if(limited && !rows.length && !servicesPicked()){
+    const open={...mood, anySvc:true};
+    preMineOnlyRows = oamStagePool().filter(m=>filmInOneAgentMood(m, open, c))
+      .filter(m=>filmMatchesWatchedFilter(m) || heldThisTab.has(m.tmdb_id));
+    if(wsearch) preMineOnlyRows = preMineOnlyRows.filter(m=>m.title.toLowerCase().includes(wsearch));
+  }
+  return {rows, preSheetRows, preMineOnlyRows, mineOnly:limited};
 }
 function oamEmptyResultsHTML(){
   const mood=currentOamMood();
