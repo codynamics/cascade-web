@@ -49,7 +49,11 @@ export function withActiveMember(script){
  * it registers its own config.js/esm.sh routes and a route added later always wins over one added earlier. */
 export async function gotoFresh(page){
   await page.goto("/index.html");
-  await page.evaluate(() => { try{ localStorage.clear(); }catch(e){} });
+  // CAS-1798: empty the first page's in-memory usage log as well as storage. A signed-in first page auto-starts the
+  // one-agent flow (afterSignIn) and logs onbstep_shown "oaf_welcome"; on navigating away its pagehide rewrites that
+  // in-memory log to cascade_log AFTER the clear, so the real page's log began with a stale welcome and the
+  // once-per-entry check saw it twice. Same cure as CAS-1611's freshLoad in analytics.spec.mjs, in the shared helper.
+  await page.evaluate(() => { try{ usageLog = []; }catch(e){} try{ localStorage.clear(); }catch(e){} });
   await page.goto("/index.html");
   // MOVIES and friends are top-level `const` in a classic script, so they live in the global LEXICAL scope
   // are NOT properties of window — `window.MOVIES` is undefined while a bare `MOVIES` resolves fine. Worth
