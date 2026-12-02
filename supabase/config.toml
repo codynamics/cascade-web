@@ -34,3 +34,12 @@ enable_confirmations = false
 email_sent = 1000
 sign_in_sign_ups = 1000
 token_verifications = 1000
+
+# CAS-1872: these two authenticate by signature (Supabase Auth Send Email hook / Resend webhook), not by
+# a Supabase JWT, so the gateway must not demand one. code-watchdog keeps the default verify_jwt = true:
+# the pg_cron job calls it with the service-role key.
+[functions.send-code-email]
+verify_jwt = false
+
+[functions.resend-events]
+verify_jwt = false
