@@ -788,6 +788,11 @@ test("CAS-1180: a watched film shows as a stub when its own chip is on (AC1, AC3
   await page.locator(".stagestop", { hasText: "Streaming" }).click();
   await disableMineOnlyOnCurrentTab(page);
   await settleListing(page);
+  // A one-agent account's only list, Cinema releases, carries Include watched ON (moodWatchedSel gives it every
+  // verdict key), so a film with a verdict never leaves it — AC1's "no Watched chip on" premise does not hold on
+  // landing. Put the Streaming tab at that premise, the same direct-state idiom the chip-on step below uses.
+  await page.evaluate(() => { watchWatchedSel[watchTab].clear(); render(); });
+  await settleListing(page);
 
   const filmId = await page.evaluate(() => {
     // Picked from the rows the Streaming tab actually shows, not any listed streaming film: the default
