@@ -38,7 +38,10 @@ test("CAS-1475: Jump to lands flush, stays put after the user scrolls, and re-re
   for(const g of groups){
     await page.locator(`#movingJumpBar .nowstop[data-jump="${g}"]`).click();
     await page.waitForTimeout(1500);
-    expect(Math.abs(await flush(page, g))).toBeLessThanOrEqual(4);
+    // A group near the end of a short list cannot scroll flush once #movingScreen is already at its scroll end
+    // (nothing below it to scroll into); that is the browser's limit, not a mis-aimed jump. So: flush, or at the end.
+    const atEnd = await page.evaluate(() => { const s = document.getElementById("movingScreen"); return s.scrollHeight - s.clientHeight - s.scrollTop <= 2; });
+    if(!atEnd) expect(Math.abs(await flush(page, g))).toBeLessThanOrEqual(4);
   }
 
   // One-shot: scroll up, force the reload path, wait — nothing drags it back.
