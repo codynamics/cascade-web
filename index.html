@@ -4846,7 +4846,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card:not(.expanded).densescores:has(.ctop.hasmatch){contain-intrinsic-size:auto 200px}
   .card.cinfo:not(.expanded):has(.ctop.hasmatch){contain-intrinsic-size:auto 200px}
   /* with People and Critics gone, an awards mark and a badge share one line, so a badge no longer wraps */
-  .card:not(.expanded) .ctop.hasmatch .mrow.r-scores{flex-wrap:nowrap}
+  /* CAS-1878: wrap, not nowrap - at the largest text size (--ui-scale 1.6) the awards mark + badge + Public
+     no longer fit one 117px line and the row (overflow:hidden) clipped them; at normal size they fit, so wrap changes nothing. */
+  .card:not(.expanded) .ctop.hasmatch .mrow.r-scores{flex-wrap:wrap}
   .card:not(.expanded) .ctop.hasmatch .mrow.r-scores .condbadge{flex-basis:auto}
   /* ==== CAS-1263: CRISPER, ROOMIER YOU AND PUBLIC; QUIETER ACTION BUTTONS; RELEASE LINE BACK (Lee, 2026-10-15)
      You and Public grow to 44x34 with more room inside. No opacity anywhere (a faded layer blurred the text):
