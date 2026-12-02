@@ -169,7 +169,9 @@ test("CAS-753 AC5: a cinema/upcoming film (no offers) is unaffected by the toggl
     const mood = watchMoods.find(m => m && m.v2 && m.id === watchMoodSel) || watchMoods.find(m => m && m.v2);
     if(mood) mood.in = [...(mood.in || []), id];
   }, { cascadeId, id: FILM_UPCOMING });
-  await page.evaluate(() => { prefs.sub.clear(); prefs.store.clear(); render(); });
+  // CAS-1881: the landing tab depends on the catalogue (pickLandingWatchTab picks Streaming when Cinema is empty,
+  // as on CI), and an upcoming film only lists under Cinema — so pin the tab rather than trust the landing.
+  await page.evaluate(() => { prefs.sub.clear(); prefs.store.clear(); setWatchTab("in_cinema"); render(); });
   await settleListing(page);
   await expect(page.locator(`#card-${FILM_UPCOMING}`)).toBeVisible();
 
