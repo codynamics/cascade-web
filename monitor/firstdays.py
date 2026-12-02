@@ -144,7 +144,7 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
     if missing:
         out("SETUP FAIL firstdays: no created_at on record for account(s) " + ", ".join(missing))
         return 2
-    jstore = JourneyStore(store, accounts, send)
+    jstore = JourneyStore(store, accounts, send, live_catchup=True)   # CAS-1867
     catalogue = neutralise(catalogue)
     fails = 0
     patch = mock.patch.object(monitor_main, "_dt", _fake_datetime(now_fn)) if clock else contextlib.nullcontext()

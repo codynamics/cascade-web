@@ -191,6 +191,13 @@ class Wiring(unittest.TestCase):
         js = journey.JourneyStore(store, accounts, send=False)
         self.assertEqual(js.fetch_user_created_at(), {})
 
+    def test_first_days_store_keeps_the_real_creation_times(self):   # CAS-1867
+        store, accounts = build_store()
+        for uid in accounts.values():
+            store.set_user_created_at(uid, "2099-01-01T00:00:00+00:00")
+        js = journey.JourneyStore(store, accounts, send=False, live_catchup=True)
+        self.assertEqual(js.fetch_user_created_at(), store.fetch_user_created_at())
+
     def test_send_off_never_touches_the_real_senders(self):
         j = one_step_journey({"a": [{"moment": "hits_cinema", "channels": ["in_app", "push", "email"]}]})
         with mock.patch("monitor.phases.send_via_apns") as apns, mock.patch("monitor.phases.send_via_resend") as mail, \

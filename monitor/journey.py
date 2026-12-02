@@ -284,8 +284,9 @@ class JourneyStore:
     export. When `send` is off it also gives each QA account one synthetic device token, so the push is
     rendered and recorded without a real device."""
 
-    def __init__(self, inner, accounts: dict, send: bool):
+    def __init__(self, inner, accounts: dict, send: bool, live_catchup: bool = False):
         self._inner, self._accounts, self._send = inner, accounts, send
+        self._live_catchup = live_catchup   # CAS-1867: first-days ages accounts itself and needs the real catch-up
 
     def __getattr__(self, name):
         return getattr(self._inner, name)
@@ -303,6 +304,8 @@ class JourneyStore:
         # CAS-1815: a freshly (re)created QA account is inside the 24 h day +1 catch-up window (CAS-1535), so every
         # step would also deliver the real Me-list catch-up. A journey injects the catch-up rows it wants itself
         # (the `catchup` member action); it must never be owed a live one.
+        if self._live_catchup:   # CAS-1867: the first-days time machine moves created_at on purpose
+            return self._inner.fetch_user_created_at()
         return {}
 
     def fetch_push_tokens(self):
