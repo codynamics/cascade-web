@@ -230,6 +230,12 @@ test("Dynamic Type: Watch, the film card, Agents and Moving do not clip (CAS-960
   const card = page.locator("#groups .card").first();
   await card.locator(".title").click();
   await expect(card).toHaveClass(/expanded/);
+  // CAS-1813: .expand animates max-height/opacity (.4s); measure the settled card, not a mid-transition frame.
+  await page.waitForFunction(() => {
+    const c = document.querySelector("#groups .card.expanded");
+    const ex = c && c.querySelector(".expand");
+    return !!ex && ex.getAnimations().length === 0 && getComputedStyle(ex).maxHeight === "560px";
+  });
   await assertNoOverflow(page, "the film card (expanded)");
 
   await openAgentsScreenFromNav(page);
