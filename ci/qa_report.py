@@ -147,7 +147,7 @@ def case_tests(case, tests):
             continue
         path = _norm(path)
         for f, t, st in tests:
-            if (f == path or f.endswith("/" + path)) and (not title or title.lower() in t.lower()):
+            if (f == path or f.endswith("/" + path) or path.endswith("/" + f)) and (not title or title.lower() in t.lower()):
                 found.append((t, st))
     return found
 
