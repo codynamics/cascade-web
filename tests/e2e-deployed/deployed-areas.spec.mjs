@@ -83,7 +83,7 @@ async function toWatch(page){
       if(await page.locator("#tutScrim.open").count()) await page.locator("#tutNextBtn").click();
       await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);
     }
-    const back = page.locator(".uscreen.open .osback:visible, #oafScreen.open .osback:visible, .uscreen.open .donebtn:visible, .modal.open .donebtn:visible").last();
+    const back = page.locator(".uscreen.open .osback:visible, #oafScreen.open .osback:visible, #onbStep.open .osback:visible, .uscreen.open .donebtn:visible, .modal.open .donebtn:visible").last();
     if(!(await back.count())) break;
     await back.click();
     await frames(page);
@@ -291,7 +291,7 @@ test.describe.serial("real site: every app area", () => {
     ["REAL-090", "m-account", "Account", "#accountScreen", "Account"],
     ["REAL-091", "m-friends", "Friends", "#friendsScreen", "Friends"],
     ["REAL-092", "m-invites", "Movie Invites", "#invitesScreen", "Invite"],
-    ["REAL-093", "m-services", "My Streaming Services", "#oafScreen", "services"],
+    ["REAL-093", "m-services", "My Streaming Services", "#onbStep", "services"],
     ["REAL-094", "m-settings", "Settings", "#settingsScreen", "Notification Settings"],
     ["REAL-095", "m-analysis", "Streaming Analysis", "#svcAnalysis", "Streaming"],
     ["REAL-096", "m-tutorials", "Tutorials", "#tutorialsScreen", "Watch"],
