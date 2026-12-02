@@ -1,9 +1,4 @@
 {
- "cinema-list": [
-  "phone",
-  "production",
-  "review"
- ],
  "no-agent-name": [
   "production",
   "review"

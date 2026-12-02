@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-247 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+250 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -423,6 +423,10 @@
   - right means: the copy tells the user a code was sent to the address entered and what to do next; the code field and the resend / change email options are visible and not clipped; the step makes sense after Become a member
   - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
   - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **CINLIST-001** Review: Cinema releases list and Me list at 390x844 - titles, empty state, copy and lists make sense (CAS-1869) _(claude, manual)_
+  - on staging at 390x844 with an account that has just finished onboarding, open Watch: the list chips show Cinema releases and the Me list, each opens and shows films
+  - the Cinema releases list shows only Upcoming and In cinemas films; titles and copy are truthful and read sensibly; an empty list explains what to do
+  - no sideways scroll, nothing clipped, no console error
 - [ ] **SVC-006** Review: Services at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
   - on staging at 390x844 open the Services screen (Menu -> Services): it shows the service list, its toggles and their saved state
   - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
@@ -515,6 +519,9 @@
   - the sign-in screen respects the top and bottom safe-area (nothing under the notch or home bar)
 - [ ] **NOTIF-004** A real alert arrives on the phone as push and as email _(lee-phone, manual)_
   - the QA account receives the push and the email for one test alert, and the email buttons open the confirmation page
+- [ ] **CINLIST-002** iPhone: Cinema releases and Me lists - chip scroll, touch and list switching _(lee-phone, manual)_
+  - on the iPhone, the list chips on Watch scroll sideways with one finger, each chip is tappable at 44px, and switching between Cinema releases and Me list keeps the scroll position sensible
+  - the list's settings sheet opens, the keyboard does not hide a focused field, and nothing is clipped by the home bar
 - [ ] **SVC-008** iPhone: Services - touch, keyboard and share sheet _(lee-phone, manual)_
   - on the iPhone, the toggles are comfortably tappable, the list scrolls and the sticky header stays clear of the notch
 - [ ] **SVC-011** iPhone: Settings - touch, keyboard and share sheet _(lee-phone, manual)_
@@ -669,6 +676,9 @@
   - the sign-up / membership screen opens on cascademovies.com showing the iPhone-app message and no purchase button, with no console error
   - the page reports the production ENV
   - no sign-up is made and CASCADEFRIENDS is never entered; the real-user sign-up check is CAS-1591
+- [ ] **CINLIST-003** Production: Cinema releases and Me list open on Watch with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Watch shows the Cinema releases chip and the Me list; each opens and lists films
+  - no setting is changed, no list is created, renamed or deleted; never lee+c1, never CASCADEFRIENDS
 - [ ] **REL-005** Production serves the release commit _(claude, manual)_
   - https://cascademovies.com/version.json commit equals the release commit
   - the published catalogue is under 30 hours old

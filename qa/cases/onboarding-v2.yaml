@@ -108,3 +108,33 @@
     - "rental and streaming alerts still fire although Cinema releases is cinema-only; all genres on in Cinema releases adds no alerts for non-favourites"
   refs:
     - oafOpen()
+- id: CINLIST-001
+  part: B
+  title: "Review: Cinema releases list and Me list at 390x844 - titles, empty state, copy and lists make sense (CAS-1869)"
+  how: claude
+  area:
+    - cinema-list
+  expect:
+    - "on staging at 390x844 with an account that has just finished onboarding, open Watch: the list chips show Cinema releases and the Me list, each opens and shows films"
+    - "the Cinema releases list shows only Upcoming and In cinemas films; titles and copy are truthful and read sensibly; an empty list explains what to do"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - oafOpen()
+- id: CINLIST-002
+  part: C
+  title: "iPhone: Cinema releases and Me lists - chip scroll, touch and list switching"
+  how: lee-phone
+  area:
+    - cinema-list
+  expect:
+    - "on the iPhone, the list chips on Watch scroll sideways with one finger, each chip is tappable at 44px, and switching between Cinema releases and Me list keeps the scroll position sensible"
+    - "the list's settings sheet opens, the keyboard does not hide a focused field, and nothing is clipped by the home bar"
+- id: CINLIST-003
+  part: PROD
+  title: "Production: Cinema releases and Me list open on Watch with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - cinema-list
+  expect:
+    - "on cascademovies.com for the production QA account, Watch shows the Cinema releases chip and the Me list; each opens and lists films"
+    - "no setting is changed, no list is created, renamed or deleted; never lee+c1, never CASCADEFRIENDS"
