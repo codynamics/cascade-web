@@ -99,6 +99,9 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
     await expect(card).toBeVisible();
     await card.locator(".title").click();
     await expect(card).toHaveClass(/expanded/);
+    // .expand fades in over .3s (opacity transition): axe measures mid-fade colours as low contrast, so scan
+    // only once the fade has finished.
+    await expect.poll(() => card.locator(".expand").evaluate(e => getComputedStyle(e).opacity)).toBe("1");
     const { detail } = await scanSurface(page, "the film card (expanded)");
     expect(detail).toEqual([]);
   });
