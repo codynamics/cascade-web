@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-250 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+252 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -427,6 +427,9 @@
   - on staging at 390x844 with an account that has just finished onboarding, open Watch: the list chips show Cinema releases and the Me list, each opens and shows films
   - the Cinema releases list shows only Upcoming and In cinemas films; titles and copy are truthful and read sensibly; an empty list explains what to do
   - no sideways scroll, nothing clipped, no console error
+- [ ] **NONAME-001** Review: no agent name on Watch, Alerts, Database or Taste at 390x844 - nothing asks for, shows or renames an agent name (CAS-1870) _(claude, manual)_
+  - on staging at 390x844 with an account that has finished onboarding, open Watch, Alerts, Database and Taste in turn: none shows an agent name, a name field or a rename control
+  - copy that refers to the agent reads 'your agent' / 'Your agent' only; no console error
 - [ ] **SVC-006** Review: Services at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
   - on staging at 390x844 open the Services screen (Menu -> Services): it shows the service list, its toggles and their saved state
   - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
@@ -679,6 +682,9 @@
 - [ ] **CINLIST-003** Production: Cinema releases and Me list open on Watch with the QA account's data present (read-only) _(claude, manual)_
   - on cascademovies.com for the production QA account, Watch shows the Cinema releases chip and the Me list; each opens and lists films
   - no setting is changed, no list is created, renamed or deleted; never lee+c1, never CASCADEFRIENDS
+- [ ] **NONAME-002** Production: no agent name on Watch, Alerts, Database or Taste (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Watch, Alerts, Database and Taste show no agent name, name field or rename control
+  - nothing is changed or created; never lee+c1, never CASCADEFRIENDS
 - [ ] **REL-005** Production serves the release commit _(claude, manual)_
   - https://cascademovies.com/version.json commit equals the release commit
   - the published catalogue is under 30 hours old
