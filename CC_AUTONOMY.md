@@ -138,6 +138,15 @@ Cascade's workflow transition IDs are 4 = In Progress and 5 = In Review, but **p
 read `/rest/api/3/issue/CAS-NN/transitions` and match on the target status name, so a workflow edit cannot
 silently send tickets to the wrong place.
 
+### Already fixed by an earlier commit → On Staging, not QA Running (CAS-1897)
+When you find a ticket is **already fixed by an earlier commit** (no new push needed), and that commit is on
+`staging` and has **passed `qa.yml`** (check the run for that commit's sha — don't assume), move the ticket
+**straight to `On Staging`**, not `QA Running`. Comment naming the fixing commit sha and the green run
+(link). Do not wait for a nightly: the nightly on `staging` remains the check, and if the failure recurs the
+QA loop raises a new ticket. If the fixing commit has *not* yet passed the gate (run red, or still running),
+the rule does not apply — use `QA Running`. `QA Running` is only for tickets whose **own push** is in a
+running gate. Still never use `In PDN` (CI's alone), and still print `ALREADY-DONE <sha>`.
+
 ## Test upkeep
 - Any ticket that adds, removes or changes a tour step (`TOURS` in `app_template.html`) updates
   `tests/e2e/tutorial-geometry.spec.mjs` in the same commit (CAS-1582): it checks every step's ring, arrow,
