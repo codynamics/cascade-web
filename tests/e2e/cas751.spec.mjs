@@ -46,7 +46,13 @@ test("Watch On: a human re-tap claims an agent-armed level; a manual level still
 
   // Arm a level the way an agent's auto-tick does (winsSource "auto"), on a level this film hasn't
   // already passed — an upcoming film (this listing's first group, CAS-750) has none spent yet.
-  const key = await page.evaluate(id => watchLevelsFor(id).find(l => !l.spent).key, filmId);
+  // It must also be a level the film is not sitting in right now: a reached level makes the chip read
+  // "Can Watch" (watchIsCurrent), not "Alert", and which level the first card occupies depends on the catalogue.
+  const key = await page.evaluate(id => {
+    const m = MOVIES.find(x => x.tmdb_id === id);
+    const occupied = new Set((m.status || []).map(w => filmOptKeyForWindow(null, w)));
+    return watchLevelsFor(id).find(l => !l.spent && !occupied.has(l.key)).key;
+  }, filmId);
   await page.evaluate(({ id, key }) => {
     const e = entryFor(id);
     e.wins = e.wins || {};
