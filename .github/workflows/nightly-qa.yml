@@ -185,7 +185,7 @@ jobs:
     if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
-    timeout-minutes: 45
+    timeout-minutes: 140
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -219,16 +219,34 @@ jobs:
           fi
       - name: Account ids (the four QA accounts)
         run: python -m qa.sim.accounts list | tee "$RUNNER_TEMP/accounts.txt"
+      # CAS-1888: the single `--journey all` process outran the job (cancelled, no log). They share the four QA accounts,
+      # so they cannot be sharded across jobs; instead run EVERY journey file one at a time, each with its own time
+      # cap, so one slow journey cannot take the rest (or the log upload) with it. Each journey prints its own
+      # `PASS|FAIL journey=<name> step=.. account=..` lines and a duration; the log is written as it goes.
       - name: Every journey (send false)
+        timeout-minutes: 100
         run: |
           mkdir -p nightly-logs
-          set -o pipefail
-          python -m monitor.journey --journey all --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee nightly-logs/journeys.log
+          : > nightly-logs/journeys.log
+          WORST=0
+          for f in qa/journeys/*.json; do
+            N="$(basename "$f" .json)"
+            START=$(date +%s)
+            set +e
+            timeout 12m python -u -m monitor.journey --journey "$N" --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee -a nightly-logs/journeys.log
+            RC=${PIPESTATUS[0]}
+            set -e
+            echo "journey=$N finished rc=$RC in $(( $(date +%s) - START ))s" | tee -a nightly-logs/journeys.log
+            if [ "$RC" = 124 ]; then echo "FAIL journey=$N step=0 (timed out after 12 minutes) account=all" | tee -a nightly-logs/journeys.log; fi
+            if [ "$RC" -gt "$WORST" ]; then WORST=$RC; fi
+          done
+          exit "$WORST"
       - name: First ten days (send false)
         if: always()
+        timeout-minutes: 20
         run: |
           set -o pipefail
-          python -m monitor.firstdays --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee nightly-logs/firstdays.log
+          python -u -m monitor.firstdays --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee nightly-logs/firstdays.log
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
