@@ -23,7 +23,10 @@ test("CAS-1245: collapsed Watch card — poster fills, no glow, outline only on 
   const collapsedCount = await page.locator("#groups .card:not(.expanded)").count();
   expect(collapsedCount, "the Streaming stage must list at least one film").toBeGreaterThanOrEqual(1);
 
-  const firstCard = page.locator("#groups .card:not(.expanded)").first();
+  // Pin the card by id: a `:not(.expanded)` locator re-resolves lazily, so once the card expands it would
+  // silently point at the NEXT collapsed card (and can never match /expanded/) — AC7 below depends on this.
+  const firstCardId = await page.locator("#groups .card:not(.expanded)").first().getAttribute("id");
+  const firstCard = page.locator(`[id="${firstCardId}"]`);
 
   // AC1: the poster fills the card's height.
   const { cardHeight, posterHeight } = await firstCard.evaluate(card => ({
