@@ -1,4 +1,4 @@
-"""CAS-1557: collect the nightly staging run's failures and raise one Jira ticket per new one.
+"""CAS-1557: collect the nightly staging run's failures and raise one Jira ticket per failing suite/journey (CAS-1873: accounts/steps are cases inside it; an open ticket gets a comment).
 
 Each nightly-qa.yml suite job uploads its console log as `<suite>.log` into one directory. This module reads
 those logs, builds one list of failing items (suite, test name, error first line), and for each item with no open
@@ -38,6 +38,7 @@ class Failure:
     name: str
     error: str
     first_failing_commit: str = "unknown"
+    cases: tuple = ()   # CAS-1873: the individual accounts/steps/days folded into this one cause-level item
 
     @property
     def summary(self):
@@ -46,6 +47,30 @@ class Failure:
 
 def _one_line(s, n=300):
     return " ".join(str(s).split())[:n]
+
+
+# CAS-1873: a journey/first-days line names one account (and step/day) per FAIL; those are cases of one failing
+# journey, not separate failures, so they are stripped to get the group name.
+_CASE_TOKEN = re.compile(r"\s+(?:account|step|day)=\S+(?:\s+\([^)]*\))?")
+
+
+def group_name(name):
+    g = _one_line(_CASE_TOKEN.sub("", name), 150)
+    return g or name
+
+
+def group_failures(items):
+    """One Failure per (suite, group name); the folded-in names and errors are kept in `cases`. Nothing is dropped."""
+    groups = {}
+    for f in items:
+        g = group_name(f.name)
+        key = (f.suite, g)
+        case = f"{f.name} — {f.error}"
+        if key not in groups:
+            groups[key] = [Failure(f.suite, g, f.error, f.first_failing_commit), []]
+        if case not in groups[key][1]:
+            groups[key][1].append(case)
+    return [Failure(g.suite, g.name, g.error, g.first_failing_commit, tuple(cs)) for g, cs in groups.values()]
 
 
 def parse_log(suite, text):
@@ -92,6 +117,7 @@ def collect(log_dir, failed_suites=()):
             tail = [ln for ln in text.splitlines() if ln.strip()][-1:] or ["(empty log)"]
             found = [Failure(p.stem, "suite failed", _one_line(tail[0]))]
         items += found
+    items = group_failures(items)
     have = {p.stem for p in logs}
     for s in failed_suites:
         if s not in have:
@@ -105,17 +131,26 @@ class Jira:
     def __init__(self, request):
         self.request = request
 
-    def open_summaries(self):
+    def open_issues(self):
+        """{summary: key} of every open Nightly QA ticket."""
         jql = f'project = {PROJECT} AND statusCategory != Done AND summary ~ "Nightly QA" ORDER BY created DESC'
         res = self.request("POST", "/rest/api/3/search/jql", {"jql": jql, "fields": ["summary"], "maxResults": 100})
-        return {i["fields"]["summary"] for i in res.get("issues", [])}
+        return {i["fields"]["summary"]: i["key"] for i in res.get("issues", [])}
+
+    def comment(self, key, failure, run_url, commit):
+        """CAS-1873: add this run's cases to the ticket already open for the same suite/journey."""
+        desc = [f"Seen again: {run_url or '(no run link)'} at commit {commit or 'unknown'}",
+                f"Error: {failure.error}"] + [f"Case: {c}" for c in (failure.cases or (failure.name,))]
+        body = {"body": {"type": "doc", "version": 1, "content": [
+            {"type": "paragraph", "content": [{"type": "text", "text": t}]} for t in desc]}}
+        self.request("POST", f"/rest/api/3/issue/{key}/comment", body)
 
     def create(self, failure, run_url, commit):
         desc = [
             f"Suite: {failure.suite}", f"Test: {failure.name}", f"Error: {failure.error}",
             f"Run: {run_url or '(no run link)'}", f"Seen at commit: {commit or 'unknown'}",
-            f"First failing commit: {failure.first_failing_commit}", GUIDANCE,
-        ]
+            f"First failing commit: {failure.first_failing_commit}",
+        ] + [f"Case: {c}" for c in failure.cases] + [GUIDANCE]
         body = {"fields": {
             "project": {"key": PROJECT}, "issuetype": {"name": "Bug"}, "summary": failure.summary, "labels": LABELS,
             "description": {"type": "doc", "version": 1, "content": [
@@ -138,13 +173,14 @@ def raise_tickets(failures, jira, run_url="", commit=""):
             [f"- {f.suite}: {f.name} — {f.error}" for f in failures]
     if jira is None:
         return lines + ["JIRA_EMAIL / JIRA_API_TOKEN missing: ticket creation skipped."], []
-    existing, created = jira.open_summaries(), []
+    existing, created = dict(jira.open_issues()), []
     for f in failures:
         if f.summary in existing:
-            lines.append(f"Already open, skipped: {f.summary}")
+            jira.comment(existing[f.summary], f, run_url, commit)
+            lines.append(f"Already open as {existing[f.summary]}, commented with {len(f.cases) or 1} case(s): {f.summary}")
             continue
         key, moved = jira.create(f, run_url, commit)
-        existing.add(f.summary)
+        existing[f.summary] = key
         created.append(key)
         lines.append(f"Created {key}: {f.summary}" + ("" if moved else f" (could not move to {TARGET_STATUS})"))
     return lines, created

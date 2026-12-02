@@ -8,11 +8,15 @@ from qa import nightly_tickets as nt
 
 class FakeJira:
     def __init__(self, open_summaries=()):
-        self.open = set(open_summaries)
+        self.open = {x: f"CAS-{100 + i}" for i, x in enumerate(open_summaries)}
         self.created = []
+        self.comments = []
 
-    def open_summaries(self):
-        return set(self.open)
+    def open_issues(self):
+        return dict(self.open)
+
+    def comment(self, key, failure, run_url, commit):
+        self.comments.append((key, failure.cases))
 
     def create(self, failure, run_url, commit):
         self.created.append((failure.summary, run_url))
@@ -36,6 +40,7 @@ class TicketStep(unittest.TestCase):
         _, created = nt.raise_tickets([F1, F2], j)
         self.assertEqual(len(created), 1)
         self.assertEqual(j.created[0][0], F2.summary)
+        self.assertEqual([c[0] for c in j.comments], ["CAS-100"])
 
     def test_duplicate_in_one_run_creates_once(self):
         j = FakeJira()
@@ -59,6 +64,48 @@ class TicketStep(unittest.TestCase):
         self.assertEqual(created, [])
         self.assertEqual(j.created, [])
         self.assertIn("passed", lines[0])
+
+
+JOURNEY_LOG = "\n".join([
+    "PASS journey=age-rating step=1 (a) account=a",
+    "FAIL journey=age-rating step=1 (a) account=b - missing push",
+    "FAIL journey=age-rating step=1 (a) account=c - missing push",
+    "FAIL journey=age-rating step=2 (b) account=d - extra email",
+    "FAIL journey=full-run step=1 (x) account=a - boom",
+]) + "\n"
+
+
+class Grouping(unittest.TestCase):
+    def test_accounts_fold_into_one_item_per_journey(self):
+        items = nt.parse_log("journeys", JOURNEY_LOG)
+        self.assertEqual(len(items), 4)
+        grouped = nt.group_failures(items)
+        self.assertEqual([g.name for g in grouped], ["journey=age-rating", "journey=full-run"])
+        self.assertEqual(len(grouped[0].cases), 4 - 1)
+        self.assertTrue(any("account=d" in c for c in grouped[0].cases))
+
+    def test_collect_files_one_ticket_per_journey_and_loses_no_failure(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "journeys.log").write_text(JOURNEY_LOG)
+            items = nt.collect(d, ["journeys"])
+        self.assertEqual(len(items), 2)
+        j = FakeJira()
+        nt.raise_tickets(items, j)
+        self.assertEqual(len(j.created), 2)
+        cases = sum(len(i.cases) for i in items)
+        self.assertEqual(cases, 4)
+
+    def test_open_ticket_gets_a_comment_not_a_new_ticket(self):
+        items = nt.collect_from_text("journeys", JOURNEY_LOG) if hasattr(nt, "collect_from_text") else             nt.group_failures(nt.parse_log("journeys", JOURNEY_LOG))
+        j = FakeJira([items[0].summary])
+        _, created = nt.raise_tickets(items, j)
+        self.assertEqual(len(created), 1)
+        self.assertEqual(j.comments[0][0], "CAS-100")
+        self.assertEqual(len(j.comments[0][1]), 3)
+
+    def test_distinct_failures_stay_distinct(self):
+        g = nt.group_failures([nt.Failure("agents", "K1", "a"), nt.Failure("agents", "K2", "b")])
+        self.assertEqual(len(g), 2)
 
 
 class Parsing(unittest.TestCase):
