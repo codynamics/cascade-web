@@ -1,6 +1,6 @@
 """CAS-1549: the four QA accounts on STAGING (create / reset / teardown / list).
 
-    python -m qa.sim.accounts create|reset|teardown|list
+    python -m qa.sim.accounts create|reset|teardown|list|ensure
 
 Environment (never a file): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY (the public key,
 only used to sign each new user in so complete_membership runs as that user, as it does in the app).
@@ -102,7 +102,25 @@ class Api:
             page += 1
 
 
+def cmd_ensure(api):
+    """CAS-1806: idempotent. A no-op when all four accounts exist; otherwise rebuild the set (reset = teardown +
+    create, so a partial set never leaves `create` refusing). Staging only (guard() runs before any command)."""
+    users = api.find_users()
+    if all(email_for(k) in users for k in ACCOUNTS):
+        return 0
+    cmd_reset(api)
+    users = api.find_users()
+    absent = [email_for(k) for k in sorted(ACCOUNTS) if email_for(k) not in users]
+    if absent:
+        raise SystemExit("qa.sim.accounts: ensure could not create " + ", ".join(absent))
+    return 0
+
+
 def cmd_list(api):
+    # CAS-1806: `list` ensures the accounts first. Scheduled workflow runs use the workflow file from main, so an
+    # ensure step that lives only in nightly-qa.yml on staging never runs until promoted; this code is checked out
+    # from staging, so the nightly's `list` step creates a missing account itself. Staging only, never production.
+    cmd_ensure(api)
     users = api.find_users()
     for k in sorted(ACCOUNTS):
         print("%s %s" % (email_for(k), users.get(email_for(k), "(missing)")))
@@ -147,14 +165,14 @@ def cmd_reset(api):
     return cmd_create(api)
 
 
-COMMANDS = {"create": cmd_create, "reset": cmd_reset, "teardown": cmd_teardown, "list": cmd_list}
+COMMANDS = {"create": cmd_create, "reset": cmd_reset, "teardown": cmd_teardown, "list": cmd_list, "ensure": cmd_ensure}
 
 
 def main(argv=None, env=None):
     argv = sys.argv[1:] if argv is None else argv
     env = os.environ if env is None else env
     if len(argv) != 1 or argv[0] not in COMMANDS:
-        raise SystemExit("usage: python -m qa.sim.accounts create|reset|teardown|list")
+        raise SystemExit("usage: python -m qa.sim.accounts create|reset|teardown|list|ensure")
     url = env.get("SUPABASE_URL", "")
     guard(url)   # before anything else: no network call or write can precede this
     key = env.get("SUPABASE_SERVICE_ROLE_KEY", "")

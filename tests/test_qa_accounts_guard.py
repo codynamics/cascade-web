@@ -54,6 +54,51 @@ class FakeApi:
         return "created" if "complete_membership" in path else None
 
 
+class Ensure(unittest.TestCase):
+    """CAS-1806: `list` (what main's older nightly workflow runs) creates missing accounts first."""
+
+    class Api:
+        def __init__(self, users):
+            self.users = dict(users)
+            self.created = False
+
+    def _run(self, start, cmd):
+        api = self.Api(start)
+        full = {accounts.email_for(k): "uid-" + k for k in accounts.ACCOUNTS}
+
+        def fake_reset(a):
+            a.created = True
+            a.users = dict(full)
+            return 0
+        api.find_users = lambda: api.users
+        with mock.patch.object(accounts, "cmd_reset", fake_reset):
+            rc = cmd(api)
+        return api, rc, full
+
+    def test_missing_account_is_created(self):
+        api, rc, _ = self._run({}, accounts.cmd_ensure)
+        self.assertEqual(rc, 0)
+        self.assertTrue(api.created)
+
+    def test_all_present_is_a_noop(self):
+        full = {accounts.email_for(k): "uid-" + k for k in accounts.ACCOUNTS}
+        api, rc, _ = self._run(full, accounts.cmd_ensure)
+        self.assertEqual(rc, 0)
+        self.assertFalse(api.created)
+
+    def test_failed_creation_still_fails(self):
+        api = self.Api({})
+        api.find_users = lambda: {}
+        with mock.patch.object(accounts, "cmd_reset", lambda a: 0):
+            with self.assertRaises(SystemExit):
+                accounts.cmd_ensure(api)
+
+    def test_list_ensures_first(self):
+        api, rc, full = self._run({}, accounts.cmd_list)
+        self.assertEqual(rc, 0)
+        self.assertTrue(api.created)
+
+
 class EngineBuilds(unittest.TestCase):
     def test_answers_go_to_engine_and_engine_output_goes_to_complete_membership(self):
         seen = []
