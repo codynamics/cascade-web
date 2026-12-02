@@ -227,6 +227,7 @@ test.describe.serial("real site: every app area", () => {
     await expect(box).toBeVisible();
     const title = await page.evaluate(() => MOVIES[0].title);
     await box.fill(title);
+    await box.press("Enter");   // CAS-1890: the Database search runs on submit (Enter / Search), not on typing
     await expect(page.locator("#findBody")).toContainText(title);
     await toWatch(page);
   });
