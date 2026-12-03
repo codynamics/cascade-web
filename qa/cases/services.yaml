@@ -32,6 +32,7 @@
   expect:
     - "#languagesScreen opens from Settings and the choice applies to the listing"
   refs:
+    - "tests/e2e/CAS-1916-svc-003.spec.mjs"
     - "#languagesScreen"
     - "#settingsScreen"
 - id: SVC-004

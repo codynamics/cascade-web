@@ -473,7 +473,7 @@ def main(argv=None):
         missing = []
         tests = load_reports(args.report, missing)
         tests += load_logs(args.log, missing)
-        why = ("no report file: " + ", ".join(missing))[:200] if missing else             ("no per-test report for this job" if not tests else "this job wrote no per-test report")
+        why = ("no report file: " + ", ".join(missing))[:200] if missing else             ("no per-test report for this job" if not tests else "this case has no spec ref in this run's reports")
         rows = make_rows(args, outcomes, cases, None, build, commit, run_url(), tests)
         case_rows = make_case_rows(args, outcomes, cases, build, commit, run_url(), tests, why)
         if args.dry_run:

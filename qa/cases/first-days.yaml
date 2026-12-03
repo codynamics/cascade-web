@@ -148,6 +148,7 @@
     - "an emailed film stays in its view, tagged Watched, after it is watched"
   refs:
     - "tests/js/cas1536-batch-view.test.mjs"
+    - "tests/e2e/CAS-1916-firstdays-010.spec.mjs"
     - "monitor/batches.py"
 - id: FIRSTDAYS-011
   part: B
