@@ -95,7 +95,10 @@ test("CAS-1206 AC2: a tap that arrives before boot finishes is held and opens Al
   await page.locator("#splashCta").click();
   await walkToServices(page, "cinema");
   await finishFlow(page);
-  await toListing(page);
+  // CAS-1910: this tap opens Alerts in the same task that closes membership, and a fresh guest's ledger holds
+  // every film the agent admitted (~2,000 rows) — one long synchronous render that starves the browser's own
+  // polling on a slow CI runner. Wait longer for it to finish; the checks below are unchanged.
+  await toListing(page, { settleTimeout: 120_000 });
 
   // membStartWork() — first run genuinely finished — is one of applyPendingPushAlert()'s own call
   // sites, the same moment applyDeepLink() already acts on a held ?dl=.

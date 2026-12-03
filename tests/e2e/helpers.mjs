@@ -348,7 +348,7 @@ export async function finishFlow(page){
  * #membEmail never renders) — only cas913's own configured-but-signed-out scenario hits this, so
  * filling it here when present costs the other callers nothing. */
 export async function toListing(page, opts = {}){
-  const { skipTutorial = true } = opts;
+  const { skipTutorial = true, settleTimeout = 30_000 } = opts;
   const membEmail = page.locator("#membEmail");
   const needsEmail = await membEmail.count() > 0;
   if(needsEmail) await membEmail.fill("e2e-smoke@example.com");
@@ -365,8 +365,8 @@ export async function toListing(page, opts = {}){
     await page.locator(".membcta").click();
     expect(await page.evaluate(() => window.CascadeAuth.status)).toBe("signed-in");
   }
-  await expect(page.locator("#membScreen.open")).toBeHidden({ timeout: 30_000 });
-  await settleListing(page);
+  await expect(page.locator("#membScreen.open")).toBeHidden({ timeout: settleTimeout });
+  await settleListing(page, settleTimeout);
   if(skipTutorial === false){
     // CAS-1702: the tour no longer opens by itself after sign-up; callers that want to see it start it as a banner would.
     await page.evaluate(() => startTutorialV2());
@@ -394,7 +394,7 @@ export async function toListing(page, opts = {}){
 }
 
 /** The listing streams its cards in batches, so wait for the count to stop moving. */
-export async function settleListing(page){
+export async function settleListing(page, timeout = 30_000){
   await page.waitForFunction(() => {
     const g = document.querySelectorAll("#groups .group").length;
     return g > 0 || document.querySelector("#groups .emptyres, #groups .empty");
