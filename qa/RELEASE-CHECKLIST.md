@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-256 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+264 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -34,6 +34,23 @@
   - a non-admin gets zero rows and anon is denied on every admin view
 - [ ] **ADMIN-007** Admin member emails come from a function, not auth.users, and the admin views are read-only _(unit, auto)_
   - an admin reads every member row; no public view depends on auth.users; admin views are SELECT only
+- [ ] **AGETILE-001** Who step age question reads How old are you? with the single line You can change this later in the app. (CAS-1709) _(browser, auto)_
+  - the who step shows the heading How old are you? and the one line You can change this later in the app.
+- [ ] **AGETILE-002** Two age tiles, 18 or over and Under 18, neither preselected (CAS-1709) _(browser, auto)_
+  - exactly two tiles, Under 18 and 18 or over, and neither is checked when the step opens
+- [ ] **AGETILE-003** Picking one age tile unpicks the other (CAS-1709) _(browser, auto)_
+  - tapping 18 or over checks it; tapping Under 18 then checks Under 18 and unchecks 18 or over
+- [ ] **AGETILE-004** The chosen age tile reads ✓ Selected in the same cyan as ✓ Added (CAS-1709) _(browser, auto)_
+  - the chosen tile reads ✓ Selected and the other reads Tap to choose
+  - the ✓ Selected colour equals the ✓ Added colour on My partner
+- [ ] **AGETILE-005** Age tiles carry no rating text (CAS-1709) _(browser, auto)_
+  - each tile shows only its label and its status line; no rating names such as PG, MA 15+ or R 18+
+- [ ] **AGETILE-006** No under-13 option and no age gate (CAS-1709) _(browser, auto)_
+  - no under-13 option, date-of-birth field or confirm-your-age prompt exists; choosing either tile lets the user continue (deliberate - launch is Australia-only)
+- [ ] **AGETILE-007** Continue is disabled until an age tile is chosen (CAS-1709) _(browser, auto)_
+  - Continue is disabled on the who step until one age tile is chosen, then enabled
+- [ ] **AGETILE-008** Under 18 greys out Young kids (CAS-1709) _(browser, auto)_
+  - choosing Under 18 sets Young kids aria-disabled and children to no; tapping it does nothing
 - [ ] **ALERTS-001** Alerts opens on Today first, then remembers the period for the session _(browser, auto)_
   - first open of a session is Today; after picking a period it stays; reload or sign-out returns to Today
 - [ ] **ALERTS-002** Alerts jump-to lands flush and re-render never flashes _(browser, auto)_

@@ -1,0 +1,85 @@
+# CAS-1709: the onboarding who step's age question as two tap-tiles (CAS-1707). One case per behaviour.
+- id: AGETILE-001
+  part: A
+  title: "Who step age question reads How old are you? with the single line You can change this later in the app. (CAS-1709)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "the who step shows the heading How old are you? and the one line You can change this later in the app."
+  refs:
+    - tests/e2e/CAS-1707.spec.mjs
+    - "#oafAgeHd"
+- id: AGETILE-002
+  part: A
+  title: "Two age tiles, 18 or over and Under 18, neither preselected (CAS-1709)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "exactly two tiles, Under 18 and 18 or over, and neither is checked when the step opens"
+  refs:
+    - tests/e2e/CAS-1707.spec.mjs
+- id: AGETILE-003
+  part: A
+  title: "Picking one age tile unpicks the other (CAS-1709)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "tapping 18 or over checks it; tapping Under 18 then checks Under 18 and unchecks 18 or over"
+  refs:
+    - tests/e2e/CAS-1707.spec.mjs
+- id: AGETILE-004
+  part: A
+  title: "The chosen age tile reads ✓ Selected in the same cyan as ✓ Added (CAS-1709)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "the chosen tile reads ✓ Selected and the other reads Tap to choose"
+    - "the ✓ Selected colour equals the ✓ Added colour on My partner"
+  refs:
+    - tests/e2e/CAS-1707.spec.mjs
+- id: AGETILE-005
+  part: A
+  title: "Age tiles carry no rating text (CAS-1709)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "each tile shows only its label and its status line; no rating names such as PG, MA 15+ or R 18+"
+  refs:
+    - tests/e2e/CAS-1707.spec.mjs
+- id: AGETILE-006
+  part: A
+  title: "No under-13 option and no age gate (CAS-1709)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "no under-13 option, date-of-birth field or confirm-your-age prompt exists; choosing either tile lets the user continue (deliberate - launch is Australia-only)"
+  refs:
+    - tests/e2e/CAS-1707.spec.mjs
+- id: AGETILE-007
+  part: A
+  title: "Continue is disabled until an age tile is chosen (CAS-1709)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "Continue is disabled on the who step until one age tile is chosen, then enabled"
+  refs:
+    - tests/e2e/CAS-1707.spec.mjs
+    - "#oafCta"
+- id: AGETILE-008
+  part: A
+  title: "Under 18 greys out Young kids (CAS-1709)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "choosing Under 18 sets Young kids aria-disabled and children to no; tapping it does nothing"
+  refs:
+    - tests/e2e/CAS-1707.spec.mjs
+    - tests/e2e/CAS-1691.spec.mjs
