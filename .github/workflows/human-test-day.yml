@@ -21,6 +21,14 @@ on:
       restore_to:
         description: "Optional ISO created_at: put the account's creation time back instead of advancing"
         required: false
+      timeline:
+        description: "CAS-1912: optional film timeline, e.g. qa/human/first-ten-days.json - day N of it is applied to the staging overlay first"
+        required: false
+      clear:
+        description: "CAS-1912: delete every film-timeline overlay row (the one-step removal) instead of advancing"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -63,15 +71,21 @@ jobs:
           DAY: ${{ inputs.day }}
           SEND: ${{ inputs.send }}
           RESTORE_TO: ${{ inputs.restore_to }}
+          TIMELINE: ${{ inputs.timeline }}
+          CLEAR: ${{ inputs.clear }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
           CASCADE_SITE_URL: ${{ secrets.SITE_URL }}
           ALERT_ANSWER_SECRET: ${{ secrets.ALERT_ANSWER_SECRET }}
         run: |
-          if [ -n "$RESTORE_TO" ]; then
+          if [ "$CLEAR" = "true" ]; then
+            python -m qa.sim.film_timeline --clear
+          elif [ -n "$RESTORE_TO" ]; then
             python -m qa.sim.advance_day --email "$EMAIL" --restore --original "$RESTORE_TO"
           else
             SEND_FLAG=""
             if [ "$SEND" = "true" ]; then SEND_FLAG="--send"; fi
-            python -m qa.sim.advance_day --email "$EMAIL" --day "$DAY" $SEND_FLAG
+            TIMELINE_FLAG=""
+            if [ -n "$TIMELINE" ]; then TIMELINE_FLAG="--timeline $TIMELINE"; fi
+            python -m qa.sim.advance_day --email "$EMAIL" --day "$DAY" $SEND_FLAG $TIMELINE_FLAG
           fi

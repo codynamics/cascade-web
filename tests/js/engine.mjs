@@ -822,7 +822,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // catalogueHash is reassigned wholesale on every successful swap (never mutated in place), so it's
   // exposed through a getter/setter like watchPrefs/flowKind elsewhere in this file — a test resets it to
   // null to simulate a fresh load, or reads it back to assert a swap actually landed.
-  pollCatalogue,
+  pollCatalogue, applyStagingOverlay, applyOverlayRows,
   get catalogueHash(){ return catalogueHash; },
   setCatalogueHash(v){ catalogueHash = v; },
   // CAS-1194: reRegisterPushIfGranted is window-assigned-adjacent (a plain top-level async

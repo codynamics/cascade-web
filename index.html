@@ -6117,7 +6117,7 @@ function offerlessWindow(cd, today){
 // pollCatalogue() (CAS-503) every time a fresh catalogue swap needs the same two-step treatment. Skips a
 // ?fixtures=1 film (CAS-486/491): those carry a hand-authored status/window_dates with no claimedStatus of
 // their own, and are never meant to run through the pipeline-sharpening deriveStatus() applies below.
-function captureClaimedStatus(){ MOVIES.forEach(m=>{ if(!m._fixture) m.claimedStatus=(m.status||[]).slice(); }); }
+function captureClaimedStatus(){ MOVIES.forEach(m=>{ if(!m._fixture && !m._overlay) m.claimedStatus=(m.status||[]).slice(); }); }
 captureClaimedStatus();
 function deriveStatus(m){
   // CAS-155: the pipeline's own `status` is the AUTHORITY on which window a film is in. This function may
@@ -6229,7 +6229,7 @@ function primaryStatus(m){
 }
 // CAS-503: also rerun by pollCatalogue() whenever the device's date moves on or a fresh catalogue lands, so
 // a film's window is never stuck at whatever it was on the page's first paint. Same fixture skip as above.
-function rederiveStatuses(){ MOVIES.forEach(m=>{ if(!m._fixture) m.status=deriveStatus(m); }); }
+function rederiveStatuses(){ MOVIES.forEach(m=>{ if(!m._fixture && !m._overlay) m.status=deriveStatus(m); }); }
 rederiveStatuses();
 
 // The state, derived from the film's REAL opening date and nothing else. A film the sim has pushed into
@@ -10957,6 +10957,46 @@ function advanceClock(){
   _oneAgentProfileCache = null;   // CAS-1337: the v2 main-keyed pair baseline reads cascadeScore(m) too
   return true;
 }
+// CAS-1912: STAGING ONLY. The human-test film timeline (public.qa_film_overlay, written by qa.sim.film_timeline) moves
+// chosen films through the stages for real; the app applies those rows over the catalogue so it shows what the nightly
+// alerts saw. Production never reaches the fetch (ENV gate first); a failed fetch leaves the catalogue as it is.
+// Overlaid films carry _overlay so rederiveStatuses/captureClaimedStatus leave the overlay's status alone.
+let overlaySig = "";
+function applyOverlayRows(movies, rows){
+  const by = new Map((rows||[]).map(r=>[String(r.tmdb_id), r]));
+  let n = 0;
+  movies.forEach(m=>{
+    const r = by.get(String(m.tmdb_id));
+    if(!r) return;
+    m.status = Array.isArray(r.status) ? r.status.slice() : [];
+    m.claimedStatus = m.status.slice();
+    m.cinema_date = r.cinema_date || null;
+    m.release_date = r.release_date || null;
+    m.offers = Array.isArray(r.offers) ? r.offers : [];
+    const d = m.release_date || m.cinema_date;
+    m.window_dates = {}; m.status.forEach(s=>{ m.window_dates[s] = d; });
+    m._overlay = true;
+    n++;
+  });
+  return n;
+}
+async function applyStagingOverlay(){
+  const cfg = window.CASCADE_CONFIG || {};
+  if(cfg.ENV !== "staging" || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return false;   // production: never fetched
+  let rows;
+  try{
+    const res = await fetch(cfg.SUPABASE_URL.replace(/\/+$/,"") + "/rest/v1/qa_film_overlay?select=tmdb_id,status,cinema_date,release_date,offers",
+      {cache:"no-cache", headers:{apikey:cfg.SUPABASE_ANON_KEY, Authorization:"Bearer "+cfg.SUPABASE_ANON_KEY}});
+    if(!res || !res.ok) return false;
+    rows = await res.json();
+  }catch(e){ return false; }
+  if(!Array.isArray(rows)) return false;
+  const sig = catalogueHash + "|" + JSON.stringify(rows);
+  if(sig === overlaySig) return false;                      // nothing new since the last poll
+  overlaySig = sig;
+  applyOverlayRows(MOVIES, rows);
+  return true;
+}
 async function pollCatalogue(){
   if(cataloguePolling) return;
   cataloguePolling = true;
@@ -10999,6 +11039,7 @@ async function pollCatalogue(){
         }catch(e){}   // hashed-file fetch failed mid-flight — catalogueHash is unchanged, so the next poll retries
       }
     }
+    if(await applyStagingOverlay()){ invalidateComputeCaches(); dirty = true; }   // CAS-1912 (staging only)
     if(dirty){
       recomputeFound();                                 // data is live now regardless of whether we paint it
       if(!catalogueUIBusy()) render();

@@ -2175,3 +2175,21 @@ $$;
 
 revoke all on function public.mark_code_verified() from public, anon;
 grant execute on function public.mark_code_verified() to authenticated;
+
+-- CAS-1912: STAGING human-test film timeline (migrations/0020_qa_film_overlay.sql). Empty and unused in production.
+create table if not exists public.qa_film_overlay (
+  tmdb_id      bigint primary key,
+  status       text[],
+  cinema_date  date,
+  release_date date,
+  offers       jsonb,
+  label        text,
+  prev         jsonb,
+  updated_at   timestamptz not null default now()
+);
+alter table public.qa_film_overlay enable row level security;
+drop policy if exists qa_film_overlay_select on public.qa_film_overlay;
+create policy qa_film_overlay_select on public.qa_film_overlay
+  for select to anon, authenticated using (true);
+revoke all on public.qa_film_overlay from anon, authenticated;
+grant select on public.qa_film_overlay to anon, authenticated;

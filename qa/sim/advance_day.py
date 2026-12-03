@@ -2,6 +2,7 @@
 
     python -m qa.sim.advance_day --email lee+c30@codynamics.com.au --day 3 [--send]
     python -m qa.sim.advance_day --user <uuid> --day 3
+    python -m qa.sim.advance_day --email lee+c30@codynamics.com.au --day 3 --timeline qa/human/<name>.json
     python -m qa.sim.advance_day --email lee+c30@codynamics.com.au --restore --original 2026-12-01T00:00:00+00:00
 
 Sets auth.users.created_at to now - (N - 0.5) days (day 0 = now; the same rule as monitor/firstdays.py
@@ -10,6 +11,11 @@ account (`python -m monitor --phase <p> --target-user <uuid>`). It does NOT clea
 the recorded push and email stay, so the tester sees them in the app and the lee+ inbox. Push is never delivered on
 staging (CASCADE_ENV=staging); email is delivered only with --send (without it RESEND_API_KEY is withheld from the
 monitor, so the email is rendered and recorded but not sent).
+
+CAS-1912: --timeline first applies that day of the film timeline to public.qa_film_overlay (qa.sim.film_timeline). When
+the overlay has any rows, the find phase runs on today's catalogue = movies.json with the overlay applied and yesterday's
+= movies.json with each film's PREVIOUS overlay state applied, so a move between two days is a transition the engine
+sees (upcoming -> in_cinema yields hits_cinema). movies.json itself is only read. Staging only (CASCADE_ENV=staging).
 
 Refusals, in code, before any write or subprocess: a missing or production (ypccfyatejejslzlfrbf) SUPABASE_DB_URL /
 SUPABASE_URL; an email that is not lee+<tag>@codynamics.com.au, or is lee+c1@codynamics.com.au; an account that
@@ -24,7 +30,7 @@ import subprocess
 import sys
 import urllib.parse
 
-from qa.sim import age_account
+from qa.sim import age_account, film_timeline
 
 PHASES = ("find", "push", "email")
 EMAIL_RE = re.compile(r"^lee\+[^@]+@codynamics\.com\.au$", re.I)
@@ -80,8 +86,11 @@ def read_created_at(run, user_id):
     return (run("select created_at from auth.users where id = '%s'" % user_id) or "").strip()
 
 
-def monitor_cmd(phase, user_id):
-    return [sys.executable, "-m", "monitor", "--phase", phase, "--target-user", user_id]
+def monitor_cmd(phase, user_id, catalogues=None):
+    cmd = [sys.executable, "-m", "monitor", "--phase", phase, "--target-user", user_id]
+    if catalogues and phase == "find":           # only the find phase diffs two catalogues
+        cmd += ["--today", catalogues[0], "--yesterday", catalogues[1]]
+    return cmd
 
 
 def subprocess_monitor(cmd, env):
@@ -128,7 +137,7 @@ def result_block(email, user_id, day, created_at, before, after, outputs, send):
 
 
 def advance(email=None, user=None, day=0, send=False, env=None, now=None, query=None, write=None, monitor=None,
-            reader=None, out=print):
+            reader=None, out=print, timeline=None):
     """Guard, validate, resolve, age, run the three phases scoped to the account, report. Never cleans up."""
     env = dict(os.environ if env is None else env)
     guard_env(env)                               # 1. before any write or subprocess
@@ -146,16 +155,25 @@ def advance(email=None, user=None, day=0, send=False, env=None, now=None, query=
         email = check_email(found)
     if not _UUID.match(user_id):
         raise SystemExit("qa.sim.advance_day: cannot resolve the account.")
+    if timeline is not None:                     # CAS-1912: validate the file before anything is written
+        timeline = timeline if isinstance(timeline, dict) else film_timeline.load_timeline(timeline)
     now = now or _dt.datetime.now(_dt.timezone.utc)
     created = created_at_for_day(int(day), now)
     before = reader(user_id) if reader else ([], [])
     written = age_account.set_created_at(db_url, user_id, created, run=write)
     child_env = dict(env, CASCADE_ENV="staging")
+    catalogues = None
+    if timeline is not None:
+        for tid, what in film_timeline.apply_day(timeline, int(day), write or age_account.psql_runner(db_url), read=query):
+            out("film_timeline: day %s film %s %s" % (day, tid, what))
+    rows = film_timeline.read_rows(query)        # staging only: guard_env above refused production
+    if rows:
+        catalogues = film_timeline.overlay_catalogues(rows)
     if not send:
         child_env.pop("RESEND_API_KEY", None)    # render and record only
     outputs = {}
     for phase in PHASES:
-        outputs[phase] = (monitor or subprocess_monitor)(monitor_cmd(phase, user_id), child_env)
+        outputs[phase] = (monitor or subprocess_monitor)(monitor_cmd(phase, user_id, catalogues), child_env)
     after = reader(user_id) if reader else ([], [])
     block = result_block(email, user_id, day, written, before, after, outputs, send)
     out(block)
@@ -179,6 +197,7 @@ def main(argv=None, env=None, **kw):
     p.add_argument("--user")
     p.add_argument("--day", type=int)
     p.add_argument("--send", action="store_true", help="really deliver the email (push is never delivered on staging)")
+    p.add_argument("--timeline", help="CAS-1912: qa/human/<name>.json - apply this day of the film timeline first")
     p.add_argument("--restore", action="store_true")
     p.add_argument("--original", help="ISO created_at to put back (with --restore)")
     a = p.parse_args(sys.argv[1:] if argv is None else argv)
@@ -193,7 +212,7 @@ def main(argv=None, env=None, **kw):
     if "reader" not in kw:
         guard_env(env)
         kw["reader"] = _store_reader(env)
-    advance(email=a.email, user=a.user, day=a.day, send=a.send, env=env, **kw)
+    advance(email=a.email, user=a.user, day=a.day, send=a.send, env=env, timeline=a.timeline, **kw)
     return 0
 
 

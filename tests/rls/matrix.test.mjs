@@ -11,8 +11,8 @@ import { PUBLIC_READ, parsePublicReadTables, checkPublicReadConsistency, selectV
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const schemaSrc = fs.readFileSync(path.join(ROOT, 'supabase', 'schema.sql'), 'utf8');
 
-test('parsePublicReadTables finds exactly app_config in the real schema', () => {
-  assert.deepStrictEqual(parsePublicReadTables(schemaSrc), new Set(['app_config']));
+test('parsePublicReadTables finds exactly app_config and qa_film_overlay (CAS-1912) in the real schema', () => {
+  assert.deepStrictEqual(parsePublicReadTables(schemaSrc), new Set(['app_config', 'qa_film_overlay']));
 });
 
 test('PUBLIC_READ matches the real schema (no silent anon-read table)', () => {
