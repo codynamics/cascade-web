@@ -41,22 +41,23 @@ test("Watch On: a human re-tap claims an agent-armed level; a manual level still
   await toListing(page);
 
   // Arm a level the way an agent's auto-tick does (winsSource "auto"), on a level this film hasn't
-  // already passed. It must also be a level the film is not sitting in right now: a reached level makes
-  // the chip read "Can Watch" (watchIsCurrent), not "Alert". Which levels the first card occupies depends
-  // on the catalogue (a film already at the last rung has none left), so take the first listed card that
-  // has such a level rather than assuming the first card does.
+  // already passed and isn't sitting in right now (a reached level reads "Can Watch", not "Alert").
+  // CAS-1915: whether any listed card has such a level depends on the catalogue (CAS-1903 searched the
+  // listed cards; staging's listing was all at the last rung, so none did). Seed it instead: put the first
+  // listed card in the cinema window only, so premium/rent/stream are all unspent and unoccupied, and arm
+  // "stream". Only the film's in-memory window is changed; the AC3/AC4 assertions below are untouched.
   const pick = await page.evaluate(() => {
-    for (const el of document.querySelectorAll("#groups .card")) {
-      const id = Number(el.id.replace("card-", ""));
-      const m = MOVIES.find(x => x.tmdb_id === id);
-      if (!m) continue;
-      const occupied = new Set((m.status || []).map(w => filmOptKeyForWindow(null, w)));
-      const lvl = watchLevelsFor(id).find(l => !l.spent && !occupied.has(l.key));
-      if (lvl) return { id, key: lvl.key };
-    }
-    return { id: null, key: null, cards: document.querySelectorAll("#groups .card").length };
+    const el = document.querySelector("#groups .card");
+    if (!el) return { id: null, key: null, cards: 0 };
+    const id = Number(el.id.replace("card-", ""));
+    const m = MOVIES.find(x => x.tmdb_id === id);
+    if (!m) return { id: null, key: null, cards: document.querySelectorAll("#groups .card").length };
+    m.status = ["in_cinema"];
+    const occupied = new Set(m.status.map(w => filmOptKeyForWindow(null, w)));
+    const lvl = watchLevelsFor(id).find(l => !l.spent && !occupied.has(l.key));
+    return lvl ? { id, key: lvl.key } : { id: null, key: null, cards: document.querySelectorAll("#groups .card").length };
   });
-  expect(pick.id, `WATCH-006 setup: none of the ${pick.cards} listed cards has an unspent, unoccupied Watch level to arm`).not.toBeNull();
+  expect(pick.id, `WATCH-006 setup: seeding the first of ${pick.cards} listed cards into the cinema window still left no unspent, unoccupied Watch level to arm`).not.toBeNull();
   const filmId = pick.id;
   const key = pick.key;
   const card = page.locator(`#groups #card-${filmId}`);
