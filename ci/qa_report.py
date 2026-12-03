@@ -122,6 +122,42 @@ def parse_report(path):
     return out
 
 
+def parse_log(path):
+    """CAS-1905: -> [(file, title, state)] from a simulate/agents text log, so those jobs score per case too.
+    `PASS|FAIL journey=<name> step=..` -> qa/journeys/<name>.json; `PASS|FAIL firstdays account=<k> day=..` ->
+    qa/firstdays/<k>.json; `PASS|FAIL <check>` lines of the agent report (qa-agents-report.txt) -> run-agent-suite.mjs.
+    SETUP FAIL lines count as a fail of that journey. Other lines (SKIP, TOTAL, timings) are ignored."""
+    import re
+    out = []
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            line = line.strip()
+            m = re.match(r"(?:SETUP )?(PASS|FAIL)\s+journey=(\S+?):?(?:\s|$)", line)
+            if m:
+                out.append((f"qa/journeys/{m.group(2)}.json", line[:150], m.group(1).lower()))
+                continue
+            m = re.match(r"(PASS|FAIL)\s+firstdays\s+account=(\S+)", line)
+            if m:
+                out.append((f"qa/firstdays/{m.group(2)}.json", line[:150], m.group(1).lower()))
+                continue
+            m = re.match(r"(PASS|FAIL)\s+(\S.*)", line)
+            if m and os.path.basename(path).startswith("agents"):
+                out.append(("tests/js/run-agent-suite.mjs", m.group(2)[:150], m.group(1).lower()))
+    return out
+
+
+def load_logs(paths, missing=None):
+    tests = []
+    for p in paths:
+        if not os.path.isfile(p):
+            if missing is not None:
+                missing.append(p)
+            print(f"qa_report: no log file: {p}; using job outcomes")
+            continue
+        tests.extend(parse_log(p))
+    return tests
+
+
 def load_reports(paths, missing=None):
     """-> all per-test entries; paths that could not be read are appended to `missing` as 'path (reason)'."""
     tests = []
@@ -143,7 +179,7 @@ def case_tests(case, tests):
     found = []
     for ref in case.get("refs") or []:
         path, _, title = ref.partition("::")
-        if "/" not in path or not path.endswith((".mjs", ".js", ".py")):
+        if "/" not in path or not path.endswith((".mjs", ".js", ".py", ".json")):
             continue
         path = _norm(path)
         for f, t, st in tests:
@@ -161,7 +197,10 @@ def case_outcome(case, jobs, outcomes, tests, why=""):
             return "fail", ("failed: " + "; ".join(bad))[:300]
         ran = [t for t, st in mine if st == "pass"]
         return ("pass", f"{len(ran)} tests") if ran else ("notrun", "all skipped")
-    return case_state(jobs, outcomes), "job-level" + (f" ({why})" if why else "")
+    # CAS-1905: name the job(s) and their outcome, so "job-level" always says which job wrote nothing and why
+    named = ", ".join(f"{j}={outcomes.get(j) or 'unknown'}" for j in jobs)
+    reason = "; ".join(x for x in (why, f"job {named}" if named else "") if x)
+    return case_state(jobs, outcomes), "job-level" + (f" ({reason})" if reason else "")
 
 
 def case_results(cases, profile, outcomes, tests=(), why=""):
@@ -423,6 +462,7 @@ def main(argv=None):
     ap.add_argument("--source-job", default="")
     ap.add_argument("--blocked", action="store_true", help="cases that did not run are Blocked (prerequisite missing)")
     ap.add_argument("--report", action="append", default=[], help="a Playwright JSON or JUnit XML report (repeatable)")
+    ap.add_argument("--log", action="append", default=[], help="a journey/firstdays/agents text log scored per case (CAS-1905)")
     ap.add_argument("--sync", action="store_true", help="also sync qa_areas and qa_cases from the repo (qa.yml on staging)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
@@ -432,6 +472,7 @@ def main(argv=None):
         cases = load_cases()
         missing = []
         tests = load_reports(args.report, missing)
+        tests += load_logs(args.log, missing)
         why = ("no report file: " + ", ".join(missing))[:200] if missing else             ("no per-test report for this job" if not tests else "this job wrote no per-test report")
         rows = make_rows(args, outcomes, cases, None, build, commit, run_url(), tests)
         case_rows = make_case_rows(args, outcomes, cases, build, commit, run_url(), tests, why)

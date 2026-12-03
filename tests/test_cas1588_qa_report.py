@@ -170,7 +170,47 @@ class Cas1737PerTest(unittest.TestCase):
         got = qa_report.case_results(self.CASES, self.PROFILE, {"e2e": "failure"}, tests, "no report file: does/not/exist.json")
         for _, st, detail in got:
             self.assertEqual(st, "fail")
-            self.assertEqual(detail, "job-level (no report file: does/not/exist.json)")
+            self.assertTrue(detail.startswith("job-level (no report file: does/not/exist.json; job e2e=failure"), detail)
+
+
+class Cas1905SimulateLogs(unittest.TestCase):
+    """CAS-1905: journey / firstdays / agent logs map to their case ids; job-level names the job."""
+    PROFILE = qa_report.PROFILES["nightly-qa"]
+    CASES = [
+        {"id": "J-1", "how": "journey", "part": "B", "area": ["alerts-inapp"], "refs": ["qa/journeys/a.json", "qa/journeys/b.json"]},
+        {"id": "J-2", "how": "journey", "part": "B", "area": ["alerts-inapp"], "refs": ["qa/journeys/c.json"]},
+        {"id": "F-1", "how": "firstdays", "part": "B", "area": ["firstdays"], "refs": ["qa/firstdays/a.json", "qa/firstdays/b.json"]},
+        {"id": "T-1", "how": "agent-suite", "part": "B", "area": ["taste"], "refs": ["tests/js/run-agent-suite.mjs"]},
+    ]
+
+    def write(self, name, text):
+        import tempfile
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, name)
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return p
+
+    def test_logs_map_to_case_ids(self):
+        j = self.write("journeys.log", "PASS journey=a step=1 (x) account=a\nFAIL journey=b step=2 (y) account=b - boom\n"
+                       "PASS journey=c step=1 (x) account=a\njourney=c finished rc=0 in 3s\n")
+        f = self.write("firstdays.log", "PASS firstdays account=a day=1 x\nPASS firstdays account=b day=2 x\nfirstdays: all PASS\n")
+        t = self.write("agents-report.txt", "PASS check one\nSKIP check two\nFAIL check three\nTOTAL 3 PASS 1 FAIL 1\n")
+        tests = qa_report.load_logs([j, f, t])
+        got = {c["id"]: (st, d) for c, st, d in
+               qa_report.case_results(self.CASES, self.PROFILE, {"simulate": "failure", "agents": "failure"}, tests)}
+        self.assertEqual(got["J-1"][0], "fail")
+        self.assertIn("journey=b", got["J-1"][1])
+        self.assertEqual(got["J-2"][0], "pass")
+        self.assertEqual(got["F-1"][0], "pass")
+        self.assertEqual(got["T-1"][0], "fail")
+
+    def test_missing_log_is_job_level_naming_the_job(self):
+        missing = []
+        tests = qa_report.load_logs(["no/such/journeys.log"], missing)
+        got = qa_report.case_results(self.CASES, self.PROFILE, {"simulate": "cancelled"}, tests, "no report file: " + missing[0])
+        detail = [d for c, st, d in got if c["id"] == "J-1"][0]
+        self.assertIn("job simulate=cancelled", detail)
 
 
 class Cas1864ArrayColumns(unittest.TestCase):

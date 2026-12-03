@@ -95,7 +95,9 @@ jobs:
           # CAS-1737: also write a Playwright JSON report so qa_report.py scores each case per test, not per job.
           mkdir -p nightly-reports
           export PLAYWRIGHT_JSON_OUTPUT_NAME="$PWD/nightly-reports/e2e-${{ matrix.shard }}.json"
-          npm run test:e2e:full -- --retries=1 --reporter=list,json --shard=${{ matrix.shard }}/6 2>&1 | tee nightly-logs/e2e-${{ matrix.shard }}.log
+          # CAS-1905: stop the run with SIGINT before the 60 min job cap, so Playwright still writes its JSON report
+          # (it is only written at the end; a job killed by the cap left nothing for the report job).
+          timeout --signal=INT --kill-after=120s 52m npm run test:e2e:full -- --retries=1 --reporter=list,json --shard=${{ matrix.shard }}/6 2>&1 | tee nightly-logs/e2e-${{ matrix.shard }}.log
       - name: Keep the shard per-test report (CAS-1737)
         if: always()
         uses: actions/upload-artifact@v4
@@ -136,6 +138,9 @@ jobs:
           mkdir -p nightly-logs
           set -o pipefail
           npm run test:agents 2>&1 | tee nightly-logs/agents.log
+      - name: Keep the per-check report (CAS-1905)
+        if: always()
+        run: cp qa-agents-report.txt nightly-logs/agents-report.txt 2>/dev/null || true
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v4
@@ -316,4 +321,4 @@ jobs:
           QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
-          python ci/qa_report.py --workflow nightly-qa --source-job report             --job e2e=${{ needs.e2e.result }} --job agents=${{ needs.agents.result }}             --job integrity=${{ needs.integrity.result }} --job simulate=${{ needs.simulate.result }} --report all-reports/e2e-1.json --report all-reports/e2e-2.json --report all-reports/e2e-3.json --report all-reports/e2e-4.json
+          python ci/qa_report.py --workflow nightly-qa --source-job report             --job e2e=${{ needs.e2e.result }} --job agents=${{ needs.agents.result }}             --job integrity=${{ needs.integrity.result }} --job simulate=${{ needs.simulate.result }} --report all-reports/e2e-1.json --report all-reports/e2e-2.json --report all-reports/e2e-3.json --report all-reports/e2e-4.json --report all-reports/e2e-5.json --report all-reports/e2e-6.json --log all-logs/journeys.log --log all-logs/firstdays.log --log all-logs/agents-report.txt
