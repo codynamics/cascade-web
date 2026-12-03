@@ -7610,14 +7610,9 @@ $("prefsDone").onclick=()=>closeModal($("prefs"));
 function updatePrefSwitch(){
   $("prefSwitch").classList.toggle("on", prefs.on);
   // An open Cascade sets its own service scope, so the switch above may not be what's actually filtering.
-  const c=activeCascade();
+  // CAS-1900: the "While the Cascade ... is open it sets this scope itself" note is gone — it named the retired
+  // multi-agent concept.
   const notes=[];
-  if(c && anyScope(c) !== prefs.on)
-    notes.push(`<div class="warnnote">While the Cascade “${esc(c.name)}” is open it sets this scope itself —
-         it is ${anyScope(c) ? (allScoped(c) ? "only showing films on your services"
-                                             : `only showing films on your services in <b>${scopeSummary(c)}</b>`)
-                             : "showing films from every service"}.
-         Close it (×) to go back to the switch above.</div>`);
   // CAS-252: the switch on with nothing picked now leaves NOTHING — which is what "only films on my
   // services" means when you have none. Said plainly, with the way out, rather than as a broken screen.
   if(servicesScoped() && !servicesPicked())
@@ -7628,7 +7623,8 @@ function updatePrefSwitch(){
 function updatePrefBtn(){ const b=$("prefBtn"); if(b) b.classList.toggle("on", prefsActive()); }
 $("prefSwitch").onclick=()=>{ prefs.on=!prefs.on; prefs.touched=true; savePrefs(); pushPrefsCols(["services_only","touched"]); updatePrefSwitch(); updatePrefBtn(); render(); };
 // One CTA for every "scoped to my services, but none picked" dead end.
-window.openServices=()=>{ closeModal($("builder")); openModal($("prefs")); };
+// CAS-1900: opens the SAME My Streaming Services screen the Menu opens (openMenuServices), not the retired prefs modal.
+window.openServices=()=>{ closeModal($("builder")); openMenuServices(); };
 const pickServicesCTA = (fn="openServices()") => `<button class="ctabtn" onclick="${fn}">📺 Pick your services</button>`;
 function updateUxSwitch(){ $("uxSwitch").classList.toggle("on", ux.on); }
 $("uxSwitch").onclick=()=>{ ux.on=!ux.on; saveUx(); updateUxSwitch(); render(); };

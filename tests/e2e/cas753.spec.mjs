@@ -173,6 +173,13 @@ test("CAS-753 AC4: on with no services picked shows the honest dead end, not a s
   await expect(empty).toBeVisible();
   await expect(empty).toContainText(/services/i);
   await expect(empty.locator(".ctabtn")).toBeVisible();
+
+  // CAS-1900: the button opens the Menu's My Streaming Services screen, with no "My Cascade" text.
+  await empty.locator(".ctabtn").first().click();
+  await expect(page.locator("#onbStep.open")).toBeVisible();
+  await expect(page.locator("#onbStep")).toContainText("My Streaming Services");
+  await expect(page.locator("#onbStep")).not.toContainText(/already 4 of 5|My Cascade/i);
+  expect(await page.evaluate(() => menuStepOn)).toBe(true);
 });
 
 test("CAS-753 AC5: a cinema/upcoming film (no offers) is unaffected by the toggle either way", async ({ page }) => {
