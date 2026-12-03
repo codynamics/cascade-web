@@ -1284,6 +1284,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .awx{display:flex;flex-direction:column;gap:5px}
   .awx .l{display:flex;align-items:baseline;gap:8px;font-size:12.5px;color:var(--dim)}
   .awx .l b{color:var(--ink);font-weight:700}
+  /* CAS-1914: at the largest text scale (--ui-scale 1.6) the Awards value column is ~86px beside the 124px label, and a
+     long unbreakable word in an award line (e.g. "Cinematography") is wider (108px), so the line overflowed. Credit values
+     and award-line text may break inside a word as a last resort; lines that already fit are unchanged. */
+  .credit .cval{overflow-wrap:anywhere}
+  .awx .l>span{min-width:0;overflow-wrap:anywhere}
   /* Scale badge — CAS-276 moves it INTO the awards row, which is what this comment always claimed it was
      doing ("sharing a baseline with the awards"); in fact it hung under the poster and stretched the
      tombstone column instead. It's a claim ABOUT the film, not another metric alongside IMDb/RT. Gold, and
