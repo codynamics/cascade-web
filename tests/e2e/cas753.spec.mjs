@@ -173,6 +173,11 @@ test("CAS-753 AC4: on with no services picked shows the honest dead end, not a s
   await expect(empty).toBeVisible();
   await expect(empty).toContainText(/services/i);
   await expect(empty.locator(".ctabtn")).toBeVisible();
+  // CAS-1901: the message and its button appear once on Watch, and the toggle is named by its real label.
+  await expect(page.locator("#groups .ctabtn, #cascDetail .ctabtn")).toHaveCount(1);
+  await expect(page.locator("#cascDetail .warnnote")).toHaveCount(0);
+  await expect(empty).toContainText('"Only show films on my services"');
+  await expect(empty).not.toContainText("Show only available on my services");
 
   // CAS-1900: the button opens the Menu's My Streaming Services screen, with no "My Cascade" text.
   await empty.locator(".ctabtn").first().click();
