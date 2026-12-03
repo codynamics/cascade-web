@@ -138,7 +138,8 @@ test("real user on the deployed site", async ({ page }) => {
   page.on("response", async r => {
     if(r.request().method() === "POST" && /\/auth\/v1\/otp/.test(r.url())){
       let code = ""; try{ code = String((await r.json()).error_code || ""); }catch(e){}
-      otpCalls.push({ at: new Date().toISOString().slice(11, 19) + "Z", status: r.status(), code });
+      let msg = ""; try{ const j = await r.json(); msg = String(j.msg || j.message || j.error_description || ""); }catch(e){}
+      otpCalls.push({ at: new Date().toISOString().slice(11, 19) + "Z", ms: Date.now(), status: r.status(), code, msg });
     }
   });
   page.on("response", r => { if(mine(r.url()) && r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.request().method()} ${new URL(r.url()).pathname}`); });
@@ -288,13 +289,28 @@ test("real user on the deployed site", async ({ page }) => {
 
     // Supabase allows one sign-in code per address per 60s; asking sooner returns HTTP 429 (the app handles it, but it
     // would also mean no fresh email). A real user who signs back in this fast is rate-limited too, so wait it out.
-    const sinceFirstCode = Date.now() - started;
-    if(sinceFirstCode < 62_000) await page.waitForTimeout(62_000 - sinceFirstCode);
+    // CAS-1918: measure from the last code request actually seen (not the click that started it, which can be well
+    // before the request reaches Supabase) and keep 65s between requests for the same address.
+    const lastReq = otpCalls.length ? otpCalls[otpCalls.length - 1].ms : started;
+    const sinceLastCode = Date.now() - lastReq;
+    if(sinceLastCode < 65_000) await page.waitForTimeout(65_000 - sinceLastCode);
     const signInStart = Date.now();
     await page.locator("#splashLogin").click();
     await page.locator("#authEmail").fill(QA_EMAIL);
+    const callsBefore = otpCalls.length;
     await page.locator("#authContinue").click();
     await expect(page.locator("#authCode"), "SIGNIN: no code box appeared when signing back in").toBeVisible({ timeout: 60_000 });
+    // If Supabase still refused (429), wait the interval it states (default 65s) and ask once more. A second refusal
+    // is left as the last request so the RATE-LIMITED cause is reported.
+    await expect.poll(() => otpCalls.length, { timeout: 15_000 }).toBeGreaterThan(callsBefore).catch(() => {});
+    const refused = otpCalls[otpCalls.length - 1];
+    if(otpCalls.length > callsBefore && refused.status === 429){
+      const m = /(\d+)\s*seconds?/i.exec(refused.msg || "");
+      const waitMs = ((m ? Number(m[1]) : 60) + 5) * 1000;
+      step(`5b code request refused (429); waiting ${waitMs / 1000}s then retrying once`);
+      await page.waitForTimeout(waitMs);
+      await page.locator("#authResend").click();
+    }
     const code2 = emailBlocked ? await fallbackCode() : checkEmail(await readSignInEmail(signInStart));
     await page.locator("#authCode").fill(code2);
     await page.locator("#authVerifyBtn").click();
