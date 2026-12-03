@@ -18,7 +18,10 @@ import { OTP_LENGTH, OTP_RE } from "./otp.mjs";
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
 const EXPECTED_COMMIT = (process.env.EXPECTED_COMMIT || "").trim();
-const QA_EMAIL = process.env.QA_EMAIL || "lee+CascadeQA@codynamics.com.au";
+// CAS-1907: a fresh plus-address per CI run (same mailbox, so the Graph read is unchanged) keeps one run's sends from
+// counting against the per-address resend cooldown of an earlier run. Local runs and runs without a run id keep the base address.
+const QA_BASE_EMAIL = process.env.QA_EMAIL || "lee+CascadeQA@codynamics.com.au";
+const QA_EMAIL = process.env.GITHUB_RUN_ID ? QA_BASE_EMAIL.replace("@", `-r${process.env.GITHUB_RUN_ID}@`) : QA_BASE_EMAIL;
 const PROMO = process.env.PROMO_CODE || "CASCADEFRIENDS";
 const SENDER = { staging: "Cascade Staging", production: "Cascade" }[ENV_];
 const FROM_ADDR = "alerts@cascademovies.com";
@@ -27,6 +30,22 @@ const missingMs = MS.filter(k => !process.env[k]);
 const emailBlocked = missingMs.length > 0;
 const MAILBOX = process.env.MS_MAILBOX || "lee@codynamics.com.au";
 const results = { env: ENV_, url: URL_, emailBlocked, missingSecrets: missingMs, emailChecks: "not run", steps: [] };
+
+// CAS-1907: every sign-in code request the site makes (POST /auth/v1/otp), with the status Supabase answered. When no
+// email arrives this says why: HTTP 429 over_email_send_rate_limit = rate-limited, never sent; HTTP 200 = accepted, so
+// it is a delivery problem. The app shows the code box on a 429 too (CAS-1242), so the box alone proves nothing.
+const otpCalls = [];
+function otpSummary(){
+  if(!otpCalls.length) return "no code request was seen from the site";
+  return otpCalls.map(c => `${c.at} HTTP ${c.status}${c.code ? " " + c.code : ""}`).join("; ");
+}
+function noEmailCause(){
+  const last = otpCalls[otpCalls.length - 1];
+  if(!last) return "no code request reached Supabase";
+  if(last.status === 429) return `RATE-LIMITED: Supabase refused the code request (HTTP 429${last.code ? " " + last.code : ""}), so no email was sent`;
+  if(last.status >= 400) return `SEND FAILED: Supabase answered the code request with HTTP ${last.status}${last.code ? " " + last.code : ""}`;
+  return `NOT DELIVERED: Supabase accepted the code request (HTTP ${last.status}) but no email reached the mailbox`;
+}
 
 function step(name){ results.steps.push(name); console.log(`[smoke] ${name}`); }
 function finish(){ try{ writeFileSync("smoke-result.json", JSON.stringify(results, null, 1)); }catch(e){} }
@@ -76,7 +95,7 @@ async function readSignInEmail(since){
     if(msg) return msg;
     await new Promise(res => setTimeout(res, 5_000));
   }
-  throw new Error(`EMAIL: no sign-in email reached ${QA_EMAIL} within 2 minutes of asking for the code`);
+  throw new Error(`EMAIL: no sign-in email reached ${QA_EMAIL} within 2 minutes of asking for the code - ${noEmailCause()} (code requests this run: ${otpSummary()})`);
 }
 
 function checkEmail(msg){
@@ -116,6 +135,12 @@ test("real user on the deployed site", async ({ page }) => {
   page.on("console", m => { if(m.type() === "error" && !/Failed to load resource/.test(m.text())) problems.push(`console error: ${m.text().slice(0, 200)}`); });
   page.on("pageerror", e => problems.push(`page error: ${String(e).slice(0, 200)}`));
   page.on("requestfailed", r => { const t = (r.failure() || {}).errorText || ""; if(mine(r.url()) && !/ERR_ABORTED|cancelled/i.test(t)) problems.push(`request failed: ${r.method()} ${new URL(r.url()).pathname} ${t}`); });
+  page.on("response", async r => {
+    if(r.request().method() === "POST" && /\/auth\/v1\/otp/.test(r.url())){
+      let code = ""; try{ code = String((await r.json()).error_code || ""); }catch(e){}
+      otpCalls.push({ at: new Date().toISOString().slice(11, 19) + "Z", status: r.status(), code });
+    }
+  });
   page.on("response", r => { if(mine(r.url()) && r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.request().method()} ${new URL(r.url()).pathname}`); });
 
   step("0 clean up any earlier test account");
