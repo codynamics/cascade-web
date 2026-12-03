@@ -55,15 +55,42 @@ const MIGRATIONS_BAK = "supabase/migrations.local-supabase-bak";
 // schema.sql (loaded separately, below) is the documented from-empty bootstrap path; migrations/ is the
 // by-hand incremental history applied onto an already-live project, and its earliest file assumes objects
 // that only exist live, so the CLI's automatic first-boot replay of migrations/ fails on a brand-new stack.
+// CAS-1919: the rename must never strand the real migrations folder. restoreMigrations() puts it back when a
+// .bak exists (only an empty stub left at MIGRATIONS_DIR is removed; a non-empty folder there is never
+// touched, and neither is the .bak, so nothing is ever deleted that holds content). It runs in finally, on
+// process exit/SIGINT/SIGTERM, and at the start of every startStack() to recover from a hard kill.
+export function restoreMigrations(dir = MIGRATIONS_DIR, bak = MIGRATIONS_BAK){
+  if(!fs.existsSync(bak)) return false;
+  if(fs.existsSync(dir)){
+    if(fs.readdirSync(dir).length > 0){
+      console.warn(`[local-supabase] ${bak} exists but ${dir} is not empty; leaving both in place — merge by hand`);
+      return false;
+    }
+    fs.rmdirSync(dir);
+  }
+  fs.renameSync(bak, dir);
+  return true;
+}
+
 export function startStack(){
+  if(restoreMigrations()) console.log("[local-supabase] restored supabase/migrations from a stale .bak left by an interrupted start");
   console.log("[local-supabase] starting local Supabase stack (npx supabase start)...");
+  const onExit = () => { try{ restoreMigrations(); }catch{} };
+  const onSignal = sig => { onExit(); process.exit(sig === "SIGINT" ? 130 : 143); };
+  const onInt = () => onSignal("SIGINT");
+  const onTerm = () => onSignal("SIGTERM");
   fs.renameSync(MIGRATIONS_DIR, MIGRATIONS_BAK);
-  fs.mkdirSync(MIGRATIONS_DIR);
+  process.on("exit", onExit);
+  process.on("SIGINT", onInt);
+  process.on("SIGTERM", onTerm);
   try{
+    fs.mkdirSync(MIGRATIONS_DIR);
     startWithRetry();
   }finally{
-    fs.rmSync(MIGRATIONS_DIR, { recursive: true, force: true });
-    fs.renameSync(MIGRATIONS_BAK, MIGRATIONS_DIR);
+    restoreMigrations();
+    process.off("exit", onExit);
+    process.off("SIGINT", onInt);
+    process.off("SIGTERM", onTerm);
   }
 }
 
