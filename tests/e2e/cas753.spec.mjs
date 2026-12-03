@@ -178,6 +178,9 @@ test("CAS-753 AC4: on with no services picked shows the honest dead end, not a s
   await expect(page.locator("#cascDetail .warnnote")).toHaveCount(0);
   await expect(empty).toContainText('"Only show films on my services"');
   await expect(empty).not.toContainText("Show only available on my services");
+  // CAS-1908: the headline names the toggle by its exact label and uses no internal "scope" jargon.
+  await expect(empty.locator(".eh")).toContainText("Only show films on my services");
+  await expect(empty.locator(".eh")).not.toContainText(/scope/i);
 
   // CAS-1900: the button opens the Menu's My Streaming Services screen, with no "My Cascade" text.
   await empty.locator(".ctabtn").first().click();
