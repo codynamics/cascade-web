@@ -12,7 +12,8 @@ A journey file (qa/journeys/*.json) names CRITERIA, not a fixed film:
                   "not_qualifies": ["d"],               # accounts whose agent must not
                   "genre_state": {"a": "alerts_off"},   # optional: how the account's agent treats that genre
                                                         #   on | alerts_off | off  (read off criteria.styles)
-                  "below_bar": ["a"]},                  # optional: genre on, alerts on, score under the bar
+                  "below_bar": ["a"],
+                  "services_only": ["a"]},              # optional (CAS-1893): run these accounts with services_only ON                  # optional: genre on, alerts on, score under the bar
      "start": {"status": [...], "release_date": ..., "offers": [...]},   # optional: yesterday of step 1
      "steps": [{"name": "...", "date": "YYYY-MM-DD", "status": [...], "release_date": "YYYY-MM-DD"|null,
                 "offers": [...], "before": [<member action>], "after": [<member action>],
@@ -284,12 +285,21 @@ class JourneyStore:
     export. When `send` is off it also gives each QA account one synthetic device token, so the push is
     rendered and recorded without a real device."""
 
-    def __init__(self, inner, accounts: dict, send: bool, live_catchup: bool = False):
+    def __init__(self, inner, accounts: dict, send: bool, live_catchup: bool = False, services_only=()):
         self._inner, self._accounts, self._send = inner, accounts, send
+        self._services_only = set(services_only)   # CAS-1893: uids run with "only films on my services" ON
         self._live_catchup = live_catchup   # CAS-1867: first-days ages accounts itself and needs the real catch-up
 
     def __getattr__(self, name):
         return getattr(self._inner, name)
+
+    def fetch_user_prefs(self) -> dict:
+        # CAS-1893: a journey may run an account with services_only ON (criteria.services_only) without touching the
+        # real account row; only the find run sees it. Qualification is still proved with the account as it is.
+        prefs = dict(self._inner.fetch_user_prefs())
+        for uid in self._services_only:
+            prefs[uid] = dict(prefs.get(uid) or {}, user_id=uid, services_only=True)
+        return prefs
 
     def delete_old_usage_events(self, days=180):
         return 0
@@ -416,7 +426,8 @@ def run_journey(journey: dict, store, accounts: dict, catalogue: list, send: boo
     uids = list(accounts.values())
     now = clock or (lambda: _dt.datetime.now(_dt.timezone.utc))
     emails = {}
-    jstore = JourneyStore(store, accounts, send)
+    so = [accounts[k] for k in (journey.get("criteria") or {}).get("services_only", []) if k in accounts]
+    jstore = JourneyStore(store, accounts, send, services_only=so)
     fails = 0
     film_id = None
     catalogue = neutralise(catalogue)

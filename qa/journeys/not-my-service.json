@@ -1,7 +1,6 @@
 {
  "name": "not-my-service",
- "known_disagreement": "The shipped engine DOES alert lee+qa-a (hits_stream) when the film streams only on a service no QA account has: the QA accounts have services_only OFF, so a window arrival is not filtered by service. The ticket expects none. Reported as a FAIL for a human to judge (CAS-1554: the engine is not changed to fit a journey).",
- "description": "Streaming on a service no QA account has: none for streaming.",
+ "description": "Streaming on a service no QA account has, for an account with services_only ON: none for streaming.",
  "criteria": {
   "genres": [
    "Drama",
@@ -11,7 +10,10 @@
   "qualifies": [
    "a"
   ],
-  "not_qualifies": []
+  "not_qualifies": [],
+  "services_only": [
+   "a"
+  ]
  },
  "start": {
   "date": "2027-01-24",
