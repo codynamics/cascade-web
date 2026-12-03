@@ -40,19 +40,27 @@ test("Watch On: a human re-tap claims an agent-armed level; a manual level still
   await finishFlow(page);
   await toListing(page);
 
-  const card = page.locator("#groups .card").first();
-  const filmId = Number((await card.getAttribute("id")).replace("card-", ""));
-  const chip = card.locator(".ctl.notify");
-
   // Arm a level the way an agent's auto-tick does (winsSource "auto"), on a level this film hasn't
-  // already passed — an upcoming film (this listing's first group, CAS-750) has none spent yet.
-  // It must also be a level the film is not sitting in right now: a reached level makes the chip read
-  // "Can Watch" (watchIsCurrent), not "Alert", and which level the first card occupies depends on the catalogue.
-  const key = await page.evaluate(id => {
-    const m = MOVIES.find(x => x.tmdb_id === id);
-    const occupied = new Set((m.status || []).map(w => filmOptKeyForWindow(null, w)));
-    return watchLevelsFor(id).find(l => !l.spent && !occupied.has(l.key)).key;
-  }, filmId);
+  // already passed. It must also be a level the film is not sitting in right now: a reached level makes
+  // the chip read "Can Watch" (watchIsCurrent), not "Alert". Which levels the first card occupies depends
+  // on the catalogue (a film already at the last rung has none left), so take the first listed card that
+  // has such a level rather than assuming the first card does.
+  const pick = await page.evaluate(() => {
+    for (const el of document.querySelectorAll("#groups .card")) {
+      const id = Number(el.id.replace("card-", ""));
+      const m = MOVIES.find(x => x.tmdb_id === id);
+      if (!m) continue;
+      const occupied = new Set((m.status || []).map(w => filmOptKeyForWindow(null, w)));
+      const lvl = watchLevelsFor(id).find(l => !l.spent && !occupied.has(l.key));
+      if (lvl) return { id, key: lvl.key };
+    }
+    return { id: null, key: null, cards: document.querySelectorAll("#groups .card").length };
+  });
+  expect(pick.id, `WATCH-006 setup: none of the ${pick.cards} listed cards has an unspent, unoccupied Watch level to arm`).not.toBeNull();
+  const filmId = pick.id;
+  const key = pick.key;
+  const card = page.locator(`#groups #card-${filmId}`);
+  const chip = card.locator(".ctl.notify");
   await page.evaluate(({ id, key }) => {
     const e = entryFor(id);
     e.wins = e.wins || {};
