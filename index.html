@@ -1274,6 +1274,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-1763: the Cinema Release chip is fixed-height nowrap overflow:hidden, so it clipped in the narrow expanded
      column at the largest text scale. Expanded, it may wrap onto a second line instead of cutting its label. */
   .card.expanded .m.cinema,.filmpage .m.cinema{height:auto;min-height:24px;padding-top:2px;padding-bottom:2px;white-space:normal}
+  /* CAS-1904: the expanded awards row is nowrap, so at the largest text scale its chips (cinema / Oscars / awards)
+     were squeezed to 13-21px and clipped. Expanded, the row wraps and each chip may wrap its own label; at normal
+     size every chip already fits one line, so nothing moves. */
+  .card.expanded .r-awards,.filmpage .r-awards{flex-wrap:wrap}
+  .card.expanded .r-awards .m,.filmpage .r-awards .m{height:auto;min-height:24px;padding-top:2px;padding-bottom:2px;white-space:normal;flex:0 1 auto}
   /* CAS-436: .awx is now the .cval of the Awards .credit row (see above) — its own show/hide and spacing
      rules are inherited from .credit/.expand, so it only needs its internal line layout. */
   .awx{display:flex;flex-direction:column;gap:5px}
