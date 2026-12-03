@@ -45,6 +45,7 @@ class DeployFunctionsWorkflow(unittest.TestCase):
         for n in REQUIRED + OPTIONAL:
             self.assertIn(n, step)
         self.assertIn("::error::", step)
+        self.assertIn('supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --yes', step)
         self.assertLess(WF.index("supabase secrets set"), WF.index("supabase functions deploy"))
 
     def test_no_run_line_echoes_a_secret(self):

@@ -63,7 +63,7 @@ jobs:
           for name in CASCADE_AUTH_FROM CODE_WATCH_EXCLUDE SEND_EMAIL_HOOK_SECRET RESEND_WEBHOOK_SECRET; do
             if [ -n "${!name}" ]; then args+=("$name=${!name}"); fi
           done
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" "${args[@]}"
+          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --yes "${args[@]}"
 
       - name: Deploy functions
         env:
