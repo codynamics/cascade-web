@@ -13,6 +13,7 @@
 import { test, expect } from "@playwright/test";
 import { freshApp, walkToServices, finishFlow, toListing } from "./helpers.mjs";
 
+
 async function buildFreshListing(page){
   await freshApp(page);
   await page.waitForFunction(() => flowOn === true || document.querySelector("#splashCta"));
@@ -41,7 +42,13 @@ test("CAS-1152: the spotlight hole matches its anchor's real rect (plus pad) on 
   // Steps with no anchors (els empty) have a zero-size hole and are not checked here.
   for(let guard = 0; guard < 30; guard++){
     await page.waitForTimeout(700);   // the tour card/hole is placed once the page under it has settled
-    const rects = await page.evaluate(() => (tutCurrent && tutCurrent.els ? tutCurrent.els : []).map(el => {
+    const rects = await page.evaluate(() => (() => {
+    // The anchors tutorialReposition() lights: resolved els minus those scrolled out of their strip (CAS-1739, unless
+    // none is on screen) and those fading out (tutShut). Raw tutCurrent.els put the expected union ~17px off on WebKit.
+    const res = tutCurrent && tutCurrent.els ? tutCurrent.els : [];
+    const shown = res.filter(tutIsVisible);
+    return (shown.length ? shown : res).filter(el => !tutShut.has(el));
+  })().map(el => {
       const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     }));
     if(rects.length){
@@ -89,7 +96,13 @@ test("CAS-1152: the closing card (v2 Watch tour, anchored on the menu button) hu
   await expect(page.locator("#tutNextBtn")).toHaveText("Done");
   await page.waitForTimeout(700);   // the card/hole is placed once the page under it has settled
 
-  const rects = await page.evaluate(() => (tutCurrent && tutCurrent.els ? tutCurrent.els : []).map(el => {
+  const rects = await page.evaluate(() => (() => {
+    // The anchors tutorialReposition() lights: resolved els minus those scrolled out of their strip (CAS-1739, unless
+    // none is on screen) and those fading out (tutShut). Raw tutCurrent.els put the expected union ~17px off on WebKit.
+    const res = tutCurrent && tutCurrent.els ? tutCurrent.els : [];
+    const shown = res.filter(tutIsVisible);
+    return (shown.length ? shown : res).filter(el => !tutShut.has(el));
+  })().map(el => {
     const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   }));
   expect(rects.length).toBeGreaterThan(0);
