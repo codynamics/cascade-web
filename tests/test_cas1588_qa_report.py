@@ -229,3 +229,26 @@ class Cas1864ArrayColumns(unittest.TestCase):
         case_params = calls[1][1]
         self.assertEqual(case_params[2], ["a", "b"])
         self.assertTrue(all(type(v) is str for v in case_params[2]))
+
+
+class Cas1906RunCommit(unittest.TestCase):
+    """CAS-1906: commit and build come from the run's checkout (QA_TESTED_COMMIT + its version.json), never a branch lookup."""
+
+    def test_commit_from_run_build_from_its_checkout(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "version.json"), "w", encoding="utf-8") as fh:
+                json.dump({"build": 4410, "commit": "stamped0"}, fh)
+            with mock.patch.dict(os.environ, {"QA_TESTED_COMMIT": "9b56c68"}):
+                self.assertEqual(qa_report.build_info(d), (4410, "9b56c68"))
+            with mock.patch.dict(os.environ, {}):
+                os.environ.pop("QA_TESTED_COMMIT", None)
+                self.assertEqual(qa_report.build_info(d), (4410, "stamped0"))
+
+    def test_workflow_report_job_checks_out_the_pinned_sha(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "nightly-qa.yml"), encoding="utf-8") as fh:
+            wf = fh.read()
+        report = wf[wf.index("\n  report:"):]
+        self.assertIn("needs.guard.outputs.sha", report)
+        self.assertIn("sha: ${{ steps.sha.outputs.sha }}", wf)

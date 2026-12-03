@@ -39,7 +39,18 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.check.outputs.run }}
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
+      # CAS-1906: pin the commit this run tests, once, at the start. The report job runs hours later and used to
+      # check out the branch again, so it recorded whatever staging HEAD was by then.
+      - name: Resolve the commit this run tests
+        id: sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEST_REF: ${{ inputs.ref || 'staging' }}
+        run: |
+          SHA="$(gh api "repos/${{ github.repository }}/commits/${TEST_REF}" --jq .sha 2>/dev/null)" || SHA=""
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
       - name: Skip if an earlier run already started tonight
         id: check
         env:
@@ -268,7 +279,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || 'staging' }}
+          # CAS-1906: the run's own commit (resolved by guard); falls back to the ref if the lookup failed.
+          ref: ${{ needs.guard.outputs.sha || inputs.ref || 'staging' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
