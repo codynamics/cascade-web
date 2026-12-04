@@ -130,7 +130,7 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the compact benefits and offer bo
   expect(await scr.locator(".oafdposters").count()).toBe(0);
   expect(await scr.locator(".oafdmood").count()).toBe(0);
   expect(await scr.locator(".membenefits .mbrow").count()).toBe(3);
-  expect(text).toContain("By becoming a member you agree");
+  expect(text).toContain("By becoming a member, you agree");
   expect(text).not.toContain("By continuing");
   expect(await scr.locator(".membtop").count()).toBe(0);
   expect(await scr.locator("h2", { hasText: /^Membership$/ }).count()).toBe(0);

@@ -5492,13 +5492,13 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
       <div class="splashword">CASCADE</div>
       <!-- CAS-257: the tagline. Directly under the wordmark, so the first thing after the name says what
            the thing IS — the bullets below say what it does. -->
-      <div class="splashtag">Your movie-watching engine</div>
+      <div class="splashtag">Your movie-watching agent</div>
       <!-- CAS-258: all five windows Cascade follows, not four — Purchase was missing, which made the strip
            quietly untrue about what the app tracks. Split 2 / 3: before it is home, then home. -->
       <div class="splashloz">
         <div class="splashlozrow">
           <span class="splashpill"><span class="splashdot" style="background:var(--upcoming)"></span>Upcoming</span>
-          <span class="splashpill"><span class="splashdot" style="background:var(--amber)"></span>In cinemas</span>
+          <span class="splashpill"><span class="splashdot" style="background:var(--amber)"></span>Now showing</span>
         </div>
         <div class="splashlozrow">
           <span class="splashpill"><span class="splashdot" style="background:var(--purple)"></span>Premium</span>
@@ -5507,9 +5507,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
         </div>
       </div>
       <div class="splashbullets">
-        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Never miss a must-see, in cinemas, to rent or streaming</span></div>
+        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Never miss a must-see: in cinemas, to rent or to stream</span></div>
         <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Always know what to watch next</span></div>
-        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>An agent that learns your taste</span></div>
+        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Get an agent that learns your taste</span></div>
       </div>
     </div>
     <!-- CAS-186: two doors, not one. New here → the setup flow. Been here → straight to your own
@@ -5518,7 +5518,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     <!-- CAS-259: just "Sign up". The bullets above and the tagline already say what you get; the button
          only has to name the door. It also puts the two doors in the same grammar — Sign up / Log in. -->
     <div class="splashfoot">
-      <button class="splashcta" id="splashCta" type="button">Sign up</button>
+      <button class="splashcta" id="splashCta" type="button">Become a member</button>
       <button class="splashlogin" id="splashLogin" type="button">Sign in</button>
     </div>
   </div>
@@ -25503,10 +25503,10 @@ function onbTopFilms(limit){
 const OB_MEMB_BENEFITS = [
   {art:`<span class="oafwart oafwflow" aria-hidden="true"><i class="c"></i><b></b><i class="r"></i><b></b><i class="s"></i><span class="oafwfilm"></span></span>`,
    html:`Always know what to watch next across <b class="wc">cinema</b>, <b class="wr">rental</b> and <b class="ws">streaming</b>, with movie tracking and <b>alerts</b>.`,
-   short:`Know what to watch, across <b class="wc">cinema</b>, <b class="wr">rental</b> and <b class="ws">streaming</b>.`},
+   short:`<b>Know what to watch.</b> Across <b class="wc">cinemas</b>, <b class="wr">rental</b> and <b class="ws">streaming</b>.`},
   {art:`<span class="oafwart oafwico services" aria-hidden="true">${OAF_WELCOME_SERVICES_ICON}</span>`,
    html:`<b>Navigate and organise your streaming services</b>, and get more from the subscriptions you already pay for.`,
-   short:`<b>Organise your streaming services</b> and get more from them.`},
+   short:`<b>Organise your streaming services.</b> Get more from what you pay for.`},
   {art:`<span class="oafwart oafwico agent" aria-hidden="true">${OAF_DONE_ICONS.agent}</span>`,
    html:`<b>Tuned to your taste.</b> Rate what you watch and your <b>agent</b> gets better and better at finding films for you.`,
    short:`<b>Tuned to your taste.</b> Your agent learns as you rate.`},
@@ -25566,8 +25566,8 @@ function openOnbMembership(){
       ? `<button type="button" class="linkbtn" id="membOfferCodeLink" onclick="membOfferCodeTap()">Have an offer code?</button>`
       : membPromoHTML()}</div>
     <div class="memblegal" id="membLegal">
-      <p class="pnote">By becoming a member you agree to our
-        <button type="button" class="linkbtn" onclick="openPrivacy('membership')">Privacy policy</button> and
+      <p class="pnote">By becoming a member, you agree to our
+        <button type="button" class="linkbtn" onclick="openPrivacy('membership')">Privacy Policy</button> and
         <a class="linkbtn" href="${MEMB_TERMS_URL}" target="_blank" rel="noopener">Terms of Use</a>.</p>
       ${membIsNativeApp() ? `<button type="button" class="linkbtn" id="membRestoreBtn" onclick="membRestoreTap()">Restore Purchases</button>` : ""}
     </div>` : (membIsNativeApp() ? `<button type="button" class="linkbtn" id="membRestoreBtn" onclick="membRestoreTap()">Restore Purchases</button>` : "")}
@@ -26022,7 +26022,7 @@ function membOfferHTML(){
 }
 // CAS-1755: the sign-up screen's one price line. The price string is the offer's own (membOfferParts), so the
 // App Store price shows when it differs; the free period reads off the product's intro offer, else the month.
-const MEMB_WEB_INVITE_NOTE="Cascade on the web is by promo code (invite). Otherwise membership starts in the Cascade iPhone app.";
+const MEMB_WEB_INVITE_NOTE="On the web, Cascade is invite-only: you'll need a promo code. Or join in the Cascade iPhone app.";
 function membPriceLineHTML(){
   // CAS-1774: the web never sells the membership, so it shows no price: it says up front that the web is by promo code.
   if(!membIsNativeApp()) return `<p class="membprice" id="membOffer">${esc(MEMB_WEB_INVITE_NOTE)}</p>`;

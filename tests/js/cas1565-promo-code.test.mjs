@@ -174,9 +174,9 @@ test("CAS-1565 AC1: migration + schema.sql define tables, functions, grants; bac
 test("CAS-1774: web sign-up says promo-code-only before the email, shows no price, button is Continue; native keeps the price", () => {
   const w = setup({ rpc: async () => ({ data: false }) });
   w.E.openOnbMembership();
-  assert.match(w.d.body.innerHTML, /by promo code \(invite\)\. Otherwise membership starts in the Cascade iPhone app\./);
+  assert.match(w.d.body.innerHTML, /On the web, Cascade is invite-only: you(?:'|&#39;)ll need a promo code\. Or join in the Cascade iPhone app\./);
   assert.doesNotMatch(w.d.body.innerHTML, /A\$3\.99|First month free/);
-  assert.ok(w.d.body.innerHTML.indexOf("by promo code") < w.d.body.innerHTML.indexOf("membEmail"), "note precedes the email field");
+  assert.ok(w.d.body.innerHTML.indexOf("invite-only: you") < w.d.body.innerHTML.indexOf("membEmail"), "note precedes the email field");
   assert.match(w.d.body.innerHTML, />Continue<\/button>/);
   const n = setup({ native: true, rpc: async () => ({ data: false }) });
   n.E.openOnbMembership();

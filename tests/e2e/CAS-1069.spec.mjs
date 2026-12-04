@@ -13,7 +13,7 @@ async function expectPriceCopy(page, { web = false } = {}){
   expect(text).not.toContain("Membership is started in the Cascade iPhone app.");   // Lee, 14 Nov: the web line is gone; the offer box carries the terms
   // CAS-1774: the standalone web screen never sells the membership, so its offer box says the web is by promo code
   // (invite) and membership starts in the iPhone app; the free-month line stays on the onboarding recap's sub-line.
-  if (web) expect(text).toContain("Cascade on the web is by promo code (invite).");
+  if (web) expect(text).toContain("On the web, Cascade is invite-only: you'll need a promo code.");
   else expect(text).toContain("Your first month is free.");
   expect(text).not.toContain("$4.99");
   expect(text.toLowerCase()).not.toContain("prototype");
