@@ -124,7 +124,7 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the compact benefits and offer bo
   await expect(page.locator("#membScreen.open")).toBeVisible();
   const scr = page.locator("#membScreen");
   await expect(scr.locator(".membh")).toHaveText("Become a member");
-  await expect(scr.locator(".memboffer")).toContainText("by promo code");   // CAS-1774: web shows no price
+  await expect(scr.locator(".memboffer")).toContainText("you'll need a promo code");   // CAS-1774: web shows no price
   const text = await scr.innerText();
   // CAS-1775 replaced CAS-1755's layout: compact benefits and the offer box, no poster fan, no list chips.
   expect(await scr.locator(".oafdposters").count()).toBe(0);
