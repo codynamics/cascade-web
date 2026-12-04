@@ -45,7 +45,7 @@ async function boot(page, view){
   await bootAlreadySignedIn(page, {
     supabaseScript: fakeSupabaseScript(view),
     resolveFnName: "__cas1960ResolveSession",
-    readyFlagExpr: "typeof agentFilmsReady !== 'undefined' && agentFilmsReady === true",
+    readyFlagExpr: "!!(window.CascadePersistence && window.CascadePersistence.agentFilmsReady === true)",
   });
   await page.waitForTimeout(3000);
 }
