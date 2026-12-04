@@ -12609,10 +12609,24 @@ function openAlertsFromPush(id){
   if(watchSheetOpen) closeWatchSheet();
   if($("navMenu").classList.contains("open")) closeNavMenu();
   openMovingScreen();
-  if(id){
-    const row=document.querySelector(`#movingScreen [id="card-${id}"]`);
-    if(row) row.scrollIntoView({behavior:"smooth", block:"center"});
-  }
+  if(id) movingSettleScrollTo(id);
+}
+// CAS-2004: cards are content-visibility:auto with estimated heights, so on a ~2,000-row ledger a single
+// smooth scrollIntoView lands short (or is outrun by later layout) and the tapped card never reaches the
+// viewport. Same fix as oamWilSettleScrollTo (CAS-1362): scroll instantly, re-centre every frame until the
+// row's top holds steady two frames running, capped at ~1.5s.
+function movingSettleScrollTo(id){
+  const start=performance.now();
+  let lastTop=null;
+  const settle=()=>{
+    const row=document.querySelector(`#movingScreen [id="card-${id}"]`); if(!row) return;
+    row.scrollIntoView({block:"center", behavior:"auto"});
+    const top=row.getBoundingClientRect().top;
+    const stable=lastTop!=null && Math.abs(top-lastTop)<0.5;
+    lastTop=top;
+    if(!stable && performance.now()-start<1500) requestAnimationFrame(settle);
+  };
+  requestAnimationFrame(settle);
 }
 // A push tap that arrives before the main app is actually on screen (sign-in restore or first-run still
 // deciding) is held here and applied once boot finishes — the same pendingDeepLink/applyDeepLink()
@@ -24310,10 +24324,7 @@ window.openBatchView=async(id, film)=>{
     movingBatchOpening=true;
     try{ openMovingScreen(); } finally { movingBatchOpening=false; }
   }
-  if(film){
-    const row=document.querySelector(`#movingScreen [id="card-${film}"]`);
-    if(row) row.scrollIntoView({behavior:"smooth", block:"center"});
-  }
+  if(film) movingSettleScrollTo(film);
   return true;
 };
 // "All alerts": back to the normal view — the period last chosen this session, else Today.
