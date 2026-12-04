@@ -54,3 +54,15 @@
   expect:
     - "on the iPhone the search box opens the keyboard without covering the results, the results scroll smoothly and the film card opens and closes with one tap"
     - "the header and nav stay inside the safe-area"
+- id: FIND-006
+  part: A
+  title: Database search has a clear x inside the field that empties it and keeps the keyboard up
+  how: browser
+  area:
+    - database
+  expect:
+    - "the x shows only while the field has text, sits inside the field's right end, tap target 44pt"
+    - "tapping it empties the field, clears the results and the saved search, hides the x and leaves the field focused"
+  refs:
+    - tests/e2e/CAS-1962.spec.mjs
+    - "#findSearchClear"

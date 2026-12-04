@@ -2840,6 +2840,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .watchsearchwrap{display:flex;align-items:center;gap:8px;margin:9px 12px 0}
   .watchsearchwrap .search{padding:9px 32px 9px 12px;font-size:14px}
   .watchsearchwrap .searchclear{width:24px;height:24px}
+  /* CAS-1962: the × used to be absolutely positioned against no positioned ancestor (the wrap is a flex row
+     with the Search button), so it never sat inside the field. .findfield is the positioned box around the
+     input alone; the × is its right end, tap target 24px + 10px each side = 44, text padded clear of it. */
+  .findfield{position:relative;flex:1 1 auto;min-width:0}
+  .watchsearchwrap .findfield .search{padding-right:44px}
+  .findfield .searchclear{right:10px;color:var(--dim)}
   /* CAS-840: PICKED BY — a two-line pill sharing the row's spare width (flex:1 1 0), replacing
      both the CAS-822 invisible-<select>-stretched-over-the-pill device and the Filters sheet's
      segmented control (Picked by, CAS-719) with one shared component: a real button opening an in-app
@@ -24529,12 +24535,15 @@ function renderFindScreen(){
   $("findBody").innerHTML = `
     <h2 class="osh">Database</h2>
     <div class="watchsearchwrap" id="findSearchWrap">
-      <input id="findSearchInput" class="search" type="text" inputmode="search" autocomplete="off"
-             enterkeyhint="search"
-             placeholder="Search titles, actors, directors — commas to combine" aria-label="Search titles, actors, directors — commas to combine"
-             oninput="onFindSearchInput(this.value)" onkeydown="onFindSearchKeydown(event)">
-      <button class="searchclear" id="findSearchClear" aria-label="Clear search" type="button" hidden
-              onclick="clearFindSearch()">×</button>
+      <div class="findfield">
+        <input id="findSearchInput" class="search" type="text" inputmode="search" autocomplete="off"
+               enterkeyhint="search"
+               placeholder="Search titles, actors, directors — commas to combine" aria-label="Search titles, actors, directors — commas to combine"
+               oninput="onFindSearchInput(this.value)" onkeydown="onFindSearchKeydown(event)">
+        <button class="searchclear" id="findSearchClear" aria-label="Clear search" type="button" hidden
+                onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()"
+                onclick="clearFindSearch()">×</button>
+      </div>
       <button class="ca-btn" id="findSearchBtn" type="button" onclick="runFindSearch()">Search</button>
     </div>
     ${findSvcFiltHTML()}
