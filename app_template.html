@@ -5757,6 +5757,14 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
 </div>
 
 <script>
+// ================= CAS-1985: boot_timing (measurement only) =================
+// First line of the main script, so t_script is as early as this script can record. bootMark records a
+// mark once (first call wins); a mark never reached stays null — never a guess. The one boot_timing event is
+// sent when t_list is set, or after 30 s, whichever comes first (see bootTimingSend, near logEvent).
+const BOOT_T = {};
+const bootMark = k => { if(BOOT_T[k]==null) BOOT_T[k] = Math.round(performance.now()); };
+bootMark("t_script");
+document.addEventListener("DOMContentLoaded", () => bootMark("t_dcl"));
 // ================= CAS-553: diagnostics console/error tee =================
 // Installed here, as the very first thing this script does, before anything else runs — a boot-time
 // error is exactly the class of failure the on-device diagnostics panel (below, near the build stamp)
@@ -5862,6 +5870,7 @@ window.addEventListener("unhandledrejection", handleUnhandledRejection);
 // CAS-488: baked in at build time, but no longer immutable — a live tab swaps the catalogue in underneath
 // itself (see pollCatalogue below), so it must stay reassignable.
 let MOVIES = __MOVIES_JSON__;
+bootMark("t_movies");   // CAS-1985
 // CAS-503: BUILD_DATE is the catalogue's own build stamp — shown only in the "Updated" label and used to
 // notice a fresh catalogue on poll. TODAY is what the rest of the app means by "today": the device's LOCAL
 // calendar date, evaluated fresh on load and re-evaluated on every reconcile tick (CAS-487's heartbeat/
@@ -27994,6 +28003,11 @@ function render(){
   const myGen=renderGen;   // CAS-421: only THIS render may lift the blur it didn't set
   tutWatchBannerSync();   // CAS-1702
   if(accountFanoutSettled()) rnudgeSync();   // CAS-1566
+  if(accountFanoutSettled()){
+    // CAS-1985: the signed-in account load has finished (a signed-out device never sets this mark).
+    const cpT = window.CascadePersistence;
+    if(cpT && cpT.accountActive()) bootMark("t_account");
+  }
   if(!accountFanoutSettled()){
     $("groups").innerHTML = accountLoadingHTML();
     renderJumpBar();
@@ -28954,6 +28968,35 @@ else if(!openedShared){
 }
 // CAS-1753: boot has chosen the destination (splash, onboarding, preview or the app) — only now does the shell show.
 document.documentElement.classList.remove("boot");
+bootMark("t_shell");   // CAS-1985
+// CAS-1985: t_list = first Watch list render with at least one film card. Observed (no polling) on #groups;
+// checked once now in case a card is already drawn. Sends the single boot_timing event; 30 s is the fallback.
+{
+  let sent = false;
+  const send = () => {
+    if(sent) return; sent = true;
+    try{ obs.disconnect(); }catch(e){}
+    const nav = (performance.getEntriesByType("navigation")||[])[0] || null;
+    const cpB = window.CascadePersistence;
+    logEvent("boot_timing", {
+      t_script: BOOT_T.t_script ?? null, t_movies: BOOT_T.t_movies ?? null, t_dcl: BOOT_T.t_dcl ?? null,
+      t_shell: BOOT_T.t_shell ?? null, t_account: BOOT_T.t_account ?? null, t_list: BOOT_T.t_list ?? null,
+      plat: (typeof Capacitor!=="undefined" && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? "ios" : "web",
+      env: RUNTIME_ENV, films: MOVIES.length,
+      html_bytes: nav && nav.decodedBodySize ? nav.decodedBodySize : null,
+      html_transfer_bytes: nav && nav.transferSize ? nav.transferSize : null,
+      signed_in: !!(cpB && cpB.accountActive && cpB.accountActive()),
+      warm: nav ? nav.transferSize === 0 : null
+    });
+  };
+  const check = () => { if(document.querySelector("#groups .card")){ bootMark("t_list"); send(); } };
+  const obs = new MutationObserver(check);
+  const g = $("groups");
+  if(g) obs.observe(g, {childList:true, subtree:true});
+  check();
+  const tmBoot = setTimeout(send, 30000);
+  if(tmBoot && tmBoot.unref) tmBoot.unref();   // node (engine tests) only; a browser timer id is a number
+}
 // CAS-940: first-touch acquisition capture. First touch wins — cascade_acq is written once and never
 // overwritten — but the utm_* params are stripped from the URL on every load that carries them, even a
 // later one that doesn't get to write anything, same reasoning as the inv strip below.
