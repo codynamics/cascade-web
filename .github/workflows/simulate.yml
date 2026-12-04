@@ -25,6 +25,35 @@ on:
         required: false
         type: boolean
         default: false
+      # CAS-2006: human-test mode. human-test-day.yml exists only on staging, so GitHub offers no Run button for it;
+      # this workflow is on main, so it carries the same step. When human_email is set (or human_clear is true) the
+      # run does ONLY that step and skips the journeys and first-ten-days steps.
+      human_email:
+        description: "Human test: the lee+ account to advance, e.g. lee+c30@codynamics.com.au (never lee+c1). Set to run the human-test step only"
+        required: false
+        type: string
+      human_day:
+        description: "Human test: day N of the first ten days (0-10)"
+        required: false
+        type: string
+      human_timeline:
+        description: "Human test: optional film timeline, e.g. qa/human/lee-c30.json"
+        required: false
+        type: string
+      human_restore_to:
+        description: "Human test: optional ISO created_at - put the account's creation time back instead of advancing"
+        required: false
+        type: string
+      human_clear:
+        description: "Human test: delete every film-timeline overlay row instead of advancing (runs the human-test step only)"
+        required: false
+        type: boolean
+        default: false
+      human_send:
+        description: "Human test: really deliver the email to the lee+ address (push is never delivered on staging)"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read   # read-only - this workflow never commits or pushes anything
@@ -43,6 +72,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: staging
+          fetch-depth: 0   # CAS-2006: the human-test step anchors "yesterday" to git history (monitor/catalogue.py)
 
       - name: Refuse to run against the live project
         run: |
@@ -63,6 +93,7 @@ jobs:
           node-version: 20
 
       - name: Ensure the four QA accounts exist (CAS-1687)
+        if: ${{ inputs.human_email == '' && !inputs.human_clear }}
         run: |
           # Idempotent: a no-op when all four exist; otherwise rebuild the set (reset = teardown + create, so a
           # partial set never leaves `create` refusing). Staging only - the guard in qa.sim.accounts and the step above.
@@ -70,10 +101,11 @@ jobs:
             python -m qa.sim.accounts reset
           fi
       - name: Account ids (the four QA accounts)
+        if: ${{ inputs.human_email == '' && !inputs.human_clear }}
         run: python -m qa.sim.accounts list | tee "$RUNNER_TEMP/accounts.txt"
 
       - name: Run the journey(s)
-        if: ${{ !inputs.firstdays }}
+        if: ${{ inputs.human_email == '' && !inputs.human_clear && !inputs.firstdays }}
         env:
           JOURNEY: ${{ inputs.journey }}
           SEND: ${{ inputs.send }}
@@ -91,7 +123,7 @@ jobs:
             --accounts-file "$RUNNER_TEMP/accounts.txt" $SEND_FLAG
 
       - name: Run the first ten days (CAS-1555)
-        if: ${{ inputs.firstdays }}
+        if: ${{ inputs.human_email == '' && !inputs.human_clear && inputs.firstdays }}
         env:
           SEND: ${{ inputs.send }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}   # moves auth.users.created_at on STAGING; qa.sim.age_account refuses any non-staging project
@@ -106,6 +138,46 @@ jobs:
           SEND_FLAG=""
           if [ "$SEND" = "true" ]; then SEND_FLAG="--send"; fi
           python -m monitor.firstdays --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" $SEND_FLAG
+
+      # CAS-2006: human-test mode - exactly human-test-day.yml's "Advance the account" step (CAS-1911/CAS-1912).
+      - name: Refuse to run the human test against the live project (CAS-2006)
+        if: ${{ inputs.human_email != '' || inputs.human_clear }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_DB_URL" ]; then
+            echo "Supabase secrets absent from the staging environment - aborting."; exit 1
+          fi
+          case "$SUPABASE_URL$SUPABASE_DB_URL" in
+            *ypccfyatejejslzlfrbf*) echo "This is the LIVE project - staging only. Aborting."; exit 1 ;;
+          esac
+
+      - name: Advance the human-test account (CAS-2006)
+        if: ${{ inputs.human_email != '' || inputs.human_clear }}
+        env:
+          EMAIL: ${{ inputs.human_email }}
+          DAY: ${{ inputs.human_day }}
+          SEND: ${{ inputs.human_send }}
+          RESTORE_TO: ${{ inputs.human_restore_to }}
+          TIMELINE: ${{ inputs.human_timeline }}
+          CLEAR: ${{ inputs.human_clear }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
+          CASCADE_SITE_URL: ${{ secrets.SITE_URL }}
+          ALERT_ANSWER_SECRET: ${{ secrets.ALERT_ANSWER_SECRET }}
+        run: |
+          if [ "$CLEAR" = "true" ]; then
+            python -m qa.sim.film_timeline --clear
+          elif [ -n "$RESTORE_TO" ]; then
+            python -m qa.sim.advance_day --email "$EMAIL" --restore --original "$RESTORE_TO"
+          else
+            SEND_FLAG=""
+            if [ "$SEND" = "true" ]; then SEND_FLAG="--send"; fi
+            TIMELINE_FLAG=""
+            if [ -n "$TIMELINE" ]; then TIMELINE_FLAG="--timeline $TIMELINE"; fi
+            python -m qa.sim.advance_day --email "$EMAIL" --day "$DAY" $SEND_FLAG $TIMELINE_FLAG
+          fi
 
       # CAS-1588: record this run's results per QA area in the cascade-qa database. Never turns the run red.
       - name: Record results in cascade-qa (CAS-1588)
