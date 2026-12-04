@@ -235,6 +235,11 @@ jobs:
           fi
       - name: Account ids (the four QA accounts)
         run: python -m qa.sim.accounts list | tee "$RUNNER_TEMP/accounts.txt"
+      # CAS-1926: the simulate owns its fixture. Set notify_prefs (in_app + email on) for the four QA accounts, record
+      # the prior values, and put them back in the always() step below. Fails "QA account fixture not ready" if it cannot.
+      - name: QA account fixture - notify_prefs on (CAS-1926)
+        id: fixture
+        run: python -m qa.sim.fixture prepare --state "$RUNNER_TEMP/notify-prefs-prior.json"
       # CAS-1888: the single `--journey all` process outran the job (cancelled, no log). They share the four QA accounts,
       # so they cannot be sharded across jobs; instead run EVERY journey file one at a time, each with its own time
       # cap, so one slow journey cannot take the rest (or the log upload) with it. Each journey prints its own
@@ -258,11 +263,14 @@ jobs:
           done
           exit "$WORST"
       - name: First ten days (send false)
-        if: always()
+        if: always() && steps.fixture.outcome == 'success'
         timeout-minutes: 20
         run: |
           set -o pipefail
           python -u -m monitor.firstdays --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee nightly-logs/firstdays.log
+      - name: QA account fixture - restore notify_prefs (CAS-1926)
+        if: always() && steps.fixture.outcome != 'skipped'
+        run: python -m qa.sim.fixture restore --state "$RUNNER_TEMP/notify-prefs-prior.json"
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
