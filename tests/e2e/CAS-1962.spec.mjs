@@ -19,6 +19,10 @@ test("CAS-1962: x appears with text, tap clears field and results, keeps focus, 
   const ib = await input.boundingBox(), cb = await clr.boundingBox();
   expect(cb.x).toBeGreaterThan(ib.x);
   expect(cb.x + cb.width).toBeLessThanOrEqual(ib.x + ib.width);
+  // CAS-1964: the button's own box is at least 44x44 and the typed text is padded clear of it.
+  expect(cb.width).toBeGreaterThanOrEqual(44);
+  expect(cb.height).toBeGreaterThanOrEqual(44);
+  expect(await input.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(44);
   await input.focus();
   await clr.tap();
   await expect(input).toHaveValue("");
