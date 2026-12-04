@@ -1,4 +1,4 @@
-# CAS-1708 stage 2: parts C, D, E of the onboarding v2 case rewrite. C needs seeded accounts on the local/staging stack, so it is declared planned until its tests exist.
+# CAS-1708 stage 2: parts C, D, E of the onboarding v2 case rewrite. C01, C02, C04 are unit-tested (CAS-1924). C03 stays planned: the existing-account migration runs inline in the account load and needs a seeded account on the local stack.
 - id: ONBV2-001
   part: A
   title: "No agent name anywhere - a stored name 'Nova' appears on no screen and nothing sets one (CAS-1708 D)"
@@ -64,28 +64,26 @@
     - tests/e2e/CAS-1708-banners.spec.mjs
 - id: ONBV2-C01
   part: A
-  status: planned
   title: "Cinema releases pinned list made by onboarding - only-cinema-releases on, Upcoming and In cinemas only, How far back 1 year (CAS-1708 C)"
-  how: browser
+  how: unit
   area:
     - cinema-list
   expect:
     - "the pinned list is Cinema releases with the only-cinema-releases setting on; it shows only Upcoming and In cinemas films; How far back = 1 year"
     - "every genre Include; onboarding Favourites are Favourite; genres Off in onboarding stay Include here"
   refs:
-    - oafOpen()
+    - tests/js/onbv2-cinema-list.test.mjs
 - id: ONBV2-C02
   part: A
-  status: planned
   title: "Me list matches onboarding; Partner and Family lists exist when partner / kids are on (CAS-1708 B, C)"
-  how: browser
+  how: unit
   area:
     - cinema-list
   expect:
     - "the Me list matches onboarding exactly (Off / Include / Favourite) with How many = Best 80"
     - "with partner and/or kids on, the Partner and Family lists exist with the genres the removed screens preselected"
   refs:
-    - oafOpen()
+    - tests/js/onbv2-cinema-list.test.mjs
 - id: ONBV2-C03
   part: A
   status: planned
@@ -99,15 +97,14 @@
     - oafOpen()
 - id: ONBV2-C04
   part: A
-  status: planned
   title: "Alerts follow Favourite genres only, not Cinema releases' all-Include genres (CAS-1708 C)"
-  how: browser
+  how: unit
   area:
     - cinema-list
   expect:
     - "rental and streaming alerts still fire although Cinema releases is cinema-only; all genres on in Cinema releases adds no alerts for non-favourites"
   refs:
-    - oafOpen()
+    - tests/js/onbv2-cinema-list.test.mjs
 - id: CINLIST-001
   part: B
   title: "Review: Cinema releases list and Me list at 390x844 - titles, empty state, copy and lists make sense (CAS-1869)"
