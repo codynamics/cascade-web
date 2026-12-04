@@ -1282,6 +1282,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-1922: .m is overflow:hidden, which drops a flex item's automatic min-width to 0, so with flex-shrink 1 the
      wrapped awards row squeezed .m.osc to 86px while its content ("🏆 N Oscars") needed 108. flex-shrink 0 lets a chip
      keep its content width (max-width:100% still caps it at the row, and it wraps its label past that). */
+  /* CAS-1986: CAS-1922 held the chip's width but it is still inline-flex, whose items ("🏆 ", N, " Oscars") cannot wrap
+     inside it, so when the row is narrower than their sum (108 vs 86 at 1.6x) they overflow the overflow:hidden chip.
+     Expanded, the chip is a plain block of inline text instead, so the label wraps inside the chip's own width. */
+  .card.expanded .r-awards .m,.filmpage .r-awards .m{display:inline-block;line-height:1.3;overflow-wrap:anywhere}
   /* CAS-436: .awx is now the .cval of the Awards .credit row (see above) — its own show/hide and spacing
      rules are inherited from .credit/.expand, so it only needs its internal line layout. */
   .awx{display:flex;flex-direction:column;gap:5px}
