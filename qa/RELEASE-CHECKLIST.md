@@ -326,9 +326,10 @@
   - each of the four first-days accounts gets exactly the alerts its expectation file lists, on the day it lists
 - [ ] **FIRSTDAYS-002** Catch-up alert is sent once for a new account, then daily alerts follow _(unit, auto)_
   - the catch-up digest uses kind catchup_alert and is not repeated the next day
-- [ ] **FIRSTDAYS-003** Day 0: the Watch tutorial starts by itself; Alerts is empty (planned: CAS-1945) _(planned, manual)_
-  - a new account's first Watch visit starts the Watch tutorial without a tap
-  - Alerts is empty and says "<agent> reports every morning"
+- [ ] **FIRSTDAYS-003** Day 0: the first Watch visit offers the Watch tutorial; Alerts is empty _(browser, auto)_
+  - a new account's first Watch visit offers the Watch tutorial (the New to Cascade? banner); it starts on a tap, not by itself (CAS-1702)
+  - Alerts is empty: it says "No alerts today." and "Nothing new yet. You'll see it here first.", with no film rows
+  - tapping the banner starts the Watch tutorial
 - [ ] **FIRSTDAYS-004** Day +1 catch-up: top 3 in cinemas, 5 coming, 10 streaming on the member's services _(firstdays, auto)_
   - top 3 in cinemas, top 5 coming to cinemas, top 10 streaming on the member's own services
   - watched films and empty groups are skipped
@@ -344,11 +345,12 @@
   - shown at most 3 times in total, counted in user_prefs.view.rnudge.rem
   - never in a visit that already showed a tutorial or banner
   - events taste_reminder_shown and taste_reminder_dismiss are recorded
-- [ ] **FIRSTDAYS-007** Taste card after 10+ ratings and a real adjustment of 5+ points (planned: CAS-1945) _(planned, manual)_
-  - the card says "<agent> has learned something" and names the strongest adjustment
-  - See Taste opens the current Taste screen (alerts and learning only, CAS-1594): the adjustment it names is visible there as a sub-genre step
-  - shown once
+- [ ] **FIRSTDAYS-007** Taste card after 10+ ratings and a real adjustment of 5+ points _(browser, auto)_
+  - with 10 skewed ratings the card says "Your agent has learned something" and names the strongest adjustment (the app's own text)
+  - See Taste opens the Taste screen (alerts and learning only, CAS-1594)
+  - shown once, whether it was opened or dismissed
   - events taste_card_shown, taste_card_open and taste_card_dismiss are recorded
+  - with 10 ratings and no 5-point adjustment no card shows
 - [ ] **FIRSTDAYS-008** Day +7 first-week recap email "Your first week with <agent>" _(unit, auto)_
   - merged into the 17:00 email with no push
   - lists films alerted and up to 5 still to decide (newest first, with the Watch On / Watched buttons), rating count as one text line
@@ -377,9 +379,9 @@
   - with 10 ratings but a best adjustment under 5 points no taste line is in the email
 - [ ] **FIRSTDAYS-015** A failed send does not count as sent: the taste line goes in the next successful email _(unit, auto)_
   - a failed send does not record the line as sent; the next successful email carries it once
-- [ ] **FIRSTDAYS-016** Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once (planned: CAS-1945) _(planned, manual)_
-  - account a reaches 10 skewed Watched ratings by day 6, so its day-6 or day-7 17:00 email carries the taste line once
-  - day 8's email does not carry it
+- [ ] **FIRSTDAYS-016** Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once _(firstdays, auto)_
+  - account a is seeded with 10 skewed Watched ratings by day 6 (qa.sim.ratings, put back after the run), so the first 17:00 email after that (the day-7 recap, on day 7 or 8 by the clock) carries the taste line once
+  - no later email carries it; a seeded account whose first email lacks the line is a FAIL
 - [ ] **FIRSTDAYS-017** Review: the day-N banners and emails a new member gets read right, in order, on staging _(claude, manual)_
   - at 390x844 on staging, for a freshly aged first-days account, each day's banner shows the right day's copy, once, and does not cover what it describes
   - each day's email matches the expectation file for that day: right alerts, plain copy, no agent name, no invented count or urgency

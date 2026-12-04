@@ -1,6 +1,7 @@
 {
   "account": "a",
   "tutorial_banner_key": "moods",
+  "seed_ratings": {"by_day": 6, "count": 10, "skew": true, "note": "CAS-2002 / FIRSTDAYS-016: 10 skewed Watched ratings by day 6 (qa.sim.ratings, restored after the run); the first email after that (the day-7 recap, day 7 or 8 by the clock) carries the taste line once, and no later one does"},
   "days": {
     "0": {
       "run": false,
