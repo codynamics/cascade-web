@@ -243,7 +243,10 @@ test("Dynamic Type: Watch, the film card, Agents and Moving do not clip (CAS-960
 
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
-  await expect(page.locator(".ag-add")).toBeInViewport();
+  // CAS-2005: the one-agent model (CAS-1339) replaced the agents list and its ".ag-add" button with the
+  // "Your taste" screen; its heading and first genre row are what must stay reachable at the larger text size.
+  await expect(page.locator("#agentsBody .osh")).toBeInViewport();
+  await expect(page.locator("#agentsBody #oaList .oarow").first()).toBeInViewport();
   await assertNoOverflow(page, "Agents");
 
   // openMovingScreen() closes Agents itself (see its own closeAgentsScreen() call) — opening Agents again
