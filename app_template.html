@@ -24545,7 +24545,7 @@ function renderFindScreen(){
                placeholder="Search titles, actors, directors — commas to combine" aria-label="Search titles, actors, directors — commas to combine"
                oninput="onFindSearchInput(this.value)" onkeydown="onFindSearchKeydown(event)">
         <button class="searchclear" id="findSearchClear" aria-label="Clear search" type="button" hidden
-                onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()"
+                onmousedown="event.preventDefault()"
                 onclick="clearFindSearch()">×</button>
       </div>
       <button class="ca-btn" id="findSearchBtn" type="button" onclick="runFindSearch()">Search</button>
