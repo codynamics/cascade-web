@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-264 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+268 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -242,8 +242,16 @@
   - play the Database tutorial: step 1 rings only the Database tab (not Taste, Alerts or Watch), and at every step no other nav tab carries a ring
 - [ ] **TUT-031** Tutorials rows show Started / ✓ Watched from the tour's own progress _(browser, auto)_
   - a fresh account's Tutorials rows carry no chip; skipping a tour part-way shows Started; finishing with Done shows ✓ Watched in the ✓ Added cyan; an old {played:true} record shows Started
+- [ ] **TUT-COPY** Every control a tutorial step names in bold is on screen at that step (CAS-1943) _(browser, auto)_
+  - each <b> name in a step's text is visible on screen at that step, so copy describing a removed control fails; four documented exemptions (an example list name, a closed-menu row, an icon glyph, a conditional button) are listed in the spec
 - [ ] **TUT-GEO** Every tour step lands on its target and holds still (390x844) _(browser, auto)_
   - ring on the target, arrow tip on the target, bubble on screen and clear of it, nothing moves 500 ms after the bubble shows, no step skipped. Any ticket that adds, removes or changes a tour step updates tests/e2e/tutorial-geometry.spec.mjs in the same commit
+- [ ] **TUT-RING** Tutorial ring is centred on its target at 390x844, on every step of every tour (CAS-1943) _(browser, auto)_
+  - after each step settles, the centre of the ring (#tutHole, or the union of the multi-target rings) is within 2px of the centre of the union of the step's target rects, on all six tours
+- [ ] **TUT-RING-INSET** Tutorial ring stays centred with a 47px top safe-area inset (CAS-1943) _(browser, auto)_
+  - with 47px of top padding on the page (the app's env(safe-area-inset-top) consumption, simulated), the ring centre is within 2px of the target-union centre on every step of every tour
+- [ ] **TUT-RING-SCROLL** Tutorial ring stays centred on its target after the page is scrolled mid-step (CAS-1943) _(browser, auto)_
+  - scroll the page during each step, wait for the scroll to end, and the ring centre is still within 2px of the target-union centre (the CAS-1941 late-scroll defect)
 - [ ] **WATCH-001** Header carries Watch, Alerts, Find and Agents in one row at every phone width _(browser, auto)_
   - four nav items share one row at 390 and 430 px, menu on the far right, one shared selected style
 - [ ] **WATCH-002** Watch top has two stage groups and moods, collapses only on a tap _(browser, auto)_

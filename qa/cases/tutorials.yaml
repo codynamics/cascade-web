@@ -360,3 +360,66 @@
   refs:
     - tests/e2e/CAS-1787.spec.mjs
     - tutStatusOf()
+- id: TUT-RING
+  part: A
+  title: "Tutorial ring is centred on its target at 390x844, on every step of every tour (CAS-1943)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+    - m-tutorials
+  expect:
+    - "after each step settles, the centre of the ring (#tutHole, or the union of the multi-target rings) is within 2px of the centre of the union of the step's target rects, on all six tours"
+  refs:
+    - tests/e2e/tutorial-ring.spec.mjs
+    - tutorialReposition()
+- id: TUT-RING-SCROLL
+  part: A
+  title: "Tutorial ring stays centred on its target after the page is scrolled mid-step (CAS-1943)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+  expect:
+    - "scroll the page during each step, wait for the scroll to end, and the ring centre is still within 2px of the target-union centre (the CAS-1941 late-scroll defect)"
+  refs:
+    - tests/e2e/tutorial-ring.spec.mjs
+    - tutLateReposition()
+- id: TUT-RING-INSET
+  part: A
+  title: "Tutorial ring stays centred with a 47px top safe-area inset (CAS-1943)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+  expect:
+    - "with 47px of top padding on the page (the app's env(safe-area-inset-top) consumption, simulated), the ring centre is within 2px of the target-union centre on every step of every tour"
+  refs:
+    - tests/e2e/tutorial-ring.spec.mjs
+- id: TUT-COPY
+  part: A
+  title: "Every control a tutorial step names in bold is on screen at that step (CAS-1943)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+  expect:
+    - "each <b> name in a step's text is visible on screen at that step, so copy describing a removed control fails; four documented exemptions (an example list name, a closed-menu row, an icon glyph, a conditional button) are listed in the spec"
+  refs:
+    - tests/e2e/tutorial-ring.spec.mjs
