@@ -12087,10 +12087,13 @@ function watchCarryStageToList(){
 }
 // CAS-1786: a fresh sign-in or a new account lands on Me › Streaming (no Me: the first list after Cinema
 // releases, else Cinema releases). Deep links, held batch links and push taps win (they set the yield flag).
-// A reopen never gets here: only the auth-change path sets watchLandingPending.
+// CAS-1960: a cold open (boot-restore) lands the same way; a return from the background does not.
 let watchLandingPending = false, watchLandingYield = false;
+// CAS-1960: true once this session's landing step has run; from then on loadUserPrefs never moves the list.
+let watchMoodLanded = false;
 function applySignInLanding(){
   watchLandingPending=false;
+  watchMoodLanded=true;
   if(watchLandingYield){ watchLandingYield=false; return false; }
   const list=watchMoodsList();
   const target=list.find(m=>m.id==="me") || list.find(m=>m.id!=="releases") || list.find(m=>m.id==="releases") || list[0];
@@ -29604,6 +29607,7 @@ function acctFetchKeepalive(init){
   // and nothing namespaced left to switch away from (CAS-957's acctKey is retired): a different account
   // signing in next finds a genuinely clean device, not a leftover cache to avoid inheriting.
   function signOutReset(){
+    watchMoodLanded = false;   // CAS-1960
     wipeAccountLocalState();
     replaceCascades([]);
     watched.clear(); disliked.clear(); blocked.clear(); indifferent.clear(); wowed.clear(); enjoyed.clear();
@@ -29669,7 +29673,7 @@ function acctFetchKeepalive(init){
         // requires. membCompleteNewMembership() clears the flag and drives the equivalent fan-out itself
         // once that RPC actually resolves.
         // CAS-1786: a fresh sign-in (not boot-restore) lands on Me › Streaming once the fan-out settles.
-        watchLandingPending = true; watchLandingYield = false;
+        watchLandingPending = true; watchLandingYield = false; watchMoodLanded = false;
         if(!onbMembershipInFlight) fireAccountFanout('auth-change');
         // CAS-1205: unconditional, ahead of applyPendingAnswer — swaps an already-open film page from the
         // visitor to the member version even when there's no pending answer to apply (rule 9). When there
@@ -29689,6 +29693,7 @@ function acctFetchKeepalive(init){
   if(accountActive()){
     currentUser = uid();
     try{ localStorage.setItem("cascade_had_account","1"); }catch(e){}
+    watchLandingPending = true; watchMoodLanded = false;   // CAS-1960: a cold open lands on Me › Streaming too
     fireAccountFanout('boot-restore');
     refreshOpenFilmPage();   // CAS-1205: same reasoning as the auth-change listener's own call, just above
     applyPendingAnswer();   // CAS-1196: already signed in at boot — see applyPendingAnswer's own comment
@@ -30906,7 +30911,13 @@ function acctFetchKeepalive(init){
         v.starred.filter(id=>typeof id==="number").forEach(id=>starredIds.add(id));
       }
       findSearchSaved = typeof v.findQ==="string" ? v.findQ : "";   // Lee, 2026-11-17: Database search, per login
-      watchMoodSel = (typeof v.mood==="string" && watchMoods.some(m=>m.id===v.mood)) ? v.mood : watchMoods[0].id;
+      // CAS-1960: once the landing step has run, the saved view never moves the selection (only the person's own
+      // tap, a deep link, a batch link or a push tap may); a list that no longer exists falls back to the first.
+      if(!watchMoodLanded){
+        watchMoodSel = (typeof v.mood==="string" && watchMoods.some(m=>m.id===v.mood)) ? v.mood : watchMoods[0].id;
+      } else if(!watchMoods.some(m=>m.id===watchMoodSel)){
+        watchMoodSel = watchMoods[0].id;
+      }
       applyMoodToState(currentMood());
       if(typeof v.tutorialSeen==="boolean") tutorialSeenFlag = v.tutorialSeen;
       if(typeof v.tourV2Seen==="boolean") tourV2SeenFlag = v.tourV2Seen;

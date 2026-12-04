@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-268 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+272 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -277,6 +277,14 @@
   - npm run test:engine exits 0
 - [ ] **WATCH-012** Accessibility scan of the five highest-traffic surfaces _(browser, auto)_
   - axe finds no violations on onboarding, Watch, Agents, Moving and the film card at 390x844
+- [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
+  - Me › Streaming on screen after every account load settles plus 3 s
+- [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_
+  - Me › Streaming on screen after every account load settles plus 3 s
+- [ ] **WATCH-LAND-C** A deep link on a cold open still wins over the Me › Streaming landing _(browser, auto)_
+  - the deep-linked film or list is not overridden by the landing
+- [ ] **WATCH-LAND-D** Cold open with no Me list lands on the first list after Cinema releases _(browser, auto)_
+  - the first list after Cinema releases is selected
 
 ## Part B
 
