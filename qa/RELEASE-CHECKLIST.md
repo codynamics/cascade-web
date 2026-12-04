@@ -142,7 +142,7 @@
   - the already-used message from MEMB_PROMO_MSG
 - [ ] **MEMB-012** Sign-up: already a member _(unit, auto)_
   - the already-a-member message from MEMB_PROMO_MSG
-- [ ] **MEMB-013** Sign-up: right code gives a free year (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **MEMB-013** Sign-up: right code gives a free year _(unit, auto)_
   - the account gets a free year
   - the code screen must not say "Start your free month"
 - [ ] **MEMB-014** Sign-up: invalid email _(unit, auto)_
@@ -320,7 +320,7 @@
   - the banner shows only on a screen whose tutorial has not been played
   - each screen's banner shows on its first 3 visits, at most once per visit, counted per screen (a new visit is an app open or a return after 30+ minutes)
   - X hides the banner for that visit only and counts as one of the 3; it never ends the banners early
-- [ ] **FIRSTDAYS-006** Rating reminder card from day +2 while fewer than 5 Watched ratings (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **FIRSTDAYS-006** Rating reminder card from day +2 while fewer than 5 Watched ratings _(unit, auto)_
   - the card is never a rating sheet and has a ✕
   - shown at most 3 times in total, counted in user_prefs.view.rnudge.rem
   - never in a visit that already showed a tutorial or banner
@@ -336,13 +336,13 @@
   - batch kind recap; each named film has a ledger row and the recap has its own view in Alerts
   - sent even with nothing left ("You're all caught up.")
   - sent once: a failed send retries the same day, days 6 and 8 never send it
-- [ ] **FIRSTDAYS-009** Across all ten days: at most one email and one push a day; one card or banner per visit (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **FIRSTDAYS-009** Across all ten days: at most one email and one push a day; one card or banner per visit _(unit, auto)_
   - no account gets more than one email or one push on any day
   - at most one card or banner per visit, never a pop-up
 - [ ] **FIRSTDAYS-010** A push or email link opens its own "From your email" view in Alerts _(browser, auto)_
   - the view has the band, an All alerts button and a To decide row until every film is answered
   - an emailed film stays in its view, tagged Watched, after it is watched
-- [ ] **FIRSTDAYS-011** Never: any one-off rating exercise (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **FIRSTDAYS-011** Never: any one-off rating exercise _(unit, auto)_
   - no "Seen any of these?" sheet, no rating push and no rating email prompt on any day
   - finding one fails the run
 - [ ] **FIRSTDAYS-012** Buttons: wording in emails and Alerts is exactly the app's _(unit, auto)_

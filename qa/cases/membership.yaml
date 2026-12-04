@@ -127,15 +127,16 @@
     - "tests/js/cas1565-promo-code.test.mjs"
 - id: MEMB-013
   part: A
-  title: "Sign-up: right code gives a free year (planned: CAS-1583 follow-up check)"
-  how: planned
+  title: "Sign-up: right code gives a free year"
+  how: unit
   area:
     - signup
   expect:
     - "the account gets a free year"
     - "the code screen must not say \"Start your free month\""
   refs:
-    - "tests/js/cas1565-promo-code.test.mjs"
+    - tests/js/cas1925-firstdays-cards.test.mjs
+    - tests/js/cas1565-promo-code.test.mjs
 - id: MEMB-014
   part: A
   title: "Sign-up: invalid email"
