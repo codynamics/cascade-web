@@ -12,6 +12,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 import monitor.__main__ as monitor_main
+from monitor.tests._held_guard import setUpModule, tearDownModule  # noqa: F401  CAS-1923
 from monitor.batches import batch_url, ensure_batch, sydney_date
 from monitor.catchup import STAGES, catchup_hits, due_users, suppress_caught_up
 from monitor.matching import Hit
