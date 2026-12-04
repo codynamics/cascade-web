@@ -23984,11 +23984,39 @@ function movingCardHTML(row){
 // One why-line per group, above its first card only — the rest of the group's cards carry no why-line
 // of their own, so a run of matching rows says its reason exactly once.
 function movingLaneHTML(rows){
-  return movingRowGroups(rows).map(g=>
-    g.rows.map((row,i)=>row.batch
-      ? batchItemHTML(row, i===0?movingWhyHTML(g):"")
-      : `<div class="mvitem">${i===0?movingWhyHTML(g):""}${movingCardHTML(row)}</div>`).join("")
-  ).join("");
+  return movingLaneItems(rows).map(movingItemHTML).join("");
+}
+// CAS-1921: the lane's rows flattened to one item each (the why-line rides on the first row of its group), so
+// the list can be painted in slices without a slice boundary repeating or dropping a why-line.
+function movingLaneItems(rows){
+  const items=[];
+  movingRowGroups(rows).forEach(g=>g.rows.forEach((row,i)=>items.push({row, why:i===0?movingWhyHTML(g):""})));
+  return items;
+}
+function movingItemHTML(it){
+  return it.row.batch
+    ? batchItemHTML(it.row, it.why)
+    : `<div class="mvitem">${it.why}${movingCardHTML(it.row)}</div>`;
+}
+// CAS-1921: a fresh guest's Alerts holds ~2,000 rows; painting them all in one task blocked the page for ~13 s
+// (and starved the NOTIF-001 tap-before-boot test). The first MOVING_FIRST_PAINT cards paint at once, the rest
+// are appended in idle-time chunks. Every film still appears; a re-render cancels the chunks still pending.
+const MOVING_FIRST_PAINT=100, MOVING_CHUNK=60;
+let movingPaintToken=0;
+function movingPaintRest(queue, token){
+  if(token!==movingPaintToken || !queue.length) return;
+  const idle=window.requestIdleCallback ? (f=>window.requestIdleCallback(f,{timeout:500})) : (f=>setTimeout(f,16));
+  idle(()=>{
+    if(token!==movingPaintToken) return;
+    const job=queue[0];
+    const list=document.getElementById(job.listId);
+    if(!list){ queue.shift(); movingPaintRest(queue, token); return; }
+    const part=job.items.splice(0, MOVING_CHUNK);
+    list.insertAdjacentHTML("beforeend", part.map(movingItemHTML).join(""));
+    observeLazyPosters(list);
+    if(!job.items.length) queue.shift();
+    movingPaintRest(queue, token);
+  });
 }
 // movingSeen no longer decides whether a row renders — every row inside the selected window shows, full
 // stop. It is still upserted here so movingUnseenCount() (the chip badge — the only thing movingSeen is
@@ -24054,9 +24082,16 @@ function renderMovingScreen(markSeen){
   // CAS-869: two levels of grouping — status section first (movingSections, the Watch listing's own
   // LISTING_ORDER/primaryStatus test), the existing per-agent lanes (movingLanes, unchanged) inside each.
   const sections=movingSections(shownRows);
+  const paintToken=++movingPaintToken, restQueue=[];
+  let paintBudget=MOVING_FIRST_PAINT, laneSeq=0;
   const sectionsHTML=sections.map(({g,lanes})=>{
     const total=lanes.reduce((n,l)=>n+l.rows.length,0);
     const lanesHTML=lanes.map(lane=>{
+      const items=movingLaneItems(lane.rows);
+      const first=items.splice(0, paintBudget);
+      paintBudget-=first.length;
+      const listId=`mvlist-${laneSeq++}`;
+      if(items.length) restQueue.push({listId, items});
       const tint=cascadeRankTint(lane.cascade);
       const name=agentHeadingHTML(lane.cascade);
       // CAS-636: tapping the lane heading lands on Watch with that agent selected — the same destination the
@@ -24064,7 +24099,7 @@ function renderMovingScreen(markSeen){
       const clickable = ` role="button" tabindex="0" data-cid="${escA(lane.cascade.id)}" onclick="openMovingAgentEl(this)" style="cursor:pointer"`;
       return `<div class="ablock${tint?` agrank-${tint}`:""}">
         <div class="grouphead sub"${clickable}><span>${name}</span><span class="gcount" style="margin-left:auto">${lane.rows.length}</span></div>
-        <div class="mvlist">${movingLaneHTML(lane.rows)}</div>
+        <div class="mvlist" id="${listId}">${first.map(movingItemHTML).join("")}</div>
       </div>`;
     }).join("");
     return `<div class="group" data-g="${g}">
@@ -24080,6 +24115,7 @@ function renderMovingScreen(markSeen){
   observeLazyPosters($("movingBody"));   // CAS-1103: movingLaneHTML's cards carry the same lazy poster tiles
   renderJumpBar({jumpBarId:"movingJumpBar", listCtlId:"movingListCtl", groupsSel:"#movingGroups .group", isOwn:()=>false, label:"Jump to"});
   syncHeaderHeight();   // CAS-852: #movingHead's height can change (window switch) — re-measure so the lane heading's --stickyh offset never drifts
+  movingPaintRest(restQueue, paintToken);   // CAS-1921
 }
 // CAS-650: switching the window re-renders in place.
 window.setMovingWindow=(key)=>{
