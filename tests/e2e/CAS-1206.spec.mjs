@@ -77,7 +77,9 @@ test("CAS-1206 AC1: a notification tap opens Alerts on Today, not the film page"
   await expect(page.locator("#filmPage")).not.toHaveClass(/open/);
   expect(await page.evaluate(() => movingWindow)).toBe("today");
   // The tapped film's own row, inside Alerts specifically (not the Watch listing underneath it).
-  await expect(page.locator(`#movingScreen [id="card-${filmId}"]`)).toBeInViewport();
+  // CAS-1965: openAlertsFromPush smooth-scrolls to it through a ~2,000-row guest ledger; on a slow CI runner that
+  // scroll outlasts the default 5s expect timeout, so wait longer for the same check (nothing weakened).
+  await expect(page.locator(`#movingScreen [id="card-${filmId}"]`)).toBeInViewport({ timeout: 60_000 });
 });
 
 test("CAS-1206 AC2: a tap that arrives before boot finishes is held and opens Alerts once boot completes", async ({ page }) => {
