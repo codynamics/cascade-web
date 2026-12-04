@@ -1679,8 +1679,18 @@ test("CAS-919: the score row reads Watchmode fields as People/Critics, a missing
   await page.evaluate((filmId) => {
     const m = MOVIES.find(x => x.tmdb_id === filmId);
     m.wm_critic_score = null;
-    fastPatchFindRow(filmId);
+    // CAS-2001: nulling Critics lowers this film's score, and after a daily catalogue refresh the film at the
+    // top of the list can fall out of the list's own rules/cap — fastPatchFindRow then returns false and
+    // leaves the stale card ("film left the list" no-op). The row's rendering is what this test is about, not
+    // list membership, so when the patch declines, swap in the same card HTML the patch would have produced.
+    if(!fastPatchFindRow(filmId)){
+      const t=document.createElement("template");
+      t.innerHTML=cardHTML(m, isFresh(m), {inWatch:true}).trim();
+      rowFor(filmId).replaceWith(t.content.firstElementChild);
+    }
   }, id);
+  await expect(page.locator(`#card-${id} .mrow.r-scores .m`, { hasText: "Critics" })).toHaveClass(/muted/);
+  await expect(page.locator(`#card-${id} .mrow.r-scores .m`, { hasText: "People" })).toContainText("7.6");
   await expect(criticsCell).toHaveClass(/muted/);
   await expect(criticsCell).toContainText("–");
   await expect(peopleCell).toContainText("7.6");     // the other cell is unaffected
