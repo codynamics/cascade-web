@@ -169,7 +169,7 @@
     - "tests/js/cas1565-promo-code.test.mjs"
 - id: MEMB-017
   part: A
-  title: "Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1583 follow-up check)"
+  title: "Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1945)"
   how: planned
   area:
     - onboarding

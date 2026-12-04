@@ -453,7 +453,7 @@ if(typeof window.CascadeAuth === "undefined"){
   cascades,
   // CAS-1549: the first run's own draft + commit, driven by qa/sim/build_account.mjs. oafState is reassigned
   // wholesale by oafOpen, so it is set through a setter; oneAgentBuildDraft/oneAgentCommit are the app's own.
-  oneAgentBuildDraft, oneAgentCommit, ONE_AGENT_SETUP_STYLES,
+  oneAgentBuildDraft, oneAgentCommit, ONE_AGENT_SETUP_STYLES, oamMigrateReleasesV5,
   setOafState(v){ oafState = v; },
   cascadeToRow: c => window.CascadeShape.cascadeToRow(c),
   get onbFlow(){ return onbFlow; },

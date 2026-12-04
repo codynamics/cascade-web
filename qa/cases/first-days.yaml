@@ -31,7 +31,7 @@
     - moment:newly_qualifies
 - id: FIRSTDAYS-003
   part: B
-  title: "Day 0: the Watch tutorial starts by itself; Alerts is empty (planned: CAS-1583 follow-up check)"
+  title: "Day 0: the Watch tutorial starts by itself; Alerts is empty (planned: CAS-1945)"
   how: planned
   area:
     - firstdays
@@ -92,7 +92,7 @@
     - rnudgeDecide()
 - id: FIRSTDAYS-007
   part: B
-  title: "Taste card after 10+ ratings and a real adjustment of 5+ points (planned: CAS-1583 follow-up check)"
+  title: "Taste card after 10+ ratings and a real adjustment of 5+ points (planned: CAS-1945)"
   how: planned
   area:
     - firstdays
@@ -222,7 +222,7 @@
     - "monitor/tests/test_cas1592_tasteline.py"
 - id: FIRSTDAYS-016
   part: B
-  title: "Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once (planned: CAS-1604)"
+  title: "Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once (planned: CAS-1945)"
   how: planned
   area:
     - firstdays

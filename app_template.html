@@ -23600,6 +23600,13 @@ window.oafGoBack=()=>{
 // Entry point — flowStart() opens it for a brand-new account ({mode:"new"}); afterSignIn() opens it for a
 // signed-in account with no v2 agent ({mode:"migrate"}). CAS-1344 retired the ?oneagent=setup entry and the
 // Agent screen's "Preview setup ›" link that used to be the only ways in.
+// CAS-1693 / ONBV2-C03 (CAS-1944): the releasesV:5 migration as a pure function so a test can seed it. A releases
+// record below 5 turns only-cinema-releases on and takes the name "Cinema releases" only where it still has the
+// default "Latest and Best"; a renamed list keeps its name; every other mood and field is left alone.
+function oamMigrateReleasesV5(moods){
+  return moods.map(m=>(m && m.v2 && m.id==="releases" && (m.releasesV||0)<5)
+    ? {...m, name: m.name==="Latest and Best" ? "Cinema releases" : m.name, cinemaOnly:true, releasesV:5} : m);
+}
 window.oafOpen=(opts)=>{
   opts=opts||{};
   // CAS-1612: a second open of the flow that is already on screen (afterSignIn's empty-account auto-start racing
@@ -30882,8 +30889,7 @@ function acctFetchKeepalive(init){
         // only where it is still the default — a renamed list keeps its name. In memory, piggybacked onto the
         // next real view write (a load must never write — CAS-1218/1243). Alerts/agent bars are untouched.
         if(watchMoods.some(m=>m && m.v2 && m.id==="releases" && (m.releasesV||0)<5)){
-          watchMoods = watchMoods.map(m=>(m && m.v2 && m.id==="releases" && (m.releasesV||0)<5)
-            ? {...m, name: m.name==="Latest and Best" ? "Cinema releases" : m.name, cinemaOnly:true, releasesV:5} : m);
+          watchMoods = oamMigrateReleasesV5(watchMoods);
           moodsProvisionPending={moods:watchMoods.map(m=>({...m}))};
         }
         // CAS-1374: Best 10 is retired — a v2 mood still saved with show:"10" reads as "20" once, in

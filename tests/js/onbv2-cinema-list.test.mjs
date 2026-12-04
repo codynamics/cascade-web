@@ -63,3 +63,22 @@ test("ONBV2-C04: alerts come from Favourite genres only, not Cinema releases' al
   const none = draftFor(E, {});
   assert.equal(Object.values(none.styles).some(anyAlert), false, "no favourites: no alerts at all");
 });
+
+test("ONBV2-C03: existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed list keeps its name (CAS-1708 C)", () => {
+  const E = loadEngine();
+  const me = {v2:true, id:"me", name:"Me", show:"80", years:3, cinemaOnly:false};
+  const dflt = {v2:true, id:"releases", name:"Latest and Best", releasesV:4, years:2, cinemaOnly:false};
+  const renamed = {v2:true, id:"releases", name:"My cinema picks", releasesV:4, years:2, cinemaOnly:false};
+  const a = E.oamMigrateReleasesV5([me, dflt]);
+  assert.equal(a[1].name, "Cinema releases");
+  assert.equal(a[1].cinemaOnly, true, "only-cinema-releases setting on");
+  assert.equal(a[1].releasesV, 5);
+  assert.equal(a[1].years, 2, "How far back untouched");
+  assert.deepEqual(a[0], me, "Me list untouched");
+  const b = E.oamMigrateReleasesV5([renamed]);
+  assert.equal(b[0].name, "My cinema picks", "a renamed list keeps its name");
+  assert.equal(b[0].cinemaOnly, true);
+  assert.equal(b[0].years, 2);
+  const c = E.oamMigrateReleasesV5(b);
+  assert.deepEqual(c, b, "a record already at 5 is left alone");
+});

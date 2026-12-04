@@ -86,15 +86,15 @@
     - tests/js/onbv2-cinema-list.test.mjs
 - id: ONBV2-C03
   part: A
-  status: planned
   title: "Existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed pinned list keeps its name (CAS-1708 C)"
-  how: browser
+  how: unit
   area:
     - cinema-list
   expect:
-    - "seeded on the local stack: a default Latest and Best becomes Cinema releases with the setting on; a renamed pinned list keeps its name with the setting on; Me list and how-far-back untouched"
+    - "seeded moods through the migration function: a default Latest and Best becomes Cinema releases with the setting on; a renamed pinned list keeps its name with the setting on; Me list and how-far-back untouched"
   refs:
-    - oafOpen()
+    - tests/js/onbv2-cinema-list.test.mjs
+    - oamMigrateReleasesV5()
 - id: ONBV2-C04
   part: A
   title: "Alerts follow Favourite genres only, not Cinema releases' all-Include genres (CAS-1708 C)"

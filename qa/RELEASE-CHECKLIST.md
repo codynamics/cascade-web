@@ -151,7 +151,7 @@
   - an email that already has an account is handled without a duplicate
 - [ ] **MEMB-016** Sign-up: network failure shows the offline message _(unit, auto)_
   - the offline message shows, never "Failed to fetch"
-- [ ] **MEMB-017** Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **MEMB-017** Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1945) _(planned, manual)_
   - services, windows, taste, agent and lists are in user_prefs and in the app, before and after reload
 - [ ] **MEMB-018** Signed-out cold load goes straight to the splash (CAS-1577) _(browser, auto)_
   - no frame of the main nav paints on a cold load before the splash or onboarding (CAS-1753: shell hidden in the markup until boot decides); an onboarded signed-in account sees the nav and never the splash
@@ -182,8 +182,8 @@
 - [ ] **ONBV2-C02** Me list matches onboarding; Partner and Family lists exist when partner / kids are on (CAS-1708 B, C) _(unit, auto)_
   - the Me list matches onboarding exactly (Off / Include / Favourite) with How many = Best 80
   - with partner and/or kids on, the Partner and Family lists exist with the genres the removed screens preselected
-- [ ] **ONBV2-C03** Existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed pinned list keeps its name (CAS-1708 C) _(browser, auto)_
-  - seeded on the local stack: a default Latest and Best becomes Cinema releases with the setting on; a renamed pinned list keeps its name with the setting on; Me list and how-far-back untouched
+- [ ] **ONBV2-C03** Existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed pinned list keeps its name (CAS-1708 C) _(unit, auto)_
+  - seeded moods through the migration function: a default Latest and Best becomes Cinema releases with the setting on; a renamed pinned list keeps its name with the setting on; Me list and how-far-back untouched
 - [ ] **ONBV2-C04** Alerts follow Favourite genres only, not Cinema releases' all-Include genres (CAS-1708 C) _(unit, auto)_
   - rental and streaming alerts still fire although Cinema releases is cinema-only; all genres on in Cinema releases adds no alerts for non-favourites
 - [ ] **OPS-001** Static lint guards pass _(unit, auto)_
@@ -315,7 +315,7 @@
   - each of the four first-days accounts gets exactly the alerts its expectation file lists, on the day it lists
 - [ ] **FIRSTDAYS-002** Catch-up alert is sent once for a new account, then daily alerts follow _(unit, auto)_
   - the catch-up digest uses kind catchup_alert and is not repeated the next day
-- [ ] **FIRSTDAYS-003** Day 0: the Watch tutorial starts by itself; Alerts is empty (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **FIRSTDAYS-003** Day 0: the Watch tutorial starts by itself; Alerts is empty (planned: CAS-1945) _(planned, manual)_
   - a new account's first Watch visit starts the Watch tutorial without a tap
   - Alerts is empty and says "<agent> reports every morning"
 - [ ] **FIRSTDAYS-004** Day +1 catch-up: top 3 in cinemas, 5 coming, 10 streaming on the member's services _(firstdays, auto)_
@@ -333,7 +333,7 @@
   - shown at most 3 times in total, counted in user_prefs.view.rnudge.rem
   - never in a visit that already showed a tutorial or banner
   - events taste_reminder_shown and taste_reminder_dismiss are recorded
-- [ ] **FIRSTDAYS-007** Taste card after 10+ ratings and a real adjustment of 5+ points (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **FIRSTDAYS-007** Taste card after 10+ ratings and a real adjustment of 5+ points (planned: CAS-1945) _(planned, manual)_
   - the card says "<agent> has learned something" and names the strongest adjustment
   - See Taste opens the current Taste screen (alerts and learning only, CAS-1594): the adjustment it names is visible there as a sub-genre step
   - shown once
@@ -366,7 +366,7 @@
   - with 10 ratings but a best adjustment under 5 points no taste line is in the email
 - [ ] **FIRSTDAYS-015** A failed send does not count as sent: the taste line goes in the next successful email _(unit, auto)_
   - a failed send does not record the line as sent; the next successful email carries it once
-- [ ] **FIRSTDAYS-016** Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once (planned: CAS-1604) _(planned, manual)_
+- [ ] **FIRSTDAYS-016** Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once (planned: CAS-1945) _(planned, manual)_
   - account a reaches 10 skewed Watched ratings by day 6, so its day-6 or day-7 17:00 email carries the taste line once
   - day 8's email does not carry it
 - [ ] **FIRSTDAYS-017** Review: the day-N banners and emails a new member gets read right, in order, on staging _(claude, manual)_
