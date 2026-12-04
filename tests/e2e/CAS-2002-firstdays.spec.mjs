@@ -59,6 +59,8 @@ async function tasteCardDay(page, skew){
   expect(picked.ratings).toBe(10);
   const adj = await page.evaluate(rows => {
     window.CascadePersistence.applyFilmRows(rows);
+    // The sign-in render above drew a reminder for 0 ratings and a visit keeps its card; start the visit afresh now the ratings are in.
+    rnudgeMap = { rem: 0, taste: false }; rnudgeVisit = null; rnudgeVisitGone = false;
     rnudgeSync();
     return rnudgeRatingsCount() >= 10 ? rnudgeBestAdjustment() : null;
   }, picked.rows);
