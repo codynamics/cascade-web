@@ -10,8 +10,8 @@ import { pickRatings } from "../../qa/sim/seed_ratings.mjs";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-async function signedInAccount(page, daysOld){
-  await page.evaluate(days => {
+async function signedInAccount(page, daysOld, tutSeen = {}){
+  await page.evaluate(([days, seen]) => {
     const a = window.CascadeAuth;
     a.enabled = true; a.status = "signed-in";
     a.user = { id: "cas2002-user", email: "cas2002@example.com", created_at: new Date(Date.now() - days * 86_400_000).toISOString() };
@@ -20,10 +20,10 @@ async function signedInAccount(page, daysOld){
     cp.accountActive = () => true;
     cp.agentFilmsReady = true; cp.filmWatchReady = true; cp.userPrefsReady = true;
     movingReady = true; cascadesReady = true; realAlerts = [];
-    tutSeenMap = {}; tutVisitShown = false; tutVisitState = {};
+    tutSeenMap = seen; tutVisitShown = false; tutVisitState = {};
     rnudgeMap = { rem: 0, taste: false }; rnudgeVisit = null; rnudgeVisitGone = false;
     render();
-  }, daysOld);
+  }, [daysOld, tutSeen]);
 }
 const events = (page, type) => page.evaluate(t => usageLog.filter(e => e.type === t).length, type);
 
@@ -53,7 +53,8 @@ test("FIRSTDAYS-003: day 0 - the first Watch visit offers the Watch tutorial (it
 
 async function tasteCardDay(page, skew){
   await guestOnboarded(page);
-  await signedInAccount(page, 12);
+  // A member with 10 ratings has long since taken the Watch tour; otherwise its banner takes the visit's one card slot.
+  await signedInAccount(page, 12, { watch: { played: true, started: true, dismissed: 0, shown: 1 } });
   const picked = pickRatings(10, skew);
   expect(picked.ratings).toBe(10);
   const adj = await page.evaluate(rows => {
