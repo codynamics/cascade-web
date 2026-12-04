@@ -26978,11 +26978,28 @@ function maybeStartTutorial(){
     requestAnimationFrame(()=>requestAnimationFrame(startTutorial));
   }
 }
+// CAS-1941: the ring is position:fixed and painted from a measurement, so a scroll that finishes after the last
+// scroll event (iOS momentum scrolling, a dynamic toolbar change, a visualViewport resize/pan) left it at the
+// pre-scroll spot, ~20-25pt off its target. Besides the per-event reposition, re-measure once the scrolling has
+// gone quiet (a trailing debounce, plus scrollend where supported) and on every visualViewport change.
+let tutLateTimer=0;
+function tutLateReposition(){
+  clearTimeout(tutLateTimer);
+  tutLateTimer=setTimeout(()=>{ tutorialReposition(); requestAnimationFrame(tutorialReposition); }, 150);
+}
+function tutBindLateSettle(on){
+  const m = on ? "addEventListener" : "removeEventListener", vv=window.visualViewport;
+  window[m]("scroll", tutLateReposition, true);
+  window[m]("scrollend", tutLateReposition, true);
+  if(vv){ vv[m]("resize", tutLateReposition); vv[m]("scroll", tutLateReposition); }
+  if(!on) clearTimeout(tutLateTimer);
+}
 function tutOpen(){
   tutIdx=-1; tutCurrent=null; tutFinale=false; tutFinaleSkipped=false;
   tutMarkPlayed(tutKey||"watch");   // CAS-1534: any start counts as played
   window.addEventListener("resize", tutorialReposition);
   window.addEventListener("scroll", tutorialReposition, true);
+  tutBindLateSettle(true);
   $("tutScrim").classList.add("open");
   if(!tutorialAdvance(1)) endTutorial(false);
 }
@@ -27327,6 +27344,7 @@ function endTutorial(markSeen){
   $("tutMarks").innerHTML=""; $("tutMaskHoles").innerHTML=""; tutClearNarrow(); tutFinale=false;
   window.removeEventListener("resize", tutorialReposition);
   window.removeEventListener("scroll", tutorialReposition, true);
+  tutBindLateSettle(false);
   // CAS-1317 rule 5: "everything it opened is put back on exit" — run every step's own after(), not just
   // the current one. Forward progress often leaves an earlier step's before() already undone by a later
   // step's own before() (step 10 collapsing what step 8 expanded, each screen-open step closing the last),
