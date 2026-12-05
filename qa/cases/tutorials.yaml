@@ -211,6 +211,7 @@
     - tut-alerts
   expect:
     - "on staging at 390x844 play the Alerts tour (tour:alerts) from Menu -> Tutorials: every step is shown, in order, none skipped"
+    - "the Alerts tour has two steps: the Alerts tab, then the Period picker (Today, Week, 2 weeks, Month); step 2 names Period and Today, never a To decide row, and reads the same on an account with no alerts (CAS-2027)"
     - "each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands"
     - "documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason"
     - "no console error"

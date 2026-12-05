@@ -26825,6 +26825,11 @@ const TOURS = {
   alerts:{ title:"Alerts tutorial", steps:[
     {html:TUT_P("<b>Alerts</b>: films arriving where you watch, in the genres you asked to hear about, plus anything you added by hand. We email them to you too."),
       before(){ closeSettings(); openMovingScreen(); }, after(){ showAgentsHome(); }, sel:["#movingBtn"]},
+    // CAS-2027: the Period picker is the Alerts screen's one main control. It renders even with no alerts
+    // (the empty state sits under it), so the step reads the same on an account with none.
+    {html:TUT_P("<b>Period</b> chooses how far back Alerts looks: <b>Today</b>, <b>Week</b>, <b>2 weeks</b> or <b>Month</b>.",
+      "It starts on Today, and the badge on Alerts counts today's alerts only."),
+      before(){ closeSettings(); openMovingScreen(); }, after(){ showAgentsHome(); }, sel:["#movingWindowBtn"], trail:["#movingBtn"]},
   ]},
   // Lee, 17 Nov: the Database tutorial — searches "Nolan" on the real Database screen (session-only search,
   // nothing saved), then points at the service chips, a result's "Where it lists" panel and Save as mood.
