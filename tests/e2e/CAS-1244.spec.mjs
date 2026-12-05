@@ -26,7 +26,11 @@ async function toWatchScreen(page){
 
 async function seedFilm(page, { cascadeId, id, title, status }){
   await page.evaluate(({ cascadeId, id, title, status }) => {
-    MOVIES.push({ tmdb_id: id, title, status: [status], offers: [] });
+    // _fixture keeps rederiveStatuses() (rerun by every catalogue poll / date roll) from rewriting the
+    // hand-set status of a film that has no cinema_date; language "xx" always passes the taste baseline.
+    // Same shape cas752.spec.mjs uses for its synthetic films.
+    MOVIES.push({ _fixture: true, language: "xx", availability_confidence: "confirmed", genres: [], age_rating: null,
+      tmdb_id: id, title, status: [status], offers: [] });
     const e = entryFor(id);
     e.pinnedTo = [cascadeId];
     e.wins = { in_cinema: true };
