@@ -12619,7 +12619,7 @@ function openAlertsFromPush(id){
   if(watchSheetOpen) closeWatchSheet();
   if($("navMenu").classList.contains("open")) closeNavMenu();
   openMovingScreen();
-  if(id) movingSettleScrollTo(id);
+  if(id){ movingPushTarget=id; movingPaintThrough(id); movingSettleScrollTo(id); }
 }
 // CAS-2004: cards are content-visibility:auto with estimated heights, so on a ~2,000-row ledger a single
 // smooth scrollIntoView lands short (or is outrun by later layout) and the tapped card never reaches the
@@ -12627,14 +12627,20 @@ function openAlertsFromPush(id){
 // row's top holds steady two frames running, capped at ~1.5s.
 function movingSettleScrollTo(id){
   const start=performance.now();
-  let lastTop=null;
+  let lastTop=null, seen=null;
   const settle=()=>{
-    const row=document.querySelector(`#movingScreen [id="card-${id}"]`); if(!row) return;
+    const row=document.querySelector(`#movingScreen [id="card-${id}"]`);
+    // CAS-2031: only the first MOVING_FIRST_PAINT rows paint up front; the rest arrive in idle chunks
+    // (movingPaintRest), so the tapped row may not exist yet. Keep waiting for it (the stable-count restarts
+    // once it appears) instead of giving up on the first frame; the cap runs from first sight of the row.
+    if(!row){ lastTop=null; if(performance.now()-start<120000 && movingIsOpen) requestAnimationFrame(settle); else if(movingPushTarget===id) movingPushTarget=null; return; }
+    if(seen==null) seen=performance.now();
     row.scrollIntoView({block:"center", behavior:"auto"});
     const top=row.getBoundingClientRect().top;
     const stable=lastTop!=null && Math.abs(top-lastTop)<0.5;
     lastTop=top;
-    if(!stable && performance.now()-start<1500) requestAnimationFrame(settle);
+    if(!stable && performance.now()-seen<1500) requestAnimationFrame(settle);
+    else if(movingPushTarget===id) movingPushTarget=null;
   };
   requestAnimationFrame(settle);
 }
@@ -24050,7 +24056,20 @@ function movingItemHTML(it){
 // (and starved the NOTIF-001 tap-before-boot test). The first MOVING_FIRST_PAINT cards paint at once, the rest
 // are appended in idle-time chunks. Every film still appears; a re-render cancels the chunks still pending.
 const MOVING_FIRST_PAINT=100, MOVING_CHUNK=60;
-let movingPaintToken=0;
+let movingPaintToken=0, movingPaintQueue=[], movingPushTarget=null;
+// CAS-2031: a push tap names one film; if it sits beyond the first paint, paint the queued rows up to and
+// including it now (order kept: rows are appended at the end of their lane), so it can be scrolled to.
+function movingPaintThrough(id){
+  for(const job of movingPaintQueue){
+    const i=job.items.findIndex(it=>it.row && it.row.filmId==id);
+    if(i<0) continue;
+    const list=document.getElementById(job.listId); if(!list) return;
+    const part=job.items.splice(0, i+1);
+    list.insertAdjacentHTML("beforeend", part.map(movingItemHTML).join(""));
+    observeLazyPosters(list);
+    return;
+  }
+}
 function movingPaintRest(queue, token){
   if(token!==movingPaintToken || !queue.length) return;
   const idle=window.requestIdleCallback ? (f=>window.requestIdleCallback(f,{timeout:500})) : (f=>setTimeout(f,16));
