@@ -589,8 +589,7 @@ create table if not exists public.alert_batches (
   headline    text,
   created_at  timestamptz not null default now(),
   emailed_at  timestamptz,
-  pushed_at   timestamptz,
-  unique (user_id, sydney_date)
+  pushed_at   timestamptz
 );
 
 alter table public.alert_batches enable row level security;
@@ -614,6 +613,11 @@ create index if not exists alert_batches_user_idx on public.alert_batches (user_
 alter table public.alert_batches drop constraint if exists alert_batches_kind_check;
 alter table public.alert_batches add constraint alert_batches_kind_check
   check (kind in ('daily', 'catchup', 'recap'));
+-- CAS-2026: the recap is a batch of its own beside the night's alert batch (migration 0021).
+create unique index if not exists alert_batches_alert_unique on public.alert_batches (user_id, sydney_date)
+  where kind <> 'recap';
+create unique index if not exists alert_batches_recap_unique on public.alert_batches (user_id, sydney_date)
+  where kind = 'recap';
 
 -- The client's writes to the ledger: stamping a row read, and answering it from the email view.
 revoke update on public.notifications from authenticated;

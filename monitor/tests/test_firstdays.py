@@ -67,7 +67,7 @@ class FirstTenDays(unittest.TestCase):
             days = [ln for ln in lines if f"account={k} " in ln]
             self.assertEqual(len(days), 11, text)
             self.assertEqual([int(ln.split("day=")[1].split()[0]) for ln in days], list(range(11)))
-            arrivals = [ln for ln in days if "batches=+1" in ln]
+            arrivals = [ln for ln in days if "catchup=arrives" in ln]   # CAS-2026: the recap is a batch of its own too
             self.assertEqual(len(arrivals), 1, text)
             self.assertIn("day=1 ", arrivals[0])
             self.assertIn("catchup_films=3", arrivals[0])

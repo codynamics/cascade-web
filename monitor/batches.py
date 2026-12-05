@@ -54,13 +54,12 @@ def ensure_batch(store, user_id, date_str: str, kind: str = "daily", headline: s
     fetch = getattr(store, "fetch_alert_batch", None)
     if not callable(fetch):
         return None
-    existing = fetch(user_id, date_str)
+    # CAS-2026: the day-7 recap is a batch of its own beside the night's alert batch - never merged into it.
+    existing = fetch(user_id, date_str, recap=True) if kind == "recap" else fetch(user_id, date_str)
     if existing:
         fields = {}
-        if kind == "catchup" and existing.get("kind") not in ("catchup", "recap"):
+        if kind == "catchup" and existing.get("kind") != "catchup":
             fields["kind"] = "catchup"
-        if kind == "recap" and existing.get("kind") != "recap":    # CAS-1567: the day-7 recap joins and upgrades too
-            fields["kind"] = "recap"
         if headline and existing.get("headline") != headline:
             fields["headline"] = headline
         if fields:

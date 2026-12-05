@@ -156,9 +156,12 @@ class InMemoryStore:
         return self._emails.get(user_id)
 
     # ---- CAS-1535: alert batches (one per member per Sydney night) -------------------------------------
-    def fetch_alert_batch(self, user_id, sydney_date):
+    def fetch_alert_batch(self, user_id, sydney_date, recap: bool = False):
+        """The member's batch for a Sydney date. CAS-2026: the day-7 recap is its own batch beside the night's alert
+        batch, so `recap=True` finds only the recap one and the default finds only the alert (daily/catchup) one."""
         for b in self._alert_batches:
-            if str(b.get("user_id")) == str(user_id) and str(b.get("sydney_date")) == str(sydney_date):
+            if (str(b.get("user_id")) == str(user_id) and str(b.get("sydney_date")) == str(sydney_date)
+                    and (b.get("kind") == "recap") == bool(recap)):
                 return dict(b)
         return None
 
@@ -166,8 +169,8 @@ class InMemoryStore:
         import uuid
         row = dict(row)
         row.setdefault("id", str(uuid.uuid4()))
-        if self.fetch_alert_batch(row.get("user_id"), row.get("sydney_date")):
-            raise ValueError("alert_batches unique (user_id, sydney_date) violated")
+        if self.fetch_alert_batch(row.get("user_id"), row.get("sydney_date"), recap=row.get("kind") == "recap"):
+            raise ValueError("alert_batches unique (user_id, sydney_date, recap-or-not) violated")
         self._alert_batches.append(row)
         return dict(row)
 
@@ -929,10 +932,10 @@ class SupabaseStore:
         except json.JSONDecodeError:
             return None
 
-    def fetch_alert_batch(self, user_id, sydney_date):
+    def fetch_alert_batch(self, user_id, sydney_date, recap: bool = False):
         rows = self._get(
             f"/alert_batches?select=id,user_id,sydney_date,kind,headline,emailed_at&user_id=eq.{urllib.parse.quote(str(user_id))}"
-            f"&sydney_date=eq.{urllib.parse.quote(str(sydney_date))}&order=id.asc")
+            f"&sydney_date=eq.{urllib.parse.quote(str(sydney_date))}&kind={'eq' if recap else 'neq'}.recap&order=id.asc")
         return rows[0] if rows else None
 
     def insert_alert_batch(self, row: dict) -> dict:

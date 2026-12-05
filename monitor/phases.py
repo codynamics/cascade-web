@@ -23,7 +23,7 @@ import datetime as _dt
 from .answer_links import AnswerContext, secret_from_env
 from .batches import agent_name_for, batch_id_of, ensure_batch, headline_for, sydney_date
 from .catchup import STAGE_ORDER
-from .emailer import format_invite_reply, render_digest, send_via_resend
+from .emailer import format_invite_reply, render_digest, render_recap, send_via_resend
 from .matching import Hit, agent_channels, compute_scores, delivery_plan, prefs_for
 from .pusher import send_via_apns
 from . import recap as recap_mod
@@ -269,12 +269,9 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
     for r in replies_rows:
         replies_by_user.setdefault(str(r.get("sender_id")), []).append(r)
 
-    # CAS-1567: members whose day 7 is today (Sydney) and who have not had their recap. They join the loop even
-    # with nothing new found - the recap is sent regardless - and merge into the same email as any alerts.
-    recap_users = set(_recap_due(store, now))
     films_by_user = None   # CAS-1592: read lazily, once, only if someone is actually getting an email
 
-    for user_id in sorted(set(by_user) | set(replies_by_user) | recap_users):
+    for user_id in sorted(set(by_user) | set(replies_by_user)):
         if target_user and user_id != str(target_user):
             continue
         pref = prefs_for(prefs, user_id)
@@ -286,8 +283,7 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
                 if not r.get("read_at") and not r.get("emailed_at") and r.get("moment") != recap_mod.RECAP_MOMENT
                 and _wants(_channels_of(r, cascades_by_id), "email")]
         replies = replies_by_user.get(user_id, [])
-        recap_due = user_id in recap_users
-        if not mine and not replies and not recap_due:
+        if not mine and not replies:
             print(f"[monitor] email: {user_id} has nothing unseen - no email.")
             continue
         batch_id = None
@@ -301,20 +297,6 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
                 print(f"[monitor] email: {user_id}: could not write the alert batch: {err} - not sending.")
                 continue
         hits = _hits_from_rows(_catchup_first(mine), today_by_id, cascades_by_id)
-        # CAS-1567: the day-7 recap rides this same email. Its ledger rows (recap batch) are written BEFORE the
-        # send, like every alert; if that fails the recap is left out (a same-day re-run retries it) and the
-        # rest still goes.
-        recap = recap_rows = recap_batch_id = None
-        if recap_due:
-            try:
-                recap, recap_rows, recap_batch_id = recap_mod.prepare(
-                    store, user_id, agent_name_for(cascades_by_id.values(), user_id), today_by_id, cascades_by_id,
-                    now, skip_movie_ids={h.transition.movie_id for h in hits}, write=not dry_run)
-            except Exception as err:   # noqa: BLE001
-                stats["failed"] += 1
-                print(f"[monitor] email: {user_id}: could not prepare the day-7 recap: {err} - leaving it out.")
-                if not mine and not replies:
-                    continue
         # CAS-1592: the one-time "<agent> has learned something" line rides this email (never a catch-up, never an
         # email of its own - this member is already getting one). Recorded only after the send lands.
         taste_text = None
@@ -327,21 +309,19 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
                 print(f"[monitor] email: {user_id}: could not work out the taste line: {err} - leaving it out.")
         taste_line = ({"agent": agent_name_for(cascades_by_id.values(), user_id), "text": taste_text}
                       if taste_text else None)
-        recap_hits = recap["hits"] if recap else []
-        scores = scores_fn({h.transition.movie_id for h in hits + recap_hits}) if (hits or recap_hits) else {}
+        scores = scores_fn({h.transition.movie_id for h in hits}) if hits else {}
         catchup = any(h.transition.moment == "catchup" for h in hits)
         # CAS-1537: sign each film's buttons for this member against its ledger row (secret from the env).
         row_ids = {str(r.get("movie_id")): r.get("id") for r in reversed(mine) if r.get("id")}
-        row_ids.update({str(m): i for m, i in (recap_rows or {}).items() if str(m) not in row_ids})
         answers = AnswerContext(secret_from_env(), user_id, row_ids, now=now.timestamp())
         digest = render_digest(
             hits, replies=[format_invite_reply(r, today_by_id.get(str(r.get("tmdb_id"))), now=now)
                            for r in replies],
             scores=scores, watch_windows=(user_prefs.get(user_id) or {}).get("watch_windows"), today=now.date(),
             kind="catchup_alert" if catchup else "unseen_alert", batch_id=batch_id, answers=answers,
-            recap=recap, taste_line=taste_line)
+            taste_line=taste_line)
         print(f"[monitor] email: {user_id} ({email}): {len(hits)} unseen alert(s), {len(replies)} "
-              f"invite reply(s){', day-7 recap' if recap else ''}{', taste line' if taste_line else ''} - subject: {digest['subject']!r}")
+              f"invite reply(s){', taste line' if taste_line else ''} - subject: {digest['subject']!r}")
         if dry_run:
             continue
         stats["users"] += 1
@@ -361,16 +341,55 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
         except Exception as err:   # noqa: BLE001 - the batch id is already on every row, so the link stays right
             print(f"[monitor] could not stamp emailed_at for {user_id}: {err}")
         _stamp_batch(store, batch_id, "emailed_at", now)
-        if recap and recap_batch_id:
-            try:
-                store.mark_notifications(list((recap_rows or {}).values()), "emailed_at", stamp)
-            except Exception as err:   # noqa: BLE001 - the send already landed; the recap batch stamp below de-dupes
-                print(f"[monitor] could not stamp emailed_at on the recap rows for {user_id}: {err}")
-            _stamp_batch(store, recap_batch_id, "emailed_at", now)
         if replies:
             try:
                 store.mark_invite_replies_digested([r.get("id") for r in replies], stamp)
             except Exception as err:   # noqa: BLE001
                 print(f"[monitor] could not mark invite replies digested for {user_id}: {err}")
+    _recap_emails(store, today_movies, now, send, dry_run, target_user, prefs, stats)
     print(f"[monitor] email phase: sent {stats['sent']} digest(s), {stats['failed']} failed.")
     return stats
+
+
+def _recap_emails(store, today_movies, now, send, dry_run, target_user, prefs, stats) -> None:
+    """CAS-2026: the day-7 recap, an email and a batch of its own - never merged into a member's alert email, so a
+    same-night window alert is delivered exactly as on any other day. The recap batch is written BEFORE the send
+    (a same-day re-run retries an unstamped one) and stamped `emailed_at` only after it. No push, no ledger rows."""
+    today_by_id = {str(m.get("tmdb_id")): m for m in today_movies}
+    cascades = _store_get(store, "fetch_active_cascades", [])
+    for user_id in sorted(_recap_due(store, now)):
+        if target_user and user_id != str(target_user):
+            continue
+        pref = prefs_for(prefs, user_id)
+        email = pref["email_address"] or _store_get(store, "fetch_user_email", None, user_id)
+        if delivery_plan(pref, email) != "email":
+            continue
+        try:
+            recap, batch_id = recap_mod.prepare(store, user_id, cascades, today_by_id, now, write=not dry_run)
+        except Exception as err:   # noqa: BLE001
+            stats["failed"] += 1
+            print(f"[monitor] email: {user_id}: could not prepare the day-7 recap: {err} - not sending.")
+            continue
+        # CAS-1592: the one-time taste line rides this email when no alert email already carried it this run.
+        taste_text = None
+        try:
+            taste_text = tasteline.line_for(store, user_id, _films_by_user(store))
+        except Exception as err:   # noqa: BLE001 - a bonus line must never cost the member their email
+            print(f"[monitor] email: {user_id}: could not work out the taste line: {err} - leaving it out.")
+        digest = render_recap(recap, taste_line={"text": taste_text} if taste_text else None)
+        print(f"[monitor] email: {user_id} ({email}): day-7 recap, {len(recap['genres'])} genre(s), "
+              f"{len(recap['films'])} film(s) - subject: {digest['subject']!r}")
+        if dry_run:
+            continue
+        stats["users"] += 1
+        stats["attempted"] += 1
+        try:
+            send(email, digest["subject"], digest["html"], digest["text"])
+        except Exception as err:   # noqa: BLE001 - one bad send must not abort the rest
+            stats["failed"] += 1
+            print(f"[monitor] email: {user_id} recap failed: {err} - a re-run retries.")
+            continue
+        stats["sent"] += 1
+        if taste_text:
+            tasteline.record_sent(store, user_id, now.isoformat())
+        _stamp_batch(store, batch_id, "emailed_at", now)
