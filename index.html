@@ -6226,7 +6226,14 @@ function deriveStatus(m){
   if(hasSub) s.add("included_streaming");
   // Nothing readable in the offers. Defer to the pipeline rather than guessing from the calendar; only a film
   // the data says nothing at all about falls back to the date, and that one is genuinely all we have.
-  if(s.size===0) return claimed.length ? claimed : [offerlessWindow(cd, TODAY)];
+  if(s.size===0){
+    if(claimed.length) return claimed;
+    // CAS-2012: the pipeline says `released` (a catalogue film long out, e.g. a 2016 TV movie) and there is no
+    // cinema date to read against the calendar - offerlessWindow() would call a dateless film "upcoming", which
+    // put it in the Watch Upcoming list and the catch-up's "coming" stage. The pipeline's own word stands.
+    if(!cd && (m.claimedStatus||[]).includes("released")) return ["released"];
+    return [offerlessWindow(cd, TODAY)];
+  }
   return CASCADE.filter(x=>s.has(x));
 }
 // CAS-342: which of a dual rent/stream title's two home windows the viewer's OWN picked services actually
