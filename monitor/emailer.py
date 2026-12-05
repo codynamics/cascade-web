@@ -348,16 +348,17 @@ def _answer_href(key, movie_id, site_url, batch_id, kind, answers):
 def _buttons_for(movie, movie_id, site_url, watch_windows, kind="daily_alert", batch_id=None, answers=None):
     """[{"key","label","href","spent"}, ...] for the WATCH ON column of one film: the app's Cinema, Premium,
     Rent, Stream (only the windows switched on in Service tracking) then Never. A window the film has
-    already passed is `spent` - greyed, no href."""
+    already passed is omitted entirely (CAS-2025)."""
     rung = _FILM_RUNG.get(_primary_status(movie), -1)
     buttons = []
     for d in WATCH_ON:
         key = d["key"]
         if not _window_tracked(watch_windows, key if key != "never" else None):
             continue
-        spent = d["rung"] is not None and d["rung"] < rung
-        buttons.append({"key": key, "label": d["label"], "spent": spent,
-                        "href": None if spent else _answer_href(key, movie_id, site_url, batch_id, kind, answers)})
+        if d["rung"] is not None and d["rung"] < rung:
+            continue    # CAS-2025: a window the film has passed is not offered (the app's Alert menu filters !spent) - omitted, never plain text
+        buttons.append({"key": key, "label": d["label"], "spent": False,
+                        "href": _answer_href(key, movie_id, site_url, batch_id, kind, answers)})
     return buttons
 
 

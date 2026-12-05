@@ -238,25 +238,27 @@ class ButtonTests(unittest.TestCase):
         self.assertIn("cta=answer_stream", d["html"])
         self.assertIn("cta=answer_never", d["html"])
 
-    def test_streaming_film_greys_the_passed_windows(self):
+    def test_streaming_film_omits_the_passed_windows(self):
         hit = _hit("Spotlight", "hits_stream", services=["Netflix"],
                    movie={"status": ["included_streaming"]}, movie_id="9")
         d = render_digest([hit], site_url="https://x.test/")
         for value in ("stream", "never"):
             self.assertIn(_answer_href(value), d["html"])
-        for value in ("in_cinema", "rent"):                      # shown, greyed, not linked
+        for value in ("in_cinema", "rent"):                      # CAS-2025: omitted entirely
             self.assertNotIn(f"cta=answer_{value}", d["html"])
-        self.assertIn(">Cinema<", d["html"])
-        self.assertIn(">Rent<", d["html"])
+        self.assertNotIn(">Cinema<", d["html"])
+        self.assertNotIn(">Rent<", d["html"])
+        self.assertNotIn("Already reached", d["html"])
         self.assertNotIn("answer=seen", d["html"])
 
-    def test_home_pay_film_greys_cinema_only(self):
+    def test_home_pay_film_omits_cinema_only(self):
         hit = _hit("Ex Machina", "hits_rent", movie={"status": ["rental"]}, movie_id="9")
         d = render_digest([hit], site_url="https://x.test/")
         for value in ("rent", "stream", "never"):
             self.assertIn(_answer_href(value), d["html"])
         self.assertNotIn("cta=answer_in_cinema", d["html"])
-        self.assertIn(">Cinema<", d["html"])
+        self.assertNotIn(">Cinema<", d["html"])
+        self.assertNotIn("Already reached", d["html"])
 
 
 class WatchedColumnTests(unittest.TestCase):
