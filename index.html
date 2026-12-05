@@ -13539,9 +13539,9 @@ function oneBarForTopPctUncached(style, pct){
 function oneAgentAlerts(m, window){
   const c = oneAgentCriteria();
   if(!c) return false;
-  const main = (m.genres||[])[0];
-  const style = main!==undefined && (c.styles||{})[main];
-  return !!(style && style.al && style.al[window]);
+  // CAS-2016: ANY of the film's genres with the window switched on alerts — not just its first genre.
+  const styles = c.styles||{};
+  return (m.genres||[]).some(g => { const s = styles[g]; return !!(s && s.al && s.al[window]); });
 }
 // matchesCriteriaOneAgent: admission for a v2 agent (matchesCriteria's own c.v===2 branch calls this
 // directly, ahead of passesTasteBase and every v1-only gate). showable/blocked/watched/services-only are

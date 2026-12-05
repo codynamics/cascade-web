@@ -211,19 +211,17 @@ def _signup_date(value) -> Optional[str]:
 
 def one_agent_alerts(movie: dict, criteria: dict, window: str) -> bool:
     """Python mirror of app_template.html's `oneAgentAlerts(m, window)` — a v2 agent's per-style
-    alert switch: does THIS film's main style (its first genre) have `window` switched on in
-    `criteria.styles[style].al`? A plain lookup on the criteria object already in hand, with no
+    alert switch (CAS-2016): does ANY of this film's genres have `window` switched on in
+    `criteria.styles[genre].al`? A plain lookup on the criteria object already in hand, with no
     score/taste arithmetic behind it — unlike compute_admission()'s own question, CAS-825's hand-
     porting caution does not apply here, the same reasoning agent_channels() above already relies
     on for its own plain lookup on `channelsLive`."""
-    genres = movie.get("genres") or []
-    main = genres[0] if genres else None
-    if main is None:
-        return False
-    style = (criteria.get("styles") or {}).get(main)
-    if not style:
-        return False
-    return bool((style.get("al") or {}).get(window))
+    styles = criteria.get("styles") or {}
+    for g in movie.get("genres") or []:
+        style = styles.get(g)
+        if style and (style.get("al") or {}).get(window):
+            return True
+    return False
 
 
 # CAS-1466: a film's CURRENT window-derived moment (``_current_moment``) -> the v2 `al` window key
