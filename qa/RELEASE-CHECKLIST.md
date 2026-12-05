@@ -60,7 +60,7 @@
 - [ ] **ALERTS-006** From your email (CAS-1584): films are ordinary cards, no Watch On / Watched panels opened out _(unit, auto)_
   - films in a From your email view show as ordinary cards with no Watch On / Watched panel opened under each
   - each card's own buttons still answer the email
-  - the To decide row still clears when every film is answered
+  - the Alerts screen never shows a To decide row, and the Alerts tab badge counts unseen alert rows only
 - [ ] **FIND-001** Find lists any film by name regardless of agents, services or watched _(browser, auto)_
   - no agent/tab/service/watched/style narrowing applies in Find
 - [ ] **FIND-002** Find by person and by title behave as specified _(unit, auto)_
@@ -316,7 +316,7 @@
   - each journey's expected alerts (and non-alerts) match what the monitor produces day by day
 - [ ] **ALERTS-007** Review: the Alerts screen at 390x844 matches what was sent _(claude, manual)_
   - on staging at 390x844 the Alerts screen lists each alert that was sent, with the same films and wording as the email, fully on screen
-  - film cards are ordinary cards; answering one updates the To decide row; no agent name, no invented count or urgency
+  - film cards are ordinary cards; no agent name, no invented count or urgency
   - no console error
 - [ ] **FIND-003** Review: Find at 390x844 - search results and film cards read right _(claude, manual)_
   - on staging at 390x844 Find shows its search box and results with film cards fully on screen, nothing clipped
@@ -361,7 +361,7 @@
   - no account gets more than one email or one push on any day
   - at most one card or banner per visit, never a pop-up
 - [ ] **FIRSTDAYS-010** A push or email link opens its own "From your email" view in Alerts _(browser, auto)_
-  - the view has the band, an All alerts button and a To decide row until every film is answered
+  - the view has the band and an All alerts button; the Alerts screen never shows a To decide row
   - an emailed film stays in its view, tagged Watched, after it is watched
 - [ ] **FIRSTDAYS-011** Never: any one-off rating exercise _(unit, auto)_
   - no "Seen any of these?" sheet, no rating push and no rating email prompt on any day
@@ -369,7 +369,7 @@
 - [ ] **FIRSTDAYS-012** Buttons: wording in emails and Alerts is exactly the app's _(unit, auto)_
   - Watch On: Cinema, Premium, Rent, Stream, Never (Premium, Rent and Cinema only when switched on for that member)
   - Watched: Wow!, Watch Again, Enjoyed, So-so, Disliked
-  - an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with "Open in Cascade", and removes the film from To decide in the app
+  - an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with "Open in Cascade", and records the answer in the app
 - [ ] **FIRSTDAYS-013** Taste line in an alert email (CAS-1592): once, with See Taste, never an extra email or push _(unit, auto)_
   - with 10 or more Watched ratings AND a strongest genre-pair adjustment of 5 points or more, the next alert email already going out (recap included) carries once "<agent> has learned something", the app's own line (for example "Sci-fi with Thriller is up 6 from your ratings") and a "See Taste" link (cmp=taste_line)
   - it never causes an extra email or a push, and the following day's email does not repeat it

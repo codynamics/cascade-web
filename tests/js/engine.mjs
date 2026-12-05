@@ -634,7 +634,7 @@ if(typeof window.CascadeAuth === "undefined"){
   get movingBatch(){ return movingBatch; },
   get alertBatches(){ return alertBatches; }, setAlertBatches(v){ alertBatches = v; },
   openBatchView: (...a) => window.openBatchView(...a), closeBatchView: () => window.closeBatchView(),
-  batchViewRows, batchControlsHTML, batchBandHTML, batchDateLabel, toDecideBatches, toDecideCount, toDecideHTML,
+  batchViewRows, batchControlsHTML, batchBandHTML, batchDateLabel,
   noteBatchAnswer, updateMovingBadge, WATCH_LEVEL_SHORT_LABEL,
   location,
   get watchPrefs(){ return watchPrefs; },

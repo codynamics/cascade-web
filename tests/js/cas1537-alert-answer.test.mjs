@@ -158,8 +158,8 @@ test("CAS-1537 AC6: an expired or missing token says so in one line and still of
   assert.ok(!/innerHTML/.test(html), "the page writes text only");
 });
 
-// ---- the app's side: the film leaves To decide, the button shows selected ------------------------------
-test("CAS-1537 AC5: after a recorded email tap the film leaves To decide and the batch view shows the button selected", async () => {
+// ---- the app's side: the button shows selected ------------------------------
+test("CAS-1537 AC5: after a recorded email tap the batch view shows the button selected", async () => {
   const E = loadEngine();
   const m = E.MOVIES.find(x => !E.watched.has(x.tmdb_id) && E.watchLevelsFor(x.tmdb_id).some(l => !l.spent && E.windowEnabled(l.key)));
   const level = E.watchLevelsFor(m.tmdb_id).find(l => !l.spent && E.windowEnabled(l.key)).key;
@@ -173,7 +173,6 @@ test("CAS-1537 AC5: after a recorded email tap the film leaves To decide and the
     const guestSafe = () => E.localStorage.setItem("cascade_had_account", "1");
     guestSafe();
     E.setAlertBatches(batches(null));
-    assert.equal(E.toDecideCount(), 2);
 
     // The email tap, exactly as the function records it (the rows it writes, applied the way the app loads them).
     const db = fakeDb({ rows: { [ROW]: { id: ROW, user_id: U, movie_id: film, batch_id: BATCH, title: m.title } } });
@@ -183,7 +182,6 @@ test("CAS-1537 AC5: after a recorded email tap the film leaves To decide and the
     const ans = db.log.find(l => l[0] === "answer");
     E.CascadePersistence.applyWatchRows([{ movie_id: fw.movie_id, windows: fw.windows, sources: fw.sources, updated_at: ans[4] }]);
     E.setAlertBatches(batches(ans[3]));                       // notifications.answer, as loadAlertBatches reads it
-    assert.equal(E.toDecideCount(), 1, "the answered film no longer counts");
     assert.match(E.batchControlsHTML({ m }), new RegExp(`cseg on[^"]*" data-key="${level}"`), "the Watch On button shows selected");
 
     // A Watched tap: user_films row -> the Watched button is selected too.
@@ -194,7 +192,6 @@ test("CAS-1537 AC5: after a recorded email tap the film leaves To decide and the
     E.CascadePersistence.applyFilmRows([{ user_id: uf.user_id, movie_id: uf.movie_id, status: uf.status }]);
     E.setAlertBatches([{ id: BATCH, sydney_date: E.sydneyYMD(Date.now()), headline: "h",
       films: [{ movie_id: film, answer: ans[3] }, { movie_id: String(other.tmdb_id), answer: "wow" }] }]);
-    assert.equal(E.toDecideCount(), 0);
     assert.match(E.batchControlsHTML({ m: other }), /cseg on[^"]*" data-key="wow"/);
   } finally {
     cp.accountActive = savedActive;

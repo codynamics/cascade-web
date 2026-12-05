@@ -148,7 +148,7 @@
     - firstdays
     - alerts-inapp
   expect:
-    - "the view has the band, an All alerts button and a To decide row until every film is answered"
+    - "the view has the band and an All alerts button; the Alerts screen never shows a To decide row"
     - "an emailed film stays in its view, tagged Watched, after it is watched"
   refs:
     - "tests/js/cas1536-batch-view.test.mjs"
@@ -176,7 +176,7 @@
   expect:
     - "Watch On: Cinema, Premium, Rent, Stream, Never (Premium, Rent and Cinema only when switched on for that member)"
     - "Watched: Wow!, Watch Again, Enjoyed, So-so, Disliked"
-    - "an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with \"Open in Cascade\", and removes the film from To decide in the app"
+    - "an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with \"Open in Cascade\", and records the answer in the app"
   refs:
     - "monitor/answer_links.py"
     - "monitor/tests/test_cas1537_answers.py"

@@ -1549,12 +1549,6 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .mvbctl{margin-top:6px}
   .mvbctl .cseg.spent{opacity:.4;cursor:not-allowed}
   .mvitem.mvnever{opacity:.55}
-  .mvdecide{display:flex;align-items:center;gap:10px;width:calc(100% - 4px);margin:0 2px 8px;padding:10px 12px;
-    font:inherit;text-align:left;cursor:pointer;border-radius:10px;background:rgba(124,92,255,.10);
-    border:1px solid var(--accent);color:var(--ink)}
-  .mvdecidelead{font-size:10.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--accenttext)}
-  .mvdecidetxt{flex:1;min-width:0;font-size:12.5px;font-weight:600;line-height:1.35}
-  .mvdecidecount{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--dim)}
   .mvempty{padding:40px 16px;text-align:center}
   .mvemptymain{font-size:14px;font-weight:700;color:var(--ink)}
   .mvemptysub{font-size:12px;color:var(--faint);margin-top:6px}
@@ -6414,7 +6408,7 @@ const BATCH_ANSWER_KEYS = ["in_cinema","premium","rent","stream","never","wow","
 let movingBatch = null;       // the "From your email" filtered view: {id, ymd, headline, rows:[notification rows], film}
 let movingBatchOpening = false;
 let movingBatchSeq = 0;
-let alertBatches = [];        // [{id, sydney_date, headline, films:[{movie_id, answer}]}] — To decide's source
+let alertBatches = [];        // [{id, sydney_date, headline, films:[{movie_id, answer}]}]
 // CAS-1196: the alert email's own "when will you watch it?"/"seen it" answer buttons
 // (`?answer=<value>#/film/<id>`). Read here, stripped below like ?dl, but APPLIED later —
 // applyPendingAnswer(), called once this device's sign-in state is actually known — because signed
@@ -23920,9 +23914,7 @@ function movingUnseenCount(){
 }
 function updateMovingBadge(){
   const b=$("movingBadge"); if(!b) return;
-  // CAS-1536: while any emailed film is still to decide, the badge counts those instead of the unseen rows.
-  const td=toDecideCount();
-  const n=td>0 ? td : movingUnseenCount();
+  const n=movingUnseenCount();
   if(n){ b.style.display="grid"; b.textContent=n; } else b.style.display="none";
 }
 // CAS-852: the ladder position of a film's own current window, ordering rows within a lane so it reads
@@ -24124,7 +24116,7 @@ function renderMovingScreen(markSeen){
     <div class="mvwindows">${pillHTML}</div></div>`;
   // CAS-886: the reply alert is IN THE FLOW, not sticky with #movingHead and not a floating toast — it
   // scrolls away with the rest of the content, the same as everything else here.
-  const alertHTML=inviteAlertHTML()+toDecideHTML();
+  const alertHTML=inviteAlertHTML();
   if(!shownRows.length){
     $("movingBody").innerHTML = `${head}${alertHTML}<div class="mvempty">
       <p class="mvemptymain">${esc(movingEmptyCopy(movingWindow))}</p>
@@ -24360,36 +24352,6 @@ function applyPendingBatch(){
   watchLandingYield=true;   // CAS-1786
   return openBatchView(b.id, b.film).then(ok=>{ if(ok && typeof window.markRealAlertsRead==="function") window.markRealAlertsRead(); return ok; });
 }
-// To decide: every emailed batch from the last 30 days that still has a film the member hasn't answered.
-function batchFilmDecided(f){
-  return !!f.answer || watched.has(Number(f.movie_id));
-}
-function toDecideBatches(){
-  if(movingIsGuestDevice()) return [];
-  const cutoff=sydneyYMD(Date.now()-30*864e5);
-  return alertBatches
-    .filter(b=>b.sydney_date>=cutoff)
-    .map(b=>({batch:b, left:b.films.filter(f=>!batchFilmDecided(f) && MOVIES.some(x=>String(x.tmdb_id)===String(f.movie_id))).length}))
-    .filter(x=>x.left>0)
-    .sort((a,b)=>b.batch.sydney_date.localeCompare(a.batch.sydney_date));
-}
-function toDecideCount(){
-  const ids=new Set();
-  toDecideBatches().forEach(({batch})=>batch.films.forEach(f=>{
-    if(!batchFilmDecided(f) && MOVIES.some(x=>String(x.tmdb_id)===String(f.movie_id))) ids.add(String(f.movie_id));
-  }));
-  return ids.size;
-}
-function toDecideHTML(){
-  return toDecideBatches().map(({batch,left})=>{
-    const d=batchDateLabel(batch.sydney_date);
-    return `<button type="button" class="mvdecide" data-batch="${escA(batch.id)}" onclick="openBatchEl(this)">
-      <span class="mvdecidelead">To decide</span>
-      <span class="mvdecidetxt">${esc(d)}${batch.headline?` · ${esc(batch.headline)}`:""}</span>
-      <span class="mvdecidecount">${left} left</span></button>`;
-  }).join("");
-}
-window.openBatchEl=(el)=>{ openBatchView(el.dataset.batch, null); };
 // Whenever a Watch On / Never / Watched button is used on a film that sits in an emailed batch, the batch row
 // carries the last button tapped (answer) and when (answered_at). Last tap wins, from the app or from the email.
 function noteBatchAnswer(id, key){
@@ -30459,10 +30421,10 @@ function acctFetchKeepalive(init){
     // A device parked on Moving as the landing screen — the exact race this ticket fixes — must see its
     // loading state resolve into the real rows once the ledger actually answers, not just on next open.
     if(typeof renderMovingScreen==="function" && $("movingScreen") && $("movingScreen").classList.contains("open")) renderMovingScreen();
-    await loadAlertBatches();   // CAS-1536: To decide's source
+    await loadAlertBatches();
   }
   // CAS-1536: the emailed batches of the last 30 days and which of their films have an answer yet. Failure
-  // leaves the previous list in place (To decide simply doesn't change); never blocks the ledger load above.
+  // leaves the previous list in place; never blocks the ledger load above.
   async function loadAlertBatches(){
     const c=client(); if(!c||!accountActive()){ alertBatches=[]; updateMovingBadge(); return; }
     try{

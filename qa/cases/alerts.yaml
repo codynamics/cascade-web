@@ -84,7 +84,7 @@
   expect:
     - "films in a From your email view show as ordinary cards with no Watch On / Watched panel opened under each"
     - "each card's own buttons still answer the email"
-    - "the To decide row still clears when every film is answered"
+    - "the Alerts screen never shows a To decide row, and the Alerts tab badge counts unseen alert rows only"
   refs:
     - tests/js/cas1536-batch-view.test.mjs
     - tests/js/cas1537-alert-answer.test.mjs
@@ -96,7 +96,7 @@
     - alerts-inapp
   expect:
     - "on staging at 390x844 the Alerts screen lists each alert that was sent, with the same films and wording as the email, fully on screen"
-    - "film cards are ordinary cards; answering one updates the To decide row; no agent name, no invented count or urgency"
+    - "film cards are ordinary cards; no agent name, no invented count or urgency"
     - "no console error"
   refs:
     - tests/js/cas1536-batch-view.test.mjs
