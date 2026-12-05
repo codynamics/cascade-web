@@ -29,6 +29,17 @@ STAGES = (("cinema", "In cinemas now"), ("coming", "Coming to cinemas"),
           ("streaming", "On your streaming services"))
 STAGE_ORDER = {k: i for i, (k, _) in enumerate(STAGES)}
 STAGE_HEADING = dict(STAGES)
+# CAS-2010: the email's sections are the app's Alerts screen's own: one section per film status, in the app's
+# LISTING_ORDER, headed with the app's STATUS_LABEL (app_template.html). A test reads both out of the template
+# and fails if these drift.
+SECTION_ORDER = ("upcoming", "opening_week", "in_cinema", "pvod", "rental", "included_streaming")
+SECTION_LABEL = {
+    "opening_week": "In Cinema · Opening week", "in_cinema": "In Cinema",
+    "pvod": "Premium/Rent (~$30)", "rental": "Rent (~$7)",
+    "included_streaming": "Stream (included)", "upcoming": "Upcoming",
+}
+# The section a catch-up film falls in when the catalogue gives it no status of its own.
+STAGE_SECTION = {"cinema": "in_cinema", "coming": "upcoming", "streaming": "included_streaming"}
 # Which stage an ordinary alert moment belongs to - what a catch-up row for that stage already announced.
 MOMENT_STAGE = {"hits_cinema": "cinema", "announced": "coming", "opens_soon": "coming",
                 "hits_stream": "streaming"}

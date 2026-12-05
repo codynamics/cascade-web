@@ -241,7 +241,9 @@ class SimulateWorkflow(unittest.TestCase):
         doc = yaml.safe_load(raw)
         triggers = doc.get("on", doc.get(True))
         self.assertEqual(list(triggers), ["workflow_dispatch"])
-        self.assertEqual(set(triggers["workflow_dispatch"]["inputs"]), {"journey", "firstdays", "send"})
+        self.assertEqual(set(triggers["workflow_dispatch"]["inputs"]), {"journey", "firstdays", "send", "human_email", "human_day",
+                                                                          "human_timeline", "human_restore_to", "human_clear",
+                                                                          "human_send"})   # CAS-2006 added the human-test inputs
         self.assertIs(triggers["workflow_dispatch"]["inputs"]["send"]["default"], False)
         self.assertEqual(doc["jobs"]["simulate"]["environment"], "staging")
         self.assertNotIn("production", raw.lower())

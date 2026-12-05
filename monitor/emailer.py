@@ -516,15 +516,28 @@ def _compact_card_html(hit, esc, site_url, score, kind, batch_id, watch_windows=
     )
 
 
+def _section_of(hit) -> str:
+    """The app's status section a catch-up film sits in (its primary status, as the Alerts screen files it)."""
+    from .catchup import SECTION_ORDER, STAGE_SECTION
+    ps = _primary_status(hit.transition.movie)
+    return ps if ps in SECTION_ORDER else STAGE_SECTION.get(hit.transition.stage, "included_streaming")
+
+
 def _compact_groups(ordered_hits):
-    """[(heading, [hits])] - the three catch-up groups in their fixed order (a group with no films is
-    left out), then every other unread alert in the batch as one more group."""
-    from .catchup import STAGES   # local: catchup imports matching, which does not import this module
+    """[(heading, [hits])] - the catch-up films in the app's Alerts-screen sections (CAS-2010): the app's
+    status order and headings; a section with no films is left out. Upcoming reads by cinema date, soonest
+    first, undated last (the app's movingUpcomingCmp); every other section keeps the hits' own order. Then
+    every other unread alert in the batch as one more group, last."""
+    from .catchup import SECTION_LABEL, SECTION_ORDER   # local: catchup imports matching, which does not import this module
+    cu = [h for h in ordered_hits if h.transition.moment == "catchup"]
     groups = []
-    for stage, heading in STAGES:
-        hs = [h for h in ordered_hits if h.transition.moment == "catchup" and h.transition.stage == stage]
+    for sec in SECTION_ORDER:
+        hs = [h for h in cu if _section_of(h) == sec]
+        if sec == "upcoming":
+            hs.sort(key=lambda h: (not (h.transition.movie or {}).get("cinema_date"),
+                                   (h.transition.movie or {}).get("cinema_date") or ""))
         if hs:
-            groups.append((heading, hs))
+            groups.append((SECTION_LABEL[sec], hs))
     rest = [h for h in ordered_hits if h.transition.moment != "catchup"]
     if rest:
         groups.append(("Also found for you", rest))
@@ -549,7 +562,7 @@ def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_
         text_lines.extend(_replies_block_text(replies))
     text_lines += [subject, f"See all in Cascade: {see_all}", ""]
     for heading, hs in groups:
-        text_lines.append(heading.upper())
+        text_lines.append(heading)
         for h in hs:
             t = h.transition
             date = _compact_date(h)
@@ -570,9 +583,9 @@ def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_
         f'<div style="margin-top:6px;">{see_all_html}</div></td></tr>')
     for heading, hs in groups:
         body_rows += (
-            '<tr><td style="padding-top:16px;">'
-            '<div style="font-size:12px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;'
-            f'color:#7C5CFF;">{esc(heading)}</div>'
+            '<tr><td style="padding-top:28px;">'
+            '<div style="border-top:3px solid #7C5CFF;padding-top:10px;font-size:22px;font-weight:800;'
+            f'line-height:1.2;color:#141A2A;">{esc(heading)}</div>'
             '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
             + "".join(_compact_card_html(h, esc, site_url, _score_of(scores, h.transition.movie_id), kind, batch_id,
                                                  watch_windows, answers)
