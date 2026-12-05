@@ -203,6 +203,12 @@ MOMENT_TO_AL_WINDOW = {
 }
 
 
+def _signup_date(value) -> Optional[str]:
+    """CAS-2015: the ISO date (YYYY-MM-DD) part of a timestamp/date string, or None."""
+    v = str(value or "")[:10]
+    return v if len(v) == 10 and v[4] == "-" and v[7] == "-" else None
+
+
 def one_agent_alerts(movie: dict, criteria: dict, window: str) -> bool:
     """Python mirror of app_template.html's `oneAgentAlerts(m, window)` — a v2 agent's per-style
     alert switch: does THIS film's main style (its first genre) have `window` switched on in
@@ -619,7 +625,7 @@ def _collapse_by_rank(hits: list, rank_of: dict) -> list:
 
 def match(cascades: list, transitions: list, already=None, admission=None, suppressed=None,
           excluded=None, film_watches=None, placement_counts=None, picks=None,
-          hand_picked=None, watch_windows=None) -> dict:
+          hand_picked=None, watch_windows=None, user_created=None) -> dict:
     """Return {user_id: [Hit, ...]} — one entry per (cascade, transition) that fires and hasn't
     been sent before.
 
@@ -675,6 +681,10 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
                   ordinary agent-criteria path keeps answering that question from ``film_watches``
                   (CAS-841), as it always has. None/missing -> every window reads as its own
                   engine-matching default (see ``window_enabled``).
+    user_created : {user_id: auth.users.created_at} — CAS-2015: for a v2 account, `announced` is not
+                  sent for a film already upcoming before the account existed (its window_dates
+                  "upcoming" stamp is earlier than the sign-up day): the day +1 catch-up stood in
+                  for it. None/missing -> that rule is not applied.
 
     CAS-784: when two of a user's active Cascades both catch the same film at the same moment,
     only one Hit survives — since CAS-925 both would already be attributed to the same owner, this
@@ -709,6 +719,7 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
         moments -= muted.get(str(c["user_id"]), set())
         criteria = c.get("criteria") or {}
         is_v2 = criteria.get("v") == 2
+        signup = _signup_date((user_created or {}).get(str(c["user_id"])))
         for t in transitions:
             uid = str(c["user_id"])
             if (uid, str(t.movie_id)) in off:
@@ -742,7 +753,15 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
                 if is_v2 and t.moment in MOMENT_TO_AL_WINDOW and \
                         not one_agent_alerts(t.movie, criteria, MOMENT_TO_AL_WINDOW[t.moment]):
                     continue
-                if t.moment in REMINDER_MOMENTS:
+                if is_v2 and t.moment == "announced":
+                    # CAS-2015: announced follows the film's genre's cinema alert, and never fires
+                    # for a film that was already upcoming when the account was created.
+                    if not one_agent_alerts(t.movie, criteria, "cinema"):
+                        continue
+                    up = _signup_date(((t.movie.get("window_dates") or {}).get("upcoming")))
+                    if signup and up and up < signup:
+                        continue
+                if t.moment in REMINDER_MOMENTS or t.moment == "announced":
                     current = _current_watch_on(placements, c["user_id"], t.movie_id)
                     if current is not None and current != "in_cinema":
                         continue                                # already placed past cinema — no reminder

@@ -370,7 +370,8 @@ def main(argv=None) -> int:
     agent_hits = match(cascades, transitions, already=already, admission=admission,
                        suppressed=suppressed, excluded=muted, film_watches=watches,
                        placement_counts=placement_counts, picks=picks,
-                       hand_picked=hand_picked, watch_windows=watch_windows_by_user)
+                       hand_picked=hand_picked, watch_windows=watch_windows_by_user,
+                       user_created=_store_call(store, "fetch_user_created_at", {}))
     # CAS-841 AC5: the size of the placement change, measurable on the first live run rather than
     # inferred.
     print(f"[monitor] window placement (CAS-841): {placement_counts.get('wrong_window', 0)} "
