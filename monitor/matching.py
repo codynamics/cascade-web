@@ -696,6 +696,14 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
         if not c.get("active", True):
             continue
         moments = set(c.get("alert_moments") or [])
+        # CAS-2014: a v2 agent's stored alert_moments never carries the two cinema-opening reminders
+        # (oneAgentMomentsOf only unions window arrivals), but a Cinema alert covers the whole journey
+        # to cinema (Lee, 23 Nov 2026). Derive them here from the styles' own `al.cinema` switches so
+        # existing accounts benefit without re-saving; the per-film style gate below still decides.
+        if (c.get("criteria") or {}).get("v") == 2 and any(
+                isinstance(s, dict) and (s.get("al") or {}).get("cinema")
+                for s in ((c.get("criteria") or {}).get("styles") or {}).values()):
+            moments |= REMINDER_MOMENTS
         # The global exclude is applied to the Cascade's own list, so everything downstream —
         # the de-dupe key, the ledger, the digest — simply never sees a muted moment.
         moments -= muted.get(str(c["user_id"]), set())
@@ -713,7 +721,14 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
             hand = (is_v2 and (uid, str(t.movie_id)) in hand_picked
                     and t.moment in MOMENT_TO_WINDOW and t.moment not in muted.get(uid, set())
                     and window_enabled(watch_windows.get(uid), MOMENT_TO_WINDOW[t.moment]))
-            if not hand:
+            # CAS-2014: a hand-set Cinema alert on a film (a manual in_cinema film_watch) carries the
+            # cinema-opening reminders for a v2 account whatever the film's genre style says.
+            hand_cinema = False
+            if is_v2 and t.moment in REMINDER_MOMENTS and t.moment not in muted.get(uid, set()):
+                prow = placements.get((uid, str(t.movie_id)))
+                hand_cinema = bool(prow and "in_cinema" in prow["windows"]
+                                   and prow["sources"].get("in_cinema") == "manual")
+            if not hand and not hand_cinema:
                 if t.moment not in moments:
                     continue
                 if not matches_criteria(t.movie_id, c["id"], "today", admission):
