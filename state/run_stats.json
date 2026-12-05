@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "tmdb": {
-    "calls": 10158,
+    "calls": 10166,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 1672,
-    "remaining_monthly_credits": 828,
+    "quota_used": 1742,
+    "remaining_monthly_credits": 758,
     "calls": 70,
     "errors": 0,
     "mismatch": 0,
@@ -17,28 +17,27 @@
     "quarantined": 36
   },
   "oscarbase": {
-    "calls": 37,
-    "errors": 1
+    "calls": 51,
+    "errors": 2
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 47,
-        "matched": 28,
-        "unmatched": 19,
+        "fetched": 45,
+        "matched": 27,
+        "unmatched": 18,
         "unmatched_titles": [
           "Disney's Hexed",
           "Above The Below",
           "Spider-Man: (Brand New) Brand New Day",
-          "Andr\u00e9 Rieu's 2026 Christmas Concert: Let It Snow",
           "Maatrubhumi: May War Rest in Peace (Hindi, Eng Sub)",
           "Festive Fun with Peppa Cinema Experience",
           "Yeh Prem Mol Liya (Hindi, Eng Sub)",
           "Eetha (Hindi, Eng Sub)",
           "Vrushakarma (Telugu, Eng Sub)",
-          "2 Aile Arasinda (Turkish, Eng Sub)",
-          "Heated Rivalry",
+          "Andr\u00e9 Rieu's 2026 Christmas Concert: Let It Snow",
           "Sindure Jatra (Nepali, Eng Sub)",
+          "2 Aile Arasinda (Turkish, Eng Sub)",
           "The Happiest Cell (Vietnamese, Eng Sub)",
           "Hadoota (Arabic, Eng Sub)",
           "MAYAN (Malayalam, Eng Sub)",
@@ -50,9 +49,9 @@
         "ignored": false
       },
       "event": {
-        "fetched": 61,
+        "fetched": 60,
         "matched": 30,
-        "unmatched": 31,
+        "unmatched": 30,
         "unmatched_titles": [
           "Disney's Hexed",
           "Above the Below",
@@ -60,17 +59,16 @@
           "Little Monsters 2",
           "Andr\u00e9 Rieu's 2026 Christmas Concert - Let It Snow",
           "Maatrubhumi: May War Rest in Peace",
-          "Eetha",
           "Home Alone",
+          "Eetha",
           "Festive Fun With Peppa",
           "Mayan Chapter 1 - Beyond the Shadows",
-          "Heated Rivalry: Season 1 Marathon",
-          "Train",
           "Love Actually",
-          "Vrushakarma",
+          "Train",
           "Dune - Double Feature",
-          "Alias Rukmini",
+          "Vrushakarma",
           "The Holiday",
+          "Alias Rukmini",
           "Hail Mary",
           "Yeh Prem Mol Liya",
           "Andrew Lloyd Webber's Starlight Express - Live on Stage",
@@ -83,8 +81,8 @@
           "Godzilla Minus One Minus Color",
           "Asteroid Hunters",
           "3D Under the Sea",
-          "Cosmic Samson",
-          "How The Grinch Stole Christmas"
+          "How The Grinch Stole Christmas",
+          "Cosmic Samson"
         ],
         "ignored": false
       }

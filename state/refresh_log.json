@@ -1,6 +1,65 @@
 {
   "runs": [
     {
+      "run_at": "2026-12-05T14:39:12Z",
+      "run_date": "2026-12-05",
+      "github_run_id": "47528066547",
+      "catalogue": {
+        "before": 6305,
+        "after": 6311,
+        "new": 6,
+        "removed": 0,
+        "updated": 276,
+        "unchanged": 6029
+      },
+      "new_by_status": {
+        "upcoming": 4,
+        "in_cinema": 1,
+        "pvod": 0,
+        "rental": 0,
+        "included_streaming": 1,
+        "released": 0,
+        "other": 0
+      },
+      "new_by_age": {
+        "unreleased": 4,
+        "under_1y": 2,
+        "1_to_5y": 0,
+        "5_to_20y": 0,
+        "over_20y": 0,
+        "unknown": 0
+      },
+      "status_changes": {
+        "included_streaming->rental": 2,
+        "upcoming->released": 1,
+        "in_cinema->released": 1,
+        "rental->included_streaming": 2
+      },
+      "sources": {
+        "tmdb": {
+          "calls": 10166,
+          "errors": 0,
+          "not_found": 0,
+          "films_new": 6,
+          "films_updated": 256
+        },
+        "watchmode": {
+          "calls": 70,
+          "errors": 0,
+          "films_new": 0,
+          "films_updated": 21
+        },
+        "oscarbase": {
+          "calls": 51,
+          "errors": 2,
+          "films_updated": 0
+        }
+      },
+      "notes": [
+        "films_new attributed by each new title's availability_source (discovery path is not separately recorded on the record)."
+      ]
+    },
+    {
       "run_at": "2026-12-04T14:34:03Z",
       "run_date": "2026-12-04",
       "github_run_id": "47349396562",
