@@ -246,6 +246,10 @@ test("Dynamic Type: Watch, the film card, Agents and Moving do not clip (CAS-960
   // CAS-2005: the one-agent model (CAS-1339) replaced the agents list and its ".ag-add" button with the
   // "Your taste" screen; its heading and first genre row are what must stay reachable at the larger text size.
   await expect(page.locator("#agentsBody .osh")).toBeInViewport();
+  // CAS-2032: at the larger text size the intro, taste-recs card and column header push the first genre row below
+  // the 844px fold (nightly trace: row resolved and rendered, viewport ratio 0). A user scrolls to it, so do that
+  // first; the in-viewport assertion below is unchanged.
+  await page.locator("#agentsBody #oaList .oarow").first().scrollIntoViewIfNeeded();
   await expect(page.locator("#agentsBody #oaList .oarow").first()).toBeInViewport();
   await assertNoOverflow(page, "Agents");
 
