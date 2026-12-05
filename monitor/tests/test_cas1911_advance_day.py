@@ -13,12 +13,15 @@ PROD_URL = dict(STAGING, SUPABASE_URL="https://ypccfyatejejslzlfrbf.supabase.co"
 
 
 class Fakes:
-    def __init__(self, found=UID):
+    def __init__(self, found=UID, created=None):
         self.writes, self.queries, self.cmds, self.envs = [], [], [], []
         self.found = found
+        self.created = created        # CAS-2017: the account's current auth.users.created_at (psql text)
 
     def query(self, sql):
         self.queries.append(sql)
+        if "created_at from auth.users" in sql:
+            return (self.created or "") + "\n"
         return (self.found + "\n") if self.found else ""
 
     def write(self, sql):
@@ -99,7 +102,7 @@ class AdvanceDay(unittest.TestCase):
         sql = " ".join(f.writes + f.queries).lower()
         for bad in ("delete", "purge", "truncate", "drop"):
             self.assertNotIn(bad, sql)
-        self.assertEqual(len(f.writes), 1)   # only the created_at update
+        self.assertEqual(len(f.writes), 1)   # only the created_at update (no history to shift: no prior age)
 
     def test_restore(self):
         f = Fakes()
@@ -110,6 +113,57 @@ class AdvanceDay(unittest.TestCase):
         with self.assertRaises(SystemExit):
             advance_day.restore("lee+c30@codynamics.com.au", "2026-12-01T00:00:00+00:00", env=PROD_DB,
                                 query=f.query, write=f.write)
+
+    # ---- CAS-2017: earlier alerts move with the account's age ----
+    def day1(self):
+        return (NOW - dt.timedelta(days=0.5)).isoformat()          # an account at day 1
+
+    def test_day1_to_day3_shifts_history_back_two_days(self):
+        f = Fakes(created=self.day1())
+        f.go(day=3)
+        notif = [w for w in f.writes if w.startswith("update public.notifications")]
+        batch = [w for w in f.writes if w.startswith("update public.alert_batches")]
+        self.assertEqual(len(notif), 1)
+        for c in ("found_at", "read_at", "pushed_at", "emailed_at", "answered_at"):
+            self.assertIn("%s = %s - interval '172800 seconds'" % (c, c), notif[0])
+        for c in ("created_at", "pushed_at", "emailed_at"):
+            self.assertIn("%s = %s - interval '172800 seconds'" % (c, c), batch[0])
+        self.assertIn("sydney_date = sydney_date - 36502", " ".join(batch))
+        self.assertTrue(all("user_id = '%s'" % UID in w for w in notif + batch))   # only this account
+        self.assertEqual(len(f.writes), len(notif) + len(batch) + 1)
+        self.assertIn("update auth.users", f.writes[-1])                    # created_at written after the shift
+
+    def test_history_shift_runs_before_any_monitor_phase(self):
+        f = Fakes(created=self.day1())
+        f.go(day=3)
+        self.assertEqual(len(f.cmds), 3)
+        self.assertTrue(f.writes[0].startswith("update public.notifications"))
+
+    def test_restore_moves_history_forward_by_the_same_rule(self):
+        f = Fakes(created=(NOW - dt.timedelta(days=2.5)).isoformat())
+        advance_day.restore("lee+c30@codynamics.com.au", (NOW - dt.timedelta(days=0.5)).isoformat(), env=STAGING,
+                            query=f.query, write=f.write)
+        notif = [w for w in f.writes if w.startswith("update public.notifications")]
+        self.assertIn("found_at = found_at + interval '172800 seconds'", notif[0])
+        self.assertIn("sydney_date = sydney_date - 36498", " ".join(f.writes))
+        self.assertIn("update auth.users", f.writes[-1])
+
+    def test_no_age_change_shifts_nothing(self):
+        f = Fakes(created=(NOW - dt.timedelta(days=2.5)).isoformat())
+        f.go(day=3)
+        self.assertEqual(len(f.writes), 1)
+
+    def test_refusals_write_no_history(self):
+        for kw in ({"env": PROD_DB}, {"env": PROD_URL}, {"email": "lee+c1@codynamics.com.au"}):
+            f = Fakes(created=self.day1())
+            with self.assertRaises(SystemExit):
+                f.go(**kw)
+            self.assertEqual(f.writes, [])
+        f = Fakes(created=self.day1())
+        with self.assertRaises(SystemExit):
+            advance_day.restore("lee+c1@codynamics.com.au", "2026-12-01T00:00:00+00:00", env=STAGING,
+                                query=f.query, write=f.write)
+        self.assertEqual(f.writes, [])
 
     def test_user_flag_still_requires_lee_plus_email(self):
         f = Fakes(found="lee@codynamics.com.au")

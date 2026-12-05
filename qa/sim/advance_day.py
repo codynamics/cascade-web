@@ -17,6 +17,15 @@ the overlay has any rows, the find phase runs on today's catalogue = movies.json
 = movies.json with each film's PREVIOUS overlay state applied, so a move between two days is a transition the engine
 sees (upcoming -> in_cinema yields hits_cinema). movies.json itself is only read. Staging only (CASCADE_ENV=staging).
 
+CAS-2017: before the day's phases, the account's EXISTING alert history moves back by the change in account age (old
+created_at minus new created_at; --restore moves it forward by the same rule), so the Alerts screen's default Period
+(Today) only holds the day's own alerts. Rows moved, for that one user only, non-null values only:
+  * public.notifications: found_at, read_at, pushed_at, emailed_at, answered_at.
+  * public.alert_batches: created_at, pushed_at, emailed_at, and sydney_date (a date; shifted by whole days, rounded).
+Read by the Alerts screen, badge, catch-up/recap rules and the email "unseen" rule, and covered above: found_at (list
+order, Period filter, badge window), read_at (unseen), emailed_at/pushed_at (unseen email rule, de-dupe), sydney_date
+(one batch per day, recap/catch-up due dates). Not moved: public.email_lines_sent.sent_at (only its existence is read).
+
 Refusals, in code, before any write or subprocess: a missing or production (ypccfyatejejslzlfrbf) SUPABASE_DB_URL /
 SUPABASE_URL; an email that is not lee+<tag>@codynamics.com.au, or is lee+c1@codynamics.com.au; an account that
 cannot be resolved (the monitor is never run unscoped).
@@ -84,6 +93,54 @@ def resolve_user(run, email):
 
 def read_created_at(run, user_id):
     return (run("select created_at from auth.users where id = '%s'" % user_id) or "").strip()
+
+
+NOTIF_COLS = ("found_at", "read_at", "pushed_at", "emailed_at", "answered_at")
+BATCH_COLS = ("created_at", "pushed_at", "emailed_at")
+
+
+def _parse_ts(s):
+    t = _dt.datetime.fromisoformat(str(s).strip().replace("Z", "+00:00"))
+    return t if t.tzinfo else t.replace(tzinfo=_dt.timezone.utc)
+
+
+def _parse_ok(s):
+    try:
+        _parse_ts(s)
+        return True
+    except ValueError:
+        return False
+
+
+def shift_history_sql(user_id, shift):
+    """SQL (one statement per table) moving one user's alert history back by `shift` (a timedelta; negative = forward)."""
+    if not _UUID.match(str(user_id)):
+        raise SystemExit("qa.sim.advance_day: cannot shift history for %r." % (user_id,))
+    secs = shift.total_seconds()
+    if secs == 0:
+        return []
+    iv = "interval '%s seconds'" % ("%d" % abs(secs) if secs == int(secs) else repr(abs(secs)))
+    op = "-" if secs > 0 else "+"
+    days = int(round(abs(secs) / 86400.0))
+    nsets = ", ".join("%s = %s %s %s" % (c, c, op, iv) for c in NOTIF_COLS)       # NULL stays NULL
+    bsets = ", ".join("%s = %s %s %s" % (c, c, op, iv) for c in BATCH_COLS)
+    who = "where user_id = '%s'" % user_id
+    out = ["update public.notifications set %s %s" % (nsets, who),
+           "update public.alert_batches set %s %s" % (bsets, who)]
+    if days:
+        # unique (user_id, sydney_date) is checked row by row, so a 1-day shift can collide mid-statement:
+        # park the dates far away first, then bring them to their final day.
+        out.append("update public.alert_batches set sydney_date = sydney_date + 36500 %s" % who)
+        out.append("update public.alert_batches set sydney_date = sydney_date - %d %s" % (36500 + days if op == "-" else 36500 - days, who))
+    return out
+
+
+def shift_history(run, user_id, old_created, new_created):
+    """Move the account's existing alerts by the change in age. Returns the timedelta shifted."""
+    shift = _parse_ts(old_created) - _parse_ts(new_created)
+    for sql in shift_history_sql(user_id, shift):
+        run(sql)
+    return shift
 
 
 def monitor_cmd(phase, user_id, catalogues=None):
@@ -160,6 +217,9 @@ def advance(email=None, user=None, day=0, send=False, env=None, now=None, query=
     now = now or _dt.datetime.now(_dt.timezone.utc)
     created = created_at_for_day(int(day), now)
     before = reader(user_id) if reader else ([], [])
+    old_created = read_created_at(query, user_id)
+    if _parse_ok(old_created):                   # CAS-2017: earlier alerts move back with the account's age
+        shift_history(write or age_account.psql_runner(db_url), user_id, old_created, created)
     written = age_account.set_created_at(db_url, user_id, created, run=write)
     child_env = dict(env, CASCADE_ENV="staging")
     catalogues = None
@@ -185,7 +245,11 @@ def restore(email, original, env=None, query=None, write=None):
     guard_env(env)
     email = check_email(email)
     db_url = env["SUPABASE_DB_URL"]
-    user_id = resolve_user(query or psql_query(db_url), email)
+    query = query or psql_query(db_url)
+    user_id = resolve_user(query, email)
+    old_created = read_created_at(query, user_id)
+    if _parse_ok(old_created):                   # CAS-2017: the same rule in reverse (moves forward)
+        shift_history(write or age_account.psql_runner(db_url), user_id, old_created, original)
     written = age_account.set_created_at(db_url, user_id, original, run=write)
     print("advance_day: %s created_at restored -> %s" % (email, written))
     return written
