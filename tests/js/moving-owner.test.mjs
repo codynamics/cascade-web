@@ -442,6 +442,31 @@ test("CAS-858 AC3: the unseen badge count excludes ownerless entries", () => wit
     "AC3: the badge must count only the one owned, un-seen row — the ownerless entry must not contribute");
 }));
 
+// CAS-2021: the badge is the number of rows Alerts lists under its default Period (Today) — older alerts
+// (here 3 days ago) never add to it, and with nothing today it reads 0 (hidden).
+test("CAS-2021: badge equals the Today list — old alerts don't count, none today means 0", () => withState(() => {
+  E.localStorage.setItem("cascade_had_account", "1");
+  const owner = ownerCascade("cas2021-owner", 0, "Owner Agent");
+  E.cascades.push(owner);
+  const films = pickFilms(5);
+  films.forEach(f => { E.notify[f.tmdb_id] = { cascadeIds: [owner.id] }; });
+  const alert = (f, i, ageDays) => ({ id: i + 1, movie_id: f.tmdb_id, moment: "new_to_agent", title: f.title,
+    cascade_name: owner.name, found_at: new Date(Date.now() - ageDays * 864e5).toISOString(), read_at: null });
+  E.realAlerts.length = 0;
+  E.realAlerts.push(alert(films[0], 0, 0), alert(films[1], 1, 0),
+    alert(films[2], 2, 3), alert(films[3], 3, 3), alert(films[4], 4, 3));
+  E.setMovingReady(true);
+
+  assert.equal(E.movingBadgeWindow(), "today", "the badge always follows the default Period");
+  const todayRows = E.movingWindowRows("today").shownRows.length;
+  assert.equal(todayRows, 2, "sanity: Today lists the two fresh alerts");
+  assert.equal(E.movingUnseenCount(), 2, "badge = the Today list (2), not the 5 alerts overall");
+
+  E.realAlerts.length = 0;
+  E.realAlerts.push(alert(films[2], 2, 3), alert(films[3], 3, 3), alert(films[4], 4, 3));
+  assert.equal(E.movingUnseenCount(), 0, "nothing today: the badge reads 0 and is hidden");
+}));
+
 // CAS-869: Moving groups by status (movingSections) then agent (movingLanes, unchanged). These drive
 // movingSections directly against synthetic rows/films — the row-selection arithmetic (movingData, who
 // owns what) is already covered above; this is only about how a given row set is sectioned and ordered.

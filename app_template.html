@@ -23904,8 +23904,10 @@ function movingEmptyCopy(win){
 // including a tap via setMovingWindow. While it's closed, there is no "on screen" window yet, so the badge
 // predicts the window Moving will open on (CAS-1465: Today until the user picks a period this session, then
 // that period; CAS-1197 pinned the first open to Today, no longer auto-picked).
+// CAS-2021: the badge follows the DEFAULT Period (Today) only — never the period the member picked on
+// screen — so it always equals the number of unseen rows Alerts lists under Today.
 function movingBadgeWindow(){
-  return movingIsOpen ? movingWindow : (movingWindowChosen||"today");
+  return "today";
 }
 function movingUnseenCount(){
   const win=movingBadgeWindow();
