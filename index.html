@@ -5817,6 +5817,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
 const BOOT_T = {};
 const bootMark = k => { if(BOOT_T[k]==null) BOOT_T[k] = Math.round(performance.now()); };
 bootMark("t_script");
+let BOOT_SIGNIN_DURING_LOAD = false;   // CAS-2023: set when a code is verified (a sign-in, not a restored session)
 // CAS-2018: the main script now starts after the catalogue arrives, usually after DOMContentLoaded — the
 // catalogueBoot loader in <head> recorded that moment, so read it back instead of listening for an event that has gone.
 if(window.__tDcl != null) BOOT_T.t_dcl = window.__tDcl; else document.addEventListener("DOMContentLoaded", () => bootMark("t_dcl"));
@@ -29051,6 +29052,8 @@ bootMark("t_shell");   // CAS-1985
     logEvent("boot_timing", {
       t_script: BOOT_T.t_script ?? null, t_movies: BOOT_T.t_movies ?? null, t_dcl: BOOT_T.t_dcl ?? null,
       t_shell: BOOT_T.t_shell ?? null, t_account: BOOT_T.t_account ?? null, t_list: BOOT_T.t_list ?? null,
+      t_session: BOOT_T.t_session ?? null, t_fanout_start: BOOT_T.t_fanout_start ?? null, t_fanout_end: BOOT_T.t_fanout_end ?? null,
+      signin_during_load: BOOT_SIGNIN_DURING_LOAD,
       plat: (typeof Capacitor!=="undefined" && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? "ios" : "web",
       env: RUNTIME_ENV, films: MOVIES.length,
       html_bytes: nav && nav.decodedBodySize ? nav.decodedBodySize : null,
@@ -29620,6 +29623,7 @@ function acctFetchKeepalive(init){
   // how long the six independent Supabase round trips take relative to boot/sign-in.
   async function fireAccountFanout(label){
     const _t460fanout = performance.now();
+    bootMark("t_fanout_start");   // CAS-2023
     console.log('[CAS-460] account fan-out start (' + label + ')', _t460fanout);
     // CAS-741: set before loadNotifyPrefs() is invoked (inside the array below) — loadNotifyPrefs itself
     // flips this true on its own success path only, never on a failed load.
@@ -29658,6 +29662,7 @@ function acctFetchKeepalive(init){
     ]);
     allLoads.then(()=>{
       const t1 = performance.now();
+      bootMark("t_fanout_end");   // CAS-2023
       console.log('[CAS-460] account fan-out end (' + label + ')', t1, 'elapsed_ms', (t1-_t460fanout).toFixed(1));
     });
     // CAS-1107: every load above must settle — success or failure — BEFORE this device's own queued-but-
@@ -31972,6 +31977,7 @@ function acctFetchKeepalive(init){
           : await supa.auth.verifyOtp({ email, token: code, type: 'email' });
         if(!error){
           // CAS-1757: tell the code watch this code was used (best effort; never blocks or fails the sign-in).
+          BOOT_SIGNIN_DURING_LOAD = true;   // CAS-2023
           try { Promise.resolve(supa.rpc('mark_code_verified')).catch(()=>{}); } catch(_e){}
           return { ok: true };
         }
@@ -31995,6 +32001,7 @@ function acctFetchKeepalive(init){
     try {
       const { data: { session } } = await supa.auth.getSession();
       api.session = session || null;
+      if(session) bootMark("t_session");   // CAS-2023: a restored session is available
       session ? setSignedIn(session.user) : setSignedOut();
     } catch(err){
       // CAS-985: getSession() is also where a stored refresh token gets exchanged on cold launch — the
