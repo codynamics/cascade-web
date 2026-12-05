@@ -21,6 +21,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 
 # Same monotonic tier order poc_pipeline itself uses to decide a film's `status` — reused here to
 # find a film's current window (for grouping, pill colour and button choice), never to re-derive it.
@@ -41,6 +42,10 @@ DEFAULT_SITE_URL = "https://cascademovies.com/"
 DEFAULT_FROM = "Cascade <onboarding@resend.dev>"
 
 SITE_URL_ENV = "CASCADE_SITE_URL"
+# CAS-2024: the staging site; staging email must link here, never to production.
+STAGING_SITE_URL = "https://cascade-web-3x1.pages.dev/"
+PRODUCTION_HOST = "cascademovies.com"
+STAGING_HOST = "cascade-web-3x1.pages.dev"
 FROM_ENV = "CASCADE_EMAIL_FROM"
 
 # CAS-1523: staging must never email real customers. When CASCADE_ENV=staging only +tagged
@@ -302,6 +307,24 @@ def _window_tracked(watch_windows, key) -> bool:
     if entry is None:
         return _WATCH_WINDOW_DEFAULT_ON.get(key, True)
     return bool(entry.get("list"))
+
+
+def resolve_site_url(site_url=None) -> str:
+    """CAS-2024: the one site URL every email link is built from. Always ends in exactly one slash, so
+    `site_url + "a/"` can never glue onto the host. Defaults by environment (staging -> the staging site),
+    and refuses (raises) a staging email pointing at production or a production email at staging."""
+    env = (os.environ.get(CASCADE_ENV_ENV) or "").strip().lower()
+    staging = env == "staging"
+    url = (site_url or os.environ.get(SITE_URL_ENV) or (STAGING_SITE_URL if staging else DEFAULT_SITE_URL)).strip()
+    url = url.rstrip("/") + "/"
+    host = (urlparse(url).hostname or "").lower()
+    prod_host = host == PRODUCTION_HOST or host.endswith("." + PRODUCTION_HOST)
+    if staging and prod_host:
+        raise ValueError(f"CAS-2024: refusing to render a staging email linking to production ({url}); "
+                         f"set CASCADE_SITE_URL to {STAGING_SITE_URL}")
+    if not staging and host == STAGING_HOST:
+        raise ValueError(f"CAS-2024: refusing to render a production email linking to staging ({url})")
+    return url
 
 
 def track_url(url: str, cmp: str, cta: str) -> str:
@@ -812,7 +835,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
                     the Watch On / Watched buttons are signed answer links (see `answers`). A digest holding any `catchup` hit renders the
                     compact catch-up layout instead (_render_catchup).
     """
-    site_url = site_url or os.environ.get(SITE_URL_ENV) or DEFAULT_SITE_URL
+    site_url = resolve_site_url(site_url)
     replies = list(replies or [])
     scores = scores or {}
     today = today or _dt.datetime.now(_dt.timezone.utc).date()

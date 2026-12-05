@@ -75,7 +75,7 @@ jobs:
           CLEAR: ${{ inputs.clear }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
-          CASCADE_SITE_URL: ${{ secrets.SITE_URL }}
+          CASCADE_SITE_URL: https://cascade-web-3x1.pages.dev/   # CAS-2024: staging sender -> staging site
           ALERT_ANSWER_SECRET: ${{ secrets.ALERT_ANSWER_SECRET }}
         run: |
           if [ "$CLEAR" = "true" ]; then

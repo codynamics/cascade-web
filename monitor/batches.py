@@ -73,5 +73,5 @@ def ensure_batch(store, user_id, date_str: str, kind: str = "daily", headline: s
 
 def batch_url(site_url: str, batch_id, movie_id=None) -> str:
     """The deep link into one batch's own view in Alerts (before track_url adds src/cmp/cta)."""
-    url = f"{site_url}?dl=alerts:batch:{batch_id}"
+    url = f"{site_url.rstrip('/')}/?dl=alerts:batch:{batch_id}"
     return f"{url}&film={movie_id}" if movie_id is not None else url

@@ -28,7 +28,7 @@ import os
 import sys
 
 from .catalogue import load_today
-from .emailer import DEFAULT_SITE_URL, SITE_URL_ENV, send_via_resend, track_url
+from .emailer import resolve_site_url, send_via_resend, track_url
 from .store import InMemoryStore, store_from_env
 
 
@@ -46,7 +46,7 @@ def _fmt_day(value) -> str:
 
 
 def invite_url(row) -> str:
-    site_url = os.environ.get(SITE_URL_ENV) or DEFAULT_SITE_URL
+    site_url = resolve_site_url()
     return f"{site_url}?inv={row.get('token')}#/film/{row.get('tmdb_id')}"
 
 

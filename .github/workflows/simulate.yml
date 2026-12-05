@@ -111,7 +111,7 @@ jobs:
           SEND: ${{ inputs.send }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
-          CASCADE_SITE_URL: ${{ secrets.SITE_URL }}
+          CASCADE_SITE_URL: https://cascade-web-3x1.pages.dev/   # CAS-2024: staging sender -> staging site
           APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
           APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
           APNS_AUTH_KEY: ${{ secrets.APNS_AUTH_KEY }}
@@ -129,7 +129,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}   # moves auth.users.created_at on STAGING; qa.sim.age_account refuses any non-staging project
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
-          CASCADE_SITE_URL: ${{ secrets.SITE_URL }}
+          CASCADE_SITE_URL: https://cascade-web-3x1.pages.dev/   # CAS-2024: staging sender -> staging site
           APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
           APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
           APNS_AUTH_KEY: ${{ secrets.APNS_AUTH_KEY }}
@@ -164,7 +164,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
-          CASCADE_SITE_URL: ${{ secrets.SITE_URL }}
+          CASCADE_SITE_URL: https://cascade-web-3x1.pages.dev/   # CAS-2024: staging sender -> staging site
           ALERT_ANSWER_SECRET: ${{ secrets.ALERT_ANSWER_SECRET }}
         run: |
           if [ "$CLEAR" = "true" ]; then
