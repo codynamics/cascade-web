@@ -166,7 +166,7 @@ def advance(email=None, user=None, day=0, send=False, env=None, now=None, query=
     if timeline is not None:
         for tid, what in film_timeline.apply_day(timeline, int(day), write or age_account.psql_runner(db_url), read=query):
             out("film_timeline: day %s film %s %s" % (day, tid, what))
-    rows = film_timeline.read_rows(query)        # staging only: guard_env above refused production
+    rows = film_timeline.roll_forward(film_timeline.read_rows(query), int(day))   # CAS-2022: no step today -> no replay
     if rows:
         catalogues = film_timeline.overlay_catalogues(rows)
     if not send:

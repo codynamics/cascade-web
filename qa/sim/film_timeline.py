@@ -9,9 +9,9 @@ A timeline file reuses the journey `steps` shape, with a day number where the jo
         "steps": [{"name": "...", "day": 3, "status": [...], "release_date": "YYYY-MM-DD"|null, "offers": [...]}]}]}
 
 `--day N` writes, for every film in the file, the state of its latest step with day <= N into public.qa_film_overlay
-(a film with no step yet is left alone). Each row keeps `prev`, the state it had before this move, so yesterday's
-catalogue can be rebuilt exactly; writing a state a row already holds changes nothing, so a re-run never erases the
-transition. `--clear` deletes every row. The real catalogue files (movies.json, catalogue.json) are never written:
+(a film with no step yet is left alone). Each row keeps `prev`, the state it had before this move (plus `day`, the simulated day the row was written for), so yesterday's
+catalogue can be rebuilt exactly; a re-run of the SAME day never erases the transition, but a later day (CAS-2022) rolls prev forward to the current
+state so nothing replays. `--clear` deletes every row. The real catalogue files (movies.json, catalogue.json) are never written:
 the overlay is applied on top of them, in memory, by the staging app and by `overlay_catalogues` below.
 
 Staging only: SUPABASE_DB_URL / SUPABASE_URL are checked FIRST and the command exits non-zero before any write if
@@ -97,6 +97,43 @@ def _state_of(row):
     return {k: row.get(k) for k in FIELDS}
 
 
+def _row_day(row):
+    """CAS-2022: the simulated day this row's current state was written for (kept in `prev`.day), or None for a row
+    written before this change (treated as 'unknown': its prev is left alone)."""
+    prev = row.get("prev")
+    d = prev.get("day") if isinstance(prev, dict) else None
+    return d if isinstance(d, int) and not isinstance(d, bool) else None
+
+
+def _prev_state(row):
+    """The state `prev` holds (the film before its last move), or None when it was not in the overlay / catalogue-only."""
+    prev = row.get("prev")
+    if isinstance(prev, dict) and "status" in prev:
+        return {k: prev.get(k) for k in FIELDS}
+    return None
+
+
+def roll_forward(rows, day):
+    """CAS-2022: rows last written for an EARLIER day than `day` carry no move into `day`: their prev becomes their
+    current state, so yesterday == today and the engine does not replay. Returns new dicts; the input is untouched."""
+    out = []
+    for r in rows:
+        d = _row_day(r)
+        if d is not None and d < day:
+            r = dict(r, prev=dict(_state_of(r), day=day))
+        out.append(r)
+    return out
+
+
+def _write_row(run, tid, state, label, prev):
+    run("insert into %s (tmdb_id, status, cinema_date, release_date, offers, label, prev, updated_at) values "
+        "(%d, %s, %s, %s, %s, %s, %s, now()) on conflict (tmdb_id) do update set status = excluded.status, "
+        "cinema_date = excluded.cinema_date, release_date = excluded.release_date, offers = excluded.offers, "
+        "label = excluded.label, prev = excluded.prev, updated_at = now()"
+        % (TABLE, tid, _status_lit(state["status"]), _date_lit(state["cinema_date"]), _date_lit(state["release_date"]),
+           _json_lit(state["offers"]), _sql_lit(label), _json_lit(prev)))
+
+
 def apply_day(timeline, day, run, read=None):
     """Write day `day`'s state for every film in `timeline`. Returns [(tmdb_id, 'moved'|'same'|'skipped')].
     `run(sql)` writes, `read(sql)` returns psql -At output (defaults to `run`)."""
@@ -110,15 +147,13 @@ def apply_day(timeline, day, run, read=None):
             continue
         row = existing.get(tid)
         if row is not None and _state_of(row) == state:
-            report.append((tid, "same"))             # already there: keep `prev` so the move stays visible
+            d = _row_day(row)
+            if d is not None and d < day:       # CAS-2022: written for an earlier day -> yesterday == today, nothing replays
+                _write_row(run, tid, state, film.get("label") or "", dict(state, day=day))
+            report.append((tid, "same"))             # same day re-run: keep `prev` so the move stays visible
             continue
-        prev = _state_of(row) if row is not None else None
-        run("insert into %s (tmdb_id, status, cinema_date, release_date, offers, label, prev, updated_at) values "
-            "(%d, %s, %s, %s, %s, %s, %s, now()) on conflict (tmdb_id) do update set status = excluded.status, "
-            "cinema_date = excluded.cinema_date, release_date = excluded.release_date, offers = excluded.offers, "
-            "label = excluded.label, prev = excluded.prev, updated_at = now()"
-            % (TABLE, tid, _status_lit(state["status"]), _date_lit(state["cinema_date"]), _date_lit(state["release_date"]),
-               _json_lit(state["offers"]), _sql_lit(film.get("label") or ""), "null" if prev is None else _json_lit(prev)))
+        prev = dict(_state_of(row), day=day) if row is not None else {"day": day}
+        _write_row(run, tid, state, film.get("label") or "", prev)
         report.append((tid, "moved"))
     return report
 
@@ -150,8 +185,8 @@ def overlay_movies(movies, rows, which):
             out.append(m)
         elif which == "today":
             out.append(_apply(m, _state_of(row)))
-        elif row.get("prev"):
-            out.append(_apply(m, row["prev"]))
+        elif _prev_state(row):
+            out.append(_apply(m, _prev_state(row)))
         else:
             out.append(m)
     return out

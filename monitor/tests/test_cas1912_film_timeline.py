@@ -88,7 +88,7 @@ class FilmTimeline(unittest.TestCase):
         self.assertEqual(film_timeline.apply_day(TIMELINE, 0, db), [(FILM, "skipped")])
         film_timeline.apply_day(TIMELINE, 1, db)
         self.assertEqual(db.rows[FILM]["status"], ["upcoming"])
-        self.assertIsNone(db.rows[FILM]["prev"])
+        self.assertNotIn("status", db.rows[FILM]["prev"])      # CAS-2022: prev holds only the day
         self.assertEqual(film_timeline.apply_day(TIMELINE, 2, db), [(FILM, "same")])     # same state: nothing written
         film_timeline.apply_day(TIMELINE, 3, db)
         row = db.rows[FILM]
@@ -152,6 +152,34 @@ class FilmTimeline(unittest.TestCase):
         self.assertIn("--yesterday", find)
         self.assertEqual([c for c in cmds if "push" in c][-1].count("--today"), 0)
         self.assertEqual(db.rows[real_ids[0]]["prev"]["status"], ["upcoming"])
+
+    def test_cas2022_no_step_day_does_not_replay(self):
+        db = RecordingDb()
+        film_timeline.apply_day(TIMELINE, 1, db)
+        film_timeline.apply_day(TIMELINE, 3, db)
+        film_timeline.apply_day(TIMELINE, 3, db)                                         # same-day re-run keeps the move
+        self.assertEqual(db.rows[FILM]["prev"]["status"], ["upcoming"])
+        self.assertEqual(film_timeline.apply_day(TIMELINE, 4, db), [(FILM, "same")])     # day 4, no new step
+        row = db.rows[FILM]
+        self.assertEqual(row["prev"]["status"], ["in_cinema"])
+        base = [real(FILM)]
+        rows = film_timeline.read_rows(db)
+        self.assertEqual(film_timeline.overlay_movies(base, rows, "yesterday"), film_timeline.overlay_movies(base, rows, "today"))
+
+    def test_cas2022_advance_without_timeline_does_not_replay(self):
+        db = RecordingDb()
+        film_timeline.apply_day(TIMELINE, 1, db)
+        film_timeline.apply_day(TIMELINE, 3, db)
+        rows = film_timeline.read_rows(db)
+        same = film_timeline.roll_forward(rows, 3)                                       # day 3 itself: move kept
+        self.assertEqual(same[0]["prev"]["status"], ["upcoming"])
+        rolled = film_timeline.roll_forward(rows, 4)                                     # day 4, no timeline
+        base = [real(FILM)]
+        self.assertEqual(film_timeline.overlay_movies(base, rolled, "yesterday"), film_timeline.overlay_movies(base, rolled, "today"))
+        self.assertEqual(rows[0]["prev"]["status"], ["upcoming"])                        # input untouched
+        moments = [getattr(t, "moment", None) for t in compute_transitions(
+            film_timeline.overlay_movies(base, rolled, "yesterday"), film_timeline.overlay_movies(base, rolled, "today"), dt.date(2026, 12, 4))]
+        self.assertNotIn("hits_cinema", moments)
 
     def test_timeline_validation(self):
         with tempfile.TemporaryDirectory() as d:
