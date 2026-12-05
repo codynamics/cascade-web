@@ -148,6 +148,9 @@ const NOT_A_SCREEN_CONTROL = {
   "watch:Partner": "an example list name in a worked example; a member may have no list of that name",
   "watch:Tutorials": "the closing step points at the Menu button; the Tutorials row is inside the closed menu",
   "moods:♥": "the favourite heart is drawn as an icon with no text of its own",
+  "alerts:Week": "a Period option; the options sit in the picker's closed listbox, only the current one (Today) shows (CAS-2027)",
+  "alerts:2 weeks": "a Period option inside the picker's closed listbox (CAS-2027)",
+  "alerts:Month": "a Period option inside the picker's closed listbox (CAS-2027)",
   "database:Add it to…": "only offered on a result that is missing from a list (CAS-1744 covers the conditional button)",
 };
 
