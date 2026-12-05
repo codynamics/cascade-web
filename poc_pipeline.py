@@ -4006,7 +4006,8 @@ def build_html(records: list[dict] | None = None, provider_status: dict | None =
         print("! app_template.html not found — cannot build index.html"); return
     info = build_version_info(provider_status)
     html = open(TEMPLATE_FILE, encoding="utf-8").read()
-    html = html.replace("__MOVIES_JSON__", json.dumps(records))
+    # CAS-2018: the films are NOT inlined any more — index.html carries no catalogue. The app's loader fetches
+    # catalogue.json -> the content-hashed catalogue/catalogue.<hash>.json written by write_catalogue() below.
     # CAS-503 follow-up: __TODAY__ only feeds the baked BUILD_DATE stamp now (the app's live
     # "today" is computed at runtime). Stamp it from the catalogue's own `generated` date, not
     # the build machine's wall clock — the wall clock varies with whoever/wherever rebuilds
@@ -4153,6 +4154,16 @@ def _sync_ios_www():
         src = os.path.join(os.path.dirname(__file__), name)
         if os.path.exists(src):
             shutil.copyfile(src, os.path.join(IOS_WWW_DIR, name))
+    # CAS-2018: the catalogue is no longer inside index.html, so the bundle carries the pointer and the hashed
+    # file it names (same relative paths the web app fetches) — the installed app boots from these locally.
+    for name in ("catalogue.json",):
+        src = os.path.join(os.path.dirname(__file__), name)
+        if os.path.exists(src):
+            shutil.copyfile(src, os.path.join(IOS_WWW_DIR, name))
+    www_cat = os.path.join(IOS_WWW_DIR, "catalogue")
+    if os.path.isdir(CATALOGUE_DIR):
+        shutil.rmtree(www_cat, ignore_errors=True)
+        shutil.copytree(CATALOGUE_DIR, www_cat)
 
 
 def run_build_html() -> int:

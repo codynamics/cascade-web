@@ -923,16 +923,22 @@ if(typeof window.CascadeAuth === "undefined"){
 /** Read index.html, take its ONE classic engine script, and evaluate it against the stub DOM. */
 export function loadEngine({ htmlPath = path.join(ROOT, "index.html"), localStorageStore } = {}){
   const html = fs.readFileSync(htmlPath, "utf8");
-  const open = html.indexOf("<script>");
-  if(open < 0) throw new Error(`no classic <script> found in ${htmlPath}`);
+  // CAS-2018: the engine is the inert #appMain block now (the catalogueBoot loader injects it once the catalogue
+  // has arrived); there is no inline catalogue any more, so the harness plays the loader's part below.
+  const TAG = '<script type="text/plain" id="appMain">';
+  const open = html.indexOf(TAG);
+  if(open < 0) throw new Error(`no #appMain engine <script> found in ${htmlPath}`);
   const close = html.indexOf("</script>", open);
   if(close < 0) throw new Error(`unterminated <script> in ${htmlPath}`);
-  const src = html.slice(open + "<script>".length, close);
+  const src = html.slice(open + TAG.length, close);
   // A truncated or reshaped build would silently give us a tiny "engine" that passes everything, so refuse
   // anything that obviously isn't it.
   if(src.length < 200000) throw new Error(`engine script is only ${src.length} chars — is this a real build?`);
 
   const ctx = makeContext(localStorageStore);
+  // CAS-2018: what index.html used to inline — movies.json's own records — handed over as window.__CATALOGUE__,
+  // so MOVIES is the same filled array, synchronously, that every test has always seen.
+  ctx.__CATALOGUE__ = JSON.parse(fs.readFileSync(path.join(ROOT, "movies.json"), "utf8")).movies;
   const sandbox = vm.createContext(ctx);
   vm.runInContext(src + EXPORTS, sandbox, { filename: `${path.basename(htmlPath)}#engine`, timeout: 120000 });
   const api = ctx.__ENGINE__;

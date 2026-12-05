@@ -55,6 +55,61 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      CSP hash of that block (see _headers) different on every rebuild, which the build-check job would
      flag as drift. version.json is the machine-readable twin of this; this is the runtime-loadable one. -->
 <script src="build-info.js"></script>
+<!-- CAS-2018: the catalogue no longer rides inside this file (it was 13 MB of the 15.6 MB, parsed before anything
+     could paint). This loader starts the fetch of catalogue.json -> the content-hashed catalogue/catalogue.<hash>.json
+     the moment the head is parsed, while the browser paints the static shell below. The app itself is held as two
+     inert text blocks (#appMain, the classic script; #appAuth, the account module) and is started ONLY once the
+     catalogue is in, with window.__CATALOGUE__ filled — so MOVIES is a filled array synchronously at boot exactly
+     as before and the ~137 readers see what they always saw. On a fetch failure the app still starts (empty
+     catalogue, so sign-in and settings work) and retries through its own catalogue poll. Native iOS reads the copy
+     bundled in www/ (the same relative path); the poll then fetches the live pointer from cascademovies.com. -->
+<script id="catalogueBoot">
+(function(){
+  var W = window, D = document, now = function(){ return Math.round(performance.now()); };
+  W.__tDcl = null;
+  D.addEventListener("DOMContentLoaded", function(){ W.__tDcl = now(); });
+  // Reveal the shell (nav + loading placeholder) before the catalogue arrives, but ONLY where boot is certain to
+  // land on the app itself: onboarded device, a stored session, a plain URL (no deep link / preview / reset).
+  // Anything else keeps the CAS-1753 hidden shell until the app has chosen splash/onboarding/app.
+  try{
+    var onboarded = localStorage.getItem("cascade_onboarded") === "1", stored = false;
+    for(var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      if(k && k.indexOf("sb-") === 0 && k.slice(-11) === "-auth-token"){
+        var v = JSON.parse(localStorage.getItem(k) || "null");
+        if(v && (v.refresh_token || (v.currentSession && v.currentSession.refresh_token))) stored = true;
+      }
+    }
+    if(onboarded && stored && !location.search && !location.hash) D.documentElement.classList.remove("boot");
+  }catch(e){}
+  var done = false;
+  function start(records, pointer, failed){
+    if(done) return; done = true;
+    W.__CATALOGUE__ = records; W.__CATALOGUE_POINTER__ = pointer || null; W.__CATALOGUE_FAILED__ = !!failed;
+    W.__tCatalogue = now();
+    function go(){
+      var main = D.getElementById("appMain"), auth = D.getElementById("appAuth");
+      var s = D.createElement("script"); s.text = main.textContent; D.body.appendChild(s);      // classic, synchronous
+      var m = D.createElement("script"); m.type = "module"; m.text = auth.textContent; D.body.appendChild(m);
+    }
+    if(D.readyState === "loading") D.addEventListener("DOMContentLoaded", go); else go();
+  }
+  var ctl = typeof AbortController === "function" ? new AbortController() : null;
+  var abort = setTimeout(function(){ if(ctl) ctl.abort(); }, 20000);
+  var opt = ctl ? {signal: ctl.signal} : {};
+  fetch("catalogue.json", {cache: "no-cache", signal: opt.signal})
+    .then(function(r){ if(!r.ok) throw new Error("pointer " + r.status); return r.json(); })
+    .then(function(p){
+      return fetch(p.file, {signal: opt.signal}).then(function(r){
+        if(!r.ok) throw new Error("catalogue " + r.status); return r.json();
+      }).then(function(records){
+        if(!Array.isArray(records)) throw new Error("catalogue not an array");
+        clearTimeout(abort); start(records, p, false);
+      });
+    })
+    .catch(function(){ clearTimeout(abort); start([], null, true); });
+})();
+</script>
 <style>
   :root{
     /* ---- Cascade brand system (CAS-73 / spec 26640386 §1) ----
@@ -5185,7 +5240,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     <div id="listChrome"></div>
     <div id="tutbanSlot"></div>
     <div id="rnudgeSlot"></div>
-    <div id="groups"></div>
+    <div id="groups"><div class="acctloading" id="bootPlaceholder">
+      <div class="emoji">⏳</div>
+      <div class="eh">Loading films…</div>
+      <div class="ep">Hang on while we load the catalogue.</div>
+    </div></div>
   </div>
 
   <!-- BUILD STAMP (CAS-124) — release + build provenance so staging is never mistaken for live.
@@ -5750,7 +5809,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   </div>
 </div>
 
-<script>
+<script type="text/plain" id="appMain">
 // ================= CAS-1985: boot_timing (measurement only) =================
 // First line of the main script, so t_script is as early as this script can record. bootMark records a
 // mark once (first call wins); a mark never reached stays null — never a guess. The one boot_timing event is
@@ -5758,7 +5817,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
 const BOOT_T = {};
 const bootMark = k => { if(BOOT_T[k]==null) BOOT_T[k] = Math.round(performance.now()); };
 bootMark("t_script");
-document.addEventListener("DOMContentLoaded", () => bootMark("t_dcl"));
+// CAS-2018: the main script now starts after the catalogue arrives, usually after DOMContentLoaded — the
+// catalogueBoot loader in <head> recorded that moment, so read it back instead of listening for an event that has gone.
+if(window.__tDcl != null) BOOT_T.t_dcl = window.__tDcl; else document.addEventListener("DOMContentLoaded", () => bootMark("t_dcl"));
 // ================= CAS-553: diagnostics console/error tee =================
 // Installed here, as the very first thing this script does, before anything else runs — a boot-time
 // error is exactly the class of failure the on-device diagnostics panel (below, near the build stamp)
@@ -5861,9 +5922,11 @@ function handleUnhandledRejection(e){
 }
 window.addEventListener("unhandledrejection", handleUnhandledRejection);
 
-// CAS-488: baked in at build time, but no longer immutable — a live tab swaps the catalogue in underneath
-// itself (see pollCatalogue below), so it must stay reassignable.
-let MOVIES = __MOVIES_JSON__;
+// CAS-2018: no longer baked into this file. The catalogueBoot loader in <head> fetched the content-hashed catalogue
+// file and only then started this script, with window.__CATALOGUE__ filled (empty if that fetch failed — see
+// __CATALOGUE_FAILED__ below). CAS-488: still reassignable — a live tab swaps the catalogue in underneath itself
+// (see pollCatalogue below).
+let MOVIES = Array.isArray(window.__CATALOGUE__) ? window.__CATALOGUE__ : [];
 bootMark("t_movies");   // CAS-1985
 // CAS-503: BUILD_DATE is the catalogue's own build stamp — shown only in the "Updated" label and used to
 // notice a fresh catalogue on poll. TODAY is what the rest of the app means by "today": the device's LOCAL
@@ -10931,6 +10994,18 @@ function isRecent(m){
 // with it. (Boot still reads the build-inlined MOVIES array unchanged — deferred, see this ticket's
 // build-chat decision; only this steady-state poll moved.)
 let catalogueHash = null, cataloguePolling = false;
+// CAS-2018: the boot catalogue IS the file this pointer names, so the first poll must not fetch and swap it
+// again — and the header date, which used to wait for that first swap, is set from the pointer right here.
+if(window.__CATALOGUE_POINTER__ && window.__CATALOGUE_POINTER__.hash){
+  const bootPtr = window.__CATALOGUE_POINTER__;
+  catalogueHash = bootPtr.hash;
+  if(bootPtr.generated){ BUILD_DATE = catalogueHeaderDate(bootPtr); $("updated").textContent = fmtDay(BUILD_DATE); }
+}
+// CAS-2018: the catalogue fetch at boot failed (offline, blocked, 20 s timeout). The app is up with no films —
+// say so, and ask the catalogue poll to try again now rather than waiting for its next heartbeat.
+if(window.__CATALOGUE_FAILED__){
+  setTimeout(()=>{ toast("Couldn't load the film list — check your connection. Retrying…"); pollCatalogue(); }, 1500);
+}
 // CAS-527: the installed iOS app has no server.url (capacitor.config.json), so its WebView runs from a
 // locally bundled www/ with no live network origin — a relative fetch resolves against that empty bundle
 // and silently no-ops forever. Native builds must hit the real production host instead; the web build keeps
@@ -31645,7 +31720,7 @@ function acctFetchKeepalive(init){
        (email, code) confirms it and lands the session. Both this panel and the membership step's email
        gate call continueWithEmail, then verify the code through this panel's own #authVerify step (see
        openVerify below) rather than each owning a code-entry UI of its own. -->
-<script type="module">
+<script type="text/plain" id="appAuth">
 (() => {
   const gid = id => document.getElementById(id);
   const modal = gid('authModal');

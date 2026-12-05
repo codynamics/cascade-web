@@ -2727,3 +2727,28 @@ test("CAS-1442: mood panel toggles stay open; only the chip closes it", async ({
   await chip.click();
   await expect(page.locator(".cpop.oamlpop")).toHaveCount(0);
 });
+
+// CAS-2018: the catalogue is no longer inside index.html. With the hashed catalogue file held back 3 s, an
+// onboarded device with a stored session must already show the shell — the nav and the loading placeholder, never a
+// black screen — and the app must then start normally with the films once the file arrives.
+test("the shell paints before the catalogue arrives", async ({ page }) => {
+  await page.route("**/config.js", route => route.fulfill({ status: 404, body: "" }));
+  await page.addInitScript(() => {
+    try{
+      localStorage.setItem("cascade_onboarded", "1");
+      localStorage.setItem("sb-e2e-auth-token", JSON.stringify({ refresh_token: "x", access_token: "x" }));
+    }catch(e){}
+  });
+  let released = 0;
+  await page.route("**/catalogue/catalogue.*.json", async route => {
+    await new Promise(r => setTimeout(r, 3000));
+    released = Date.now();
+    await route.continue();
+  });
+  await page.goto("/index.html");
+  await expect(page.locator("#navMenuBtn")).toBeVisible({ timeout: 2500 });
+  await expect(page.locator("#bootPlaceholder")).toBeVisible();
+  expect(released).toBe(0);   // both were visible while the catalogue request was still held
+  await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES) && MOVIES.length > 500, null, { timeout: 30_000 });
+  expect(released).toBeGreaterThan(0);
+});
