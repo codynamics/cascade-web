@@ -1,0 +1,185 @@
+# CAS-1708 stage 2: parts C, D, E of the onboarding v2 case rewrite. C01, C02, C04 are unit-tested (CAS-1924). C03 stays planned: the existing-account migration runs inline in the account load and needs a seeded account on the local stack.
+- id: ONBV2-001
+  part: A
+  title: "No agent name anywhere - a stored name 'Nova' appears on no screen and nothing sets one (CAS-1708 D)"
+  how: browser
+  area:
+    - no-agent-name
+  expect:
+    - "with a stored agent name Nova, Watch, Lists, the list sheet, Taste, Alerts, Settings and the done screen never show Nova"
+    - "mentions read your agent / Your agent; no control names or renames the agent"
+  refs:
+    - tests/e2e/CAS-1692.spec.mjs
+- id: ONBV2-002
+  part: A
+  title: "Tutorial banners from day one with the right copy; the tour does not start after sign-up (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "after sign-up the tour does not start and the user lands on Watch"
+    - "the banner reads New to Cascade? Take the tour, with 1 minute, a line about the screen, View tutorial and a close button"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-003
+  part: A
+  title: "Tutorial banner placement on Watch, Taste, Alerts and Database (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "Watch: under the status boxes, above the first section; Taste: under Built from your N verdicts; Alerts: above Period; Database: under the heading, above search"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-004
+  part: A
+  title: "Tutorial banner glow stops with reduced motion (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "the glow runs 3 iterations; with reduced motion there is no animation"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-005
+  part: A
+  title: "Tutorial banner visit rules - first 3 visits per screen, 10 minutes away is not a visit, close hides for the visit and counts (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "a visit is app open or return after 30+ minutes; each screen's banner shows on its first 3 visits, at most once per visit, counted per screen"
+    - "the close button hides the banner for that visit only and counts as one of the 3"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-006
+  part: A
+  title: "View tutorial starts that screen's tour and its banner never shows again (CAS-1708 E)"
+  how: browser
+  area:
+    - tut-banners
+  expect:
+    - "tapping View tutorial on Taste starts the Taste tour; after it, Taste's banner never returns"
+  refs:
+    - tests/e2e/CAS-1708-banners.spec.mjs
+- id: ONBV2-C01
+  part: A
+  title: "Cinema releases pinned list made by onboarding - only-cinema-releases on, Upcoming and In cinemas only, How far back 1 year (CAS-1708 C)"
+  how: unit
+  area:
+    - cinema-list
+  expect:
+    - "the pinned list is Cinema releases with the only-cinema-releases setting on; it shows only Upcoming and In cinemas films; How far back = 1 year"
+    - "every genre Include; onboarding Favourites are Favourite; genres Off in onboarding stay Include here"
+  refs:
+    - tests/js/onbv2-cinema-list.test.mjs
+- id: ONBV2-C02
+  part: A
+  title: "Me list matches onboarding; Partner and Family lists exist when partner / kids are on (CAS-1708 B, C)"
+  how: unit
+  area:
+    - cinema-list
+  expect:
+    - "the Me list matches onboarding exactly (Off / Include / Favourite) with How many = Best 80"
+    - "with partner and/or kids on, the Partner and Family lists exist with the genres the removed screens preselected"
+  refs:
+    - tests/js/onbv2-cinema-list.test.mjs
+- id: ONBV2-C03
+  part: A
+  title: "Existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed pinned list keeps its name (CAS-1708 C)"
+  how: unit
+  area:
+    - cinema-list
+  expect:
+    - "seeded moods through the migration function: a default Latest and Best becomes Cinema releases with the setting on; a renamed pinned list keeps its name with the setting on; Me list and how-far-back untouched"
+  refs:
+    - tests/js/onbv2-cinema-list.test.mjs
+    - oamMigrateReleasesV5()
+- id: ONBV2-C04
+  part: A
+  title: "Alerts follow Favourite genres only, not Cinema releases' all-Include genres (CAS-1708 C)"
+  how: unit
+  area:
+    - cinema-list
+  expect:
+    - "rental and streaming alerts still fire although Cinema releases is cinema-only; all genres on in Cinema releases adds no alerts for non-favourites"
+  refs:
+    - tests/js/onbv2-cinema-list.test.mjs
+- id: CINLIST-001
+  part: B
+  title: "Review: Cinema releases list and Me list at 390x844 - titles, empty state, copy and lists make sense (CAS-1869)"
+  how: claude
+  area:
+    - cinema-list
+  expect:
+    - "on staging at 390x844 with an account that has just finished onboarding, open Watch: the list chips show Cinema releases and the Me list, each opens and shows films"
+    - "the Cinema releases list shows only Upcoming and In cinemas films; titles and copy are truthful and read sensibly; an empty list explains what to do"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - oafOpen()
+- id: CINLIST-002
+  part: C
+  title: "iPhone: Cinema releases and Me lists - chip scroll, touch and list switching"
+  how: lee-phone
+  area:
+    - cinema-list
+  expect:
+    - "on the iPhone, the list chips on Watch scroll sideways with one finger, each chip is tappable at 44px, and switching between Cinema releases and Me list keeps the scroll position sensible"
+    - "the list's settings sheet opens, the keyboard does not hide a focused field, and nothing is clipped by the home bar"
+- id: CINLIST-003
+  part: PROD
+  title: "Production: Cinema releases and Me list open on Watch with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - cinema-list
+  expect:
+    - "on cascademovies.com for the production QA account, Watch shows the Cinema releases chip and the Me list; each opens and lists films"
+    - "no setting is changed, no list is created, renamed or deleted; never lee+c1, never CASCADEFRIENDS"
+- id: NONAME-001
+  part: B
+  title: "Review: no agent name on Watch, Alerts, Database or Taste at 390x844 - nothing asks for, shows or renames an agent name (CAS-1870)"
+  how: claude
+  area:
+    - no-agent-name
+  expect:
+    - "on staging at 390x844 with an account that has finished onboarding, open Watch, Alerts, Database and Taste in turn: none shows an agent name, a name field or a rename control"
+    - "copy that refers to the agent reads 'your agent' / 'Your agent' only; no console error"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-022
+- id: NONAME-002
+  part: PROD
+  title: "Production: no agent name on Watch, Alerts, Database or Taste (read-only)"
+  how: claude
+  area:
+    - no-agent-name
+  expect:
+    - "on cascademovies.com for the production QA account, Watch, Alerts, Database and Taste show no agent name, name field or rename control"
+    - "nothing is changed or created; never lee+c1, never CASCADEFRIENDS"
+- id: TUTBAN-001
+  part: B
+  title: "Review: day-one tutorial banners on Alerts, Database and Taste at 390x844 - copy, placement, X hides one banner, height holds (CAS-1871)"
+  how: claude
+  area:
+    - tut-banners
+  expect:
+    - "on staging at 390x844 with an account that has just finished onboarding, open Alerts, Database and Taste in turn: each shows its own tutorial banner with truthful copy and a View tutorial control"
+    - "tapping X on one banner hides only that banner; the other screens still show theirs"
+    - "at 390px height the banner does not push the main content off screen or clip it (CAS-1814); no sideways scroll, no console error"
+- id: TUTBAN-002
+  part: C
+  title: "iPhone: tutorial banners on Alerts, Database and Taste - X is tappable, height behaviour holds"
+  how: lee-phone
+  area:
+    - tut-banners
+  expect:
+    - "on the iPhone with a new account, the banner on Alerts, Database and Taste shows once on first visit; X is tappable at 44px and hides only that banner"
+    - "the banner leaves room for the screen's content above the home bar and the keyboard does not cover Database search when focused (CAS-1814)"
+- id: TUTBAN-003
+  part: PROD
+  title: "Production: tutorial banners render on Alerts, Database and Taste for a day-one account (read-only)"
+  how: claude
+  area:
+    - tut-banners
+  expect:
+    - "on cascademovies.com for the production QA account, where a screen's banner is still due, Alerts, Database and Taste show their banner; X hides that one banner only"
+    - "no tutorial is completed, no setting is changed; never lee+c1, never CASCADEFRIENDS"

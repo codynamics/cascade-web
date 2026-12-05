@@ -1,0 +1,331 @@
+# CAS-1711: real-site cases, one per app area group, run by deployed-smoke (tests/e2e-deployed/deployed-areas.spec.mjs) on the deployed
+# staging site. Each ref names its own test by id so it reports per case (CAS-1710). Admin-website areas are a separate ticket.
+
+- id: REAL-020
+  part: D
+  title: "The deployed staging site serves this build (version stamp)"
+  how: browser
+  kind: real
+  area:
+    - m-about
+  expect:
+    - "version.json on the site is at or past this commit's build"
+    - "CASCADE_CONFIG.ENV is staging; own case so a stale stamp fails only this one"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-020
+    - "#aboutBuild"
+- id: REAL-021
+  part: D
+  title: "A new person's Cinema releases list and Me list exist after onboarding"
+  how: browser
+  kind: real
+  area:
+    - cinema-list
+  expect:
+    - "the Watch list chips show Cinema releases and the account has a list"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-021
+- id: REAL-022
+  part: D
+  title: "No agent name is asked for or shown on Watch, Alerts, Database or Taste"
+  how: browser
+  kind: real
+  area:
+    - no-agent-name
+  expect:
+    - "none of the four main screens contains agent-naming text"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-022
+- id: REAL-030
+  part: D
+  title: "Day-one tutorial banners show on Alerts, Database and Taste; X hides one"
+  how: browser
+  kind: real
+  area:
+    - tut-banners
+  expect:
+    - "a new account sees the banner on each screen on its first visit"
+    - "tapping X removes that banner for the visit"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-030
+- id: REAL-040
+  part: D
+  title: "Watch: film card opens, a Watched answer is saved"
+  how: browser
+  kind: real
+  area:
+    - watch
+  expect:
+    - "the card stays usable after opening the film page"
+    - "a Watched answer is recorded"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-040
+    - "#moviesBtn"
+- id: REAL-050
+  part: D
+  title: "Database: a film title typed in the search is found"
+  how: browser
+  kind: real
+  area:
+    - database
+  expect:
+    - "the Database screen lists the film searched for"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-050
+    - "#findBtn"
+- id: REAL-060
+  part: D
+  title: "Taste: the Taste screen opens for an account that has rated a film"
+  how: browser
+  kind: real
+  area:
+    - taste
+  expect:
+    - "the Taste (agents) screen opens with content"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-060
+    - "#agentsBtn"
+- id: REAL-070
+  part: D
+  title: "Alerts in the app: Alerts opens and the in-app setting can be switched and restored"
+  how: browser
+  kind: real
+  area:
+    - alerts-inapp
+  expect:
+    - "Alerts screen has content"
+    - "Allow in-app notifications toggles both ways"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-070
+    - "#movingBtn"
+- id: REAL-071
+  part: D
+  title: "Alerts by email: the email setting saves (Blocked until the mailbox secrets exist)"
+  how: browser
+  kind: real
+  area:
+    - alerts-email
+  expect:
+    - "Send me alerts by email toggles; reported Blocked while MS_* secrets are missing (CAS-1574)"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-071
+- id: REAL-072
+  part: D
+  title: "Alerts by push: Notification Settings offers the push setting"
+  how: browser
+  kind: real
+  area:
+    - alerts-push
+  expect:
+    - "the Notification Settings screen opens and names push or notifications"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-072
+- id: REAL-080
+  part: D
+  title: "Invite a friend: the invite sheet opens for a film and cancels without sending"
+  how: browser
+  kind: real
+  area:
+    - invites
+  expect:
+    - "#filmInvite opens with an Invite action and closes on Cancel; nothing is sent"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-080
+    - "#filmInvite"
+- id: REAL-090
+  part: D
+  title: "Menu: Account opens and shows the account"
+  how: browser
+  kind: real
+  area:
+    - m-account
+  expect:
+    - "the Account screen opens"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-090
+    - "#accountScreen"
+- id: REAL-091
+  part: D
+  title: "Menu: Friends opens"
+  how: browser
+  kind: real
+  area:
+    - m-friends
+  expect:
+    - "the Friends screen opens"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-091
+    - "#friendsScreen"
+- id: REAL-092
+  part: D
+  title: "Menu: Movie Invites opens"
+  how: browser
+  kind: real
+  area:
+    - m-invites
+  expect:
+    - "the Movie Invites screen opens"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-092
+    - "#invitesScreen"
+- id: REAL-093
+  part: D
+  title: "Menu: My Streaming Services opens"
+  how: browser
+  kind: real
+  area:
+    - m-services
+  expect:
+    - "the services screen opens"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-093
+- id: REAL-094
+  part: D
+  title: "Menu: Settings opens and lists Notification Settings"
+  how: browser
+  kind: real
+  area:
+    - m-settings
+  expect:
+    - "the Settings screen opens with Notification Settings"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-094
+    - "#settingsScreen"
+- id: REAL-095
+  part: D
+  title: "Menu: Streaming Analysis opens"
+  how: browser
+  kind: real
+  area:
+    - m-analysis
+  expect:
+    - "the Streaming Analysis screen opens"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-095
+    - "#svcAnalysis"
+- id: REAL-096
+  part: D
+  title: "Menu: Tutorials opens and lists the tours"
+  how: browser
+  kind: real
+  area:
+    - m-tutorials
+  expect:
+    - "the Tutorials screen opens with the Watch tour"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-096
+    - "#tutorialsScreen"
+- id: REAL-097
+  part: D
+  title: "Menu: Recommend Cascade opens"
+  how: browser
+  kind: real
+  area:
+    - m-recommend
+  expect:
+    - "the Recommend Cascade sheet opens"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-097
+    - "#recommend"
+- id: REAL-098
+  part: D
+  title: "Menu: Help opens"
+  how: browser
+  kind: real
+  area:
+    - m-help
+  expect:
+    - "the Help screen opens"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-098
+    - "#helpScreen"
+- id: REAL-099
+  part: D
+  title: "Menu: About opens and shows the build line"
+  how: browser
+  kind: real
+  area:
+    - m-about
+  expect:
+    - "the About screen opens with its Build section"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-099
+    - "#aboutScreen"
+- id: REAL-100
+  part: D
+  title: "Lists tutorial plays from the Tutorials screen to its end"
+  how: browser
+  kind: real
+  area:
+    - tut-lists
+  expect:
+    - "tour runs to completion"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-100
+- id: REAL-101
+  part: D
+  title: "Alerts tutorial plays from the Tutorials screen to its end"
+  how: browser
+  kind: real
+  area:
+    - tut-alerts
+  expect:
+    - "tour runs to completion"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-101
+- id: REAL-102
+  part: D
+  title: "Database tutorial plays from the Tutorials screen to its end"
+  how: browser
+  kind: real
+  area:
+    - tut-database
+  expect:
+    - "tour runs to completion"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-102
+- id: REAL-103
+  part: D
+  title: "Taste tutorial plays from the Tutorials screen to its end"
+  how: browser
+  kind: real
+  area:
+    - tut-agent
+  expect:
+    - "tour runs to completion"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-103
+- id: REAL-104
+  part: D
+  title: "Invite a friend tutorial plays from the Tutorials screen to its end"
+  how: browser
+  kind: real
+  area:
+    - tut-invite
+  expect:
+    - "tour runs to completion"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-104
+- id: REAL-105
+  part: D
+  title: "Watch tutorial plays from the Tutorials screen to its end"
+  how: browser
+  kind: real
+  area:
+    - watch-tut
+  expect:
+    - "tour runs to completion"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-105
+- id: REAL-110
+  part: D
+  title: "Early account days: a day-0 account has an error-free Alerts screen"
+  how: browser
+  kind: real
+  area:
+    - firstdays
+  expect:
+    - "Alerts text holds no undefined or NaN"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-110
+    - "#movingBtn"

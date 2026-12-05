@@ -66,14 +66,17 @@ async function screenMatches(page){
 test("AC1: switching a picked subscription off updates the screen at once", async ({ page }) => {
   const cascadeId = await toWatchScreen(page);
   await openMyServicesScreen(page);
-  const svcVal = await page.locator("#prefSubChips .chip").first().evaluate(el => el.dataset.val).catch(() => null);
+  // The live screen is the services spoke (#onbStepSvcs, buttons with no data-val), not the retired Preferences
+  // modal's #prefSubChips; its lead row is PRIMARY_SUB_SERVICES in that order, so the nth chip is that service.
+  const svcVal = await page.evaluate(() => PRIMARY_SUB_SERVICES[0] || null).catch(() => null);
+  const svcChip = page.locator("#onbStepSvcs .chip.svc").first();
   test.skip(!svcVal, "this catalogue build carries no subscription offer to pick");
 
   await seedFilm(page, {
     cascadeId, id: FILM_SUB, title: "CAS-1248 — Streaming", status: "included_streaming", winKey: "stream",
     offers: [{ service: svcVal, type: "sub" }],
   });
-  await page.locator(`#prefSubChips .chip[data-val="${svcVal}"]`).click();   // pick it: switches the service ON
+  await svcChip.click();   // pick it: switches the service ON
   await closeMyServicesScreen(page);
   await page.evaluate(() => { setWatchTab("stream"); render(); });
   await settleListing(page);
@@ -82,7 +85,7 @@ test("AC1: switching a picked subscription off updates the screen at once", asyn
   const before = await page.evaluate(() => watchVisibleRows().rows.length);
 
   await openMyServicesScreen(page);
-  await page.locator(`#prefSubChips .chip[data-val="${svcVal}"]`).click();   // switch it back off
+  await svcChip.click();   // switch it back off
   await closeMyServicesScreen(page);
 
   const after = await page.evaluate(() => watchVisibleRows().rows.length);
@@ -96,6 +99,14 @@ test("AC2: switching the Rental window off (and back on) updates the stage line 
   await seedFilm(page, {
     cascadeId, id: FILM_RENT, title: "CAS-1248 — Rental", status: "rental", winKey: "rent", offers: [],
   });
+  // The one-agent lists (CAS-1491/1693) ship one built-in, Cinema releases, which is cinema-only: a synthetic
+  // rental film with no cinema release is never in it, so the Rental tab would be empty and the stage line
+  // would fall back to another stop. Add the film to the selected list by hand (mood.in is always admitted).
+  await page.evaluate(id => {
+    if(!watchMoods.some(m => m && m.v2)) watchMoods = oamMoodDefaultsNow();
+    const mood = watchMoods.find(m => m && m.v2 && m.id === watchMoodSel) || watchMoods.find(m => m && m.v2);
+    if(mood) mood.in = [...(mood.in || []), id];
+  }, FILM_RENT);
   await page.evaluate(() => { setWatchTab("rent"); render(); });
   await settleListing(page);
 
@@ -130,8 +141,9 @@ test("AC3: renaming the selected mood updates its chip and the collapsed-bar sum
   const selectedId = await page.locator(".moodchip.on").getAttribute("data-mood");
   await page.locator(".moodchip.on").click();   // tapping the already-selected chip opens its sheet (C5)
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
-  await page.locator("#moodName").fill("Best ten");
-  await page.locator("#moodSaveBtn").click();
+  await // CAS-1668: one-agent sheet (CAS-1341/1491) — name input is #oamMoodName, Save is .oamhead .donebtn.
+  await page.locator("#oamMoodName").fill("Best ten");
+  await page.locator("#watchSheetBody .oamhead .donebtn").click();
 
   expect(await page.evaluate(id => watchMoodsList().find(m => m.id === id).name, selectedId),
     "sanity: the mood must actually have been renamed").toBe("Best ten");

@@ -43,3 +43,11 @@ supabase/.branches/
 # CAS-1093: Playwright's own report for the integrity suite, mirroring playwright-report/ above.
 playwright-report-integrity/
 qa-artifacts/
+qa-reports/
+
+# CAS-1711: per-test report written by the deployed-smoke run
+deployed-smoke-report.json
+smoke-result.json
+
+# CAS-1919: startStack() parks supabase/migrations here while the local stack starts; never committed.
+supabase/migrations.local-supabase-bak/

@@ -1,0 +1,13 @@
+{"name": "first-ten-days",
+ "description": "Example human-test timeline: films by tmdb_id, each moving through the stages by day number. Edit the ids to films in the staging catalogue before use.",
+ "films": [
+   {"tmdb_id": 0, "label": "EXAMPLE - replace tmdb_id (0 is never applied)",
+    "steps": [
+      {"name": "upcoming", "day": 1, "status": ["upcoming"], "release_date": "2026-12-20", "offers": []},
+      {"name": "opens next week", "day": 3, "status": ["upcoming"], "release_date": "2026-12-10", "offers": []},
+      {"name": "in cinemas", "day": 5, "status": ["opening_week"], "release_date": "2026-12-03", "offers": []},
+      {"name": "premium", "day": 7, "status": ["pvod"], "release_date": "2026-12-03", "offers": [{"service": "Apple TV", "type": "buy", "price": 24.99, "format": "HD"}]},
+      {"name": "rental", "day": 9, "status": ["rental"], "release_date": "2026-12-03", "offers": [{"service": "Apple TV", "type": "rent", "price": 6.99, "format": "HD"}]},
+      {"name": "streaming", "day": 10, "status": ["included_streaming"], "release_date": "2026-12-03", "offers": [{"service": "Netflix", "type": "subscription", "price": null, "format": "HD"}]}
+    ]}
+ ]}

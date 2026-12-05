@@ -16,10 +16,12 @@
 (function () {
   var ENVIRONMENTS = {
     production: {
+      OTP_LENGTH: 8,   // CAS-1865: this project's auth email-code length (mailer_otp_length)
       SUPABASE_URL: "https://ypccfyatejejslzlfrbf.supabase.co",
       SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwY2NmeWF0ZWplanNsemxmcmJmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxNjY4ODEsImV4cCI6MjA5OTc0Mjg4MX0.P32M3PTqMKOu5DVEkIdaFAxiSOoXxqNbA6YIklgwrE4",
     },
     staging: {
+      OTP_LENGTH: 6,   // CAS-1865: staging sends 6-digit codes (observed in the real email)
       SUPABASE_URL: "https://oenvezqluwqdwlzfhisc.supabase.co",
       SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9lbnZlenFsdXdxZHdsemZoaXNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzNzU2NTMsImV4cCI6MjExMDk1MTY1M30.-jybYspikvEm5cEgb9N_bD1XQvJOQsZtHaoHffYqGLw",
     },
@@ -31,6 +33,7 @@
   else name = "staging";
   window.CASCADE_CONFIG = {
     ENV: name,
+    OTP_LENGTH: ENVIRONMENTS[name].OTP_LENGTH,   // CAS-1752/1865: this environment's email-code length; sign-up and sign-in code fields both read it
     SUPABASE_URL: ENVIRONMENTS[name].SUPABASE_URL,
     SUPABASE_ANON_KEY: ENVIRONMENTS[name].SUPABASE_ANON_KEY,
   };

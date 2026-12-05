@@ -121,7 +121,20 @@ jobs:
       - name: Engine invariants + data integrity
         run: |
           set -o pipefail
-          npm run test:engine 2>&1 | tee engine.log
+          # CAS-1710: also write a JUnit report so qa_report.py can score each case per test, not per job.
+          mkdir -p qa-reports
+          CMD=$(node -p "require('./package.json').scripts['test:engine']")
+          CMD="${CMD/node --test/node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=qa-reports/engine.xml}"
+          eval "$CMD" 2>&1 | tee engine.log
+
+      - name: Upload per-test report (CAS-1710)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports-engine
+          path: qa-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Capture failure detail
         if: failure()
@@ -266,7 +279,19 @@ jobs:
       - name: Scheduler worker unit tests (CAS-1000)
         run: |
           set -o pipefail
-          npm run test:scheduler 2>&1 | tee scheduler.log
+          mkdir -p qa-reports
+          CMD=$(node -p "require('./package.json').scripts['test:scheduler']")
+          CMD="${CMD/node --test/node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=qa-reports/scheduler.xml}"
+          eval "$CMD" 2>&1 | tee scheduler.log
+
+      - name: Upload per-test report (CAS-1710)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports-scheduler
+          path: qa-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Capture failure detail
         if: failure()
@@ -361,6 +386,21 @@ jobs:
       - name: Ensure psql is available
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client)
 
+      # CAS-1748: the Supabase CLI's image registry rate-limits shared runners ("toomanyrequests: Data limit
+      # exceeded"), which reddened this job from run 1530. Cache the pulled images keyed on the pinned CLI
+      # version (package-lock.json) so a warm run loads them locally and pulls nothing; a cold run still
+      # pulls, with retry/back-off in scripts/lib/local-supabase.mjs.
+      - name: Restore Supabase images
+        id: supabase-images
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/supabase-images.tar
+          key: ${{ runner.os }}-supabase-images-${{ hashFiles('package-lock.json') }}
+
+      - name: Load cached Supabase images
+        if: steps.supabase-images.outputs.cache-hit == 'true'
+        run: docker load -i ~/supabase-images.tar
+
       - name: End to end (smoke gate, signed in)
         id: e2e_run
         continue-on-error: true
@@ -370,9 +410,20 @@ jobs:
         # after this job ends either way, so nothing is left running beyond this job's own lifetime.
         env:
           CASCADE_SHARE_STACK: "1"
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-reports/e2e.json
         run: |
           set -o pipefail
+          mkdir -p qa-reports
           npm run test:e2e -- --retries=1 2>&1 | tee e2e.log
+
+      - name: Upload per-test report (CAS-1710)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports-e2e
+          path: qa-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Keep the report when it goes red
         if: steps.e2e_run.outcome == 'failure'
@@ -413,6 +464,23 @@ jobs:
         run: |
           set -o pipefail
           npm run test:integrity 2>&1 | tee integrity.log
+
+      # CAS-1748: save the images only when a suite got far enough to run against the stack (so they were
+      # fully pulled), never a partial pull.
+      - name: Save Supabase images
+        id: images-saved
+        if: always() && steps.supabase-images.outputs.cache-hit != 'true' && (steps.e2e_run.outcome == 'success' || steps.integrity_run.outcome == 'success')
+        run: |
+          imgs="$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E 'supabase|postgrest|kong|mailpit|vector|imgproxy|logflare|edge-runtime|studio|gotrue|realtime|storage-api|postgres-meta' | grep -v '<none>' | sort -u)"
+          echo "$imgs"
+          if [ -n "$imgs" ]; then docker save $imgs -o ~/supabase-images.tar && echo "saved=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Cache the Supabase images
+        if: always() && steps.supabase-images.outputs.cache-hit != 'true' && (steps.e2e_run.outcome == 'success' || steps.integrity_run.outcome == 'success') && steps.images-saved.outputs.saved == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/supabase-images.tar
+          key: ${{ runner.os }}-supabase-images-${{ hashFiles('package-lock.json') }}
 
       # CAS-1093 (decision, 2026-10-01 build chat): unlike the smoke suite's "if: failure()" report upload,
       # this runs every time — a green run's traces are what a *next* flake needs to compare against, and
@@ -614,10 +682,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Download per-test reports (CAS-1710)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: qa-reports-*
+          path: qa-reports
+          merge-multiple: true
+
       - name: Record results in cascade-qa (CAS-1588)
         continue-on-error: true
         env:
           QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
-          python ci/qa_report.py --workflow qa --source-job qa-report             --job engine=${{ needs.engine.result }} --job data=${{ needs.data.result }}             --job monitor=${{ needs.monitor.result }} --job lint=${{ needs.lint.result }}             --job scheduler=${{ needs.scheduler.result }} --job integrity=${{ needs.integrity.result }}
+          REPORTS=""; for f in qa-reports/*.xml qa-reports/*.json; do [ -f "$f" ] && REPORTS="$REPORTS --report $f"; done
+          python ci/qa_report.py --workflow qa --sync $REPORTS --source-job qa-report             --job engine=${{ needs.engine.result }} --job data=${{ needs.data.result }}             --job monitor=${{ needs.monitor.result }} --job lint=${{ needs.lint.result }}             --job scheduler=${{ needs.scheduler.result }} --job integrity=${{ needs.integrity.result }}

@@ -13,8 +13,9 @@ test("web membership screen: no purchase button, the iPhone-app message, and no 
   await expect(page.locator("#membScreen.open")).toBeVisible();
   const body = (await page.locator("#membBody").textContent()) || "";
   expect(body).not.toContain("Membership is started in the Cascade iPhone app.");   // Lee, 14 Nov: the web line is gone; the offer box carries the terms
-  expect(body).toContain("A$3.99 a month");
-  expect(body).toContain("Your first month is free.");
+  // CAS-1774: web sign-up says up front it is by promo code (invite) and shows no price; membership proper starts in the iPhone app.
+  expect(body).toContain("On the web, Cascade is invite-only: you'll need a promo code. Or join in the Cascade iPhone app.");
+  expect(body).not.toContain("A$3.99");
   for (const word of ["Start free trial", "Subscribe", "Restore Purchases", "Start my free month"]) {
     expect(body).not.toContain(word);
   }

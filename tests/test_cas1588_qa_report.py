@@ -19,7 +19,7 @@ PROFILE = qa_report.PROFILES["qa"]
 
 class Rollup(unittest.TestCase):
     def roll(self, **jobs):
-        return {a: r for a, (r, _) in qa_report.rollup(CASES, PROFILE, jobs).items()}
+        return {a: r for a, (r, _, _c) in qa_report.rollup(CASES, PROFILE, jobs).items()}
 
     def test_all_pass(self):
         self.assertEqual(self.roll(engine="success", lint="success", data="success"), {"watch": "Pass", "taste": "Pass"})
@@ -58,7 +58,11 @@ class NeverRed(unittest.TestCase):
             self.assertEqual(qa_report.main(["--workflow", "qa", "--job", "engine=success"]), 0)
 
     def test_database_error_warns_and_exits_zero(self):
-        with mock.patch.dict(os.environ, {"QA_DATABASE_URL": "postgresql://nobody@127.0.0.1:1/x"}):
+        # CAS-1780: write_rows is mocked so no psycopg is needed (the data job has none) and the real
+        # "results NOT recorded" ::warning:: annotation is not emitted by a unit test.
+        import io
+        from contextlib import redirect_stdout
+        with mock.patch.dict(os.environ, {"QA_DATABASE_URL": "postgresql://nobody@127.0.0.1:1/x"}),                 mock.patch.object(qa_report, "write_rows", side_effect=OSError("down")), redirect_stdout(io.StringIO()):
             self.assertEqual(qa_report.main(["--workflow", "qa", "--job", "engine=success"]), 0)
 
     def test_every_covered_area_gets_a_row(self):
@@ -101,3 +105,150 @@ class Cas1595Secrecy(unittest.TestCase):
         self.assertIn("::warning::qa_report: results NOT recorded (RuntimeError)", out)
         for secret in ("ss#w", "p@ss", "supabase", "postgres.abc"):
             self.assertNotIn(secret, out)
+
+
+class Cas1783Stage(unittest.TestCase):
+    """CAS-1783: the not-recorded annotation names the write stage that failed (a label, never a value)."""
+    def test_warning_names_stage(self):
+        import io
+        from contextlib import redirect_stdout
+        e = ValueError("invalid input syntax 'secret-value'")
+        e.qa_stage = "sync qa_areas/qa_cases"
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            qa_report.warn_not_recorded(e)
+        out = buf.getvalue()
+        self.assertIn("::warning::qa_report: results NOT recorded (ValueError). Check the QA_DATABASE_URL secret. at sync qa_areas/qa_cases", out)
+        self.assertNotIn("secret-value", out)
+
+
+class Cas1780IntColumns(unittest.TestCase):
+    """CAS-1780: every value bound to an integer column is an int or None, whatever the run supplies."""
+    def test_values_for_integer_columns_are_int_or_none(self):
+        row = {c: "x" for c in qa_report.COLS}
+        for bad in ("", None, "abc", "d5cd556", "46315621544x", " 4322 ", 4322, True):
+            for c in qa_report.INT_COLS:
+                row[c] = bad
+            vals = dict(zip(qa_report.COLS, qa_report.row_values(row, qa_report.COLS)))
+            for c in qa_report.INT_COLS:
+                self.assertTrue(vals[c] is None or type(vals[c]) is int, (c, bad, vals[c]))
+        self.assertEqual(qa_report.as_int(" 4322 "), 4322)
+        self.assertIsNone(qa_report.as_int(""))
+
+    def test_real_run_rows_with_empty_build(self):
+        class A:
+            workflow, env, point, source_job, blocked = "qa", None, None, "x", False
+        cases = qa_report.load_cases()
+        rows = qa_report.make_rows(A, {"engine": "success"}, cases, None, "", "abc", "http://r")
+        crows = qa_report.make_case_rows(A, {"engine": "success"}, cases, None, "abc", "http://r")
+        for r, cols in [(r, qa_report.COLS) for r in rows] + [(r, qa_report.CASE_COLS) for r in crows]:
+            for c, v in zip(cols, qa_report.row_values(r, cols)):
+                if c in qa_report.INT_COLS:
+                    self.assertTrue(v is None or type(v) is int, (c, v))
+
+
+class Cas1737PerTest(unittest.TestCase):
+    """CAS-1737: a nightly job that failed somewhere must only fail the cases whose own tests failed."""
+    PROFILE = qa_report.PROFILES["nightly-qa"]
+    CASES = [
+        {"id": "B-1", "how": "browser", "part": "B", "area": ["watch"], "refs": ["tests/e2e/a.spec.mjs"]},
+        {"id": "B-2", "how": "browser", "part": "B", "area": ["watch"], "refs": ["tests/e2e/b.spec.mjs"]},
+    ]
+
+    def test_one_failing_test_fails_only_its_cases(self):
+        tests = [("tests/e2e/a.spec.mjs", "opens", "fail"), ("tests/e2e/b.spec.mjs", "closes", "pass")]
+        got = {c["id"]: (st, d) for c, st, d in
+               qa_report.case_results(self.CASES, self.PROFILE, {"e2e": "failure"}, tests)}
+        self.assertEqual(got["B-1"][0], "fail")
+        self.assertIn("opens", got["B-1"][1])
+        self.assertEqual(got["B-2"][0], "pass")
+
+    def test_missing_report_falls_back_to_job_level_with_reason(self):
+        missing = []
+        tests = qa_report.load_reports(["does/not/exist.json"], missing)
+        self.assertEqual((tests, missing), ([], ["does/not/exist.json"]))
+        got = qa_report.case_results(self.CASES, self.PROFILE, {"e2e": "failure"}, tests, "no report file: does/not/exist.json")
+        for _, st, detail in got:
+            self.assertEqual(st, "fail")
+            self.assertTrue(detail.startswith("job-level (no report file: does/not/exist.json; job e2e=failure"), detail)
+
+
+class Cas1905SimulateLogs(unittest.TestCase):
+    """CAS-1905: journey / firstdays / agent logs map to their case ids; job-level names the job."""
+    PROFILE = qa_report.PROFILES["nightly-qa"]
+    CASES = [
+        {"id": "J-1", "how": "journey", "part": "B", "area": ["alerts-inapp"], "refs": ["qa/journeys/a.json", "qa/journeys/b.json"]},
+        {"id": "J-2", "how": "journey", "part": "B", "area": ["alerts-inapp"], "refs": ["qa/journeys/c.json"]},
+        {"id": "F-1", "how": "firstdays", "part": "B", "area": ["firstdays"], "refs": ["qa/firstdays/a.json", "qa/firstdays/b.json"]},
+        {"id": "T-1", "how": "agent-suite", "part": "B", "area": ["taste"], "refs": ["tests/js/run-agent-suite.mjs"]},
+    ]
+
+    def write(self, name, text):
+        import tempfile
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, name)
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return p
+
+    def test_logs_map_to_case_ids(self):
+        j = self.write("journeys.log", "PASS journey=a step=1 (x) account=a\nFAIL journey=b step=2 (y) account=b - boom\n"
+                       "PASS journey=c step=1 (x) account=a\njourney=c finished rc=0 in 3s\n")
+        f = self.write("firstdays.log", "PASS firstdays account=a day=1 x\nPASS firstdays account=b day=2 x\nfirstdays: all PASS\n")
+        t = self.write("agents-report.txt", "PASS check one\nSKIP check two\nFAIL check three\nTOTAL 3 PASS 1 FAIL 1\n")
+        tests = qa_report.load_logs([j, f, t])
+        got = {c["id"]: (st, d) for c, st, d in
+               qa_report.case_results(self.CASES, self.PROFILE, {"simulate": "failure", "agents": "failure"}, tests)}
+        self.assertEqual(got["J-1"][0], "fail")
+        self.assertIn("journey=b", got["J-1"][1])
+        self.assertEqual(got["J-2"][0], "pass")
+        self.assertEqual(got["F-1"][0], "pass")
+        self.assertEqual(got["T-1"][0], "fail")
+
+    def test_missing_log_is_job_level_naming_the_job(self):
+        missing = []
+        tests = qa_report.load_logs(["no/such/journeys.log"], missing)
+        got = qa_report.case_results(self.CASES, self.PROFILE, {"simulate": "cancelled"}, tests, "no report file: " + missing[0])
+        detail = [d for c, st, d in got if c["id"] == "J-1"][0]
+        self.assertIn("job simulate=cancelled", detail)
+
+
+class Cas1864ArrayColumns(unittest.TestCase):
+    """CAS-1864: qa_areas.applies is jsonb (JSON text), qa_cases.area_ids is text[] (a list of str)."""
+
+    def test_applies_is_json_text_and_area_ids_is_a_str_list(self):
+        calls = []
+        cur = mock.Mock()
+        cur.execute.side_effect = lambda sql, params=None: calls.append((sql, params))
+        qa_report.sync_inventory(cur, [{"id": "X-1", "title": "t", "area": ["a", "b"], "how": "browser"}],
+                                 [{"id": "a", "name": "A", "group": "g", "applies": ["bench", "real"]}], prune=False)
+        area_sql, area_params = calls[0]
+        self.assertIn("%s::jsonb", area_sql)
+        self.assertEqual(area_params[4], '["bench", "real"]')
+        self.assertIsInstance(area_params[4], str)
+        case_params = calls[1][1]
+        self.assertEqual(case_params[2], ["a", "b"])
+        self.assertTrue(all(type(v) is str for v in case_params[2]))
+
+
+class Cas1906RunCommit(unittest.TestCase):
+    """CAS-1906: commit and build come from the run's checkout (QA_TESTED_COMMIT + its version.json), never a branch lookup."""
+
+    def test_commit_from_run_build_from_its_checkout(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "version.json"), "w", encoding="utf-8") as fh:
+                json.dump({"build": 4410, "commit": "stamped0"}, fh)
+            with mock.patch.dict(os.environ, {"QA_TESTED_COMMIT": "9b56c68"}):
+                self.assertEqual(qa_report.build_info(d), (4410, "9b56c68"))
+            with mock.patch.dict(os.environ, {}):
+                os.environ.pop("QA_TESTED_COMMIT", None)
+                self.assertEqual(qa_report.build_info(d), (4410, "stamped0"))
+
+    def test_workflow_report_job_checks_out_the_pinned_sha(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "nightly-qa.yml"), encoding="utf-8") as fh:
+            wf = fh.read()
+        report = wf[wf.index("\n  report:"):]
+        self.assertIn("needs.guard.outputs.sha", report)
+        self.assertIn("sha: ${{ steps.sha.outputs.sha }}", wf)

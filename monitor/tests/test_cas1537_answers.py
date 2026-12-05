@@ -106,24 +106,27 @@ class EmailButtons(unittest.TestCase):
     def test_unseen_alert_digest(self):
         d = render_digest([_hit("A", 1, "rental", "hits_rent")], site_url=SITE, today=TODAY, kind="unseen_alert",
                           answers=self._ctx([1]))
-        self._check(d, 1, ["Cinema", "Rent", "Stream", "Never"])
+        self._check(d, 1, ["Rent", "Stream", "Never"])
 
     def test_catchup_email(self):
-        hits = [_hit("A", 1, "in_cinema", "catchup", "cinema"), _hit("B", 2, "included_streaming", "catchup", "streaming")]
+        hits = [_hit("A", 1, "in_cinema", "catchup", "cinema"), _hit("B", 2, "in_cinema", "catchup", "cinema")]
         d = render_digest(hits, site_url=SITE, today=TODAY, kind="catchup_alert", batch_id="b" * 8, answers=self._ctx([1, 2]))
         self._check(d, 2, ["Cinema", "Rent", "Stream", "Never"])
 
-    def test_passed_windows_are_greyed_and_not_linked(self):
+    def test_passed_windows_are_omitted_not_shown(self):
+        """CAS-2025: only the buttons the app's Alert menu would offer; none as bare text."""
         d = render_digest([_hit("A", 1, "rental", "hits_rent")], site_url=SITE, today=TODAY, answers=self._ctx([1]))
-        on = dict(_columns(d["html"])[0][1])
-        self.assertIsNone(on["Cinema"])
-        for label in ("Rent", "Stream", "Never"):
-            self.assertTrue(on[label])
+        on = _columns(d["html"])[0][1]
+        self.assertEqual([lbl for lbl, _ in on], ["Rent", "Stream", "Never"])
+        self.assertTrue(all(href for _, href in on))
         stream = render_digest([_hit("A", 1, "included_streaming")], site_url=SITE, today=TODAY, answers=self._ctx([1]))
-        on = dict(_columns(stream["html"])[0][1])
-        self.assertIsNone(on["Cinema"])
-        self.assertIsNone(on["Rent"])
-        self.assertTrue(on["Stream"])
+        on = _columns(stream["html"])[0][1]
+        self.assertEqual([lbl for lbl, _ in on], ["Stream", "Never"])
+        self.assertTrue(all(href for _, href in on))
+        self.assertNotIn("Already reached", stream["html"])
+        self.assertNotIn("CinemaRent", stream["html"])
+        up = render_digest([_hit("A", 1, "upcoming", "opens_soon")], site_url=SITE, today=TODAY, answers=self._ctx([1]))
+        self.assertEqual([lbl for lbl, _ in _columns(up["html"])[0][1]], ["Cinema", "Rent", "Stream", "Never"])
 
     def test_each_button_is_a_signed_link_for_exactly_its_own_key(self):
         d = render_digest([_hit("A", 7, "upcoming", "opens_soon")], site_url=SITE, today=TODAY, answers=self._ctx([7]))

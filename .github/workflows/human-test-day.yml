@@ -1,0 +1,91 @@
+name: Human test day (CAS-1911)
+
+# workflow_dispatch ONLY. Created under CAS-1911's explicit authorisation of exactly this one new workflow file, on
+# `staging` only. Advances ONE lee+ test account on the STAGING database to day N (ages it, then runs the monitor's
+# find / push / email phases scoped to that account) and leaves the results in place. Refuses production.
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "The lee+ test account, e.g. lee+c30@codynamics.com.au (never lee+c1)"
+        required: true
+      day:
+        description: "Day N of the first ten days (0-10)"
+        required: true
+      send:
+        description: "Really deliver the email to the lee+ address (push is never delivered on staging)"
+        required: false
+        type: boolean
+        default: true
+      restore_to:
+        description: "Optional ISO created_at: put the account's creation time back instead of advancing"
+        required: false
+      timeline:
+        description: "CAS-1912: optional film timeline, e.g. qa/human/first-ten-days.json - day N of it is applied to the staging overlay first"
+        required: false
+      clear:
+        description: "CAS-1912: delete every film-timeline overlay row (the one-step removal) instead of advancing"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  advance:
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CASCADE_ENV: staging
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: staging
+          fetch-depth: 0   # the monitor anchors "yesterday" to git history (monitor/catalogue.py)
+
+      - name: Refuse to run against the live project
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_DB_URL" ]; then
+            echo "Supabase secrets absent from the staging environment - aborting."; exit 1
+          fi
+          case "$SUPABASE_URL$SUPABASE_DB_URL" in
+            *ypccfyatejejslzlfrbf*) echo "This is the LIVE project - staging only. Aborting."; exit 1 ;;
+          esac
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Advance the account
+        env:
+          EMAIL: ${{ inputs.email }}
+          DAY: ${{ inputs.day }}
+          SEND: ${{ inputs.send }}
+          RESTORE_TO: ${{ inputs.restore_to }}
+          TIMELINE: ${{ inputs.timeline }}
+          CLEAR: ${{ inputs.clear }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
+          CASCADE_SITE_URL: https://cascade-web-3x1.pages.dev/   # CAS-2024: staging sender -> staging site
+          ALERT_ANSWER_SECRET: ${{ secrets.ALERT_ANSWER_SECRET }}
+        run: |
+          if [ "$CLEAR" = "true" ]; then
+            python -m qa.sim.film_timeline --clear
+          elif [ -n "$RESTORE_TO" ]; then
+            python -m qa.sim.advance_day --email "$EMAIL" --restore --original "$RESTORE_TO"
+          else
+            SEND_FLAG=""
+            if [ "$SEND" = "true" ]; then SEND_FLAG="--send"; fi
+            TIMELINE_FLAG=""
+            if [ -n "$TIMELINE" ]; then TIMELINE_FLAG="--timeline $TIMELINE"; fi
+            python -m qa.sim.advance_day --email "$EMAIL" --day "$DAY" $SEND_FLAG $TIMELINE_FLAG
+          fi

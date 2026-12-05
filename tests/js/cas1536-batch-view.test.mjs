@@ -1,7 +1,6 @@
 // CAS-1536: the "From your email" view in Alerts — an alert email's batch opens Alerts filtered to exactly that
 // batch's films (read by batch_id, not from the 200-row realAlerts cap) under a band, each film carrying the
-// app's own Watch On / Watched controls, every tap writing notifications.answer; and a To decide row/badge for
-// emailed films not yet decided. Drives the shipped functions in the engine harness; the only stubs are the
+// app's own Watch On / Watched controls, every tap writing notifications.answer. Drives the shipped functions in the engine harness; the only stubs are the
 // server reads/writes (window.loadAlertBatch / window.writeAlertAnswer) and the DOM node that records the body.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -224,44 +223,27 @@ test("CAS-1536 AC4: the answer keys written are exactly the app's own button key
   assert.deepEqual([...E.BATCH_ANSWER_KEYS].sort(), appKeys.sort());
 });
 
-test("CAS-1536 AC5: To decide shows while a film is undecided, drops on an answer / watched, ignores >30 days; badge = films left", async () => {
-  const [a, b, c, d] = films(4);
-  await withBatch({ films: [a, b], owned: [a, b] }, async () => {
-    const today = E.sydneyYMD(Date.now());
-    const old = E.sydneyYMD(Date.now() - 45 * 864e5);
-    E.setAlertBatches([
-      { id: BATCH, sydney_date: today, headline: "Max found 2 films", films: [{ movie_id: a.tmdb_id, answer: null }, { movie_id: b.tmdb_id, answer: null }] },
-      { id: "99999999-2222-4333-8444-555555555555", sydney_date: old, headline: "ancient", films: [{ movie_id: c.tmdb_id, answer: null }] },
-    ]);
-    assert.equal(E.toDecideBatches().length, 1, "a batch older than 30 days never shows");
-    assert.equal(E.toDecideBatches()[0].left, 2);
-    assert.match(E.toDecideHTML(), /To decide/);
-    assert.match(E.toDecideHTML(), /2 left/);
-    E.updateMovingBadge();
-    assert.equal(E.toDecideCount(), 2, "the badge counts films still to decide");
-    // An answer (app or email) decides one film...
-    E.alertBatches[0].films[0].answer = "stream";
-    assert.equal(E.toDecideBatches()[0].left, 1);
-    assert.equal(E.toDecideCount(), 1);
-    // ...and marking the other watched anywhere decides it too: the row goes.
-    E.watched.add(b.tmdb_id);
-    assert.equal(E.toDecideBatches().length, 0);
-    assert.equal(E.toDecideHTML(), "");
-    assert.equal(E.toDecideCount(), 0);
-  });
-});
-
-test("CAS-1536 AC5: several open batches give one row each, newest first; guests get none", async () => {
+// CAS-2011: the To decide row and its badge override are gone. An emailed batch with unanswered films adds
+// nothing to the Alerts screen, and the badge is the unseen alert-row count only.
+test("CAS-2011: unanswered emailed films draw no .mvdecide row and the badge is the unseen row count", async () => {
   const [a, b] = films(2);
-  await withBatch({ films: [a], owned: [a] }, async () => {
-    const d1 = E.sydneyYMD(Date.now() - 2 * 864e5), d2 = E.sydneyYMD(Date.now() - 864e5);
+  await withBatch({ films: [a, b], owned: [a, b], realAlertCount: 3 }, async () => {
     E.setAlertBatches([
-      { id: "aaaaaaaa-2222-4333-8444-555555555555", sydney_date: d1, headline: "older", films: [{ movie_id: a.tmdb_id, answer: null }] },
-      { id: "bbbbbbbb-2222-4333-8444-555555555555", sydney_date: d2, headline: "newer", films: [{ movie_id: b.tmdb_id, answer: null }] },
+      { id: BATCH, sydney_date: E.sydneyYMD(Date.now()), headline: "Max found 2 films", films: [{ movie_id: a.tmdb_id, answer: null }, { movie_id: b.tmdb_id, answer: null }] },
     ]);
-    assert.equal(JSON.stringify([...E.toDecideBatches().map(x => x.batch.headline)]), JSON.stringify(["newer", "older"]));
-    E.localStorage.removeItem("cascade_had_account");
-    assert.equal(E.toDecideBatches().length, 0, "signed out / guest: no To decide");
+    E.openMovingScreen();
+    E.renderMovingScreen();
+    assert.ok(body.html.length > 0, "the Alerts screen rendered");
+    assert.ok(!/mvdecide/.test(body.html), "no To decide element");
+    assert.ok(!/To decide/i.test(body.html), "no To decide copy");
+    const badge = { style: {}, textContent: "" };
+    const gid = E.window.document.getElementById;
+    E.window.document.getElementById = id => (id === "movingBadge" ? badge : gid(id));
+    try { E.updateMovingBadge(); } finally { E.window.document.getElementById = gid; }
+    const unseen = E.movingUnseenCount();
+    if (unseen) assert.equal(String(badge.textContent), String(unseen), "badge equals the unseen row count, not the 2 undecided films");
+    else assert.equal(badge.style.display, "none", "no unseen rows: the badge is hidden even with 2 undecided films");
+    for (const fn of ["toDecideBatches", "toDecideCount", "toDecideHTML"]) assert.equal(typeof E[fn], "undefined", fn + " is gone");
   });
 });
 

@@ -11,3 +11,86 @@
   refs:
     - tests/js/cas1074-admin-views.test.mjs
     - tests/js/cas1227-admin-emails-function.test.mjs
+- id: ADMIN-002
+  part: A
+  title: Members list, member activity and onboarding views return every member to an admin and nothing to anyone else
+  how: unit
+  area:
+    - ad-members
+  expect:
+    - admin_members, admin_member_activity and admin_member_onboarding return all members' rows for an admin, zero rows for a non-admin, and are denied to anon
+    - the member page reads the same views, so its data is gated the same way
+  refs:
+    - tests/js/cas1074-admin-views.test.mjs
+    - tests/rls/matrix.test.mjs
+- id: ADMIN-003
+  part: A
+  title: Member emails and cascades lists are admin-only and carry the fields the admin tabs read
+  how: unit
+  area:
+    - ad-members
+    - ad-moviedata
+  expect:
+    - admin_member_emails and admin_cascades return every member's rows to an admin and none to a non-admin
+    - the admin_*_list functions are SECURITY DEFINER with the analytics_admins guard and not executable by anon
+  refs:
+    - tests/js/cas1227-admin-emails-function.test.mjs
+    - tests/test_cas1227_schema_migration.py
+    - tests/test_cas1092_schema_migration.py
+- id: ADMIN-004
+  part: B
+  title: Admin Dashboard, Members, Movie data and System health tabs read sensibly at a glance
+  how: claude
+  area:
+    - ad-signin
+    - ad-dashboard
+    - ad-members
+    - ad-moviedata
+    - ad-health
+  expect:
+    - "Sign-in: a non-admin account is refused with a plain message; an admin account lands on the Dashboard"
+    - "Dashboard: the cards, onboarding, activation and retention figures are present, labelled, and none shows NaN, undefined or an empty box"
+    - "Members: the list shows every member with sign-up date and activity; opening a member shows their onboarding steps and activity"
+    - "Movie data: the cinema, upcoming and rental film counts and the catalogue date are present and plausible against the app"
+    - "System health: build, catalogue age, uptime probe and client errors are shown and readable"
+    - "no tab shows an agent name or a console error"
+  refs:
+    - tests/js/cas1074-admin-views.test.mjs
+- id: ADMIN-005
+  part: PROD
+  title: Admin site on production is read-only reachable, refuses a non-admin and shows its figures
+  how: claude
+  status: planned
+  area:
+    - ad-signin
+    - ad-dashboard
+    - ad-members
+    - ad-moviedata
+    - ad-health
+    - ad-compat
+  expect:
+    - "the admin site loads on production and a non-admin sign-in is refused (no data returned)"
+    - "signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted"
+    - "the admin site's reported database version matches the production release"
+  refs:
+    - qa/prod_check.py
+- id: ADMIN-006
+  part: A
+  title: Admin views refuse a non-admin and anon outright
+  how: unit
+  area:
+    - ad-signin
+  expect:
+    - a non-admin gets zero rows and anon is denied on every admin view
+  refs:
+    - tests/js/cas1074-admin-views.test.mjs
+- id: ADMIN-007
+  part: A
+  title: Admin member emails come from a function, not auth.users, and the admin views are read-only
+  how: unit
+  area:
+    - ad-dashboard
+  expect:
+    - an admin reads every member row; no public view depends on auth.users; admin views are SELECT only
+  refs:
+    - tests/js/cas1227-admin-emails-function.test.mjs

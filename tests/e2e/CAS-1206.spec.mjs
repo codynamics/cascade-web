@@ -77,7 +77,9 @@ test("CAS-1206 AC1: a notification tap opens Alerts on Today, not the film page"
   await expect(page.locator("#filmPage")).not.toHaveClass(/open/);
   expect(await page.evaluate(() => movingWindow)).toBe("today");
   // The tapped film's own row, inside Alerts specifically (not the Watch listing underneath it).
-  await expect(page.locator(`#movingScreen [id="card-${filmId}"]`)).toBeInViewport();
+  // CAS-1965: openAlertsFromPush smooth-scrolls to it through a ~2,000-row guest ledger; on a slow CI runner that
+  // scroll outlasts the default 5s expect timeout, so wait longer for the same check (nothing weakened).
+  await expect(page.locator(`#movingScreen [id="card-${filmId}"]`)).toBeInViewport({ timeout: 60_000 });
 });
 
 test("CAS-1206 AC2: a tap that arrives before boot finishes is held and opens Alerts once boot completes", async ({ page }) => {
@@ -95,7 +97,10 @@ test("CAS-1206 AC2: a tap that arrives before boot finishes is held and opens Al
   await page.locator("#splashCta").click();
   await walkToServices(page, "cinema");
   await finishFlow(page);
-  await toListing(page);
+  // CAS-1910: this tap opens Alerts in the same task that closes membership, and a fresh guest's ledger holds
+  // every film the agent admitted (~2,000 rows) — one long synchronous render that starves the browser's own
+  // polling on a slow CI runner. Wait longer for it to finish; the checks below are unchanged.
+  await toListing(page, { settleTimeout: 120_000 });
 
   // membStartWork() — first run genuinely finished — is one of applyPendingPushAlert()'s own call
   // sites, the same moment applyDeepLink() already acts on a held ?dl=.

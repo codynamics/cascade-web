@@ -24,22 +24,29 @@ test.afterEach(async ({ page }) => {
   }, FILM_ID);
 });
 
-test("CAS-1144 AC1/AC3: no agent tracking the tab names the real reason and offers Open Agents", async ({ page }) => {
+test("CAS-1144 AC1/AC3: with nothing listed on the tab the empty state names the real reason and offers Edit this list", async ({ page }) => {
   await toWatchScreen(page, "stream");
+  // CAS-1792: every account is one-agent now (CAS-1341), so emptyResultsHTML() takes oamEmptyResultsHTML() and
+  // the old "None of your lists show Streaming" / Open Agents state (the v1 per-agent path) is unreachable —
+  // the listing is the selected list's own pool whatever watchMarkers say. The equivalent current state of
+  // "this tab shows nothing and there is nothing to price" is an emptied tab: keep AC1's setup (no agent
+  // tracks Streaming; CAS-1613: a v2 agent can have no watchMarkers object at all) and empty the listing with
+  // a title that matches nothing, as AC2 does (CAS-1697).
   await page.evaluate(() => {
-    cascades.forEach(c => { c.watchMarkers.stream = null; });   // CAS-1144: every agent — nothing tracks Streaming
+    cascades.forEach(c => { c.watchMarkers = c.watchMarkers || {}; c.watchMarkers.stream = null; });
     render();
   });
-  await page.evaluate(() => setWatchTab("stream"));
+  await page.evaluate(() => { setWatchTab("stream"); watchSearch[watchTab] = "zzz-no-such-title"; render(); });
   await settleListing(page);
 
   const empty = page.locator("#groups .empty");
   await expect(empty).toBeVisible();
-  await expect(empty.locator(".eh")).toHaveText("None of your agents track Streaming.");
+  await expect(empty.locator(".eh")).toContainText(/^No titles in .+ here yet\.$/);
   await expect(empty).not.toContainText(/Drop the|Look beyond my services/);
 
-  await empty.locator(".ebtn", { hasText: "Open Agents" }).click();
-  await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
+  await expect(empty.locator(".ebtn")).toHaveCount(1);
+  await empty.locator(".ebtn", { hasText: "Edit this list" }).click();
+  await expect(page.locator("#watchSheet")).toHaveClass(/open/);
 });
 
 test("CAS-1144 AC2/AC3: a Watch filter hiding everything prices an honest Edit this mood, not legacy relax buttons", async ({ page }) => {
@@ -48,20 +55,27 @@ test("CAS-1144 AC2/AC3: a Watch filter hiding everything prices an honest Edit t
   // armed manually, so it is admitted and placed on Streaming with no dependence on real catalogue taste
   // matching or a specific service pick.
   await page.evaluate(({ cascadeId, id }) => {
-    MOVIES.push({ tmdb_id: id, title: "CAS-1144 — Streaming Film", status: ["included_streaming"], offers: [] });
+    // CAS-1799: as cas753.spec.mjs (CAS-1729/CAS-1765/CAS-1676) — the film needs the account-wide gates cleared
+    // (language "xx", confirmed offer, claimedStatus for deriveStatus) and, because the one-agent Watch listing
+    // (CAS-1341) is the selected list's own pool, it must be added to that list by hand (mood.in is always admitted).
+    MOVIES.push({ tmdb_id: id, title: "CAS-1144 — Streaming Film", status: ["included_streaming"],
+      offers: [{ type: "sub", service: "Stan", price: null }], language: "xx", availability_confidence: "confirmed",
+      genres: [], age_rating: null, claimedStatus: ["included_streaming"] });
     const e = entryFor(id);
     e.pinnedTo = [cascadeId];
     e.wins = { stream: true };
     e.winsSource = { stream: "manual" };
+    if(!watchMoods.some(m => m && m.v2)) watchMoods = oamMoodDefaultsNow();
+    const mood = watchMoods.find(m => m && m.v2 && m.id === watchMoodSel) || watchMoods.find(m => m && m.v2);
+    if(mood) mood.in = [...(mood.in || []), id];
   }, { cascadeId, id: FILM_ID });
   await page.evaluate(() => { setWatchMineOnly(false); setWatchTab("stream"); render(); });
   await settleListing(page);
   await expect(page.locator(`#card-${FILM_ID}`)).toBeVisible();
 
-  // CAS-1247: Watch's own search box is gone — narrow everything out with a mood-level filter instead (a
-  // Badges selection the synthetic film's own scaleTier never matches), same "hides everything" setup this
-  // test used search for before.
-  await page.evaluate(() => { watchBadgeSel[watchTab].add("landmark"); render(); });
+  // CAS-1697: a one-agent (v2) list ignores Badges (CAS-1281), so it can't be emptied that way; its listing
+  // still honours the tab's search state, so narrow everything out with a title that matches nothing.
+  await page.evaluate(() => { watchSearch[watchTab] = "zzz-no-such-title"; render(); });
   await settleListing(page);
 
   const empty = page.locator("#groups .empty");
@@ -70,12 +84,7 @@ test("CAS-1144 AC2/AC3: a Watch filter hiding everything prices an honest Edit t
   const btn = empty.locator(".ebtn");
   await expect(btn).toHaveCount(1);
   await expect(btn).toContainText("Edit this list");
-  const n = Number((await btn.locator("b").textContent()).replace(/\D+/g, ""));
-  expect(n).toBeGreaterThan(0);
-
-  // CAS-1247: the button opens the mood sheet for editing now, rather than clearing in place — confirm it
-  // opens on the draft that's actually narrowing the list (the Badges selection just set above).
+  // CAS-1697: the v2 empty state's button opens the list sheet for editing (no film-count price any more).
   await btn.click();
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
-  await expect(page.locator("#watchSheetBody .badgeopt.on")).toHaveCount(1);
 });

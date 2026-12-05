@@ -127,15 +127,16 @@
     - "tests/js/cas1565-promo-code.test.mjs"
 - id: MEMB-013
   part: A
-  title: "Sign-up: right code gives a free year (planned: CAS-1583 follow-up check)"
-  how: planned
+  title: "Sign-up: right code gives a free year"
+  how: unit
   area:
     - signup
   expect:
     - "the account gets a free year"
     - "the code screen must not say \"Start your free month\""
   refs:
-    - "tests/js/cas1565-promo-code.test.mjs"
+    - tests/js/cas1925-firstdays-cards.test.mjs
+    - tests/js/cas1565-promo-code.test.mjs
 - id: MEMB-014
   part: A
   title: "Sign-up: invalid email"
@@ -168,7 +169,7 @@
     - "tests/js/cas1565-promo-code.test.mjs"
 - id: MEMB-017
   part: A
-  title: "Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1583 follow-up check)"
+  title: "Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1945)"
   how: planned
   area:
     - onboarding
@@ -184,9 +185,10 @@
   area:
     - login
   expect:
-    - "no flash of the main nav on a signed-out cold load"
+    - "no frame of the main nav paints on a cold load before the splash or onboarding (CAS-1753: shell hidden in the markup until boot decides); an onboarded signed-in account sees the nav and never the splash"
   refs:
     - "tests/e2e/CAS-1577.spec.mjs"
+    - "tests/e2e/CAS-1753.spec.mjs"
 - id: MEMB-019
   part: A
   title: "The focused field stays above the keyboard on sign-up and agent-name screens (CAS-1579)"
@@ -199,3 +201,71 @@
   refs:
     - "#membScreen"
     - "#oafScreen"
+- id: MEMB-020
+  part: B
+  title: "Review: sign-up screen at 390x844 reads clearly, in order, and a valid promo code shows the right state"
+  how: claude
+  area:
+    - signup
+  expect:
+    - "on staging at 390x844 the sign-up screen shows its heading, email field, promo box and primary button in that order, with no clipped or overlapping text"
+    - "the copy is truthful: no invented count, urgency or timer, and no agent name"
+    - "after a valid promo code the box shows the accepted state and the price/free-month copy matches the code; an invalid code shows a plain message and does not block sign-up"
+    - "no console error"
+  refs:
+    - "#membScreen"
+    - tests/js/cas1571-signup-promo-states.test.mjs
+    - tests/js/cas1565-promo-code.test.mjs
+- id: MEMB-021
+  part: B
+  title: "Review: sign-out then sign-in returns the member to where the flow expects"
+  how: claude
+  area:
+    - login
+  expect:
+    - "on staging at 390x844 the sign-in screen shows the email field and the emailed-code step with plain copy and a way back"
+    - "signing out from the Menu lands on the splash with no flash of the main nav"
+    - "signing in again with an emailed code (a lee+ staging address only) returns to the app on the screen the member left, with their data present"
+  refs:
+    - tests/e2e/CAS-1577.spec.mjs
+    - tests/js/user-prefs-signin.test.mjs
+- id: MEMB-022
+  part: PROD
+  title: "Production: sign-in page and code-email step are reachable on cascademovies.com (read-only)"
+  how: claude
+  area:
+    - login
+  expect:
+    - "https://cascademovies.com shows the sign-in page and the email field; entering an address reaches the code step without error"
+    - "the page reports the production ENV (not staging) and the console shows no error"
+    - "no account is created, no code is requested for a real member, and CASCADEFRIENDS is never used"
+- id: MEMB-023
+  part: PROD
+  title: "Production: sign-up page loads on cascademovies.com and makes no sign-up (read-only)"
+  how: claude
+  area:
+    - signup
+  expect:
+    - "the sign-up / membership screen opens on cascademovies.com showing the iPhone-app message and no purchase button, with no console error"
+    - "the page reports the production ENV"
+    - "no sign-up is made and CASCADEFRIENDS is never entered; the real-user sign-up check is CAS-1591"
+- id: MEMB-024
+  part: C
+  title: "Phone: sign-in on the iPhone - keyboard, code autofill and safe-area"
+  how: lee-phone
+  area:
+    - login
+  expect:
+    - "the email field and the code field stay above the keyboard when focused"
+    - "the emailed code offers iOS autofill from the email and signs in with one tap"
+    - "the sign-in screen respects the top and bottom safe-area (nothing under the notch or home bar)"
+- id: MEMB-025
+  part: A
+  title: Sign-up and sign-in code fields show the same number of digits as the emailed code
+  how: unit
+  area:
+    - signup
+  expect:
+    - "the Check your email code field (#membCode) and the sign-in dialog code field (#authCode) both take placeholder digits and maxlength from CASCADE_CONFIG.OTP_LENGTH (staging 6, production 8)"
+  refs:
+    - tests/js/cas1865-otp-placeholder.test.mjs

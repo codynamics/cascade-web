@@ -12,17 +12,6 @@ async function openTaste(page){
   await expect(page.locator("#oaList .oarow").first()).toBeVisible();
 }
 
-/** A real reload, then back to a settled listing (dismissing a tour if one auto-started). */
-async function reloadApp(page){
-  await page.reload();
-  await page.waitForFunction(() => typeof oneAgentCriteria === "function" && Array.isArray(MOVIES) && cascades.length > 0);
-  await settleListing(page);
-  if(await page.locator("#tutScrim.open").count() > 0){
-    await page.locator("#tutSkipBtn").click();
-    if(await page.locator("#tutScrim.open").count() > 0) await page.locator("#tutNextBtn").click();
-  }
-}
-
 const firstOnRow = page => page.locator("#oaList .oarow:not(.off)").first();
 
 test("CAS-1551 taste: a fresh account sees the recommendations card, empty", async ({ page }) => {
@@ -34,7 +23,7 @@ test("CAS-1551 taste: a fresh account sees the recommendations card, empty", asy
   await expect(card).toContainText("None right now");
 });
 
-test("CAS-1594 taste: tapping a score-adjustment step saves that value and survives a reload", async ({ page }) => {
+test("CAS-1594 taste: tapping a score-adjustment step saves that value and saves that value", async ({ page }) => {
   await guestOnboarded(page);
   await openTaste(page);
   const row = firstOnRow(page);
@@ -49,12 +38,13 @@ test("CAS-1594 taste: tapping a score-adjustment step saves that value and survi
   await expect.poll(read).toBe(-10);
   await expect(page.locator(`#oaList .oarow[data-style="${style}"] .oacstep.on[data-key="${key}"]`)).toHaveAttribute("data-step", "-10");
 
-  await reloadApp(page);
-  expect(await read()).toBe(-10);
-
-  await openTaste(page);
-  await page.locator(`#oaList .oarow[data-style="${style}"] .oarowleft`).click();
-  await page.locator(`#oaList .oarow[data-style="${style}"] .oacstep[data-key="${key}"][data-step="never"]`).click();
+  // CAS-1679: the reload half moved to the integrity suite (S15, signed in): a guest device keeps no agent of its
+  // own, so a guest reload boots with cascades.length 0 and hung here (same cause as CAS-1680).
+  // CAS-1768: .oarowleft TOGGLES the row (oaToggleStyle), and saving a step leaves it open, so a second tap closed
+  // it and the Never step was never in the DOM. Open the row only if it is not already open.
+  const never = page.locator(`#oaList .oarow[data-style="${style}"] .oacstep[data-key="${key}"][data-step="never"]`);
+  if(!(await never.isVisible())) await page.locator(`#oaList .oarow[data-style="${style}"] .oarowleft`).click();
+  await never.click();
   await expect.poll(read).toBe("never");
 });
 
@@ -73,25 +63,33 @@ test("CAS-1551 taste: a genre's alert can be turned off and on, and each state s
   const chip = () => rowOf().locator(".oachip", { hasText: "Cinema" });
   const openRow = async () => { await rowOf().locator(".oarowleft").click(); await expect(chip()).toBeVisible(); };
 
+  // CAS-1680: a guest device keeps no agents of its own (loadCascades() is a placeholder returning [], the agent
+  // lives on the account store since CAS-1109/CAS-1222), so a guest reload boots with no agent and the old
+  // "survives reload" step waited on cascades.length > 0 forever. "Each state saves" is asserted at the save
+  // chokepoint instead: every toggle must call saveCascades() with the new alert state already in place.
+  await page.evaluate(s => {
+    window.__tasteSaves = [];
+    const orig = saveCascades;
+    saveCascades = function(){ window.__tasteSaves.push(!!oneAgentCriteria().styles[s].al.cinema); return orig.apply(this, arguments); };
+  }, style);
+  const saves = () => page.evaluate(() => window.__tasteSaves.slice());
+
   await openRow();
   if(!(await alertOn())) await chip().click();          // start from ON so "off then on" is what is tested
   expect(await alertOn()).toBe(true);
+  await page.evaluate(() => { window.__tasteSaves.length = 0; });
 
   await chip().click();                                  // off
   await expect.poll(alertOn).toBe(false);
   await expect(chip()).toHaveAttribute("aria-pressed", "false");
-  await reloadApp(page);
-  expect(await alertOn()).toBe(false);
+  expect(await saves()).toEqual([false]);
 
-  await openTaste(page);
-  await openRow();
   await chip().click();                                  // on again
   await expect.poll(alertOn).toBe(true);
   await expect(chip()).toHaveAttribute("aria-pressed", "true");
   const d = await dots();
   expect(d.drawn).toBe(d.expected);
-  await reloadApp(page);
-  expect(await alertOn()).toBe(true);
+  expect(await saves()).toEqual([false, true]);
 });
 
 /** Two (or more, until the engine proposes something) disliked verdicts on one main|sub-genre combo of real
@@ -140,10 +138,11 @@ test("CAS-1551 taste: Apply moves scores; nothing moves before it (CAS-1479)", a
   await openTaste(page);
   const card = page.locator(".tkrec");
   await expect(card).not.toHaveClass(/tkrec-empty/);
-  await card.locator(".tkrechd").click();
-  await expect(card).toHaveClass(/open/);
-  await expect(card.locator(".tkstyle").first()).toBeVisible();
-  await card.locator(`.tkstyle .ap[onclick*="tasteApply('${seed.main}')"]`).click();
+  await expect(card).toContainText("Open a gold genre to review them");
+  // CAS-1609: the proposal is reviewed inside its genre: open the row, then Apply from the legend.
+  await page.locator(`#oaList .oarow[data-style="${seed.main}"] .oarowleft`).click();
+  await expect(page.locator(`#oaAdjustSection .oacstep.prop[data-key="${seed.key}"]`)).toHaveCount(1);
+  await page.locator(`#oaAdjustSection .oaprop .ap[onclick*="tasteApply('${seed.main}')"]`).click();
 
   expect(await page.evaluate(key => oneAgentCriteria().applied[key], seed.key)).toBe(k.to);
   expect(await page.evaluate(m => tasteRecs().some(r => r.style === m), seed.main)).toBe(false);
@@ -159,9 +158,8 @@ test("CAS-1551 taste: Skip clears the recommendation without moving scores, and 
   const appliedBefore = await page.evaluate(key => (oneAgentCriteria().applied || {})[key], seed.key);
 
   await openTaste(page);
-  const card = page.locator(".tkrec");
-  await card.locator(".tkrechd").click();
-  await card.locator(`.tkstyle .sk[onclick*="tasteSkip('${seed.main}')"]`).click();
+  await page.locator(`#oaList .oarow[data-style="${seed.main}"] .oarowleft`).click();   // CAS-1609: Skip lives in the genre legend
+  await page.locator(`#oaAdjustSection .oaprop .sk[onclick*="tasteSkip('${seed.main}')"]`).click();
 
   expect(await page.evaluate(m => tasteRecs().some(r => r.style === m), seed.main)).toBe(false);
   expect(await page.evaluate(key => oneAgentCriteria().applied[key], seed.key)).toBe(appliedBefore);

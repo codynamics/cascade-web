@@ -115,4 +115,4 @@ jobs:
           if [ "$STATUS" = "success" ] && [ -f smoke-result.json ] && grep -q '"emailBlocked": true' smoke-result.json; then
             STATUS="skipped"; EXTRA="--blocked"
           fi
-          python ci/qa_report.py --workflow deployed-smoke --source-job deployed-smoke --job deployed-smoke=$STATUS $EXTRA
+          python ci/qa_report.py --workflow deployed-smoke --source-job deployed-smoke --job deployed-smoke=$STATUS --report deployed-smoke-report.json $EXTRA

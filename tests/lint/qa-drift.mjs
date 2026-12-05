@@ -7,6 +7,8 @@
 //       render_digest (digest:<kind>) or a top-level *Screen element id (#xScreen) is named by no case;
 //   R4  a tests/e2e/*.spec.mjs file is named by no case;
 //   R5  qa/RELEASE-CHECKLIST.md differs from a fresh `python qa/build_checklist.py` build;
+//   R7  (CAS-1742) a HELP_ARTICLES entry has no `refs:[...]` field, or its refs name an #id / fn() that is not in
+//       app_template.html (an article naming a control that no longer exists);
 //   R6  (CAS-1588) a case's `area:` is missing or names an id not in qa/areas.json, or an area has no case of a
 //       kind it `applies` to and that gap is not listed in qa/known-gaps.json (or a listed gap is now covered).
 // Ref forms: `#id`, `fn()`, `tour:x`, `moment:x`, `digest:x`, or a repo-relative file path (contains `/`).
@@ -100,6 +102,18 @@ export function tourSels(app) {
   }
   return out;
 }
+// CAS-1742: every HELP_ARTICLES entry declares `refs:["#id", "fn()"]` for the controls/screens it tells the
+// person to use ([] when it names none). Returns [{slug, refs|null}].
+export function helpArticleRefs(app) {
+  const a = app.indexOf("const HELP_ARTICLES = [");
+  if (a < 0) throw new Error("HELP_ARTICLES not found in app_template.html");
+  const blk = app.slice(a, app.indexOf("let helpView", a));
+  return blk.split(/\r?\n  \{slug:/).slice(1).map(part => {
+    const slug = (part.match(/^"([\w-]+)"/) || [])[1];
+    const m = part.match(/\brefs\s*:\s*\[([^\]]*)\]/);
+    return { slug, refs: m ? [...m[1].matchAll(/"([^"]+)"/g)].map(x => x[1]) : null };
+  });
+}
 export function momentValues(py) {
   const m = py.match(/^MOMENTS\s*=\s*\(([^)]*)\)/m);
   if (!m) throw new Error("MOMENTS not found in monitor/transitions.py");
@@ -164,11 +178,11 @@ export function runChecks(inp) {
     if (!Array.isArray(c.expect) || !c.expect.length) v.push(`[QA-DRIFT:CASE] ${at}: expect must list at least one line`);
     if (c.id) { if (seenIds.has(c.id)) v.push(`[QA-DRIFT:CASE] ${at}: duplicate id`); seenIds.add(c.id); }
     for (const ref of c.refs || []) {
-      named.add(ref);
+      named.add(ref); named.add(ref.split("::")[0]);
       if (ref.startsWith("#")) { if (!hasId(app, ref.slice(1))) v.push(`[QA-DRIFT:REF] ${at}: element id ${ref} is not in app_template.html`); }
       else if (/^[\w$.]+\(\)$/.test(ref)) { if (!hasFunction(app, ref.slice(0, -2))) v.push(`[QA-DRIFT:REF] ${at}: function ${ref} is not in app_template.html`); }
       else if (/^(tour|moment|digest):/.test(ref)) { /* coverage tag, checked in R3 against the code's own list */ }
-      else if (ref.includes("/")) { if (!inp.fileExists(ref)) v.push(`[QA-DRIFT:REF] ${at}: file ${ref} does not exist`); }
+      else if (ref.includes("/")) { if (!inp.fileExists(ref.split("::")[0])) v.push(`[QA-DRIFT:REF] ${at}: file ${ref} does not exist`); }
       else v.push(`[QA-DRIFT:REF] ${at}: unrecognised ref form "${ref}"`);
     }
   }
@@ -186,6 +200,17 @@ export function runChecks(inp) {
   for (const k of digestKinds(inp.monitorSources)) if (!named.has(`digest:${k}`)) v.push(`[QA-DRIFT:UNCOVERED] digest kind "${k}" has no case (add ref digest:${k})`);
   for (const s of screenIds(app)) if (!named.has(`#${s}`)) v.push(`[QA-DRIFT:UNCOVERED] screen #${s} has no case (add ref #${s})`);
   for (const f of inp.e2eFiles) if (!named.has(`tests/e2e/${f}`)) v.push(`[QA-DRIFT:UNLISTED] tests/e2e/${f} is named by no case`);
+  // R7: Help articles (CAS-1742) - the controls an article names must still exist.
+  const helps = helpArticleRefs(app);
+  if (!helps.length) v.push("[QA-DRIFT:HELP] no HELP_ARTICLES found - extractor out of date");
+  for (const h of helps) {
+    if (!h.refs) { v.push(`[QA-DRIFT:HELP] Help article "${h.slug}" has no refs:[...] field (list the control ids it names, or [])`); continue; }
+    for (const ref of h.refs) {
+      if (ref.startsWith("#")) { if (!hasId(app, ref.slice(1))) v.push(`[QA-DRIFT:HELP] Help article "${h.slug}" names ${ref}, which is not in app_template.html`); }
+      else if (/^[\w$.]+\(\)$/.test(ref)) { if (!hasFunction(app, ref.slice(0, -2))) v.push(`[QA-DRIFT:HELP] Help article "${h.slug}" names ${ref}, which is not in app_template.html`); }
+      else v.push(`[QA-DRIFT:HELP] Help article "${h.slug}": unrecognised ref form "${ref}"`);
+    }
+  }
   // R6: areas (CAS-1588). inp.areas = qa/areas.json; inp.knownGaps = {areaId: [kind, ...]}.
   if (inp.areas) {
     const ids = new Set(inp.areas.map(a => a.id)), covered = new Set(), gaps = inp.knownGaps || {};

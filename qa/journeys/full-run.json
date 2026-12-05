@@ -22,7 +22,7 @@
    "release_date": "2026-12-20",
    "offers": [],
    "expect": {},
-   "note": "The shipped engine sends no alert for this stage to these accounts (alert_moments carries window arrivals only; announced / opens_soon / past_opening_weekend and premium are not alert types for a one-agent account). Recorded as the engine behaves today - a change here is a product decision for a human, not a journey edit."
+   "note": "The shipped engine sends no alert for this stage to these accounts (alert_moments carries window arrivals and the cinema-opening reminders only; announced and premium are not alert types for a one-agent account). Recorded as the engine behaves today - a change here is a product decision for a human, not a journey edit."
   },
   {
    "name": "opening next week",
@@ -32,8 +32,19 @@
    ],
    "release_date": "2026-12-20",
    "offers": [],
-   "expect": {},
-   "note": "The shipped engine sends no alert for this stage to these accounts (alert_moments carries window arrivals only; announced / opens_soon / past_opening_weekend and premium are not alert types for a one-agent account). Recorded as the engine behaves today - a change here is a product decision for a human, not a journey edit."
+   "expect": {
+    "a": [
+     {
+      "moment": "opens_soon",
+      "channels": [
+       "in_app",
+       "push",
+       "email"
+      ]
+     }
+    ]
+   },
+   "note": "CAS-2014 (Lee's decision, 23 Nov 2026): a Cinema alert covers the whole journey to cinema, so a one-agent account with its cinema alert on gets the opens-next-week reminder. announced and premium are still not alert types for a one-agent account."
   },
   {
    "name": "in cinemas",
@@ -64,8 +75,19 @@
    ],
    "release_date": "2026-12-20",
    "offers": [],
-   "expect": {},
-   "note": "The shipped engine sends no alert for this stage to these accounts (alert_moments carries window arrivals only; announced / opens_soon / past_opening_weekend and premium are not alert types for a one-agent account). Recorded as the engine behaves today - a change here is a product decision for a human, not a journey edit."
+   "expect": {
+    "a": [
+     {
+      "moment": "past_opening_weekend",
+      "channels": [
+       "in_app",
+       "push",
+       "email"
+      ]
+     }
+    ]
+   },
+   "note": "CAS-2014 (Lee's decision, 23 Nov 2026): a Cinema alert covers the whole journey to cinema, so a one-agent account with its cinema alert on gets the opening-weekend reminder. announced and premium are still not alert types for a one-agent account."
   },
   {
    "name": "premium",
@@ -83,7 +105,7 @@
     }
    ],
    "expect": {},
-   "note": "The shipped engine sends no alert for this stage to these accounts (alert_moments carries window arrivals only; announced / opens_soon / past_opening_weekend and premium are not alert types for a one-agent account). Recorded as the engine behaves today - a change here is a product decision for a human, not a journey edit."
+   "note": "The shipped engine sends no alert for this stage to these accounts (alert_moments carries window arrivals and the cinema-opening reminders only; announced and premium are not alert types for a one-agent account). Recorded as the engine behaves today - a change here is a product decision for a human, not a journey edit."
   },
   {
    "name": "rent",

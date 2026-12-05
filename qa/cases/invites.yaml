@@ -63,3 +63,139 @@
   refs:
     - tests/e2e/CAS-884.spec.mjs
     - tests/e2e/CAS-931.spec.mjs
+- id: INV-007
+  part: B
+  title: "Review: Invite link landing at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - invites
+  expect:
+    - "on staging at 390x844 open an invite link landing (?inv=<token>#/film/<id>): it shows the film and one Yes/No question on one screen"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#filmInvite"
+- id: INV-008
+  part: PROD
+  title: "Production: Invite link landing opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - invites
+  expect:
+    - "on cascademovies.com for the production QA account, an invite link landing (?inv=<token>#/film/<id>) opens and shows its data; no answer is submitted"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: INV-009
+  part: C
+  title: "iPhone: Invite link landing - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - invites
+  expect:
+    - "on the iPhone, open an invite link from Messages: the app or page opens on the film with the Yes/No question, with no sideways scroll"
+- id: INV-010
+  part: B
+  title: "Review: Friends at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-friends
+  expect:
+    - "on staging at 390x844 open the Friends screen (Menu -> Friends): it shows the friends list or its empty state and the add-person picker"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#friendsScreen"
+- id: INV-011
+  part: PROD
+  title: "Production: Friends opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-friends
+  expect:
+    - "on cascademovies.com for the production QA account, the Friends screen (Menu -> Friends) opens and shows its data; no person is added or removed and nothing is sent to anyone real"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: INV-012
+  part: C
+  title: "iPhone: Friends - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-friends
+  expect:
+    - "on the iPhone, the contact picker or share sheet opens, the add-person form keyboard does not cover the fields, and cancelling adds nobody"
+- id: INV-013
+  part: B
+  title: "Review: Invites at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-invites
+  expect:
+    - "on staging at 390x844 open the Invites screen (Menu -> Invites): it shows sent invites with replies, or its empty state"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#invitesScreen"
+- id: INV-014
+  part: PROD
+  title: "Production: Invites opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-invites
+  expect:
+    - "on cascademovies.com for the production QA account, the Invites screen (Menu -> Invites) opens and shows its data; no invite is sent or deleted"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: INV-015
+  part: C
+  title: "iPhone: Invites - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-invites
+  expect:
+    - "on the iPhone, the list scrolls smoothly under the sticky header, replies are readable, and the share sheet opens from an invite and can be cancelled"
+- id: INV-016
+  part: B
+  title: "Review: Recommend at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-recommend
+  expect:
+    - "on staging at 390x844 open the Recommend screen (Menu -> Recommend): it shows the film and recipient pickers and the send controls"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#recommend"
+- id: INV-017
+  part: PROD
+  title: "Production: Recommend opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-recommend
+  expect:
+    - "on cascademovies.com for the production QA account, the Recommend screen (Menu -> Recommend) opens and shows its data; nothing is sent to anyone real"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: INV-018
+  part: C
+  title: "iPhone: Recommend - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-recommend
+  expect:
+    - "on the iPhone, the share sheet and WhatsApp/SMS hand-off open and can be cancelled without sending; the keyboard does not cover the recipient field"
+- id: INV-019
+  part: A
+  title: "Friends picker: tapping a friend row selects then deselects it, with no separate tick button"
+  how: unit
+  area:
+    - m-friends
+  expect:
+    - a friend row toggles on one tap; channel buttons show only once selected
+  refs:
+    - tests/js/cas1125-recommend-row-select.test.mjs
+- id: INV-020
+  part: A
+  title: "Recommend Cascade: two friends sharing one email get a single recommendation, different emails get one each"
+  how: unit
+  area:
+    - m-recommend
+  expect:
+    - no member is sent the same recommendation twice
+  refs:
+    - tests/js/cas1131-recommend-dedupe.test.mjs

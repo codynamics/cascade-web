@@ -36,12 +36,15 @@ async function viewRow(userId){
   return (data && data.view) || {};
 }
 
-// CAS-1336: fixme'd, not deleted. Failing since 23 Oct with an unconfirmed root cause (CAS-1330); agent
-// selection is removed by the one-agent redesign (CAS-1337..CAS-1344). Re-assess under CAS-1330 after CAS-1344.
-test.fixme("AC1: A selects an agent and sets Streaming mine-only off; B reconciles and shows both", async ({ browser }) => {
+// CAS-1330: AC1 rewritten for the one-agent model (CAS-1344). Agent selection is gone and moods are lists, so
+// "mine-only" is now the current list's own service setting: "Any service" (mood.anySvc) is the list no longer
+// limited to the account's own services, which is what oamVisibleRows().mineOnly reports. A turns it on for the
+// current list on the stream tab and drains its queue; B reconciles and must show mine-only off there. Reading it
+// off the account (viewRow) as well pins the write itself, and B's reconcile is a read: nothing here writes view.
+test("AC1: A sets the current list to Any service (mine-only off) on the stream tab; B reconciles and shows it off", async ({ browser }) => {
   const email = testEmail("cas1222-ac1");
   const user = await createTestUser(email);
-  const [, agentB] = await seedCascades(user.id, [{ name: "AC1 agent A" }, { name: "AC1 agent B" }]);
+  await seedCascades(user.id, [{ name: "AC1 agent" }]);
 
   const ctxA = await browser.newContext();
   const ctxB = await browser.newContext();
@@ -54,19 +57,25 @@ test.fixme("AC1: A selects an agent and sets Streaming mine-only off; B reconcil
     await Promise.all([settleListing(pageA), settleListing(pageB)]);
     await Promise.all([waitForAccountLoads(pageA), waitForAccountLoads(pageB)]);
 
-    await pageA.evaluate((id) => window.setActive(id), agentB.id);
+    const anySvcBefore = await pageB.evaluate(() => { window.setWatchTab("stream"); return !!currentMood().anySvc; });
+    expect(anySvcBefore, "B starts with the current list still limited to the account's own services").toBe(false);
+
     await pageA.evaluate(() => {
       window.setWatchTab("stream");
-      window.openMoodSheetFor(watchMoodSel);
-      window.toggleMoodDraftMineOnly();
-      window.saveMoodFromSheet();
+      window.openOamMoodSheetFor(watchMoodSel);
+      window.setOamDraftAnySvc();
+      window.oamSaveMoodFromSheet();
     });
     await pageA.evaluate(() => window.CascadeAccountStore.sendQueue());
     await expect.poll(() => pageA.evaluate(() => window.CascadeAccountStore.queue.length), { timeout: 15_000 }).toBe(0);
+    await expect.poll(async () => {
+      const v = await viewRow(user.id);
+      return Array.isArray(v.moods) && v.moods.some(m => m.anySvc === true);
+    }, { timeout: 15_000 }).toBe(true);
 
     await pageB.evaluate(() => window.CascadePersistence.reconcileOnReturn());
-    await expect.poll(() => pageB.evaluate(() => activeId), { timeout: 15_000 }).toBe(agentB.id);
-    const mineOnlyOnB = await pageB.evaluate(() => { window.setWatchTab("stream"); return watchMineOnlyOn(); });
+    await expect.poll(() => pageB.evaluate(() => !!currentMood().anySvc), { timeout: 15_000 }).toBe(true);
+    const mineOnlyOnB = await pageB.evaluate(() => { window.setWatchTab("stream"); return oamVisibleRows().mineOnly; });
     expect(mineOnlyOnB).toBe(false);
   } finally {
     await ctxA.close();

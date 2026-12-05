@@ -1,0 +1,32 @@
+# CAS-1781: production cases for area onboarding. Read-only: onboarding on cascademovies.com goes only up to the point before account creation
+# (no sign-up is made). No purchase, no write to real data, never the CASCADEFRIENDS code, never lee+c1, never type secrets.
+# Run in the release step only; not part of the push gate.
+- id: ONBPROD-001
+  part: D
+  kind: production
+  title: "Production: first-run onboarding opens on cascademovies.com and walks the steps up to, not past, account creation (read-only)"
+  how: claude
+  area:
+    - onboarding
+  expect:
+    - "https://cascademovies.com opened signed out at 390x844 shows the splash then the Welcome step, with nothing clipped or off screen and no console error"
+    - "Who watches movies with you?, Which services do you have?, Your favourite genres and A favourite actor or director? each open in turn and their choices respond to a tap"
+    - "Which streaming service do you use most? appears only when 2 or more streaming services were chosen"
+    - "Your lists are ready and Become a member open and show their copy and price; stop on Become a member, before any email is typed"
+    - "the page reports the production ENV (not staging) and shows no STAGING tag"
+    - "nothing is written: no sign-up is made, no email or code is entered, no purchase or promo code is used (never CASCADEFRIENDS), never lee+c1"
+  refs:
+    - "#oafScreen"
+- id: ONBPROD-002
+  part: D
+  kind: production
+  title: "Production: an already-onboarded production QA account lands on the app, not on onboarding (read-only)"
+  how: claude
+  area:
+    - onboarding
+  expect:
+    - "uses the production QA account named by the release chat: opening https://cascademovies.com signed in goes to the app and does not reopen the onboarding wizard"
+    - "the account's existing agents and lists are unchanged; no step is completed and no setting is changed"
+    - "no console error; sign-out is not tapped; nothing is created, changed or deleted"
+  refs:
+    - tests/e2e/CAS-959.spec.mjs

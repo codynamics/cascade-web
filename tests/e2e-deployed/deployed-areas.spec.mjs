@@ -1,0 +1,344 @@
+// CAS-1711: real-site cases for every app area (testing point 3: the DEPLOYED staging site, its real database, real email).
+// One new person signs up once (serial group, shared page); then each test below is ONE case from qa/cases/real-areas.yaml and
+// reports on its own (Playwright JSON -> ci/qa_report.py --report, per CAS-1710). A failing case does not stop the others.
+//
+// Rules (ticket): fresh lee+ address per run (never lee+c1, never production); steps that need to read email are
+// SKIPPED when the MS_* secrets are missing and recorded Blocked by the workflow, never passed; the build-stamp check
+// (REAL-020) is its own case and no other case depends on it; waits are on settled states, no fixed sleeps; 390x844.
+//
+// Keep this current: a ticket that changes a screen, menu item or tutorial used below updates the case in the same commit.
+import { test, expect } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
+import { OTP_RE } from "./otp.mjs";
+
+const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
+const ENV_ = process.env.DEPLOYED_ENV || "staging";
+const EXPECTED_COMMIT = (process.env.EXPECTED_COMMIT || "").trim();
+const PROMO = process.env.PROMO_CODE || "CASCADEFRIENDS";
+const MS = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET"];
+const emailBlocked = MS.some(k => !process.env[k]);
+// Fresh address each run (plus-addressing delivers to the same mailbox). Never lee+c1, never a production address.
+const RUN_ID = Date.now().toString(36);
+const AREAS_EMAIL = `lee+cqa-areas-${RUN_ID}@codynamics.com.au`;
+const TUTORIAL_TIMEOUT = 90_000;
+
+function admin(){
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!url || !key) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are needed to create and clean up the test account");
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+}
+/** Delete this run's account (and any left by earlier areas runs that are over an hour old). */
+async function cleanUp(){
+  const a = admin();
+  for(let p = 1; p <= 20; p++){
+    const { data, error } = await a.auth.admin.listUsers({ page: p, perPage: 200 });
+    if(error) throw new Error(`clean-up: listUsers failed: ${error.message}`);
+    for(const u of data.users){
+      const e = (u.email || "").toLowerCase();
+      if(!/^lee\+cqa-areas-[a-z0-9]+@codynamics\.com\.au$/.test(e)) continue;
+      const old = Date.now() - Date.parse(u.created_at || 0) > 60 * 60_000;
+      if(e === AREAS_EMAIL.toLowerCase() || old) await a.auth.admin.deleteUser(u.id);
+    }
+    if(data.users.length < 200) break;
+  }
+}
+async function fallbackCode(){
+  const { data, error } = await admin().auth.admin.generateLink({ type: "magiclink", email: AREAS_EMAIL });
+  if(error) throw new Error(`fallback code failed: ${error.message}`);
+  return data.properties.email_otp;
+}
+async function graphToken(){
+  const body = new URLSearchParams({ client_id: process.env.MS_CLIENT_ID, client_secret: process.env.MS_CLIENT_SECRET,
+    scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" });
+  const r = await fetch(`https://login.microsoftonline.com/${process.env.MS_TENANT_ID}/oauth2/v2.0/token`, { method: "POST", body });
+  if(!r.ok) throw new Error(`Microsoft Graph token request failed (${r.status})`);
+  return (await r.json()).access_token;
+}
+/** The sign-in code from the real email to AREAS_EMAIL, received after `since`. Reads the body (the subject is fixed, CAS-1757). */
+async function readCode(since){
+  const token = await graphToken();
+  const mailbox = process.env.MS_MAILBOX || "lee@codynamics.com.au";
+  const deadline = Date.now() + 2 * 60_000;
+  const sinceIso = new Date(since - 5_000).toISOString();
+  while(Date.now() < deadline){
+    const q = `$filter=receivedDateTime ge ${sinceIso}&$orderby=receivedDateTime desc&$top=25&$select=subject,toRecipients,body`;
+    const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/messages?${q}`, { headers: { Authorization: `Bearer ${token}`, Prefer: 'outlook.body-content-type="text"' } });
+    if(!r.ok) throw new Error(`Microsoft Graph mailbox read failed (${r.status})`);
+    const msg = (await r.json()).value.find(m => (m.toRecipients || []).some(t => (t.emailAddress.address || "").toLowerCase() === AREAS_EMAIL.toLowerCase()));
+    const m = msg && /sign-in code/i.test(msg.subject || "") && OTP_RE.exec((msg.body && msg.body.content) || "");
+    if(m) return m[1];
+    await new Promise(res => setTimeout(res, 5_000));   // polling a real mailbox, not waiting on a screen
+  }
+  throw new Error(`EMAIL: no sign-in email reached ${AREAS_EMAIL} within 2 minutes`);
+}
+
+// ---- helpers -----------------------------------------------------------------------------------------------
+const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+/** Back to the plain Watch listing: dismiss any tour, close every open screen/sheet, then Watch. */
+async function toWatch(page){
+  for(let i = 0; i < 8; i++){
+    if(await page.locator("#tutScrim.open").count()){
+      await page.locator("#tutSkipBtn").click();
+      if(await page.locator("#tutScrim.open").count()) await page.locator("#tutNextBtn").click();
+      await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);
+    }
+    const back = page.locator(".uscreen.open .osback:visible, #oafScreen.open .osback:visible, #onbStep.open .osback:visible, .uscreen.open .donebtn:visible, .modal.open .donebtn:visible").last();
+    if(!(await back.count())) break;
+    await back.click();
+    await frames(page);
+  }
+  await page.locator("#moviesBtn").click();
+  await expect(page.locator("#findScreen.open, #movingScreen.open, #agentsScreen.open")).toHaveCount(0);
+  await expect.poll(() => page.locator("#groups .card, #groups .stub").count()).toBeGreaterThan(0);
+}
+async function openMenu(page, label){
+  await toWatch(page);
+  await page.locator("#navMenuBtn").click();
+  await page.locator("#navMenu .navitem", { hasText: label }).click();
+}
+const visibleText = (page, sel) => page.locator(sel).first().innerText();
+
+test.describe.serial("real site: every app area", () => {
+  test.setTimeout(5 * 60_000);
+  let page, context, ownHost;
+  const problems = [];
+  let listsAtStart = "";
+
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(10 * 60_000);
+    context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    page = await context.newPage();
+    ownHost = new URL(URL_).host;
+    const supaHost = (() => { try{ return new URL(process.env.SUPABASE_URL || "").host; }catch(e){ return ""; } })();
+    const mine = u => { try{ const h = new URL(u).host; return h === ownHost || (supaHost && h === supaHost); }catch(e){ return false; } };
+    page.on("pageerror", e => problems.push(`page error: ${String(e).slice(0, 200)}`));
+    page.on("requestfailed", r => { const t = (r.failure() || {}).errorText || ""; if(mine(r.url()) && !/ERR_ABORTED|cancelled/i.test(t)) problems.push(`request failed: ${new URL(r.url()).pathname} ${t}`); });
+    await cleanUp();
+    await page.goto(URL_);
+    await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelector("#oafScreen.open") || document.querySelector("#splashCta"));
+    if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) await page.locator("#splashCta").click();
+    const cta = page.locator("#oafCta");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
+    await cta.click();
+    await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
+    await page.locator('.agetile[data-val="18plus"]').click();
+    await cta.click();
+    await expect(page.locator("#oafSvcStores")).toBeVisible();
+    for(let i = 0; i < 20; i++){
+      if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) break;
+      const st = await page.evaluate(() => oafStep).catch(() => null);
+      if(st === "favourites" && await page.evaluate(() => oafFavCount() === 0)) await page.locator("#oafFavGrid .favcell .favtoggle").first().click();
+      else if(st === "topSvc") await page.locator("#oafTopSvcOpts .chip").first().click();
+      await cta.click();
+      // CAS-1808: wait for the next setup step OR the sign-up screen. The old `.first()` locator picked #oafScreen
+      // even while it was closing (hidden) with #membScreen.open already matching, and timed out.
+      await page.waitForFunction(() => {
+        const o = document.querySelector("#oafScreen");
+        return !!document.querySelector("#membScreen.open") || !!(o && o.classList.contains("open") && !o.hasAttribute("data-busy"));
+      }, null, { timeout: 20_000 });
+    }
+    await expect(page.locator("#membScreen.open")).toBeVisible();
+    await page.locator("#membEmail").fill(AREAS_EMAIL);
+    await page.locator("#membPromoLink").click();
+    await page.locator("#membPromoCode").fill(PROMO);
+    const started = Date.now();
+    await page.locator(".membcta").click();
+    await expect(page.locator("#membCode"), "SIGNUP: no code box appeared").toBeVisible({ timeout: 60_000 });
+    // With the mailbox secrets missing the code comes from the admin API (the email itself is then unproven; the email cases skip).
+    await page.locator("#membCode").fill(emailBlocked ? await fallbackCode() : await readCode(started));
+    await page.locator(".membcta").click();
+    await expect(page.locator("#membScreen.open"), "SIGNUP: the code was entered but the app did not open").toBeHidden({ timeout: 60_000 });
+    await page.waitForFunction(() => window.CascadeAuth.status === "signed-in", null, { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelectorAll("#groups .card, #groups .stub").length > 0, null, { timeout: 60_000 });
+    listsAtStart = await page.evaluate(() => cascades.map(c => c.name).join("|"));
+  });
+
+  test.afterAll(async () => {
+    try{ await cleanUp(); }catch(e){ console.log(`[areas] clean-up failed: ${e.message}`); }
+    await context?.close();
+  });
+
+  // ---- REAL-020: the build stamp, its own case --------------------------------------------------------------
+  test("REAL-020 the deployed site serves this build (version stamp)", async () => {
+    let wantBuild = 0;
+    try{ wantBuild = Number(JSON.parse(readFileSync("version.json", "utf8")).build) || 0; }catch(e){}
+    await expect.poll(async () => {
+      const r = await fetch(`${URL_}version.json?t=${Date.now()}`, { cache: "no-store" });
+      const b = /build["']?\s*:\s*(\d+)/.exec(await r.text());
+      return b ? Number(b[1]) : 0;
+    }, { message: `DEPLOY: ${URL_} serves an older build than ${wantBuild} (${EXPECTED_COMMIT})`, timeout: 15 * 60_000, intervals: [15_000] }).toBeGreaterThanOrEqual(wantBuild);
+    const env = await page.evaluate(() => window.CASCADE_CONFIG && window.CASCADE_CONFIG.ENV);
+    expect(env, "ENV: CASCADE_CONFIG.ENV").toBe(ENV_);
+  });
+
+  // ---- onboarding results ------------------------------------------------------------------------------------
+  test("REAL-021 Cinema releases list and the Me list made by onboarding", async () => {
+    await toWatch(page);
+    // CAS-1874: the list chips are rendered in .moodrow (#listChrome is intentionally empty now); Cinema releases is pinned first.
+    await expect(page.locator('.moodrow .moodchip[data-mood="releases"]')).toContainText("Cinema releases");
+    expect(listsAtStart.length, "LISTS: the new account has no list").toBeGreaterThan(0);
+  });
+
+  test("REAL-022 no agent name is asked for or shown on the main screens", async () => {
+    const banned = /name your agent|agent name|your agent is called/i;
+    await toWatch(page);
+    for(const [btn, screen] of [["#moviesBtn", "body"], ["#movingBtn", "#movingScreen"], ["#findBtn", "#findScreen"], ["#agentsBtn", "#agentsScreen"]]){
+      await page.locator(btn).click();
+      await frames(page);
+      expect(await visibleText(page, screen), `agent name text on ${btn}`).not.toMatch(banned);
+    }
+    await toWatch(page);
+  });
+
+  // ---- tutorial banners (before any tutorial is played: a played tutorial never shows its banner again) -------
+  test("REAL-030 day-one tutorial banners show on Alerts, Database and Taste and X hides one for the visit", async () => {
+    await toWatch(page);
+    for(const [btn, scr] of [["#movingBtn", "alerts"], ["#findBtn", "find"], ["#agentsBtn", "agent"]]){
+      await page.locator(btn).click();
+      await expect(page.locator(`.tutban[data-scr="${scr}"]`), `banner for ${scr}`).toBeVisible();
+    }
+    await page.locator("#findBtn").click();
+    await page.locator('.tutban[data-scr="find"] .tutbanx').click();
+    await expect(page.locator('.tutban[data-scr="find"]')).toHaveCount(0);
+    await toWatch(page);
+  });
+
+  // ---- Watch, Database, Taste, Alerts -------------------------------------------------------------------------
+  test("REAL-040 Watch: lists, film card, Watch On and a Watched answer", async () => {
+    await toWatch(page);
+    await expect(page.locator(".moodrow .moodchip").first()).toBeVisible();   // CAS-1874: was #listChrome, now empty
+    const first = page.locator("#groups .card").first();
+    await first.locator(".titletext").first().click();
+    if(await page.locator("#filmPage.open").count()){
+      await page.locator("#filmPage .fpclose button").first().click();
+      await expect(page.locator("#filmPage")).not.toHaveClass(/open/);
+    }
+    await first.locator(".ctl.watch").click();
+    await page.locator(".cpop .cseg .cl").first().click();
+    await expect.poll(() => page.evaluate(() => watched.size), { timeout: 15_000 }).toBeGreaterThan(0);
+  });
+
+  test("REAL-050 Database: the whole catalogue is searchable", async () => {
+    await toWatch(page);
+    await page.locator("#findBtn").click();
+    const box = page.locator("#findSearchInput");
+    await expect(box).toBeVisible();
+    const title = await page.evaluate(() => MOVIES[0].title);
+    await box.fill(title);
+    await box.press("Enter");   // CAS-1890: the Database search runs on submit (Enter / Search), not on typing
+    await expect(page.locator("#findBody")).toContainText(title);
+    await toWatch(page);
+  });
+
+  test("REAL-060 Taste: the Taste screen opens for an account that has rated a film", async () => {
+    await toWatch(page);
+    await page.locator("#agentsBtn").click();
+    await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
+    await expect(page.locator("#agentsBody")).not.toBeEmpty();
+    await toWatch(page);
+  });
+
+  test("REAL-070 Alerts in the app: the Alerts screen opens and in-app alerts can be switched", async () => {
+    await toWatch(page);
+    await page.locator("#movingBtn").click();
+    await expect(page.locator("#movingScreen")).toHaveClass(/open/);
+    await expect(page.locator("#movingBody")).not.toBeEmpty();
+    await openMenu(page, "Settings");
+    await page.locator("#settingsScreen .urow", { hasText: "Notification Settings" }).click();
+    const before = await page.evaluate(() => notifyPrefs.inApp);
+    const toggle = page.locator("#notifyScreen .bigtoggle", { hasText: "Allow in-app notifications" });
+    await toggle.click();
+    await expect.poll(() => page.evaluate(() => notifyPrefs.inApp)).toBe(!before);
+    await toggle.click();
+    await expect.poll(() => page.evaluate(() => notifyPrefs.inApp)).toBe(before);
+    await toWatch(page);
+  });
+
+  test("REAL-071 Alerts by email: the setting saves; the alert email itself needs the mailbox", async () => {
+    test.skip(emailBlocked, "BLOCKED: MS_TENANT_ID / MS_CLIENT_ID / MS_CLIENT_SECRET are missing (CAS-1574), so email cannot be read");
+    await openMenu(page, "Settings");
+    await page.locator("#settingsScreen .urow", { hasText: "Notification Settings" }).click();
+    const row = page.locator("#notifyScreen .bigtoggle", { hasText: "Send me alerts by email" });
+    await expect(row).toBeVisible();
+    const before = await page.evaluate(() => notifyPrefs.emailOn);
+    await row.click();
+    await expect.poll(() => page.evaluate(() => notifyPrefs.emailOn)).toBe(!before);
+    await row.click();
+    await toWatch(page);
+  });
+
+  test("REAL-072 Alerts by push: Notification Settings offers the push setting", async () => {
+    await openMenu(page, "Settings");
+    await page.locator("#settingsScreen .urow", { hasText: "Notification Settings" }).click();
+    await expect(page.locator("#notifyBody")).toContainText(/push|notification/i);
+    await toWatch(page);
+  });
+
+  // ---- invites -----------------------------------------------------------------------------------------------
+  test("REAL-080 Invite a friend: the invite sheet opens for a film and cancels without sending", async () => {
+    await toWatch(page);
+    await page.evaluate(() => openFilmInvite(MOVIES[0].tmdb_id));
+    await expect(page.locator("#filmInvite")).toHaveClass(/open/);
+    await expect(page.locator("#filmInviteBody")).toContainText("Invite");
+    await page.locator("#filmInviteClose").click();
+    await expect(page.locator("#filmInvite")).not.toHaveClass(/open/);
+  });
+
+  // ---- menu items ---------------------------------------------------------------------------------------------
+  const MENU = [
+    ["REAL-090", "m-account", "Account", "#accountScreen", "Account"],
+    ["REAL-091", "m-friends", "Friends", "#friendsScreen", "Friends"],
+    ["REAL-092", "m-invites", "Movie Invites", "#invitesScreen", "Invite"],
+    ["REAL-093", "m-services", "My Streaming Services", "#onbStep", "services"],
+    ["REAL-094", "m-settings", "Settings", "#settingsScreen", "Notification Settings"],
+    ["REAL-095", "m-analysis", "Streaming Analysis", "#svcAnalysis", "Streaming"],
+    ["REAL-096", "m-tutorials", "Tutorials", "#tutorialsScreen", "Watch"],
+    ["REAL-097", "m-recommend", "Recommend Cascade", "#recommend", "Recommend"],
+    ["REAL-098", "m-help", "Help", "#helpScreen", "Help"],
+    ["REAL-099", "m-about", "About", "#aboutScreen", "Build"],
+  ];
+  for(const [id, area, label, screen, text] of MENU){
+    test(`${id} Menu: ${label} opens and shows its content (${area})`, async () => {
+      await openMenu(page, label);
+      const el = page.locator(screen);
+      await expect(el).toHaveClass(/open/);
+      await expect(el).toContainText(new RegExp(text, "i"));
+      await toWatch(page);
+    });
+  }
+
+  // ---- tutorials (played from the Tutorials screen, stepping to the end) ----------------------------------------
+  const TUTS = [["REAL-100", "tut-lists", "Lists"], ["REAL-101", "tut-alerts", "Alerts"], ["REAL-102", "tut-database", "Database"],
+                ["REAL-103", "tut-agent", "Taste"], ["REAL-104", "tut-invite", "Invite a friend"], ["REAL-105", "watch-tut", "Watch"]];
+  for(const [id, area, name] of TUTS){
+    test(`${id} Tutorial: ${name} plays to its last step (${area})`, async () => {
+      test.setTimeout(TUTORIAL_TIMEOUT * 2);
+      await openMenu(page, "Tutorials");
+      await page.locator("#tutorialsScreen .tutrow", { has: page.locator("b", { hasText: new RegExp(`^${name}$`) }) }).click();
+      await expect(page.locator("#tutScrim")).toHaveClass(/open/, { timeout: 30_000 });
+      let steps = 0;
+      while(await page.locator("#tutScrim.open").count() && steps < 40){
+        await page.locator("#tutNextBtn").click({ timeout: 20_000 }).catch(() => {});
+        steps++;
+        await frames(page);
+      }
+      await expect(page.locator("#tutScrim"), `TUTORIAL: ${name} still open after ${steps} steps`).not.toHaveClass(/open/);
+      expect(steps, "TUTORIAL: it had no steps").toBeGreaterThan(0);
+      await toWatch(page);
+    });
+  }
+
+  // ---- first days ---------------------------------------------------------------------------------------------
+  test("REAL-110 Early account days: a day-0 account shows an honest, error-free Alerts screen", async () => {
+    await toWatch(page);
+    await page.locator("#movingBtn").click();
+    await expect(page.locator("#movingBody")).not.toContainText(/undefined|NaN/);
+    await toWatch(page);
+  });
+
+  test("REAL-999 no page errors or failed requests to the site's own hosts during the area cases", async () => {
+    expect(problems, `ERRORS on the deployed site:\n${problems.join("\n")}`).toEqual([]);
+  });
+});

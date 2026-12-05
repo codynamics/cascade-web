@@ -100,3 +100,13 @@ test("R6 (CAS-1588): a case with no area, an unknown area, or an uncovered kind 
   stale.knownGaps = { ...stale.knownGaps, signup: ["bench"] };
   assert.ok(runChecks(stale).some(x => x.includes('area "signup"') && x.includes("now covers it")));
 });
+
+test("R7 (CAS-1742): a Help article naming a removed control, or declaring no refs, fails", () => {
+  const inp = real();
+  inp.app = inp.app.split('id="wwScreen"').join('id="renamedWw"');
+  const v = runChecks(inp).filter(x => x.includes("QA-DRIFT:HELP"));
+  assert.ok(v.some(x => x.includes("the-cascade") && x.includes("#wwScreen")), v.join("\n"));
+  const inp2 = real();
+  inp2.app = inp2.app.replace('{slug:"the-score", title:"The score", refs:[],', '{slug:"the-score", title:"The score",');
+  assert.ok(runChecks(inp2).some(x => x.includes("QA-DRIFT:HELP") && x.includes("the-score") && x.includes("no refs")));
+});

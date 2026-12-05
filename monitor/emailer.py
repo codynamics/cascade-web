@@ -21,6 +21,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 
 # Same monotonic tier order poc_pipeline itself uses to decide a film's `status` — reused here to
 # find a film's current window (for grouping, pill colour and button choice), never to re-derive it.
@@ -41,6 +42,10 @@ DEFAULT_SITE_URL = "https://cascademovies.com/"
 DEFAULT_FROM = "Cascade <onboarding@resend.dev>"
 
 SITE_URL_ENV = "CASCADE_SITE_URL"
+# CAS-2024: the staging site; staging email must link here, never to production.
+STAGING_SITE_URL = "https://cascade-web-3x1.pages.dev/"
+PRODUCTION_HOST = "cascademovies.com"
+STAGING_HOST = "cascade-web-3x1.pages.dev"
 FROM_ENV = "CASCADE_EMAIL_FROM"
 
 # CAS-1523: staging must never email real customers. When CASCADE_ENV=staging only +tagged
@@ -221,7 +226,7 @@ def _event_context(transition, movie, today):
 
 def _context_line(hit, today) -> str:
     phrase = _event_context(hit.transition, hit.transition.movie or {}, today)
-    who = f"Agent: {hit.cascade_name}" if hit.cascade_id else "Your pick"
+    who = "Your agent" if hit.cascade_id else "Your pick"   # CAS-1692: no agent names
     return f"{who} · {phrase}" if phrase else who
 
 
@@ -304,6 +309,24 @@ def _window_tracked(watch_windows, key) -> bool:
     return bool(entry.get("list"))
 
 
+def resolve_site_url(site_url=None) -> str:
+    """CAS-2024: the one site URL every email link is built from. Always ends in exactly one slash, so
+    `site_url + "a/"` can never glue onto the host. Defaults by environment (staging -> the staging site),
+    and refuses (raises) a staging email pointing at production or a production email at staging."""
+    env = (os.environ.get(CASCADE_ENV_ENV) or "").strip().lower()
+    staging = env == "staging"
+    url = (site_url or os.environ.get(SITE_URL_ENV) or (STAGING_SITE_URL if staging else DEFAULT_SITE_URL)).strip()
+    url = url.rstrip("/") + "/"
+    host = (urlparse(url).hostname or "").lower()
+    prod_host = host == PRODUCTION_HOST or host.endswith("." + PRODUCTION_HOST)
+    if staging and prod_host:
+        raise ValueError(f"CAS-2024: refusing to render a staging email linking to production ({url}); "
+                         f"set CASCADE_SITE_URL to {STAGING_SITE_URL}")
+    if not staging and host == STAGING_HOST:
+        raise ValueError(f"CAS-2024: refusing to render a production email linking to staging ({url})")
+    return url
+
+
 def track_url(url: str, cmp: str, cta: str) -> str:
     """CAS-1513: tag an email link with its click-through attribution — src=email, cmp=<email kind>,
     cta=<button key> — added to the query string ahead of any #fragment. The app logs email_click from
@@ -325,16 +348,17 @@ def _answer_href(key, movie_id, site_url, batch_id, kind, answers):
 def _buttons_for(movie, movie_id, site_url, watch_windows, kind="daily_alert", batch_id=None, answers=None):
     """[{"key","label","href","spent"}, ...] for the WATCH ON column of one film: the app's Cinema, Premium,
     Rent, Stream (only the windows switched on in Service tracking) then Never. A window the film has
-    already passed is `spent` - greyed, no href."""
+    already passed is omitted entirely (CAS-2025)."""
     rung = _FILM_RUNG.get(_primary_status(movie), -1)
     buttons = []
     for d in WATCH_ON:
         key = d["key"]
         if not _window_tracked(watch_windows, key if key != "never" else None):
             continue
-        spent = d["rung"] is not None and d["rung"] < rung
-        buttons.append({"key": key, "label": d["label"], "spent": spent,
-                        "href": None if spent else _answer_href(key, movie_id, site_url, batch_id, kind, answers)})
+        if d["rung"] is not None and d["rung"] < rung:
+            continue    # CAS-2025: a window the film has passed is not offered (the app's Alert menu filters !spent) - omitted, never plain text
+        buttons.append({"key": key, "label": d["label"], "spent": False,
+                        "href": _answer_href(key, movie_id, site_url, batch_id, kind, answers)})
     return buttons
 
 
@@ -516,15 +540,28 @@ def _compact_card_html(hit, esc, site_url, score, kind, batch_id, watch_windows=
     )
 
 
+def _section_of(hit) -> str:
+    """The app's status section a catch-up film sits in (its primary status, as the Alerts screen files it)."""
+    from .catchup import SECTION_ORDER, STAGE_SECTION
+    ps = _primary_status(hit.transition.movie)
+    return ps if ps in SECTION_ORDER else STAGE_SECTION.get(hit.transition.stage, "included_streaming")
+
+
 def _compact_groups(ordered_hits):
-    """[(heading, [hits])] - the three catch-up groups in their fixed order (a group with no films is
-    left out), then every other unread alert in the batch as one more group."""
-    from .catchup import STAGES   # local: catchup imports matching, which does not import this module
+    """[(heading, [hits])] - the catch-up films in the app's Alerts-screen sections (CAS-2010): the app's
+    status order and headings; a section with no films is left out. Upcoming reads by cinema date, soonest
+    first, undated last (the app's movingUpcomingCmp); every other section keeps the hits' own order. Then
+    every other unread alert in the batch as one more group, last."""
+    from .catchup import SECTION_LABEL, SECTION_ORDER   # local: catchup imports matching, which does not import this module
+    cu = [h for h in ordered_hits if h.transition.moment == "catchup"]
     groups = []
-    for stage, heading in STAGES:
-        hs = [h for h in ordered_hits if h.transition.moment == "catchup" and h.transition.stage == stage]
+    for sec in SECTION_ORDER:
+        hs = [h for h in cu if _section_of(h) == sec]
+        if sec == "upcoming":
+            hs.sort(key=lambda h: (not (h.transition.movie or {}).get("cinema_date"),
+                                   (h.transition.movie or {}).get("cinema_date") or ""))
         if hs:
-            groups.append((heading, hs))
+            groups.append((SECTION_LABEL[sec], hs))
     rest = [h for h in ordered_hits if h.transition.moment != "catchup"]
     if rest:
         groups.append(("Also found for you", rest))
@@ -539,7 +576,7 @@ def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_
     other = _ordered_by_score([h for h in hits if h.transition.moment != "catchup"], scores)
     ordered = cu + other
     n = len({h.transition.movie_id for h in ordered})
-    agent = cu[0].cascade_name or "Cascade"
+    agent = "Cascade"
     subject = headline_for(agent, n)
     see_all = _see_all_link(site_url, batch_id, kind, "see_all")
     groups = _compact_groups(ordered)
@@ -549,7 +586,7 @@ def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_
         text_lines.extend(_replies_block_text(replies))
     text_lines += [subject, f"See all in Cascade: {see_all}", ""]
     for heading, hs in groups:
-        text_lines.append(heading.upper())
+        text_lines.append(heading)
         for h in hs:
             t = h.transition
             date = _compact_date(h)
@@ -570,9 +607,9 @@ def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_
         f'<div style="margin-top:6px;">{see_all_html}</div></td></tr>')
     for heading, hs in groups:
         body_rows += (
-            '<tr><td style="padding-top:16px;">'
-            '<div style="font-size:12px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;'
-            f'color:#7C5CFF;">{esc(heading)}</div>'
+            '<tr><td style="padding-top:28px;">'
+            '<div style="border-top:3px solid #7C5CFF;padding-top:10px;font-size:22px;font-weight:800;'
+            f'line-height:1.2;color:#141A2A;">{esc(heading)}</div>'
             '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
             + "".join(_compact_card_html(h, esc, site_url, _score_of(scores, h.transition.movie_id), kind, batch_id,
                                                  watch_windows, answers)
@@ -661,65 +698,69 @@ def _replies_block_html(replies, esc) -> str:
     )
 
 
-# ---- the day-7 recap block (CAS-1567) -----------------------------------------------------------------
+# ---- the day-7 recap email (CAS-1567, reshaped by CAS-2026) --------------------------------------------
 
-def _recap_reminder(agent) -> str:
-    return (f"The more you rate, the better {agent} gets. "
-            "After you watch a film, tap Watched and say how you felt.")
+RECAP_SUBJECT = "Your first week with Cascade"
+RECAP_KIND = "recap"
 
 
-def _recap_block(recap, site_url, kind, esc, scores, watch_windows, answers):
-    """(html rows, text lines) for "Your first week with <agent>": heading, three stat tiles, the still-to-decide
-    films (compact cards carrying the app's own Watch On / Watched buttons, CAS-1537), "See all N in Cascade",
-    and the one-line text reminder. No rating section and no button for it (Lee, 25 Nov 2026)."""
-    agent = recap["agent"]
-    bid = recap.get("batch_id")
-    n = recap["to_decide"]
-    title = f"Your first week with {agent}"
-    tiles = [(recap["alerted"], "films alerted"), (n, "to decide"), (recap["ratings"], "ratings")]
-    see_all = _see_all_link(site_url, bid, kind, "see_all")
-    link_style = "font-size:14px;color:#6b48f2;font-weight:700;text-decoration:none;"
-
-    text = [title, f"Here's what {agent} did for you this week, and the films still waiting for your call.", ""]
-    text += [f"{num} {label}" for num, label in tiles] + [""]
-    html = (
+def render_recap(recap, site_url: str = None, taste_line=None) -> dict:
+    """{'subject', 'html', 'text'} for the day-7 recap: a SNAPSHOT of what Cascade is watching for the member - the
+    genres with alerts switched on (and which windows) and the films they switched an alert on for by hand (the
+    window each waits for and where it is now) - and one line on how to change either. Never a relist of the
+    week's alerts: no counts, no per-film answer buttons. It is an email of its own, never merged into an alert
+    email (CAS-2026)."""
+    site_url = resolve_site_url(site_url)
+    esc = _html.escape
+    genres = list(recap.get("genres") or [])
+    films = list(recap.get("films") or [])
+    change = "Change either any time in Cascade: Alerts for genres, the bell on a film for a single film."
+    href = track_url(site_url, RECAP_KIND, "change_alerts")
+    intro = "Here is what Cascade is watching for you."
+    text = [RECAP_SUBJECT, intro, ""]
+    taste_html = ""
+    if taste_line:    # CAS-1592: the one-time taste line rides whichever email goes out first (never a second email)
+        taste_html, taste_text = _taste_line_block(dict(taste_line, heading="Cascade has learned something"),
+                                                   site_url, esc)
+        text = taste_text + text
+    html = taste_html + (
         '<tr><td style="padding-bottom:4px;">'
-        f'<div style="font-size:22px;font-weight:800;color:#141A2A;">{esc(title)}</div>'
-        '<div style="font-size:15px;color:#4b5563;margin-top:6px;">'
-        f'{esc(f"Here is what {agent} did for you this week, and the films still waiting for your call.")}</div>'
-        '</td></tr>'
-        '<tr><td style="padding:14px 0 4px 0;"><table role="presentation" width="100%" cellpadding="0" '
-        'cellspacing="0"><tr>'
-        + "".join(
-            '<td align="center" style="background:#f1eefe;border-radius:12px;padding:12px 6px;">'
-            f'<div style="font-size:26px;font-weight:800;color:#6b48f2;">{num}</div>'
-            f'<div style="font-size:13px;color:#4b5563;">{esc(label)}</div></td>'
-            + ('<td width="8"></td>' if i < 2 else "") for i, (num, label) in enumerate(tiles))
-        + '</tr></table></td></tr>')
-    if not n:
-        text += ["You're all caught up.", ""]
-        html += ('<tr><td style="padding-top:14px;font-size:15px;font-weight:700;color:#141A2A;">'
-                 "You&rsquo;re all caught up.</td></tr>")
+        f'<div style="font-size:22px;font-weight:800;color:#141A2A;">{esc(RECAP_SUBJECT)}</div>'
+        f'<div style="font-size:15px;color:#4b5563;margin-top:6px;">{esc(intro)}</div></td></tr>')
+    label = "font-size:12px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#141A2A;"
+    row = "padding:8px 0;border-top:1px solid #eceef3;font-size:15px;color:#141A2A;"
+    sub = "font-size:13px;color:#6b7280;margin-top:2px;"
+    text.append("GENRES YOU ARE ALERTED ON")
+    html += f'<tr><td style="padding-top:16px;"><div style="{label}">Genres you are alerted on</div>'
+    if genres:
+        html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+        for genre, windows in genres:
+            text.append(f"- {genre}: {', '.join(windows)}")
+            html += f'<tr><td style="{row}"><b>{esc(genre)}</b><div style="{sub}">{esc(", ".join(windows))}</div></td></tr>'
+        html += '</table>'
     else:
-        text += [f"STILL TO DECIDE ({n})"]
-        for h in recap["hits"]:
-            t = h.transition
-            text += [f"- {t.title}", f"  {_film_link(site_url, bid, t.movie_id, kind)}"]
-        text += [f"See all {n} in Cascade: {see_all}", ""]
-        html += (
-            '<tr><td style="padding-top:16px;">'
-            '<div style="font-size:12px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;'
-            f'color:#141A2A;">Still to decide <span style="color:#8b95a5;">{n}</span></div>'
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
-            + "".join(_compact_card_html(h, esc, site_url, _score_of(scores, h.transition.movie_id), kind, bid,
-                                         watch_windows, answers) for h in recap["hits"])
-            + '</table></td></tr>'
-            '<tr><td style="padding-top:14px;">'
-            f'<a href="{esc(see_all)}" style="{link_style}">See all {n} in Cascade &rsaquo;</a></td></tr>')
-    reminder = _recap_reminder(agent)
-    text += [reminder, ""]
-    html += f'<tr><td style="padding-top:16px;font-size:14px;color:#4b5563;">{esc(reminder)}</td></tr>'
-    return html, text
+        text.append("None switched on yet.")
+        html += f'<div style="{sub}">None switched on yet.</div>'
+    html += '</td></tr>'
+    text += ["", "FILMS YOU SWITCHED AN ALERT ON FOR"]
+    html += f'<tr><td style="padding-top:16px;"><div style="{label}">Films you switched an alert on for</div>'
+    if films:
+        html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+        for f in films:
+            detail = f"Waiting for {' / '.join(f['windows'])} · {f['where']}"
+            text += [f"- {f['title']}", f"  {detail}"]
+            html += f'<tr><td style="{row}"><b>{esc(f["title"])}</b><div style="{sub}">{esc(detail)}</div></td></tr>'
+        html += '</table>'
+    else:
+        text.append("None yet.")
+        html += f'<div style="{sub}">None yet.</div>'
+    html += '</td></tr>'
+    text += ["", change, f"Open Cascade: {href}"]
+    html += (f'<tr><td style="padding-top:16px;font-size:14px;color:#4b5563;">{esc(change)} '
+             f'<a href="{esc(href)}" style="color:#6b48f2;font-weight:700;text-decoration:none;">Open Cascade &rsaquo;</a>'
+             '</td></tr>')
+    text += ["", "Cascade only writes when something is worth your time."]
+    return {"subject": RECAP_SUBJECT, "html": _wrap_html(html, site_url, RECAP_KIND, esc), "text": "\n".join(text)}
 
 
 # ---- the one-time taste line (CAS-1592) ---------------------------------------------------------------
@@ -727,7 +768,7 @@ def _recap_block(recap, site_url, kind, esc, scores, watch_windows, answers):
 def _taste_line_block(taste_line, site_url, esc):
     """(html row, text lines) for "<agent> has learned something" + the app's own adjustment text + "See Taste".
     One short block; no rating prompt of any kind (Lee, 25 Nov 2026)."""
-    heading = f"{taste_line['agent']} has learned something"
+    heading = taste_line.get("heading") or "Your agent has learned something"   # CAS-2026: the recap says "Cascade"
     href = track_url(f"{site_url}?dl=taste", "taste_line", "see_taste")
     text = [heading, taste_line["text"], f"See Taste: {href}", ""]
     html = (
@@ -762,7 +803,7 @@ def _wrap_html(body_rows, site_url, kind, esc) -> str:
         '</td></tr>'
         + body_rows +
         '<tr><td style="padding-top:20px;font-size:12px;color:#8b95a5;">'
-        'Cascade only writes when one of your agents has something worth your time. '
+        'Cascade only writes when something is worth your time. '
         f'<a href="{esc(track_url(site_url, kind, "change_alerts"))}" style="color:#6b48f2;font-weight:700;text-decoration:none;">'
         'Change what I&rsquo;m told</a>'
         '</td></tr>'
@@ -771,7 +812,7 @@ def _wrap_html(body_rows, site_url, kind, esc) -> str:
 
 
 def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_windows=None,
-                  today=None, kind: str = "daily_alert", batch_id=None, answers=None, recap=None,
+                  today=None, kind: str = "daily_alert", batch_id=None, answers=None,
                   taste_line=None) -> dict:
     """Return {'subject', 'html', 'text'} for one user's consolidated digest (CAS-1196: one card
     per film, no status/agent section headings — see the per-film helpers above).
@@ -787,9 +828,6 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
     answers       : CAS-1537 - an answer_links.AnswerContext (secret, member, {film: ledger row id}). With it
                     every button is a signed one-tap link to the confirmation page; without it (no secret
                     set, or no ledger row for the film) a button opens the film in Cascade instead.
-    recap         : CAS-1567 - the day-7 recap (monitor.recap.prepare's dict): its heading, stat tiles,
-                    still-to-decide films and reminder line lead the email and become its subject; any ordinary
-                    alert cards follow in the same email (never a second one). Not rendered into a catch-up.
     taste_line    : CAS-1592 - {"agent", "text"}: the one-time "<agent> has learned something" block (monitor.tasteline),
                     first in the body, with a "See Taste" link. Not rendered into a catch-up.
     today         : the date "in N days"/subject phrasing is relative to; defaults to today (UTC).
@@ -799,7 +837,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
                     the Watch On / Watched buttons are signed answer links (see `answers`). A digest holding any `catchup` hit renders the
                     compact catch-up layout instead (_render_catchup).
     """
-    site_url = site_url or os.environ.get(SITE_URL_ENV) or DEFAULT_SITE_URL
+    site_url = resolve_site_url(site_url)
     replies = list(replies or [])
     scores = scores or {}
     today = today or _dt.datetime.now(_dt.timezone.utc).date()
@@ -807,8 +845,6 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
         return _render_catchup(hits, site_url, replies, scores, kind, batch_id, _html.escape, watch_windows, answers)
     ordered = _ordered_by_score(hits, scores)
     subject = digest_subject(ordered, replies, scores=scores, today=today)
-    if recap:
-        subject = f"Your first week with {recap['agent']}"
     shown = ordered[:MAX_CARDS]
     overflow = len(ordered) - len(shown)
     esc = _html.escape
@@ -821,10 +857,6 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
         text_lines.extend(taste_text)
     if replies:
         text_lines.extend(_replies_block_text(replies))
-    recap_html = ""
-    if recap:
-        recap_html, recap_text = _recap_block(recap, site_url, kind, esc, scores, watch_windows, answers)
-        text_lines.extend(recap_text)
     if shown:
         text_lines.append(f"{len(ordered)} film{'' if len(ordered) == 1 else 's'} for you today")
         text_lines.append("")
@@ -839,7 +871,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
             text_lines.append("")
     text_lines += [
         f"Change what I'm told: {track_url(site_url, kind, 'change_alerts')}",
-        "Cascade only writes when one of your agents has something worth your time.",
+        "Cascade only writes when something is worth your time.",
     ]
     text = "\n".join(text_lines)
 
@@ -847,14 +879,13 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
     body_rows = taste_html
     if replies:
         body_rows += _replies_block_html(replies, esc)
-    body_rows += recap_html
     if shown:
         header_text = "1 film for you today" if len(ordered) == 1 else f"{len(ordered)} films for you today"
         body_rows += (
             '<tr><td style="padding-bottom:4px;">'
             f'<div style="font-size:20px;font-weight:800;color:#141A2A;">{esc(header_text)}</div>'
             f'<div style="font-size:13px;color:#6b7280;margin-top:2px;">'
-            f'{esc(_weekday_date(today.isoformat()))} · picked by your agents</div>'
+            f'{esc(_weekday_date(today.isoformat()))} · picked from your lists</div>'
             '</td></tr>'
             '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
             + "".join(_card_html(h, esc, site_url, _score_of(scores, h.transition.movie_id),

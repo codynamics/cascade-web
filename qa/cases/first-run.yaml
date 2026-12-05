@@ -10,6 +10,13 @@
     - handing control back mid-flow keeps the open class on #oafScreen
   refs:
     - tests/e2e/CAS-1350.spec.mjs
+    - tests/e2e/CAS-1691.spec.mjs
+    - tests/e2e/CAS-1692.spec.mjs
+    - tests/e2e/CAS-1700.spec.mjs
+    - tests/e2e/CAS-1707.spec.mjs
+    - tests/e2e/CAS-1773.spec.mjs
+    - tests/e2e/CAS-1775.spec.mjs
+    - tests/e2e/CAS-1772.spec.mjs
     - "#oafScreen"
     - oafOpen()
 - id: FIRSTRUN-002
@@ -82,3 +89,42 @@
   refs:
     - tests/e2e/CAS-1577.spec.mjs
     - hasStoredAuthSession()
+- id: FIRSTRUN-008
+  part: A
+  title: "Onboarding v2 - who tiles, services sections and favourite genres copy (CAS-1708 B)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "Who watches movies with you? shows three tiles: Just me (Always on), My partner and Young kids (Tap to add, toggling to ✓ Added and back); Continue is disabled until age is answered"
+    - "Which services do you have? always shows the rental and streaming sections; no Where do you watch movies? step exists"
+    - "favourite genres: sub-line reads Switch on the genres you like. Make the ones you love a favourite."
+  refs:
+    - tests/e2e/CAS-1708.spec.mjs
+    - tests/e2e/CAS-1691.spec.mjs
+- id: FIRSTRUN-009
+  part: A
+  title: "Onboarding v2 - done screen has no agent name and no Cinema/Rent/Stream row, and sorts into Cinema releases (CAS-1708 B)"
+  how: browser
+  area:
+    - onboarding
+  expect:
+    - "heading Your lists are ready. with Next: become a member and start watching."
+    - "the YOUR AGENT IS WORKING FOR YOU box has only genres and services rows, no Cinema/Rent/Stream row, no agent name, no name field"
+    - "the list chips include Cinema releases and never Latest and Best"
+  refs:
+    - tests/e2e/CAS-1708.spec.mjs
+    - tests/e2e/CAS-1691.spec.mjs
+- id: FIRSTRUN-010
+  part: A
+  title: "Onboarding v2 - Become a member and Check your email screens (CAS-1708 B)"
+  how: browser
+  area:
+    - onboarding
+    - signup
+  expect:
+    - "CASCADE badge sits above a one-line Become a member heading; no Membership title"
+    - "Check your email: button reads Continue, no Membership title, Change email returns to the email entry"
+  refs:
+    - tests/e2e/CAS-1708.spec.mjs
+    - tests/e2e/CAS-1691.spec.mjs

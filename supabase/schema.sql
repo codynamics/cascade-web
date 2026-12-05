@@ -589,8 +589,7 @@ create table if not exists public.alert_batches (
   headline    text,
   created_at  timestamptz not null default now(),
   emailed_at  timestamptz,
-  pushed_at   timestamptz,
-  unique (user_id, sydney_date)
+  pushed_at   timestamptz
 );
 
 alter table public.alert_batches enable row level security;
@@ -614,6 +613,11 @@ create index if not exists alert_batches_user_idx on public.alert_batches (user_
 alter table public.alert_batches drop constraint if exists alert_batches_kind_check;
 alter table public.alert_batches add constraint alert_batches_kind_check
   check (kind in ('daily', 'catchup', 'recap'));
+-- CAS-2026: the recap is a batch of its own beside the night's alert batch (migration 0021).
+create unique index if not exists alert_batches_alert_unique on public.alert_batches (user_id, sydney_date)
+  where kind <> 'recap';
+create unique index if not exists alert_batches_recap_unique on public.alert_batches (user_id, sydney_date)
+  where kind = 'recap';
 
 -- The client's writes to the ledger: stamping a row read, and answering it from the email view.
 revoke update on public.notifications from authenticated;
@@ -2109,3 +2113,87 @@ create table if not exists public.email_lines_sent (
   primary key (user_id, line)
 );
 alter table public.email_lines_sent enable row level security;
+
+-- ---------------------------------------------------------------------------
+-- code_requests (CAS-1757) - every sign-in/sign-up code sent by the Send Email hook (migration 0019).
+-- Written by the send-code-email / code-watchdog edge functions (service_role); admins can read. The pg_cron
+-- job that runs the watchdog lives in the migration only (it needs pg_cron/pg_net/Vault, not on every stack).
+-- ---------------------------------------------------------------------------
+create table if not exists public.code_requests (
+  id              uuid primary key default gen_random_uuid(),
+  email           text not null,
+  user_id         uuid,
+  kind            text,                       -- the hook's email_action_type
+  requested_at    timestamptz not null default now(),
+  resend_id       text,
+  send_error      text,
+  delivery_status text,                       -- written by the Resend delivery feed (separate ticket)
+  delivery_at     timestamptz,
+  verified_at     timestamptz,
+  alerted_at      timestamptz,
+  alert_reason    text
+);
+
+create index if not exists code_requests_watch_idx on public.code_requests (alerted_at, verified_at, requested_at);
+create index if not exists code_requests_resend_id_idx on public.code_requests (resend_id);
+
+alter table public.code_requests enable row level security;
+
+drop policy if exists code_requests_select_admin on public.code_requests;
+create policy code_requests_select_admin on public.code_requests
+  for select to authenticated
+  using (exists (select 1 from public.analytics_admins a where a.user_id = auth.uid()));
+
+revoke all on public.code_requests from anon, authenticated;
+grant select on public.code_requests to authenticated;
+
+-- The client calls this once verifyEmailCode succeeds: marks the caller's own latest unverified request (last 30 min).
+create or replace function public.mark_code_verified()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_email text;
+begin
+  if auth.uid() is null then
+    return;
+  end if;
+  select lower(u.email) into v_email from auth.users u where u.id = auth.uid();
+  if v_email is null then
+    return;
+  end if;
+  update public.code_requests
+     set verified_at = now()
+   where id = (
+     select c.id from public.code_requests c
+      where lower(c.email) = v_email
+        and c.verified_at is null
+        and c.requested_at > now() - interval '30 minutes'
+      order by c.requested_at desc
+      limit 1
+   );
+end;
+$$;
+
+revoke all on function public.mark_code_verified() from public, anon;
+grant execute on function public.mark_code_verified() to authenticated;
+
+-- CAS-1912: STAGING human-test film timeline (migrations/0020_qa_film_overlay.sql). Empty and unused in production.
+create table if not exists public.qa_film_overlay (
+  tmdb_id      bigint primary key,
+  status       text[],
+  cinema_date  date,
+  release_date date,
+  offers       jsonb,
+  label        text,
+  prev         jsonb,
+  updated_at   timestamptz not null default now()
+);
+alter table public.qa_film_overlay enable row level security;
+drop policy if exists qa_film_overlay_select on public.qa_film_overlay;
+create policy qa_film_overlay_select on public.qa_film_overlay
+  for select to anon, authenticated using (true);
+revoke all on public.qa_film_overlay from anon, authenticated;
+grant select on public.qa_film_overlay to anon, authenticated;

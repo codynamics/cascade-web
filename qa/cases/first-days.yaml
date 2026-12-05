@@ -31,17 +31,17 @@
     - moment:newly_qualifies
 - id: FIRSTDAYS-003
   part: B
-  title: "Day 0: the Watch tutorial starts by itself; Alerts is empty (planned: CAS-1583 follow-up check)"
-  how: planned
+  title: "Day 0: the first Watch visit offers the Watch tutorial; Alerts is empty"
+  how: browser
   area:
     - firstdays
     - watch-tut
   expect:
-    - "a new account's first Watch visit starts the Watch tutorial without a tap"
-    - "Alerts is empty and says \"<agent> reports every morning\""
+    - "a new account's first Watch visit offers the Watch tutorial (the New to Cascade? banner); it starts on a tap, not by itself (CAS-1702)"
+    - "Alerts is empty: it says \"No alerts today.\" and \"Nothing new yet. You'll see it here first.\", with no film rows"
+    - "tapping the banner starts the Watch tutorial"
   refs:
-    - "monitor/firstdays.py"
-    - "qa/firstdays/a.json"
+    - "tests/e2e/CAS-2002-firstdays.spec.mjs::FIRSTDAYS-003"
 - id: FIRSTDAYS-004
   part: B
   title: "Day +1 catch-up: top 3 in cinemas, 5 coming, 10 streaming on the member's services"
@@ -63,21 +63,21 @@
     - "digest:catchup_alert"
 - id: FIRSTDAYS-005
   part: B
-  title: "Tutorial banner from day +1: hidden for good after a second ✕"
+  title: "Tutorial banner from day one: first 3 visits per screen, at most one per visit (CAS-1702, replaces the day-2 / second-X rules)"
   how: browser
   area:
     - firstdays
   expect:
     - "the banner shows only on a screen whose tutorial has not been played"
-    - "at most one banner per visit (a new visit is an app open or a return after 30+ minutes)"
-    - "after a second ✕ it never returns"
+    - "each screen's banner shows on its first 3 visits, at most once per visit, counted per screen (a new visit is an app open or a return after 30+ minutes)"
+    - "X hides the banner for that visit only and counts as one of the 3; it never ends the banners early"
   refs:
     - "tests/js/cas1534-tutorial-banner.test.mjs"
     - "qa/firstdays/a.json"
 - id: FIRSTDAYS-006
   part: B
-  title: "Rating reminder card from day +2 while fewer than 5 Watched ratings (planned: CAS-1583 follow-up check)"
-  how: planned
+  title: "Rating reminder card from day +2 while fewer than 5 Watched ratings"
+  how: unit
   area:
     - firstdays
     - taste
@@ -87,23 +87,26 @@
     - "never in a visit that already showed a tutorial or banner"
     - "events taste_reminder_shown and taste_reminder_dismiss are recorded"
   refs:
-    - "tests/js/cas1566-watch-nudge.test.mjs"
-    - "qa/firstdays/d.json"
+    - tests/js/cas1925-firstdays-cards.test.mjs
+    - tests/js/cas1566-watch-nudge.test.mjs
+    - rnudgeDecide()
 - id: FIRSTDAYS-007
   part: B
-  title: "Taste card after 10+ ratings and a real adjustment of 5+ points (planned: CAS-1583 follow-up check)"
-  how: planned
+  title: "Taste card after 10+ ratings and a real adjustment of 5+ points"
+  how: browser
   area:
     - firstdays
     - taste
   expect:
-    - "the card says \"<agent> has learned something\" and names the strongest adjustment"
-    - "See Taste opens Taste"
-    - "shown once"
+    - "with 10 skewed ratings the card says \"Your agent has learned something\" and names the strongest adjustment (the app's own text)"
+    - "See Taste opens the Taste screen (alerts and learning only, CAS-1594)"
+    - "shown once, whether it was opened or dismissed"
     - "events taste_card_shown, taste_card_open and taste_card_dismiss are recorded"
+    - "with 10 ratings and no 5-point adjustment no card shows"
   refs:
+    - "tests/e2e/CAS-2002-firstdays.spec.mjs::FIRSTDAYS-007"
+    - "qa/sim/seed_ratings.mjs"
     - "tests/js/cas1479-taste-applied.test.mjs"
-    - "qa/firstdays/a.json"
 - id: FIRSTDAYS-008
   part: B
   title: "Day +7 first-week recap email \"Your first week with <agent>\""
@@ -124,8 +127,8 @@
     - "qa/firstdays/d.json"
 - id: FIRSTDAYS-009
   part: B
-  title: "Across all ten days: at most one email and one push a day; one card or banner per visit (planned: CAS-1583 follow-up check)"
-  how: planned
+  title: "Across all ten days: at most one email and one push a day; one card or banner per visit"
+  how: unit
   area:
     - firstdays
     - alerts-email
@@ -134,8 +137,9 @@
     - "no account gets more than one email or one push on any day"
     - "at most one card or banner per visit, never a pop-up"
   refs:
-    - "monitor/firstdays.py"
-    - "qa/firstdays/c.json"
+    - tests/js/cas1925-firstdays-cards.test.mjs
+    - monitor/tests/test_cas1925_firstdays_caps.py
+    - qa/firstdays/c.json
 - id: FIRSTDAYS-010
   part: B
   title: "A push or email link opens its own \"From your email\" view in Alerts"
@@ -144,15 +148,16 @@
     - firstdays
     - alerts-inapp
   expect:
-    - "the view has the band, an All alerts button and a To decide row until every film is answered"
+    - "the view has the band and an All alerts button; the Alerts screen never shows a To decide row"
     - "an emailed film stays in its view, tagged Watched, after it is watched"
   refs:
     - "tests/js/cas1536-batch-view.test.mjs"
+    - "tests/e2e/CAS-1916-firstdays-010.spec.mjs"
     - "monitor/batches.py"
 - id: FIRSTDAYS-011
   part: B
-  title: "Never: any one-off rating exercise (planned: CAS-1583 follow-up check)"
-  how: planned
+  title: "Never: any one-off rating exercise"
+  how: unit
   area:
     - firstdays
     - taste
@@ -160,7 +165,7 @@
     - "no \"Seen any of these?\" sheet, no rating push and no rating email prompt on any day"
     - "finding one fails the run"
   refs:
-    - "monitor/firstdays.py"
+    - tests/js/cas1925-firstdays-cards.test.mjs
 - id: FIRSTDAYS-012
   part: B
   title: "Buttons: wording in emails and Alerts is exactly the app's"
@@ -171,8 +176,88 @@
   expect:
     - "Watch On: Cinema, Premium, Rent, Stream, Never (Premium, Rent and Cinema only when switched on for that member)"
     - "Watched: Wow!, Watch Again, Enjoyed, So-so, Disliked"
-    - "an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with \"Open in Cascade\", and removes the film from To decide in the app"
+    - "an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with \"Open in Cascade\", and records the answer in the app"
   refs:
     - "monitor/answer_links.py"
     - "monitor/tests/test_cas1537_answers.py"
     - "tests/js/cas1537-alert-answer.test.mjs"
+- id: FIRSTDAYS-013
+  part: B
+  title: "Taste line in an alert email (CAS-1592): once, with See Taste, never an extra email or push"
+  how: unit
+  area:
+    - firstdays
+    - alerts-email
+    - taste
+  expect:
+    - "with 10 or more Watched ratings AND a strongest genre-pair adjustment of 5 points or more, the next alert email already going out (recap included) carries once \"<agent> has learned something\", the app's own line (for example \"Sci-fi with Thriller is up 6 from your ratings\") and a \"See Taste\" link (cmp=taste_line)"
+    - "it never causes an extra email or a push, and the following day's email does not repeat it"
+    - "no rating prompts"
+  refs:
+    - "monitor/tests/test_cas1592_tasteline.py"
+    - "tests/js/cas1592-taste-line-shim.test.mjs"
+    - "monitor/tasteline.py"
+- id: FIRSTDAYS-014
+  part: B
+  title: "Negative: with 9 ratings, or a best adjustment of 4, no taste line appears"
+  how: unit
+  area:
+    - firstdays
+    - alerts-email
+    - taste
+  expect:
+    - "with 9 Watched ratings no taste line is in the email and the shim is not asked"
+    - "with 10 ratings but a best adjustment under 5 points no taste line is in the email"
+  refs:
+    - "monitor/tests/test_cas1592_tasteline.py"
+    - "tests/js/cas1592-taste-line-shim.test.mjs"
+- id: FIRSTDAYS-015
+  part: B
+  title: "A failed send does not count as sent: the taste line goes in the next successful email"
+  how: unit
+  area:
+    - firstdays
+    - alerts-email
+  expect:
+    - "a failed send does not record the line as sent; the next successful email carries it once"
+  refs:
+    - "monitor/tests/test_cas1592_tasteline.py"
+- id: FIRSTDAYS-016
+  part: B
+  title: "Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once"
+  how: firstdays
+  area:
+    - firstdays
+    - alerts-email
+    - taste
+  expect:
+    - "account a is seeded with 10 skewed Watched ratings by day 6 (qa.sim.ratings, put back after the run), so the first 17:00 email after that (the day-7 recap, on day 7 or 8 by the clock) carries the taste line once"
+    - "no later email carries it; a seeded account whose first email lacks the line is a FAIL"
+  refs:
+    - "qa/firstdays/a.json"
+    - "monitor/firstdays.py"
+    - "qa/sim/ratings.py"
+    - "tests/test_cas2002_ratings_fixture.py"
+    - "monitor/tests/test_firstdays.py"
+- id: FIRSTDAYS-017
+  part: B
+  title: "Review: the day-N banners and emails a new member gets read right, in order, on staging"
+  how: claude
+  area:
+    - firstdays
+  expect:
+    - "at 390x844 on staging, for a freshly aged first-days account, each day's banner shows the right day's copy, once, and does not cover what it describes"
+    - "each day's email matches the expectation file for that day: right alerts, plain copy, no agent name, no invented count or urgency"
+    - "the order of banners and emails across days 0-10 matches qa/firstdays/*.json"
+  refs:
+    - qa/firstdays/a.json
+    - qa/sim/age_account.py
+- id: FIRSTDAYS-018
+  part: C
+  title: "Phone: the first-day banner on the iPhone"
+  how: lee-phone
+  area:
+    - firstdays
+  expect:
+    - "on a new account on the iPhone the first-day banner shows fully inside the safe-area, does not cover the header or nav, and dismisses with one tap"
+    - "scrolling the screen behind the banner does not move or clip it"

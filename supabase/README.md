@@ -72,3 +72,23 @@ production ref. **Production is migrated only by the gated release step — neve
 - Deleting a user (`auth.users`) cascades to their owned rows (`on delete cascade`); most hard
   deletes on the account tables are archived first into `account_deleted_rows` (CAS-1092) — see
   `schema.sql`'s header for exactly which tables and which are deliberately excluded.
+
+## Code watch setup (CAS-1872)
+
+The code watch needs three edge functions (`send-code-email`, `code-watchdog`, `resend-events`), their
+secrets, and two Vault entries. The **Deploy edge functions** workflow (`deploy-functions.yml`, manual,
+staging then production) does all of it from the chosen GitHub Environment's secrets; nothing goes in the repo.
+
+Required environment secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CASCADE_EMAIL_FROM`, `CASCADE_ALERT_TO`, `APNS_KEY_ID`,
+`APNS_TEAM_ID`, `APNS_AUTH_KEY`, `APNS_BUNDLE_ID`.
+Optional (skipped when empty): `CASCADE_AUTH_FROM`, `CODE_WATCH_EXCLUDE`, `SEND_EMAIL_HOOK_SECRET`,
+`RESEND_WEBHOOK_SECRET`.
+
+The workflow sets the function secrets, deploys all six functions, then upserts the Vault entries
+`project_url` and `service_role_key` that the `code-watchdog` cron job reads.
+
+Two manual dashboard steps remain:
+
+1. Register `send-code-email` as the Auth **Send Email** hook (Authentication > Hooks).
+2. Create the Resend webhook pointing at the `resend-events` function URL.

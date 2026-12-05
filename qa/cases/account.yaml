@@ -58,3 +58,111 @@
   refs:
     - tests/rls/matrix.mjs
     - tests/rls/matrix.test.mjs
+- id: ACCT-006
+  part: A
+  title: Starred films never carry from one account to the next on the same device (CAS-1610)
+  how: browser
+  area:
+    - m-account
+  expect:
+    - sign-out clears the in-memory stars, no device copy of stars exists, and a new account shows none
+  refs:
+    - tests/e2e/CAS-1610.spec.mjs
+- id: ACCT-008
+  part: B
+  title: "Review: Account at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-account
+  expect:
+    - "on staging at 390x844 open the Account screen (Menu -> Account): it shows sign-in details, sign-out, and the feedback row"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#accountScreen"
+- id: ACCT-009
+  part: PROD
+  title: "Production: Account opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-account
+  expect:
+    - "on cascademovies.com for the production QA account, the Account screen (Menu -> Account) opens and shows its data; sign-out is not tapped"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: ACCT-010
+  part: C
+  title: "iPhone: Account - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-account
+  expect:
+    - "on the iPhone, the Account rows are tappable at 44px, the keyboard does not cover a focused field, and sign-out is reachable but not tapped"
+- id: ACCT-011
+  part: B
+  title: "Review: Help at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-help
+  expect:
+    - "on staging at 390x844 open the Help screen (Menu -> Help): it shows help topics, the feedback form entry and any links"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#helpScreen"
+- id: ACCT-012
+  part: PROD
+  title: "Production: Help opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-help
+  expect:
+    - "on cascademovies.com for the production QA account, the Help screen (Menu -> Help) opens and shows its data; no feedback is submitted"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: ACCT-013
+  part: C
+  title: "iPhone: Help - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-help
+  expect:
+    - "on the iPhone, the feedback form: the keyboard does not hide the message or email field, the image picker opens the photo library, and the Send button stays reachable"
+- id: ACCT-014
+  part: B
+  title: "Review: About at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-about
+  expect:
+    - "on staging at 390x844 open the About screen (Menu -> About): it shows the app description, version, and the links to Privacy and support"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#aboutScreen"
+- id: ACCT-015
+  part: PROD
+  title: "Production: About opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-about
+  expect:
+    - "on cascademovies.com for the production QA account, the About screen (Menu -> About) opens and shows its data; no external link is followed beyond opening it"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: ACCT-016
+  part: C
+  title: "iPhone: About - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-about
+  expect:
+    - "on the iPhone, the Privacy and support links open (in-app or Safari) and return to Cascade; nothing is clipped by the notch or home indicator"
+- id: ACCT-017
+  part: A
+  title: About carries the data credits and the retired splash About page is gone
+  how: unit
+  area:
+    - m-about
+  expect:
+    - About shows the data credits; no stale About page remains
+  refs:
+    - tests/js/cas1165-splash-about-removed.test.mjs
+    - #aboutScreen

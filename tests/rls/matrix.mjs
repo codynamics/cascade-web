@@ -72,7 +72,9 @@ const TABLES = parseTables(schemaSrc);
 // be readable before sign-in, CAS-1092/CAS-1108) — the only such table in schema.sql. Track it
 // explicitly so a new anon-read table is a decision (via checkPublicReadConsistency), not a
 // silent pass, and so app_config's own anon SELECT verdicts PASS instead of FAIL.
-export const PUBLIC_READ = new Set(['app_config']);
+// CAS-1912: qa_film_overlay is the second, also deliberate: the STAGING app reads the human-test film timeline with
+// the anon key (empty and never fetched in production; writes are service-role only).
+export const PUBLIC_READ = new Set(['app_config', 'qa_film_overlay']);
 
 export function parsePublicReadTables(src) {
   const tables = new Set();

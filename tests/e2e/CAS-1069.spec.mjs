@@ -6,12 +6,15 @@ import { test, expect } from "@playwright/test";
 import { toShortlist, finishFlow, toListing } from "./helpers.mjs";
 
 /** The screen's own rendered text carries the restored price copy and never the "Prototype" disclaimer. */
-async function expectPriceCopy(page){
+async function expectPriceCopy(page, { web = false } = {}){
   const text = (await page.locator("#membBody").textContent()) || "";
   // CAS-971: the membership is bought only in the iOS app, so the web screen carries no price and no
   // purchase wording; the fine print points at the iPhone app instead.
   expect(text).not.toContain("Membership is started in the Cascade iPhone app.");   // Lee, 14 Nov: the web line is gone; the offer box carries the terms
-  expect(text).toContain("Your first month is free.");
+  // CAS-1774: the standalone web screen never sells the membership, so its offer box says the web is by promo code
+  // (invite) and membership starts in the iPhone app; the free-month line stays on the onboarding recap's sub-line.
+  if (web) expect(text).toContain("On the web, Cascade is invite-only: you'll need a promo code.");
+  else expect(text).toContain("Your first month is free.");
   expect(text).not.toContain("$4.99");
   expect(text.toLowerCase()).not.toContain("prototype");
 }
@@ -36,6 +39,6 @@ test("standalone preview (openMembership via ?step=membership): price copy and '
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
 
   await expect(page.locator("#membScreen.open")).toBeVisible();
-  await expectPriceCopy(page);
+  await expectPriceCopy(page, { web: true });
   await expect(page.locator(".membcta")).toHaveText("Continue");
 });

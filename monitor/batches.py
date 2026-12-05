@@ -14,7 +14,7 @@ import datetime as _dt
 from zoneinfo import ZoneInfo
 
 SYDNEY = ZoneInfo("Australia/Sydney")
-FALLBACK_AGENT_NAME = "Cascade"
+FALLBACK_AGENT_NAME = "Cascade"   # CAS-1692: agents have no names; every surface says "your agent"
 
 
 def sydney_date(ts) -> str:
@@ -32,7 +32,7 @@ def agent_name_for(cascades, user_id) -> str:
             and c.get("active", True) and not c.get("deleted_at")]
     v2 = [c for c in mine if (c.get("criteria") or {}).get("v") == 2 or c.get("v") == 2]
     pick = v2[0] if v2 else (mine[0] if len(mine) == 1 else None)
-    return ((pick or {}).get("name") or "").strip() or FALLBACK_AGENT_NAME
+    return FALLBACK_AGENT_NAME   # CAS-1692: the stored name is kept on the record but never shown
 
 
 def headline_for(agent_name: str, n: int) -> str:
@@ -54,13 +54,12 @@ def ensure_batch(store, user_id, date_str: str, kind: str = "daily", headline: s
     fetch = getattr(store, "fetch_alert_batch", None)
     if not callable(fetch):
         return None
-    existing = fetch(user_id, date_str)
+    # CAS-2026: the day-7 recap is a batch of its own beside the night's alert batch - never merged into it.
+    existing = fetch(user_id, date_str, recap=True) if kind == "recap" else fetch(user_id, date_str)
     if existing:
         fields = {}
-        if kind == "catchup" and existing.get("kind") not in ("catchup", "recap"):
+        if kind == "catchup" and existing.get("kind") != "catchup":
             fields["kind"] = "catchup"
-        if kind == "recap" and existing.get("kind") != "recap":    # CAS-1567: the day-7 recap joins and upgrades too
-            fields["kind"] = "recap"
         if headline and existing.get("headline") != headline:
             fields["headline"] = headline
         if fields:
@@ -73,5 +72,5 @@ def ensure_batch(store, user_id, date_str: str, kind: str = "daily", headline: s
 
 def batch_url(site_url: str, batch_id, movie_id=None) -> str:
     """The deep link into one batch's own view in Alerts (before track_url adds src/cmp/cta)."""
-    url = f"{site_url}?dl=alerts:batch:{batch_id}"
+    url = f"{site_url.rstrip('/')}/?dl=alerts:batch:{batch_id}"
     return f"{url}&film={movie_id}" if movie_id is not None else url

@@ -6,12 +6,20 @@ called by `qa.yml` after the gate is green on every push to `staging`. A red run
 are not marked On Staging and are requeued.
 
 It waits (up to 15 min) for the site to serve the commit stamped in the pushed commit's `version.json`, checks
-`CASCADE_CONFIG.ENV`, signs up as `lee+CascadeQA@codynamics.com.au` with promo code CASCADEFRIENDS, reads the six-digit
+`CASCADE_CONFIG.ENV`, signs up as `lee+CascadeQA@codynamics.com.au` with promo code CASCADEFRIENDS, reads the sign-in (length from config.js OTP_LENGTH, via otp.mjs)
 code from the real email, does first-run setup, opens a film, saves a watched answer, changes an alert setting, signs
 out and back in and checks all three persisted, then fails on any console error or failed request to the site's own
 hosts. The test account is deleted before and after every run.
 
 Production is NOT covered here: it is a separate ticket.
+
+## Per-area cases (CAS-1711)
+
+`deployed-areas.spec.mjs` runs after the sign-up spec: one fresh `lee+cqa-areas-<run>@` person signs up once, then each
+test is one case from `qa/cases/real-areas.yaml` (REAL-020 .. REAL-110: build stamp, onboarding results, banners, Watch,
+Database, Taste, Alerts, invites, every menu item, each tutorial). Playwright writes `deployed-smoke-report.json` and
+`ci/qa_report.py --report` records each case on its own. Email-reading cases are skipped (reported Blocked) until the `MS_*`
+secrets exist. The build-stamp check (REAL-020) is its own case. The admin-website areas are a separate ticket.
 
 ## Keeping it current
 

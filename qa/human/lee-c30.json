@@ -1,0 +1,67 @@
+{"name": "lee-c30-first-ten-days",
+ "description": "Lee's human first-ten-days test on staging, account lee+c30 (Dec 2026). Dates assume the test runs 5-10 Dec 2026.",
+ "films": [
+  {"tmdb_id": 1401459, "label": "Fjord - manual Cinema alert",
+   "steps": [
+    {"name": "upcoming", "day": 1, "status": ["upcoming"], "release_date": "2026-12-26", "offers": []},
+    {"name": "opens next week", "day": 2, "status": ["upcoming"], "release_date": "2026-12-11", "offers": []},
+    {"name": "in cinemas", "day": 3, "status": ["in_cinema"], "release_date": "2026-12-05", "offers": []},
+    {"name": "premium", "day": 5, "status": ["pvod"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 29.99, "format": null}]},
+    {"name": "rental", "day": 6, "status": ["rental"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 24.99, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]},
+    {"name": "streaming on Netflix", "day": 8, "status": ["included_streaming"], "release_date": "2026-12-05", "offers": [{"service": "Netflix", "type": "sub", "price": null, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]}
+   ]},
+  {"tmdb_id": 1286656, "label": "I Play Rocky - manual Rent alert",
+   "steps": [
+    {"name": "upcoming", "day": 1, "status": ["upcoming"], "release_date": "2026-12-26", "offers": []},
+    {"name": "opens next week", "day": 2, "status": ["upcoming"], "release_date": "2026-12-11", "offers": []},
+    {"name": "in cinemas", "day": 3, "status": ["in_cinema"], "release_date": "2026-12-05", "offers": []},
+    {"name": "premium", "day": 5, "status": ["pvod"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 29.99, "format": null}]},
+    {"name": "rental", "day": 6, "status": ["rental"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 24.99, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]},
+    {"name": "streaming on Netflix", "day": 8, "status": ["included_streaming"], "release_date": "2026-12-05", "offers": [{"service": "Netflix", "type": "sub", "price": null, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]}
+   ]},
+  {"tmdb_id": 1260649, "label": "Jumanji: Open World - manual Streaming alert",
+   "steps": [
+    {"name": "upcoming", "day": 1, "status": ["upcoming"], "release_date": "2026-12-26", "offers": []},
+    {"name": "opens next week", "day": 2, "status": ["upcoming"], "release_date": "2026-12-11", "offers": []},
+    {"name": "in cinemas", "day": 3, "status": ["in_cinema"], "release_date": "2026-12-05", "offers": []},
+    {"name": "premium", "day": 5, "status": ["pvod"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 29.99, "format": null}]},
+    {"name": "rental", "day": 6, "status": ["rental"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 24.99, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]},
+    {"name": "streaming on Disney Plus", "day": 8, "status": ["included_streaming"], "release_date": "2026-12-05", "offers": [{"service": "Disney Plus", "type": "sub", "price": null, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]}
+   ]},
+  {"tmdb_id": 1084409, "label": "A Talent for Murder - Favourite Crime/Thriller, should alert",
+   "steps": [
+    {"name": "upcoming", "day": 1, "status": ["upcoming"], "release_date": "2026-12-26", "offers": []},
+    {"name": "opens next week", "day": 2, "status": ["upcoming"], "release_date": "2026-12-11", "offers": []},
+    {"name": "in cinemas", "day": 3, "status": ["in_cinema"], "release_date": "2026-12-05", "offers": []},
+    {"name": "premium", "day": 5, "status": ["pvod"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 29.99, "format": null}]},
+    {"name": "rental", "day": 6, "status": ["rental"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 24.99, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]},
+    {"name": "streaming on Netflix", "day": 8, "status": ["included_streaming"], "release_date": "2026-12-05", "offers": [{"service": "Netflix", "type": "sub", "price": null, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]}
+   ]},
+  {"tmdb_id": 1381273, "label": "Paper Tiger - Favourite, streams only on Stan (not his service)",
+   "steps": [
+    {"name": "upcoming", "day": 1, "status": ["upcoming"], "release_date": "2026-12-26", "offers": []},
+    {"name": "opens next week", "day": 2, "status": ["upcoming"], "release_date": "2026-12-11", "offers": []},
+    {"name": "in cinemas", "day": 3, "status": ["in_cinema"], "release_date": "2026-12-05", "offers": []},
+    {"name": "premium", "day": 5, "status": ["pvod"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 29.99, "format": null}]},
+    {"name": "rental", "day": 6, "status": ["rental"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 24.99, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]},
+    {"name": "streaming on Stan", "day": 8, "status": ["included_streaming"], "release_date": "2026-12-05", "offers": [{"service": "Stan", "type": "sub", "price": null, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]}
+   ]},
+  {"tmdb_id": 1421903, "label": "Werwulf - Horror on Include, no alerts expected",
+   "steps": [
+    {"name": "upcoming", "day": 1, "status": ["upcoming"], "release_date": "2026-12-26", "offers": []},
+    {"name": "opens next week", "day": 2, "status": ["upcoming"], "release_date": "2026-12-11", "offers": []},
+    {"name": "in cinemas", "day": 3, "status": ["in_cinema"], "release_date": "2026-12-05", "offers": []},
+    {"name": "premium", "day": 5, "status": ["pvod"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 29.99, "format": null}]},
+    {"name": "rental", "day": 6, "status": ["rental"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 24.99, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]},
+    {"name": "streaming on Stan", "day": 9, "status": ["included_streaming"], "release_date": "2026-12-05", "offers": [{"service": "Stan", "type": "sub", "price": null, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]}
+   ]},
+  {"tmdb_id": 1585239, "label": "Club Kid - Comedy on Include, no alerts expected",
+   "steps": [
+    {"name": "upcoming", "day": 1, "status": ["upcoming"], "release_date": "2026-12-26", "offers": []},
+    {"name": "opens next week", "day": 2, "status": ["upcoming"], "release_date": "2026-12-11", "offers": []},
+    {"name": "in cinemas", "day": 3, "status": ["in_cinema"], "release_date": "2026-12-05", "offers": []},
+    {"name": "premium", "day": 5, "status": ["pvod"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 29.99, "format": null}]},
+    {"name": "rental", "day": 6, "status": ["rental"], "release_date": "2026-12-05", "offers": [{"service": "Apple TV Store", "type": "buy", "price": 24.99, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]},
+    {"name": "streaming on Stan", "day": 9, "status": ["included_streaming"], "release_date": "2026-12-05", "offers": [{"service": "Stan", "type": "sub", "price": null, "format": null}, {"service": "Apple TV Store", "type": "rent", "price": 6.99, "format": null}]}
+   ]}
+ ]}

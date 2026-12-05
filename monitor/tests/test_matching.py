@@ -1602,6 +1602,59 @@ class OneAgentAlertTests(unittest.TestCase):
         self.assertEqual(hits.get("u1", []), [])
 
 
+class OneAgentCinemaReminderTests(unittest.TestCase):
+    """CAS-2014: a v2 agent's Cinema alert covers opens_soon / past_opening_weekend, derived by the
+    monitor from styles[*].al.cinema (stored alert_moments never carries them)."""
+
+    def _movie(self, tmdb_id=9801, genre="Crime"):
+        return {"tmdb_id": tmdb_id, "title": "Reminder Film", "genres": [genre], "status": ["upcoming"],
+                "cinema_date": "2026-12-11", "language": "en", "imdb_rating": 7.0, "imdb_votes": 5000,
+                "wm_user_rating": 7.5, "wm_critic_score": 70, "offers": []}
+
+    def _cascade(self, al, genre="Crime"):
+        return [{"id": "v2", "user_id": "u1", "name": "My agent", "active": True,
+                 "alert_moments": ["hits_cinema", "hits_rent", "hits_pvod", "hits_stream"],
+                 "criteria": {"v": 2, "styles": {genre: {"bar": 1, "al": al}}}}]
+
+    def _hits(self, moment, al, watches=None, cascades=None, genre="Crime"):
+        movie = self._movie(genre=genre)
+        t = Transition(str(movie["tmdb_id"]), movie["title"], moment, movie=movie)
+        cascades = cascades or self._cascade(al, genre)
+        return match(cascades, [t], admission=_admit(cascades, today=[movie]),
+                     film_watches=watches or []).get("u1", [])
+
+    def test_cinema_on_gets_both_reminders(self):
+        al = {"cinema": True, "rent": False, "stream": False}
+        self.assertEqual(len(self._hits("opens_soon", al)), 1)
+        self.assertEqual(len(self._hits("past_opening_weekend", al)), 1)
+
+    def test_cinema_off_gets_neither(self):
+        al = {"cinema": False, "rent": True, "stream": True}
+        self.assertEqual(self._hits("opens_soon", al), [])
+        self.assertEqual(self._hits("past_opening_weekend", al), [])
+
+    def test_cinema_on_for_another_style_does_not_leak(self):
+        cascades = self._cascade({"cinema": True}, genre="Drama")
+        self.assertEqual(self._hits("opens_soon", None, cascades=cascades), [])
+
+    def test_hand_set_cinema_film_watch_gets_opens_soon(self):
+        al = {"cinema": False, "rent": False, "stream": False}
+        w = [{"user_id": "u1", "movie_id": "9801", "windows": ["in_cinema"],
+              "sources": {"in_cinema": "manual"}}]
+        self.assertEqual(len(self._hits("opens_soon", al, watches=w)), 1)
+
+    def test_hand_set_cinema_still_respects_global_mute(self):
+        al = {"cinema": False}
+        movie = self._movie()
+        t = Transition("9801", movie["title"], "opens_soon", movie=movie)
+        w = [{"user_id": "u1", "movie_id": "9801", "windows": ["in_cinema"],
+              "sources": {"in_cinema": "manual"}}]
+        cascades = self._cascade(al)
+        hits = match(cascades, [t], admission=_admit(cascades, today=[movie]), film_watches=w,
+                     excluded={"u1": ["opens_soon"]})
+        self.assertEqual(hits.get("u1", []), [])
+
+
 class HandPickedAlertTests(unittest.TestCase):
     """CAS-1343 AC2/AC3: a film hand-added to a v2 mood (`user_prefs.view.moods[*].in`) alerts on a
     window arrival regardless of the agent's own admission or per-style alert switch (AC2) —

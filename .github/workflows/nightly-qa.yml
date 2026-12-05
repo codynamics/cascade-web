@@ -5,31 +5,88 @@ name: Nightly QA (CAS-1557)
 # and raises one Jira ticket per failing item that has no open `Nightly QA:` ticket (qa/nightly_tickets.py).
 # Not part of the push gate. A green night: the run summary says so and nothing else happens. No email.
 # GitHub cron is UTC and best effort: 15:00 UTC is 02:00 Sydney during daylight saving (03:00 in winter).
+# CAS-1790: GitHub dropped or delayed the cron (7-8 h late on 26-29 Nov, absent on 30 Nov). The Cloudflare scheduler
+# Worker (cloudflare/scheduler, the same one that dispatches uptime.yml) now also dispatches this workflow at 02:00
+# Sydney; the cron stays as a fallback. The `guard` job makes a second start the same UTC night a no-op: the
+# earliest non-cancelled run of the night does the work, any later scheduled/scheduler run skips every job.
 
 on:
   schedule:
     - cron: "0 15 * * *"
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to test (CAS-1779)
+        default: staging
+        type: string
+      nightly:
+        description: Set by the scheduler Worker (CAS-1790) - skip if another run already started tonight
+        default: false
+        type: boolean
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CASCADE_ENV: staging
 
 jobs:
+  # CAS-1790: one full nightly per UTC date. Applies to the cron and the scheduler's dispatch only; a hand-started
+  # run (workflow_dispatch without `nightly`) always runs. Fails open: if the API lookup errors, run.
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      # CAS-1906: pin the commit this run tests, once, at the start. The report job runs hours later and used to
+      # check out the branch again, so it recorded whatever staging HEAD was by then.
+      - name: Resolve the commit this run tests
+        id: sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEST_REF: ${{ inputs.ref || 'staging' }}
+        run: |
+          SHA="$(gh api "repos/${{ github.repository }}/commits/${TEST_REF}" --jq .sha 2>/dev/null)" || SHA=""
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - name: Skip if an earlier run already started tonight
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NIGHTLY: ${{ inputs.nightly }}
+        run: |
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" != "schedule" ] && [ "$NIGHTLY" != "true" ]; then
+            echo "Manual run - no duplicate check."
+            exit 0
+          fi
+          TODAY="$(date -u +%F)"
+          EARLIER="$(gh api "repos/${{ github.repository }}/actions/workflows/nightly-qa.yml/runs?created=${TODAY}&per_page=100"             --jq "[.workflow_runs[] | select(.id < ${{ github.run_id }}) | select(.conclusion != \"cancelled\") | select(.event == \"schedule\" or .event == \"workflow_dispatch\")] | length" 2>/dev/null)" || EARLIER=""
+          case "$EARLIER" in
+            ''|*[!0-9]*) echo "Could not list runs - running (fail open)."; exit 0 ;;
+          esac
+          if [ "$EARLIER" -gt 0 ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "### Nightly QA skipped: an earlier run already started on $TODAY (UTC)" >> "$GITHUB_STEP_SUMMARY"
+          fi
   e2e:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        # CAS-1794: 6 shards, not 4 - shard 1 ran 1.2 min on a test that takes 36 s, so tests timed out and retried.
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -46,7 +103,20 @@ jobs:
         run: |
           mkdir -p nightly-logs
           set -o pipefail
-          npm run test:e2e:full -- --retries=1 --shard=${{ matrix.shard }}/4 2>&1 | tee nightly-logs/e2e-${{ matrix.shard }}.log
+          # CAS-1737: also write a Playwright JSON report so qa_report.py scores each case per test, not per job.
+          mkdir -p nightly-reports
+          export PLAYWRIGHT_JSON_OUTPUT_NAME="$PWD/nightly-reports/e2e-${{ matrix.shard }}.json"
+          # CAS-1905: stop the run with SIGINT before the 60 min job cap, so Playwright still writes its JSON report
+          # (it is only written at the end; a job killed by the cap left nothing for the report job).
+          timeout --signal=INT --kill-after=120s 52m npm run test:e2e:full -- --retries=1 --reporter=list,json --shard=${{ matrix.shard }}/6 2>&1 | tee nightly-logs/e2e-${{ matrix.shard }}.log
+      - name: Keep the shard per-test report (CAS-1737)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-e2e-${{ matrix.shard }}
+          path: nightly-reports/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Keep the shard log
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,13 +126,15 @@ jobs:
           retention-days: 7
 
   agents:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -77,6 +149,9 @@ jobs:
           mkdir -p nightly-logs
           set -o pipefail
           npm run test:agents 2>&1 | tee nightly-logs/agents.log
+      - name: Keep the per-check report (CAS-1905)
+        if: always()
+        run: cp qa-agents-report.txt nightly-logs/agents-report.txt 2>/dev/null || true
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v4
@@ -86,13 +161,15 @@ jobs:
           retention-days: 7
 
   integrity:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -120,9 +197,11 @@ jobs:
   # Every journey and the first ten days, send=false, against STAGING (same guards as simulate.yml). One job: both
   # use the same four QA accounts, so they must not overlap.
   simulate:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
-    timeout-minutes: 45
+    timeout-minutes: 140
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -131,7 +210,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          ref: ${{ inputs.ref || 'staging' }}
       - name: Refuse to run against the live project
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
@@ -147,18 +226,51 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Ensure the four QA accounts exist (CAS-1687)
+        run: |
+          # Idempotent: a no-op when all four exist; otherwise rebuild the set (reset = teardown + create, so a
+          # partial set never leaves `create` refusing). Staging only - the guard in qa.sim.accounts and the step above.
+          if python -m qa.sim.accounts list | grep -q '(missing)'; then
+            python -m qa.sim.accounts reset
+          fi
       - name: Account ids (the four QA accounts)
         run: python -m qa.sim.accounts list | tee "$RUNNER_TEMP/accounts.txt"
+      # CAS-1926: the simulate owns its fixture. Set notify_prefs (in_app + email on) for the four QA accounts, record
+      # the prior values, and put them back in the always() step below. Fails "QA account fixture not ready" if it cannot.
+      - name: QA account fixture - notify_prefs on (CAS-1926)
+        id: fixture
+        run: python -m qa.sim.fixture prepare --state "$RUNNER_TEMP/notify-prefs-prior.json"
+      # CAS-1888: the single `--journey all` process outran the job (cancelled, no log). They share the four QA accounts,
+      # so they cannot be sharded across jobs; instead run EVERY journey file one at a time, each with its own time
+      # cap, so one slow journey cannot take the rest (or the log upload) with it. Each journey prints its own
+      # `PASS|FAIL journey=<name> step=.. account=..` lines and a duration; the log is written as it goes.
       - name: Every journey (send false)
+        timeout-minutes: 100
         run: |
           mkdir -p nightly-logs
-          set -o pipefail
-          python -m monitor.journey --journey all --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee nightly-logs/journeys.log
+          : > nightly-logs/journeys.log
+          WORST=0
+          for f in qa/journeys/*.json; do
+            N="$(basename "$f" .json)"
+            START=$(date +%s)
+            set +e
+            timeout 12m python -u -m monitor.journey --journey "$N" --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee -a nightly-logs/journeys.log
+            RC=${PIPESTATUS[0]}
+            set -e
+            echo "journey=$N finished rc=$RC in $(( $(date +%s) - START ))s" | tee -a nightly-logs/journeys.log
+            if [ "$RC" = 124 ]; then echo "FAIL journey=$N step=0 (timed out after 12 minutes) account=all" | tee -a nightly-logs/journeys.log; fi
+            if [ "$RC" -gt "$WORST" ]; then WORST=$RC; fi
+          done
+          exit "$WORST"
       - name: First ten days (send false)
-        if: always()
+        if: always() && steps.fixture.outcome == 'success'
+        timeout-minutes: 20
         run: |
           set -o pipefail
-          python -m monitor.firstdays --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee nightly-logs/firstdays.log
+          python -u -m monitor.firstdays --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee nightly-logs/firstdays.log
+      - name: QA account fixture - restore notify_prefs (CAS-1926)
+        if: always() && steps.fixture.outcome != 'skipped'
+        run: python -m qa.sim.fixture restore --state "$RUNNER_TEMP/notify-prefs-prior.json"
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -168,22 +280,34 @@ jobs:
           retention-days: 7
 
   report:
-    needs: [e2e, agents, integrity, simulate]
-    if: always()
+    needs: [guard, e2e, agents, integrity, simulate]
+    if: always() && needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: staging
+          # CAS-1906: the run's own commit (resolved by guard); falls back to the ref if the lookup failed.
+          ref: ${{ needs.guard.outputs.sha || inputs.ref || 'staging' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Record the tested commit (CAS-1779)
+        run: |
+          TESTED_SHA="$(git rev-parse HEAD)"
+          echo "QA_TESTED_COMMIT=$TESTED_SHA" >> "$GITHUB_ENV"
+          echo "### Nightly QA tested ${{ inputs.ref || 'staging' }} @ $TESTED_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Download every suite log
         uses: actions/download-artifact@v4
         with:
           pattern: log-*
           path: all-logs
+          merge-multiple: true
+      - name: Download the per-test reports (CAS-1737)
+        uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          path: all-reports
           merge-multiple: true
       - name: Merge the e2e shards into one log
         run: |
@@ -207,7 +331,7 @@ jobs:
           [ "$SIMULATE_RESULT" != "success" ] && FAILED="$FAILED,journeys"
           python -m qa.nightly_tickets --logs logs --failed "${FAILED#,}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            --commit "${{ github.sha }}"
+            --commit "$QA_TESTED_COMMIT"
 
       # CAS-1588: record this run's results per QA area in the cascade-qa database. Never turns the run red.
       - name: Record results in cascade-qa (CAS-1588)
@@ -217,4 +341,4 @@ jobs:
           QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
-          python ci/qa_report.py --workflow nightly-qa --source-job report             --job e2e=${{ needs.e2e.result }} --job agents=${{ needs.agents.result }}             --job integrity=${{ needs.integrity.result }} --job simulate=${{ needs.simulate.result }}
+          python ci/qa_report.py --workflow nightly-qa --source-job report             --job e2e=${{ needs.e2e.result }} --job agents=${{ needs.agents.result }}             --job integrity=${{ needs.integrity.result }} --job simulate=${{ needs.simulate.result }} --report all-reports/e2e-1.json --report all-reports/e2e-2.json --report all-reports/e2e-3.json --report all-reports/e2e-4.json --report all-reports/e2e-5.json --report all-reports/e2e-6.json --log all-logs/journeys.log --log all-logs/firstdays.log --log all-logs/agents-report.txt
