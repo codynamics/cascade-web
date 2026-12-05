@@ -12,6 +12,7 @@ A journey file (qa/journeys/*.json) names CRITERIA, not a fixed film:
                   "not_qualifies": ["d"],               # accounts whose agent must not
                   "genre_state": {"a": "alerts_off"},   # optional: how the account's agent treats that genre
                                                         #   on | alerts_off | off  (read off criteria.styles)
+                  "quiet": ["b", "c", "d"],             # optional (CAS-2029): no genre of the film has alerts on for these
                   "below_bar": ["a"],
                   "services_only": ["a"]},              # optional (CAS-1893): run these accounts with services_only ON                  # optional: genre on, alerts on, score under the bar
      "start": {"status": [...], "release_date": ..., "offers": [...]},   # optional: yesterday of step 1
@@ -199,6 +200,13 @@ def genre_state(cascade: dict, film: dict) -> str:
     return "on"
 
 
+def quiet_for(cascade: dict, film: dict) -> bool:
+    """CAS-2029: True when NONE of the film's genres (not just the main one) is a style with window alerts on for
+    this account's agent - so the account has nothing to be alerted about the film from any genre it carries."""
+    styles = (cascade.get("criteria") or {}).get("styles") or {}
+    return not any(any(((styles.get(g) or {}).get("al") or {}).values()) for g in (film.get("genres") or []))
+
+
 def select_film(store, catalogue: list, journey: dict, accounts: dict, engine=compute_admission, scorer=variant_scores):
     """-> (film_id, why). Raises SetupFail with the reason when no catalogue film meets the criteria."""
     crit = journey.get("criteria") or {}
@@ -243,6 +251,7 @@ def select_film(store, catalogue: list, journey: dict, accounts: dict, engine=co
         ok = all(admitted(k, film) for k in crit.get("qualifies", []))
         ok = ok and not any(admitted(k, film) for k in crit.get("not_qualifies", []))
         ok = ok and all(genre_state(cascade_of[k], film) == want for k, want in crit.get("genre_state", {}).items())
+        ok = ok and all(quiet_for(cascade_of[k], film) for k in crit.get("quiet", []) if k in cascade_of)
         if ok:
             survivors.append(film)
     if survivors and crit.get("below_bar"):

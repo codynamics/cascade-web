@@ -128,6 +128,20 @@ class TheCheckIsStrict(unittest.TestCase):
         self.assertIn("SETUP FAIL", lines[0])
 
 
+class QuietFor(unittest.TestCase):
+    """CAS-2029: the `quiet` criterion looks at every genre of the film, not just the main one."""
+
+    def test_a_secondary_genre_with_alerts_on_is_not_quiet(self):
+        cascade = {"criteria": {"styles": {"Horror": {"al": {"cinema": False}},
+                                           "Science Fiction": {"al": {"cinema": True}}}}}
+        film = {"genres": ["Horror", "Science Fiction", "Adventure"]}
+        self.assertFalse(journey.quiet_for(cascade, film))
+
+    def test_alerts_off_or_unlisted_genres_are_quiet(self):
+        cascade = {"criteria": {"styles": {"Horror": {"al": {"cinema": False}}}}}
+        self.assertTrue(journey.quiet_for(cascade, {"genres": ["Horror", "War"]}))
+
+
 class Cleanup(unittest.TestCase):
     def _spy(self, store):
         calls = []
