@@ -81,6 +81,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
       }
     }
     if(onboarded && stored && !location.search && !location.hash) D.documentElement.classList.remove("boot");
+    // CAS-2037: the mirror case. Onboarded, no stored session, plain URL is a certain splash (boot's own
+    // test below: !hasStoredAuthSession()). Since CAS-2018 boot runs after the catalogue arrives, i.e. after
+    // DOMContentLoaded, so the splash must be opened during parse (see the script after #splash) or the
+    // hidden shell reveals before it, which CAS-1577 forbids.
+    W.__bootSplash = onboarded && !stored && !location.search && !location.hash;
   }catch(e){}
   var done = false;
   function start(records, pointer, failed){
@@ -5590,6 +5595,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     </div>
   </div>
 </div>
+<script>if(window.__bootSplash){ var __s = document.getElementById("splash"); if(__s) __s.classList.add("open"); }</script>
 
 <!-- CAS-437: the public per-film page a share link lands on — title/year/poster/synopsis/where-to-watch/
      scores/awards, read straight from the same MOVIES the app already has, plus a "Get Cascade" door into
