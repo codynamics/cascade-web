@@ -98,9 +98,11 @@ export function checkPublicReadConsistency(parsed, declared = PUBLIC_READ) {
   return errors;
 }
 
-export function selectVerdict(table, total, publicRead = PUBLIC_READ) {
+export function selectVerdict(table, total, publicRead = PUBLIC_READ, status = 200) {
   if (publicRead.has(table)) {
-    if (total > 0) return { verdict: 'PASS', detail: 'expected public' };
+    // CAS-2038: a public table passes when the request succeeds, whatever the row count
+    // (a staging-only overlay such as qa_film_overlay is legitimately empty on production).
+    if (status >= 200 && status < 300) return { verdict: 'PASS', detail: 'expected public' };
     return { verdict: 'FAIL', detail: 'anon SELECT was rejected but the client needs this read' };
   }
   if (total === 0) return { verdict: 'PASS' };
@@ -149,7 +151,7 @@ async function probeSelect(table) {
     }
   }
   const total = rangeTotal(res);
-  return selectVerdict(table, total, PUBLIC_READ);
+  return selectVerdict(table, total, PUBLIC_READ, res.status);
 }
 
 function insertBody(table, columns) {
