@@ -60,7 +60,7 @@ class CollectionSurvivesCataloguePublish(unittest.TestCase):
         with open(pp.CATALOGUE_POINTER, encoding="utf-8") as f:
             pointer = json.load(f)
         with open(os.path.join(self.tmp.name, pointer["file"]), encoding="utf-8") as f:
-            films = json.load(f)
+            films = pp.decode_list(json.load(f))
         self.assertEqual(films[0]["collection"], {"id": 10, "name": "Star Wars Collection"})
 
 

@@ -2752,3 +2752,28 @@ test("the shell paints before the catalogue arrives", async ({ page }) => {
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES) && MOVIES.length > 500, null, { timeout: 30_000 });
   expect(released).toBeGreaterThan(0);
 });
+
+// CAS-2019: the list file carries a trimmed synopsis and the first trailer only; the rest of what an opened film
+// shows comes from the film's one content-hashed detail shard, fetched once per session. Opening a film page must
+// request exactly one detail shard, show the full synopsis (the list's copy ends in an ellipsis), and opening the
+// same film again must not request it again.
+test("opening a film fetches exactly one detail shard and renders its full synopsis", async ({ page }) => {
+  const detailRequests = [];
+  page.on("request", req => { if(/\/catalogue\/detail-\d+\.[0-9a-f]+\.json/.test(req.url())) detailRequests.push(req.url()); });
+  await freshApp(page);
+  await page.waitForFunction(() => Array.isArray(MOVIES) && MOVIES.length > 500, null, { timeout: 30_000 });
+  expect(detailRequests.length).toBe(0);   // booting and listing never touch a detail shard
+  const pick = await page.evaluate(() => {
+    const m = MOVIES.find(x => typeof x.synopsis === "string" && x.synopsis.endsWith("…"));
+    return m ? { id: m.tmdb_id, listLen: m.synopsis.length } : null;
+  });
+  expect(pick).not.toBeNull();
+  await page.evaluate(id => openFilmPage(id), pick.id);
+  await expect.poll(async () => page.evaluate(() => document.querySelector("#filmPage .synopsis")?.textContent.length || 0), { timeout: 10_000 })
+    .toBeGreaterThan(pick.listLen);
+  expect(await page.locator("#filmPage .synopsis").textContent()).not.toMatch(/…$/);
+  expect(detailRequests.length).toBe(1);
+  await page.evaluate(id => { closeFilmPage(); openFilmPage(id); }, pick.id);
+  await expect(page.locator("#filmPage .synopsis")).toBeVisible();
+  expect(detailRequests.length).toBe(1);   // reused for the session
+});

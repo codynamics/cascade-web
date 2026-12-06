@@ -87,6 +87,27 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     // hidden shell reveals before it, which CAS-1577 forbids.
     W.__bootSplash = !!(W.CASCADE_CONFIG && W.CASCADE_CONFIG.SUPABASE_URL) && onboarded && !stored && !location.search && !location.hash;
   }catch(e){}
+  // CAS-2019: the list file is columnar ({keys, rows:[[absentIdx[], v0, v1...]]}; offers are [service,type,price,format]
+  // tuples) so key names are not repeated per film. This rebuilds the exact film objects the app has always read; a
+  // plain array (an older catalogue file, a test mock) passes through. The app's catalogue poll reuses it.
+  W.__decodeCatalogue = function(p){
+    if(Array.isArray(p)) return p;
+    if(!p || !Array.isArray(p.keys) || !Array.isArray(p.rows)) throw new Error("catalogue not decodable");
+    var keys = p.keys, n = keys.length, rows = p.rows, out = new Array(rows.length);
+    for(var j = 0; j < rows.length; j++){
+      var row = rows[j], abs = row[0], r = {};
+      for(var i = 0; i < n; i++){
+        if(abs.length && abs.indexOf(i) >= 0) continue;
+        var v = row[i + 1];
+        if(keys[i] === "offers" && Array.isArray(v)){
+          for(var q = 0; q < v.length; q++){ var o = v[q]; if(Array.isArray(o)) v[q] = {service: o[0], type: o[1], price: o[2], format: o[3]}; }
+        }
+        r[keys[i]] = v;
+      }
+      out[j] = r;
+    }
+    return out;
+  };
   var done = false;
   function start(records, pointer, failed){
     if(done) return; done = true;
@@ -107,7 +128,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     .then(function(p){
       return fetch(p.file, {signal: opt.signal}).then(function(r){
         if(!r.ok) throw new Error("catalogue " + r.status); return r.json();
-      }).then(function(records){
+      }).then(function(payload){
+        var records = W.__decodeCatalogue(payload);
         if(!Array.isArray(records)) throw new Error("catalogue not an array");
         clearTimeout(abort); start(records, p, false);
       });
@@ -9395,6 +9417,9 @@ function openFilmPage(id, showWatched){
        <div class="fptitle">Film not found</div>
        <div class="fpmeta">This title isn't in Cascade's catalogue right now.</div>`;
   observeLazyPosters(el);   // CAS-1103: filmPageHTML shares cardTopHTML's poster tile with the card
+  if(m && !detailLoaded.has(id)) ensureFilmDetail(m).then(()=>{   // CAS-2019: full synopsis from the film's one detail shard
+    if(el.classList.contains("open")) patchFilmDetailIn(el, m);
+  });
   el.classList.add("open"); lockBodyScroll(true);
   // CAS-1119: the coach-mark tour must never sit underneath the film page — a film page that opens WHILE
   // the tour is showing (a late-resolving invite route, or another #/film/ hashchange) closes it at once
@@ -9807,8 +9832,9 @@ $("theatreInfo").addEventListener("touchend", e=>{
   if(Math.abs(dx)<40) return;
   dx<0 ? theatreNextVideo() : theatrePrevVideo();
 }, {passive:true});
-window.openVideoModal=(id,key)=>{
+window.openVideoModal=(id,key,detailTried)=>{
   const m=MOVIES.find(x=>x.tmdb_id===id);
+  if(m && !detailTried && !detailLoaded.has(id)) return void ensureFilmDetail(m).then(()=>openVideoModal(id,key,true));   // CAS-2019: videos live in the detail shard
   const vids=m?filmVideos(m):[];
   if(!vids.length) return;
   theatreFilmId=id;
@@ -9934,6 +9960,7 @@ function cardTopHTML(m, inWatch=false){
 // came out in CAS-100.
 function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false}={}){
   const id=m.tmdb_id;
+  if(expandedSet.has(id) && !detailLoaded.has(id)) ensureFilmDetail(m).then(()=>patchCardDetail(id));   // CAS-2019
   // CAS-110: an estimated title shows no offers and no prices — see savingsHTML.
   let offers=isEstimated(m) ? [] : dedupOffers(m.offers);
   // CAS-1324: on Watch, the card's own-services narrowing reads the account switch only — see
@@ -11001,6 +11028,68 @@ function isRecent(m){
 // with it. (Boot still reads the build-inlined MOVIES array unchanged — deferred, see this ticket's
 // build-chat decision; only this steady-state poll moved.)
 let catalogueHash = null, cataloguePolling = false;
+// CAS-2019: the list file carries a two-line synopsis and the first trailer only. The rest of what an opened card or
+// film page shows (full synopsis, every trailer/video, the JustWatch link) lives in one of ~64 content-hashed detail
+// shards, picked by tmdb_id. Opening a card fetches its one shard (fetched once per session: detailShards caches the
+// promise), merges that film's detail into its record, and patches the card/film page in place. Nothing here is
+// account data and nothing is stored on the device beyond the browser's own HTTP cache of the hashed file.
+let catalogueDetail = (window.__CATALOGUE_POINTER__ && window.__CATALOGUE_POINTER__.detail) || null;
+const detailShards = new Map();    // shard file -> Promise<{tmdb_id: detail}>
+const detailMerged = new Map();    // tmdb_id -> that film's detail (kept so a catalogue swap can re-apply it)
+const detailLoaded = new Set();    // tmdb_ids whose detail is merged into their current record
+function detailShardFile(id){
+  const d = catalogueDetail;
+  if(!d || !d.files || !d.shards) return null;
+  return d.files[((id % d.shards) + d.shards) % d.shards] || null;
+}
+function reapplyFilmDetail(){
+  MOVIES.forEach(m=>{ const d = detailMerged.get(m.tmdb_id); if(d) Object.assign(m, d); });
+}
+function ensureFilmDetail(m){
+  if(!m || m._fixture || detailLoaded.has(m.tmdb_id)) return Promise.resolve(m);
+  const file = detailShardFile(m.tmdb_id);
+  if(!file) return Promise.resolve(m);                        // no detail published (offline boot, old pointer): list data only
+  let p = detailShards.get(file);
+  if(!p){
+    const url = catalogueFileUrl(file);
+    p = fetch(url).then(r=>{ if(!r.ok) throw new Error("detail "+r.status); return r.json(); });
+    detailShards.set(file, p);
+    p.catch(()=>{ detailShards.delete(file); });              // a failed shard is retried by the next open
+  }
+  return p.then(shard=>{
+    const d = shard && shard[String(m.tmdb_id)];
+    if(d){ detailMerged.set(m.tmdb_id, d); Object.assign(m, d); }
+    detailLoaded.add(m.tmdb_id);
+    return m;
+  }).catch(()=>m);
+}
+// Paints a film's detail into an already-rendered card or film page without re-rendering it.
+function patchFilmDetailIn(root, m){
+  const syn = root.querySelector(".synopsis");
+  if(syn && m.synopsis) syn.textContent = m.synopsis;
+  const ex = root.querySelector(".expand");
+  if(ex){
+    const head = ex.querySelector(".exhead"), body = head && head.nextElementSibling;
+    if(head && body && (body.classList.contains("trailers") || body.classList.contains("notrailer"))){
+      const t = document.createElement("template");
+      t.innerHTML = trailersHTML(m, expandedSet.has(m.tmdb_id));
+      const nh = t.content.children[0], nb = t.content.children[1];
+      if(nh && nb){ head.replaceWith(nh); body.replaceWith(nb); }
+    }
+  }
+  const wtw = root.querySelector(".wtw");
+  if(wtw && m.jw_link && !wtw.querySelector(".jwrow")){
+    const row = document.createElement("div");
+    row.className = "wtwrow jwrow";
+    row.innerHTML = `<a class="jwgo" href="${safeUrl(m.jw_link)}" target="_blank" rel="noopener">See all options ↗</a>`;
+    wtw.appendChild(row);
+  }
+}
+function patchCardDetail(id){
+  const m = MOVIES.find(x=>x.tmdb_id===id);
+  if(!m) return;
+  document.querySelectorAll(`[id="card-${id}"]`).forEach(c=>patchFilmDetailIn(c, m));
+}
 // CAS-2018: the boot catalogue IS the file this pointer names, so the first poll must not fetch and swap it
 // again — and the header date, which used to wait for that first swap, is set from the pointer right here.
 if(window.__CATALOGUE_POINTER__ && window.__CATALOGUE_POINTER__.hash){
@@ -11023,6 +11112,7 @@ const CATALOGUE_POINTER_URL = CATALOGUE_IS_NATIVE ? "https://cascademovies.com/c
 // resolved against the same host switch the pointer URL above uses.
 const catalogueFileUrl = file => CATALOGUE_IS_NATIVE ? `https://cascademovies.com/${file}` : file;
 const CATALOGUE_CACHE_NAME = "cascade-catalogue";
+const decodeCatalogue = p => window.__decodeCatalogue ? window.__decodeCatalogue(p) : p;   // CAS-2019: the head loader's columnar decoder
 // CAS-1103: the hashed file's name IS its content hash, so unlike the pointer it's safe — and worth —
 // caching with the Cache API: a later poll that already has today's hash never needs the network for it at
 // all. The Cache API is Promise-only and not guaranteed everywhere (it can throw under capacitor://'s
@@ -11032,11 +11122,11 @@ async function fetchCatalogueFile(url){
   let cache = null;
   try{ if(typeof caches!=="undefined") cache = await caches.open(CATALOGUE_CACHE_NAME); }catch(e){ cache = null; }
   if(cache){
-    try{ const hit = await cache.match(url); if(hit) return hit.json(); }catch(e){}
+    try{ const hit = await cache.match(url); if(hit) return decodeCatalogue(await hit.json()); }catch(e){}
   }
   const res = await fetch(url, {cache:"no-cache"});
   if(!res.ok) throw new Error("catalogue fetch failed: "+res.status);
-  const records = await res.clone().json();
+  const records = decodeCatalogue(await res.clone().json());   // CAS-2019: columnar list file
   if(cache){
     // Only the file just fetched is worth keeping — anything else is a stale hash nobody will ask for again.
     try{
@@ -11127,12 +11217,14 @@ async function pollCatalogue(){
       try{ pointer = await res.json(); }catch(e){}
       // CAS-1103: the pointer is the whole catalogue swap's gate now — a hash equal to what's already live
       // means nothing changed, so the ~11MB hashed file is never even requested.
+      if(pointer && pointer.detail && pointer.detail.files) catalogueDetail = pointer.detail;   // CAS-2019
       if(pointer && pointer.hash && pointer.hash!==catalogueHash){
         try{
           const records = await fetchCatalogueFile(catalogueFileUrl(pointer.file));
           if(Array.isArray(records)){
             catalogueHash = pointer.hash;
             MOVIES = canonMovieAgeRatings(records);
+            reapplyFilmDetail();   // CAS-2019: films whose detail this session already fetched keep it across the swap
             // CAS-742: _scaleInferCache/_awardRankCache are keyed off tmdb_id and read m.budget/m.award, both
             // properties of the REPLACED array's own films — nothing else in the swap touches them, so this is
             // the one point that must.
@@ -12884,6 +12976,10 @@ window.toggleExpand=id=>{
     if(wtw && !on){ wtw.classList.remove("open"); if(svcBtn) svcBtn.classList.remove("open"); }
   });
   if(on) tutBannerMountCard(copies.filter(c=>c.getBoundingClientRect().width>0).slice(0,1));   // CAS-1534
+  if(on){   // CAS-2019: the opened card's detail (full synopsis, all trailers, JustWatch link) comes from its one shard
+    const dm = MOVIES.find(x=>x.tmdb_id===id);
+    if(dm && !detailLoaded.has(id)) ensureFilmDetail(dm).then(()=>patchCardDetail(id));
+  }
 };
 // CAS-1291: re-renders every on-screen copy of one film's row (Watch and Moving can each carry their own,
 // CAS-868) as whichever of stub/card showsStub(m) now says it should be, in place — same single-row swap

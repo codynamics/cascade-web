@@ -3948,41 +3948,128 @@ CATALOGUE_DROPPED_FIELDS = (
 )
 
 
+# CAS-2019: the catalogue is split. Field -> destination (the app code that reads it is in the commit message):
+#   DETAIL (opened card / film page only, sharded by tmdb_id): synopsis (full), videos, jw_link, trailers (full list)
+#   LIST carries synopsis trimmed to LIST_SYNOPSIS_CHARS, and trailers cut to the first key (the closed card's poster ▶)
+#   DROPPED (nothing in app_template.html reads them): release_dates, age_rating_src, wm_id, plus CATALOGUE_DROPPED_FIELDS
+CATALOGUE_DETAIL_FIELDS = ("synopsis", "videos", "jw_link", "trailers")
+CATALOGUE_UNREAD_FIELDS = ("release_dates", "age_rating_src", "wm_id")
+DETAIL_SHARDS = 64
+LIST_SYNOPSIS_CHARS = 160
+
+
+def _trim_synopsis(text):
+    if not isinstance(text, str) or len(text) <= LIST_SYNOPSIS_CHARS:
+        return text
+    return text[:LIST_SYNOPSIS_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+
+
+def list_record(m: dict) -> dict:
+    """The list-file form of one film: everything lists/cards/scoring/filters/search read, nothing else."""
+    skip = set(CATALOGUE_DROPPED_FIELDS) | set(CATALOGUE_UNREAD_FIELDS) | {"videos", "jw_link"}
+    r = {k: v for k, v in m.items() if k not in skip}
+    if "synopsis" in r:
+        r["synopsis"] = _trim_synopsis(r["synopsis"])
+    if isinstance(r.get("trailers"), list):
+        r["trailers"] = r["trailers"][:1]
+    return r
+
+
+def detail_record(m: dict) -> dict:
+    """The detail form: only the fields the list file trims or omits, and only when present."""
+    return {k: m[k] for k in CATALOGUE_DETAIL_FIELDS if m.get(k)}
+
+
+def encode_list(records: list[dict]) -> dict:
+    """Columnar form: {"keys": [...], "rows": [[absentIdx[], v0, v1, ...], ...]}. Key names appear once instead of
+    once per film (2.5 MB of the old file); offers are 4-tuples [service,type,price,format]. head loader
+    (catalogueBoot / __decodeCatalogue in app_template.html) rebuilds the exact objects."""
+    keys: list[str] = []
+    seen = set()
+    for r in records:
+        for k in r:
+            if k not in seen:
+                seen.add(k); keys.append(k)
+    rows = []
+    for r in records:
+        row = [[i for i, k in enumerate(keys) if k not in r]]
+        for k in keys:
+            v = r.get(k)
+            if k == "offers" and isinstance(v, list) and all(isinstance(o, dict) and set(o) <= {"service", "type", "price", "format"} for o in v):
+                v = [[o.get("service"), o.get("type"), o.get("price"), o.get("format")] for o in v]
+            row.append(v)
+        rows.append(row)
+    return {"keys": keys, "rows": rows}
+
+
+def decode_list(payload: dict) -> list[dict]:
+    """Inverse of encode_list (the JS decoder mirrors this; tests use it to read the published file)."""
+    keys, out = payload["keys"], []
+    for row in payload["rows"]:
+        absent = set(row[0]); r = {}
+        for i, k in enumerate(keys):
+            if i in absent:
+                continue
+            v = row[i + 1]
+            if k == "offers" and isinstance(v, list):
+                v = [{"service": o[0], "type": o[1], "price": o[2], "format": o[3]} if isinstance(o, list) else o for o in v]
+            r[k] = v
+        out.append(r)
+    return out
+
+
+def _write_hashed(directory: str, stem: str, payload: bytes) -> str:
+    file_hash = hashlib.sha256(payload).hexdigest()[:12]
+    name = f"{stem}.{file_hash}.json"
+    with open(os.path.join(directory, name), "wb") as f:
+        f.write(payload)
+    return name
+
+
 def write_catalogue(records: list[dict], catalogue_date: str, generated_at: str | None = None) -> None:
-    """CAS-1101: alongside the inlined MOVIES payload, publish a compact content-hashed catalogue
-    file (client-read fields only, no indentation) plus a small pointer file at the site root, so
-    a data-only refresh doesn't have to re-ship all of index.html. Old hashed files are pruned,
-    keeping only the one just written and whatever the pointer named before this call.
+    """CAS-1101 / CAS-2019: publish a compact content-hashed LIST file (columnar, see encode_list) plus
+    DETAIL_SHARDS content-hashed detail shards (sharded by tmdb_id % DETAIL_SHARDS), and a small pointer file at
+    the site root naming them all. Hashed files named by the previous pointer are kept (an open tab may still be
+    mid-fetch); everything else in catalogue/ is pruned.
 
     generated_at : CAS-1237's precise UTC timestamp (see payload["generatedAt"] in run()) — None
                   for a caller that predates it. The app converts it to the viewer's own Sydney
                   calendar date for the header label; `catalogue_date` (the bare UTC date) stays
                   the pointer's `generated` field, unchanged, for every other reader."""
     os.makedirs(CATALOGUE_DIR, exist_ok=True)
-    prev_name = None
+    prev_names: set[str] = set()
     if os.path.exists(CATALOGUE_POINTER):
         try:
-            prev_file = json.load(open(CATALOGUE_POINTER, encoding="utf-8")).get("file")
-            prev_name = os.path.basename(prev_file) if prev_file else None
-        except (json.JSONDecodeError, OSError):
-            prev_name = None
+            prev = json.load(open(CATALOGUE_POINTER, encoding="utf-8"))
+            for f in [prev.get("file")] + list(((prev.get("detail") or {}).get("files")) or []):
+                if f:
+                    prev_names.add(os.path.basename(f))
+        except (json.JSONDecodeError, OSError, AttributeError):
+            prev_names = set()
 
-    trimmed = [{k: v for k, v in m.items() if k not in CATALOGUE_DROPPED_FIELDS} for m in records]
-    payload = json.dumps(trimmed, separators=(",", ":")).encode("utf-8")
-    file_hash = hashlib.sha256(payload).hexdigest()[:12]
-    file_name = f"catalogue.{file_hash}.json"
-    with open(os.path.join(CATALOGUE_DIR, file_name), "wb") as f:
-        f.write(payload)
+    payload = json.dumps(encode_list([list_record(m) for m in records]), separators=(",", ":"),
+                         ensure_ascii=False).encode("utf-8")
+    file_name = _write_hashed(CATALOGUE_DIR, "catalogue", payload)
+    file_hash = file_name.split(".")[1]
+
+    shards: list[dict] = [{} for _ in range(DETAIL_SHARDS)]
+    for m in records:
+        d = detail_record(m)
+        if d and m.get("tmdb_id") is not None:
+            shards[int(m["tmdb_id"]) % DETAIL_SHARDS][str(m["tmdb_id"])] = d
+    detail_files = []
+    for i, shard in enumerate(shards):
+        blob = json.dumps(shard, separators=(",", ":"), ensure_ascii=False, sort_keys=True).encode("utf-8")
+        detail_files.append(f"catalogue/" + _write_hashed(CATALOGUE_DIR, f"detail-{i:02d}", blob))
 
     with open(CATALOGUE_POINTER, "w", encoding="utf-8") as f:
         json.dump({"file": f"catalogue/{file_name}", "hash": file_hash,
                     "generated": catalogue_date, "generatedAt": generated_at,
-                    "count": len(records)}, f, separators=(",", ":"))
+                    "count": len(records),
+                    "detail": {"shards": DETAIL_SHARDS, "files": detail_files}}, f, separators=(",", ":"))
         f.write("\n")
 
-    keep = {file_name}
-    if prev_name:
-        keep.add(prev_name)
+    keep = {file_name} | {os.path.basename(x) for x in detail_files} | prev_names
     for name in os.listdir(CATALOGUE_DIR):
         if name not in keep:
             os.remove(os.path.join(CATALOGUE_DIR, name))
