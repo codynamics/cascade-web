@@ -46,7 +46,7 @@ test("CAS-2020: 5 snapshot cards paint before a 3 s-late catalogue; nothing of t
   expect(catalogueAt, "the snapshot cards were visible before the catalogue response").toBeNull();
   await expect(page.locator("#watchTop .stagestop")).toHaveCount(2);
   await expect(page.locator("#watchTop .stagestop.on .stagecount")).toHaveText("345");
-  await page.waitForFunction(() => Array.isArray(window.MOVIES) && MOVIES.length > 0, null, { timeout: 30_000 });
+  await page.waitForFunction(() => typeof MOVIES !== "undefined" && Array.isArray(MOVIES) && MOVIES.length > 0, null, { timeout: 30_000 });
   const t = await page.evaluate(() => window.__tSnapshot);
   expect(t, "t_snapshot recorded").toBeGreaterThan(0);
   const kept = await page.evaluate(async () => {
