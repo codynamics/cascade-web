@@ -32,10 +32,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # CAS-1605: fail fast, before checkout or any merge, if the push credential is missing.
+      - name: Require the PROMOTE_TOKEN secret
+        env:
+          PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
+        run: |
+          if [ -z "$PROMOTE_TOKEN" ]; then
+            echo "::error::Repository secret PROMOTE_TOKEN is missing. It must be a fine-grained PAT for cascade-web only with Contents read/write and Workflows read/write (the default GITHUB_TOKEN cannot push workflow-file changes to main)."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: main
+          token: ${{ secrets.PROMOTE_TOKEN }}
 
       - uses: actions/setup-python@v5
         with:
