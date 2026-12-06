@@ -11,6 +11,9 @@ import { toShortlist, finishFlow, toListing } from "./helpers.mjs";
 async function freshLoad(page, qs){
   await page.route("**/config.js", route => route.fulfill({ status: 404, body: "" }));
   await page.goto("/index.html");
+  // CAS-2045: let the first page finish booting before clearing — on WebKit its boot could still be running,
+  // and its own (utm-less) first-touch write landing after the clear made the real load see an existing acq.
+  await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
   // CAS-1513: on navigating away, pagehide logs a screen_leave, and logEvent rewrites the page's whole IN-MEMORY
   // log to cascade_log — which would resurrect the first page's app_open right after the clear below (WebKit
   // runs pagehide after the clear). Emptying the in-memory log too keeps the "first load" genuinely first.
