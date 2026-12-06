@@ -11131,7 +11131,9 @@ function patchFilmDetailIn(root, m){
       const t = document.createElement("template");
       t.innerHTML = trailersHTML(m, expandedSet.has(m.tmdb_id));
       const nh = t.content.children[0], nb = t.content.children[1];
-      if(nh && nb){ head.replaceWith(nh); body.replaceWith(nb); }
+      // In place, and only when it differs: the watch tutorial (and anything else) holds a reference to the live
+      // .trailers/.notrailer node, so replacing it would leave that reference detached (CAS-1739 step 12).
+      if(nb && nb.outerHTML !== body.outerHTML){ body.className = nb.className; body.innerHTML = nb.innerHTML; }
     }
   }
   const wtw = root.querySelector(".wtw");
