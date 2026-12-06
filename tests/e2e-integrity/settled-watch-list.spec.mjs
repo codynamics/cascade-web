@@ -17,7 +17,10 @@ import { settleListing } from "../e2e/helpers.mjs";
 async function waitForAccountLoads(page){
   await page.waitForFunction(() => {
     const cp = window.CascadePersistence;
-    return cp && cp.userPrefsReady && cp.notifyPrefsReady && cp.filmWatchReady && cp.agentFilmsReady;
+    // CAS-2041: the list's own reads settle before notifications/alert_batches/invites/friends do, so
+    // agentFilmsReady no longer means "every load is in"; the fan-out's own end mark does.
+    return cp && cp.userPrefsReady && cp.notifyPrefsReady && cp.filmWatchReady && cp.agentFilmsReady
+      && typeof BOOT_T !== "undefined" && BOOT_T.t_fanout_end != null;
   }, { timeout: 30_000 });
 }
 
