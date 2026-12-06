@@ -22,7 +22,7 @@ function dom(E) {
     if (id === "membOffer") return /id="membOffer"/.test(body.innerHTML) ? offer : null;
     if (id === "membPromo") {
       if (!/id="membPromo"/.test(body.innerHTML)) return null;
-      if (!promo.innerHTML) promo.innerHTML = (/id="membPromo" class="membpromo">([\s\S]*?)<\/div>\s*(?:<div id="membCodeState"|<button class="membcta")/.exec(body.innerHTML) || [])[1] || "";
+      if (!promo.innerHTML) promo.innerHTML = (/id="membPromo" class="membpromo">([\s\S]*?)<\/div>\s*(?:<div id="membCodeState"|<button class="membcta"|<button class="linkbtn" type="button" id="membSignOutBtn"|<\/div>)/.exec(body.innerHTML) || [])[1] || "";
       return promo;
     }
     if (id.startsWith("membPromo")) {
@@ -169,4 +169,25 @@ test("CAS-1565 AC1: migration + schema.sql define tables, functions, grants; bac
   assert.match(mig, /to_regclass\('public\.web_access'\)/);
   assert.doesNotMatch(sch, /to_regclass\('public\.web_access'\)/);
   assert.doesNotMatch(sch, /counts\) *\n? *select r\.user_id/);
+});
+
+test("CAS-1774: web sign-up says promo-code-only before the email, shows no price, button is Continue; native keeps the price", () => {
+  const w = setup({ rpc: async () => ({ data: false }) });
+  w.E.openOnbMembership();
+  assert.match(w.d.body.innerHTML, /On the web, Cascade is invite-only: you(?:'|&#39;)ll need a promo code\. Or join in the Cascade iPhone app\./);
+  assert.doesNotMatch(w.d.body.innerHTML, /A\$3\.99|First month free/);
+  assert.ok(w.d.body.innerHTML.indexOf("invite-only: you") < w.d.body.innerHTML.indexOf("membEmail"), "note precedes the email field");
+  assert.match(w.d.body.innerHTML, />Continue<\/button>/);
+  const n = setup({ native: true, rpc: async () => ({ data: false }) });
+  n.E.openOnbMembership();
+  assert.match(n.d.body.innerHTML, /Your first month is free\./);   // CAS-1775: the offer box, not the one-line price
+  assert.match(n.d.body.innerHTML, />Become a member<\/button>/);
+  assert.match(n.d.body.innerHTML, />Have an offer code\?<\/button>/);
+});
+
+test("CAS-1774: invite-only screen makes the promo code the primary action; Sign out is secondary", () => {
+  const { E, d } = setup({ signedIn: true, rpc: async () => ({ data: null }) });
+  E.membShowInviteOnly();
+  assert.match(d.body.innerHTML, /class="membcta" id="membPromoLink"/);
+  assert.match(d.body.innerHTML, /class="linkbtn" type="button" id="membSignOutBtn"/);
 });

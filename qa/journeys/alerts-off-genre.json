@@ -14,7 +14,12 @@
   ],
   "genre_state": {
    "a": "alerts_off"
-  }
+  },
+  "quiet": [
+   "b",
+   "c",
+   "d"
+  ]
  },
  "steps": [
   {

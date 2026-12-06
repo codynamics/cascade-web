@@ -29,6 +29,13 @@ E.setOafState({
   name: req.name || "", topSvc: req.topSvc || null, person: req.person || "",
 });
 const draft = E.oneAgentBuildDraft();
+// CAS-2044: onboarding now starts every real account's Cinema releases list with every genre Favourite. The QA
+// accounts keep per-genre states (the journeys need genres that are Include / alerts-off), so this builder
+// restores the picked-genres shape on the draft only: Favourite for req.favs, Include (bar 80, no alerts) otherwise.
+for (const g of Object.keys(draft.styles)) {
+  if (favs[g] === "fav") continue;
+  draft.styles[g] = { bar: 80, al: Object.fromEntries(Object.keys(draft.styles[g].al || {}).map(k => [k, false])) };
+}
 E.oneAgentCommit(draft);
 const CP = E.CascadePersistence;
 const prefs = CP.userPrefsRow(); delete prefs.user_id;

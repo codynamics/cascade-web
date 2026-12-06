@@ -35,8 +35,10 @@ class AlertBatchesSchema(unittest.TestCase):
                             "sydney_date date not null",
                             "kind text not null default 'daily' check (kind in ('daily', 'catchup'))",
                             "headline text", "created_at timestamptz not null default now()",
-                            "emailed_at timestamptz", "pushed_at timestamptz", "unique (user_id, sydney_date)"):
+                            "emailed_at timestamptz", "pushed_at timestamptz"):
                     self.assertIn(col, src)
+                # CAS-2026: schema.sql carries the per-side unique indexes (migration 0021) instead of the table-wide one.
+                self.assertIn("alert_batches_alert_unique" if name == "schema.sql" else "unique (user_id, sydney_date)", src)
 
     def test_both_files_carry_the_notification_columns_and_index(self):
         for name, src in self.sources.items():

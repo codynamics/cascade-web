@@ -11,7 +11,13 @@ import { toShortlist, finishFlow, toListing } from "./helpers.mjs";
 async function freshLoad(page, qs){
   await page.route("**/config.js", route => route.fulfill({ status: 404, body: "" }));
   await page.goto("/index.html");
-  await page.evaluate(() => { try{ localStorage.clear(); }catch(e){} });
+  // CAS-2045: let the first page finish booting before clearing — on WebKit its boot could still be running,
+  // and its own (utm-less) first-touch write landing after the clear made the real load see an existing acq.
+  await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
+  // CAS-1513: on navigating away, pagehide logs a screen_leave, and logEvent rewrites the page's whole IN-MEMORY
+  // log to cascade_log — which would resurrect the first page's app_open right after the clear below (WebKit
+  // runs pagehide after the clear). Emptying the in-memory log too keeps the "first load" genuinely first.
+  await page.evaluate(() => { try{ usageLog = []; }catch(e){} try{ localStorage.clear(); }catch(e){} });
   await page.goto(`/index.html${qs || ""}`);
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
 }
@@ -100,7 +106,12 @@ test("CAS-941: switching Watch tab logs watch_tab; re-tapping the active tab log
   const fromTab = await page.evaluate(() => watchTab);
   // CAS-1223: the old header tab strip (#watchTabs .wtabbtn) is gone — the stage line in #watchTop replaced
   // it; "Streaming" is still its own single stop there (only the Cinema tab split into Upcoming/In Cinema).
-  const streamBtn = page.locator("#watchTop .stagestop", { hasText: "Streaming" });
+  // CAS-1875: the landing tab depends on the catalogue (pickLandingWatchTab: Streaming when Cinema has
+  // nothing, e.g. on CI's data), so "Streaming" can already be the active stop and a tap on it is the
+  // no-op this test asserts later. Tap a stop that is NOT the current tab: Streaming, or Now showing
+  // (the in_cinema tab) when Streaming is already on.
+  const targetTab = fromTab === "stream" ? "in_cinema" : "stream";
+  const streamBtn = page.locator(`#watchTop .stagestop[data-stage="${targetTab}"]`);
   await expect(streamBtn).toBeVisible();
 
   await streamBtn.click();
@@ -109,7 +120,7 @@ test("CAS-941: switching Watch tab logs watch_tab; re-tapping the active tab log
   let log = await readLog(page);
   let tabs = log.filter(e => e.type === "watch_tab");
   expect(tabs.length).toBe(1);
-  expect(tabs[0].tab).toBe("stream");
+  expect(tabs[0].tab).toBe(targetTab);
   expect(tabs[0].from).toBe(fromTab);
 
   // AC4d: tapping the already-active tab is a no-op — the setWatchTab early-out fires first.

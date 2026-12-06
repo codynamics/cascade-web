@@ -75,3 +75,47 @@
     - qa/journeys/repeat-day.json
     - qa/journeys/watched-before-rent.json
     - qa/journeys/window-not-followed.json
+- id: ALERTS-006
+  part: A
+  title: "From your email (CAS-1584): films are ordinary cards, no Watch On / Watched panels opened out"
+  how: unit
+  area:
+    - alerts-inapp
+  expect:
+    - "films in a From your email view show as ordinary cards with no Watch On / Watched panel opened under each"
+    - "each card's own buttons still answer the email"
+    - "the Alerts screen never shows a To decide row, and the Alerts tab badge counts unseen alert rows only"
+  refs:
+    - tests/js/cas1536-batch-view.test.mjs
+    - tests/js/cas1537-alert-answer.test.mjs
+- id: ALERTS-007
+  part: B
+  title: "Review: the Alerts screen at 390x844 matches what was sent"
+  how: claude
+  area:
+    - alerts-inapp
+  expect:
+    - "on staging at 390x844 the Alerts screen lists each alert that was sent, with the same films and wording as the email, fully on screen"
+    - "film cards are ordinary cards; no agent name, no invented count or urgency"
+    - "no console error"
+  refs:
+    - tests/js/cas1536-batch-view.test.mjs
+- id: ALERTS-008
+  part: PROD
+  title: "Production: the Alerts screen loads on cascademovies.com for the QA account (read-only)"
+  how: claude
+  area:
+    - alerts-inapp
+  expect:
+    - "the Alerts screen opens on cascademovies.com for the production QA account with its alerts present and no console error"
+    - "the page reports the production ENV"
+    - "no alert is answered, dismissed or sent; never a write to a real member, never lee+c1"
+- id: ALERTS-009
+  part: C
+  title: "Phone: a push tap opens Alerts on the iPhone, and Alerts scrolls cleanly"
+  how: lee-phone
+  area:
+    - alerts-inapp
+  expect:
+    - "tapping a Cascade push on the iPhone opens the app on the Alerts screen showing that alert"
+    - "the Alerts list scrolls smoothly and nothing sits under the safe-area"

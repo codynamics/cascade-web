@@ -114,6 +114,7 @@ class InMemoryStore:
         self._watches = list(watches or [])
         self._user_prefs = dict(user_prefs or {})
         self._email_lines = set()   # CAS-1592: {(user_id, line)} sent
+        self._events = set()        # CAS-1756: {(user_id, usage event type)} logged
         self._user_films = list(user_films or [])
         self._contact_messages = [dict(r) for r in (contact_messages or [])]
         self._recommendations = [dict(r) for r in (recommendations or [])]
@@ -156,9 +157,12 @@ class InMemoryStore:
         return self._emails.get(user_id)
 
     # ---- CAS-1535: alert batches (one per member per Sydney night) -------------------------------------
-    def fetch_alert_batch(self, user_id, sydney_date):
+    def fetch_alert_batch(self, user_id, sydney_date, recap: bool = False):
+        """The member's batch for a Sydney date. CAS-2026: the day-7 recap is its own batch beside the night's alert
+        batch, so `recap=True` finds only the recap one and the default finds only the alert (daily/catchup) one."""
         for b in self._alert_batches:
-            if str(b.get("user_id")) == str(user_id) and str(b.get("sydney_date")) == str(sydney_date):
+            if (str(b.get("user_id")) == str(user_id) and str(b.get("sydney_date")) == str(sydney_date)
+                    and (b.get("kind") == "recap") == bool(recap)):
                 return dict(b)
         return None
 
@@ -166,8 +170,8 @@ class InMemoryStore:
         import uuid
         row = dict(row)
         row.setdefault("id", str(uuid.uuid4()))
-        if self.fetch_alert_batch(row.get("user_id"), row.get("sydney_date")):
-            raise ValueError("alert_batches unique (user_id, sydney_date) violated")
+        if self.fetch_alert_batch(row.get("user_id"), row.get("sydney_date"), recap=row.get("kind") == "recap"):
+            raise ValueError("alert_batches unique (user_id, sydney_date, recap-or-not) violated")
         self._alert_batches.append(row)
         return dict(row)
 
@@ -205,6 +209,10 @@ class InMemoryStore:
         """{(user_id, movie_id, stage)} for every catch-up row - the stages already announced."""
         return {(str(r.get("user_id")), str(r.get("movie_id")), (r.get("detail") or {}).get("stage"))
                 for r in self._notifications if r.get("moment") == "catchup"}
+
+    def fetch_user_has_event(self, user_id, event_type) -> bool:
+        """CAS-1756: has this member ever logged a usage event of this type (e.g. svc_analysis_opened)?"""
+        return (str(user_id), str(event_type)) in getattr(self, "_events", set())
 
     def fetch_email_line_sent(self, user_id, line) -> bool:
         """CAS-1592: has this one-time email line already gone to the member?"""
@@ -929,10 +937,10 @@ class SupabaseStore:
         except json.JSONDecodeError:
             return None
 
-    def fetch_alert_batch(self, user_id, sydney_date):
+    def fetch_alert_batch(self, user_id, sydney_date, recap: bool = False):
         rows = self._get(
             f"/alert_batches?select=id,user_id,sydney_date,kind,headline,emailed_at&user_id=eq.{urllib.parse.quote(str(user_id))}"
-            f"&sydney_date=eq.{urllib.parse.quote(str(sydney_date))}&order=id.asc")
+            f"&sydney_date=eq.{urllib.parse.quote(str(sydney_date))}&kind={'eq' if recap else 'neq'}.recap&order=id.asc")
         return rows[0] if rows else None
 
     def insert_alert_batch(self, row: dict) -> dict:
@@ -971,6 +979,14 @@ class SupabaseStore:
         rows = self._get("/notifications?moment=eq.catchup&select=id,user_id,movie_id,detail&order=id.asc")
         return {(str(r.get("user_id")), str(r.get("movie_id")), (r.get("detail") or {}).get("stage"))
                 for r in rows}
+
+    def fetch_user_has_event(self, user_id, event_type) -> bool:
+        """CAS-1756: has this member ever logged a usage event of this type? Raises on a failed read (the caller
+        then leaves the tip out - never guesses)."""
+        q = urllib.parse.quote
+        rows = self._get(f"/usage_events?select=id&user_id=eq.{q(str(user_id))}&type=eq.{q(str(event_type))}"
+                         "&order=id.asc")
+        return bool(rows)
 
     def fetch_email_line_sent(self, user_id, line) -> bool:
         """CAS-1592: raises if the table is missing (migration 0018 not applied) - the caller then owes nobody."""

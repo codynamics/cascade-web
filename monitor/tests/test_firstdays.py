@@ -6,7 +6,9 @@ from the engine's shim in production; here they are fixed film ids from the comm
 
 Run:  python -m unittest monitor.tests.test_firstdays   (from the repo root)
 """
+import contextlib
 import datetime as dt
+import io
 import json
 import os
 import shutil
@@ -30,10 +32,10 @@ def fake_picks(users):
 
 def stub_banner(cases):
     """Stand-in for the node shim in the tests that are not about the banner (it costs a node start per day)."""
-    return [(c["now"] - dt.datetime.fromisoformat(c["createdAt"]).timestamp() * 1000) >= 86400000 for c in cases]
+    return [True for _ in cases]  # CAS-1702: banners show from day one, so every day is eligible
 
 
-def run(keys=("a",), expectations_dir=firstdays.FIRSTDAYS_DIR, set_hook=None, banner_fn=stub_banner):
+def run(keys=("a",), expectations_dir=firstdays.FIRSTDAYS_DIR, set_hook=None, banner_fn=stub_banner, seed_ratings=None):
     store, accounts = build_store()
     accounts = {k: accounts[k] for k in keys}
     original = {uid: "2026-11-01T00:00:00+00:00" for uid in store.fetch_notify_prefs()}
@@ -51,7 +53,7 @@ def run(keys=("a",), expectations_dir=firstdays.FIRSTDAYS_DIR, set_hook=None, ba
          mock.patch("monitor.__main__.compute_scores", return_value={}):
         rc = firstdays.run_firstdays(store, accounts, CATALOGUE, set_created_at, out=lines.append,
                                      clock=lambda: NOW, expectations_dir=expectations_dir,
-                                     banner_fn=banner_fn)
+                                     banner_fn=banner_fn, seed_ratings=seed_ratings)
     return rc, lines, store, accounts, original, seen_set
 
 
@@ -65,7 +67,7 @@ class FirstTenDays(unittest.TestCase):
             days = [ln for ln in lines if f"account={k} " in ln]
             self.assertEqual(len(days), 11, text)
             self.assertEqual([int(ln.split("day=")[1].split()[0]) for ln in days], list(range(11)))
-            arrivals = [ln for ln in days if "batches=+1" in ln]
+            arrivals = [ln for ln in days if "catchup=arrives" in ln]   # CAS-2026: the recap is a batch of its own too
             self.assertEqual(len(arrivals), 1, text)
             self.assertIn("day=1 ", arrivals[0])
             self.assertIn("catchup_films=3", arrivals[0])
@@ -75,8 +77,8 @@ class FirstTenDays(unittest.TestCase):
     def test_banner_comes_from_the_apps_own_function(self):
         _, lines, *_ = run(banner_fn=firstdays.app_banner)
         banner = {int(ln.split("day=")[1].split()[0]): ln.endswith("banner=True") for ln in lines}
-        self.assertFalse(banner[0])
-        self.assertTrue(all(banner[d] for d in range(1, 11)), banner)
+        # CAS-1702: banners show from day one, so day 0 is eligible too
+        self.assertTrue(all(banner[d] for d in range(0, 11)), banner)
 
     def test_each_day_moves_created_at_back(self):
         _, _, _, accounts, _, seen = run()
@@ -208,3 +210,52 @@ class TasteLineDay(unittest.TestCase):
 
     def test_send_mode_does_not_check_it(self):
         self.assertEqual(firstdays.check_day({"catchup": "none", "banner": True}, dict(self.OBS, taste_lines=None)), [])
+
+
+class SeededRatingsRun(unittest.TestCase):
+    """CAS-2002 / FIRSTDAYS-016: account a is seeded with 10 skewed ratings by day 6; the first email after that carries
+    the taste line once and no later one does. Real engine for the picks and the line; in-memory store."""
+
+    def hook(self, skew, calls):
+        from qa.sim import ratings
+        picked = ratings.pick_rows(10, skew)
+
+        def seed(key, uid, cfg):
+            calls.append(("seed", key, cfg["by_day"]))
+            self.store.fetch_user_films   # the in-memory store the run reads from
+            self.store._user_films.extend({"user_id": uid, "movie_id": r["movie_id"], "status": r["status"]}
+                                          for r in picked["rows"])
+            return lambda: (calls.append(("restore", key)),
+                            self.store._user_films.__setitem__(slice(None), []))
+        return seed
+
+    def run_with(self, skew):
+        calls = []
+        store, accounts = build_store()
+        self.store = store
+        original = {uid: "2026-11-01T00:00:00+00:00" for uid in store.fetch_notify_prefs()}
+        store._user_created.update(original)
+        lines = []
+        with mock.patch("monitor.catchup.compute_catchup_picks", side_effect=fake_picks),              mock.patch("monitor.__main__.compute_scores", return_value={}):
+            rc = firstdays.run_firstdays(store, {"a": accounts["a"]}, CATALOGUE, lambda u, i: store.set_user_created_at(u, i),
+                                         out=lines.append, clock=lambda: NOW, banner_fn=stub_banner,
+                                         seed_ratings=self.hook(skew, calls))
+        return rc, chr(10).join(lines), calls
+
+    def test_skewed_ratings_give_the_line_once_on_the_first_email_after_day_6(self):
+        rc, text, calls = self.run_with(True)
+        self.assertEqual(rc, 0, text)
+        self.assertEqual(calls, [("seed", "a", 6), ("restore", "a")])
+
+    def test_neutral_ratings_would_fail_because_no_line_arrived(self):
+        rc, text, calls = self.run_with(False)
+        self.assertEqual(rc, 1, text)
+        self.assertIn("expected 1 taste line(s) in the email, got 0", text)
+        self.assertIn(("restore", "a"), calls)   # restored after a FAIL too
+
+    def test_without_the_fixture_hook_the_seeding_is_skipped_and_said_so(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc, lines, *_ = run(("a",))
+        self.assertEqual(rc, 0, chr(10).join(lines))
+        self.assertIn("SKIP firstdays seed_ratings for a on day 6", buf.getvalue())

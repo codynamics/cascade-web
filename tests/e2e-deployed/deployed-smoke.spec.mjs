@@ -1,5 +1,5 @@
 // CAS-1574: the real-user check. One person, on the DEPLOYED site, against that environment's real database and
-// real email: sign up with a promo code, read the six-digit code from the real email, do first-run setup, use the
+// real email: sign up with a promo code, read the sign-in code (OTP_LENGTH digits) from the real email, do first-run setup, use the
 // core features once each, sign out, sign back in, and see the same things. Then delete the account.
 //
 // Inputs (env): DEPLOYED_URL, DEPLOYED_ENV (staging), EXPECTED_COMMIT, QA_EMAIL, PROMO_CODE,
@@ -12,12 +12,16 @@
 // below updates it in the same commit (see README.md).
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { OTP_LENGTH, OTP_RE } from "./otp.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
 const EXPECTED_COMMIT = (process.env.EXPECTED_COMMIT || "").trim();
-const QA_EMAIL = process.env.QA_EMAIL || "lee+CascadeQA@codynamics.com.au";
+// CAS-1907: a fresh plus-address per CI run (same mailbox, so the Graph read is unchanged) keeps one run's sends from
+// counting against the per-address resend cooldown of an earlier run. Local runs and runs without a run id keep the base address.
+const QA_BASE_EMAIL = process.env.QA_EMAIL || "lee+CascadeQA@codynamics.com.au";
+const QA_EMAIL = process.env.GITHUB_RUN_ID ? QA_BASE_EMAIL.replace("@", `-r${process.env.GITHUB_RUN_ID}@`) : QA_BASE_EMAIL;
 const PROMO = process.env.PROMO_CODE || "CASCADEFRIENDS";
 const SENDER = { staging: "Cascade Staging", production: "Cascade" }[ENV_];
 const FROM_ADDR = "alerts@cascademovies.com";
@@ -26,6 +30,22 @@ const missingMs = MS.filter(k => !process.env[k]);
 const emailBlocked = missingMs.length > 0;
 const MAILBOX = process.env.MS_MAILBOX || "lee@codynamics.com.au";
 const results = { env: ENV_, url: URL_, emailBlocked, missingSecrets: missingMs, emailChecks: "not run", steps: [] };
+
+// CAS-1907: every sign-in code request the site makes (POST /auth/v1/otp), with the status Supabase answered. When no
+// email arrives this says why: HTTP 429 over_email_send_rate_limit = rate-limited, never sent; HTTP 200 = accepted, so
+// it is a delivery problem. The app shows the code box on a 429 too (CAS-1242), so the box alone proves nothing.
+const otpCalls = [];
+function otpSummary(){
+  if(!otpCalls.length) return "no code request was seen from the site";
+  return otpCalls.map(c => `${c.at} HTTP ${c.status}${c.code ? " " + c.code : ""}`).join("; ");
+}
+function noEmailCause(){
+  const last = otpCalls[otpCalls.length - 1];
+  if(!last) return "no code request reached Supabase";
+  if(last.status === 429) return `RATE-LIMITED: Supabase refused the code request (HTTP 429${last.code ? " " + last.code : ""}), so no email was sent`;
+  if(last.status >= 400) return `SEND FAILED: Supabase answered the code request with HTTP ${last.status}${last.code ? " " + last.code : ""}`;
+  return `NOT DELIVERED: Supabase accepted the code request (HTTP ${last.status}) but no email reached the mailbox`;
+}
 
 function step(name){ results.steps.push(name); console.log(`[smoke] ${name}`); }
 function finish(){ try{ writeFileSync("smoke-result.json", JSON.stringify(results, null, 1)); }catch(e){} }
@@ -75,7 +95,7 @@ async function readSignInEmail(since){
     if(msg) return msg;
     await new Promise(res => setTimeout(res, 5_000));
   }
-  throw new Error(`EMAIL: no sign-in email reached ${QA_EMAIL} within 2 minutes of asking for the code`);
+  throw new Error(`EMAIL: no sign-in email reached ${QA_EMAIL} within 2 minutes of asking for the code - ${noEmailCause()} (code requests this run: ${otpSummary()})`);
 }
 
 function checkEmail(msg){
@@ -83,10 +103,14 @@ function checkEmail(msg){
   console.log(`[smoke] email subject: ${msg.subject}`);
   expect(addr.address && addr.address.toLowerCase(), `EMAIL: sender address was ${addr.address}, expected ${FROM_ADDR}`).toBe(FROM_ADDR);
   expect(addr.name, `EMAIL: sender name was "${addr.name}", expected "${SENDER}"`).toBe(SENDER);
-  const m = /^(\d{6}) is your Cascade sign-in code$/.exec(msg.subject || "");
-  expect(m, `EMAIL: subject was "${msg.subject}", expected "<six digits> is your Cascade sign-in code"`).not.toBeNull();
+  // CAS-1757: the subject is the fixed "Your Cascade sign-in code" (the code itself is in the body, CAS-1752: 8 digits).
+  // CAS-1771/1772: staging mail carries a "[Staging] " prefix; production mail must never carry it.
+  const wantSubject = ENV_ === "staging" ? "[Staging] Your Cascade sign-in code" : "Your Cascade sign-in code";
+  expect(msg.subject, `EMAIL: subject was "${msg.subject}", expected "${wantSubject}"`).toBe(wantSubject);
+  expect(/\[Staging\]/i.test(msg.subject || ""), `EMAIL: the [Staging] prefix must appear on staging only (env ${ENV_})`).toBe(ENV_ === "staging");
   const body = (msg.body && msg.body.content) || "";
-  expect(body.includes(m[1]), "EMAIL: the body does not contain the code from the subject").toBe(true);
+  const m = OTP_RE.exec(body);
+  expect(m, `EMAIL: the body does not contain a ${OTP_LENGTH}-digit sign-in code`).not.toBeNull();
   expect(/https?:\/\/\S*(confirm|verify|token|auth\/v1)/i.test(body),
     "EMAIL: the body holds a confirmation link - the site sent a confirm-your-email link instead of a code").toBe(false);
   return m[1];
@@ -111,6 +135,13 @@ test("real user on the deployed site", async ({ page }) => {
   page.on("console", m => { if(m.type() === "error" && !/Failed to load resource/.test(m.text())) problems.push(`console error: ${m.text().slice(0, 200)}`); });
   page.on("pageerror", e => problems.push(`page error: ${String(e).slice(0, 200)}`));
   page.on("requestfailed", r => { const t = (r.failure() || {}).errorText || ""; if(mine(r.url()) && !/ERR_ABORTED|cancelled/i.test(t)) problems.push(`request failed: ${r.method()} ${new URL(r.url()).pathname} ${t}`); });
+  page.on("response", async r => {
+    if(r.request().method() === "POST" && /\/auth\/v1\/otp/.test(r.url())){
+      let code = ""; try{ code = String((await r.json()).error_code || ""); }catch(e){}
+      let msg = ""; try{ const j = await r.json(); msg = String(j.msg || j.message || j.error_description || ""); }catch(e){}
+      otpCalls.push({ at: new Date().toISOString().slice(11, 19) + "Z", ms: Date.now(), status: r.status(), code, msg });
+    }
+  });
   page.on("response", r => { if(mine(r.url()) && r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.request().method()} ${new URL(r.url()).pathname}`); });
 
   step("0 clean up any earlier test account");
@@ -120,19 +151,27 @@ test("real user on the deployed site", async ({ page }) => {
     step(`1 wait for ${URL_} to serve commit ${EXPECTED_COMMIT || "(any)"}`);
     if(EXPECTED_COMMIT){
       const deadline = Date.now() + 15 * 60_000;
-      let seen = "";
-      const ok = () => seen && (EXPECTED_COMMIT.startsWith(seen) || seen.startsWith(EXPECTED_COMMIT));
+      let seen = "", seenBuild = 0;
+      // CAS-1712: runs are serialised, so by the time this commit's run starts a NEWER push has often deployed over it
+      // (site "ahead" of EXPECTED_COMMIT) and waiting for equality never succeeds. The build counter in version.json only
+      // goes up, so a site at or past this checkout's own build contains this commit. Older builds still wait.
+      let wantBuild = 0;
+      try{ wantBuild = Number(JSON.parse(readFileSync("version.json", "utf8")).build) || 0; }catch(e){}
+      const ok = () => seen && (EXPECTED_COMMIT.startsWith(seen) || seen.startsWith(EXPECTED_COMMIT) || (wantBuild > 0 && seenBuild >= wantBuild));
       while(Date.now() < deadline){
         try{
           // version.json is where deployed-smoke.yml takes EXPECTED_COMMIT from; build-info.js can carry a different stamp.
           const r = await fetch(`${URL_}version.json?t=${Date.now()}`, { cache: "no-store" });
-          const m = /commit["']?\s*:\s*["']([0-9a-f]{7,40})["']/.exec(await r.text());
+          const txt = await r.text();
+          const m = /commit["']?\s*:\s*["']([0-9a-f]{7,40})["']/.exec(txt);
+          const b = /build["']?\s*:\s*(\d+)/.exec(txt);
           seen = m ? m[1] : "";
+          seenBuild = b ? Number(b[1]) : 0;
           if(ok()) break;
         }catch(e){}
         await new Promise(res => setTimeout(res, 15_000));
       }
-      expect(ok(), `DEPLOY: ${URL_} still serves commit "${seen || "unknown"}" after 15 minutes, expected ${EXPECTED_COMMIT}`).toBeTruthy();
+      expect(ok(), `DEPLOY: ${URL_} still serves commit "${seen || "unknown"}" after 15 minutes (build ${seenBuild}), expected ${EXPECTED_COMMIT} (build ${wantBuild})`).toBeTruthy();
     }
 
     // 2. environment
@@ -154,9 +193,8 @@ test("real user on the deployed site", async ({ page }) => {
     const cta = page.locator("#oafCta");
     await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
     await cta.click();
-    await expect(page.locator("#oafWhereOpts")).toBeVisible();
-    await page.locator('#oafWhereOpts .obopt[data-val="cinema"]').click();
-    await page.locator('#oafWhereOpts .obopt[data-val="rent"]').click();
+    await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
+    await page.locator('.agetile[data-val="18plus"]').click();
     await cta.click();
     await expect(page.locator("#oafSvcStores")).toBeVisible();
     for(let i = 0; i < 20; i++){
@@ -164,10 +202,6 @@ test("real user on the deployed site", async ({ page }) => {
       const st = await page.evaluate(() => oafStep).catch(() => null);
       if(st === "favourites" && await page.evaluate(() => oafFavCount() === 0)) await page.locator("#oafFavGrid .favcell .favtoggle").first().click();
       else if(st === "topSvc") await page.locator("#oafTopSvcOpts .chip").first().click();
-      else if(st === "age") await page.locator('#oafAgeOpts .obopt[data-val="18plus"]').click();
-      else if(st === "partner") await page.locator('#oafPartnerOpts .obopt[data-val="no"]').click();
-      else if(st === "children") await page.locator('#oafChildrenOpts .obopt[data-val="no"]').click();
-      else if(st === "nameAgent") await page.locator("#oafNameInput").fill("Archie");
       await cta.click();
       await page.waitForTimeout(150);
     }
@@ -237,6 +271,10 @@ test("real user on the deployed site", async ({ page }) => {
     await page.locator("#notifyScreen .bigtoggle", { hasText: "Allow in-app notifications" }).click();
     await expect.poll(() => page.evaluate(() => notifyPrefs.inApp)).toBe(!inAppBefore);
     await page.waitForTimeout(3_000);   // let the change reach the database before signing out
+    // Sign-out asks "Some changes haven't saved yet. Sign out anyway?" while the account queue still owes a write,
+    // and Playwright dismisses that prompt, which cancels the sign-out. So wait until nothing is owed; if it never
+    // empties the sign-out below still fails visibly, the same as it would for a real user.
+    await expect.poll(() => page.evaluate(() => (window.CascadeAccountStore?.queue || []).length), { message: "PERSIST: changes were still unsent 30s after making them", timeout: 30_000 }).toBe(0);
     await page.locator("#notifyScreen .osback").click();
     await page.locator("#settingsScreen .osback").click();
 
@@ -249,11 +287,30 @@ test("real user on the deployed site", async ({ page }) => {
     await page.locator("#authSignOut").click();
     await expect(page.locator("#splash")).toHaveClass(/open/);
 
+    // Supabase allows one sign-in code per address per 60s; asking sooner returns HTTP 429 (the app handles it, but it
+    // would also mean no fresh email). A real user who signs back in this fast is rate-limited too, so wait it out.
+    // CAS-1918: measure from the last code request actually seen (not the click that started it, which can be well
+    // before the request reaches Supabase) and keep 65s between requests for the same address.
+    const lastReq = otpCalls.length ? otpCalls[otpCalls.length - 1].ms : started;
+    const sinceLastCode = Date.now() - lastReq;
+    if(sinceLastCode < 65_000) await page.waitForTimeout(65_000 - sinceLastCode);
     const signInStart = Date.now();
     await page.locator("#splashLogin").click();
     await page.locator("#authEmail").fill(QA_EMAIL);
+    const callsBefore = otpCalls.length;
     await page.locator("#authContinue").click();
     await expect(page.locator("#authCode"), "SIGNIN: no code box appeared when signing back in").toBeVisible({ timeout: 60_000 });
+    // If Supabase still refused (429), wait the interval it states (default 65s) and ask once more. A second refusal
+    // is left as the last request so the RATE-LIMITED cause is reported.
+    await expect.poll(() => otpCalls.length, { timeout: 15_000 }).toBeGreaterThan(callsBefore).catch(() => {});
+    const refused = otpCalls[otpCalls.length - 1];
+    if(otpCalls.length > callsBefore && refused.status === 429){
+      const m = /(\d+)\s*seconds?/i.exec(refused.msg || "");
+      const waitMs = ((m ? Number(m[1]) : 60) + 5) * 1000;
+      step(`5b code request refused (429); waiting ${waitMs / 1000}s then retrying once`);
+      await page.waitForTimeout(waitMs);
+      await page.locator("#authResend").click();
+    }
     const code2 = emailBlocked ? await fallbackCode() : checkEmail(await readSignInEmail(signInStart));
     await page.locator("#authCode").fill(code2);
     await page.locator("#authVerifyBtn").click();
@@ -262,7 +319,11 @@ test("real user on the deployed site", async ({ page }) => {
     await expect.poll(() => watchBusy(page), { timeout: 60_000 }).toBeGreaterThan(0);
 
     step("5c same lists, rating and setting after signing back in");
-    expect(await page.evaluate(() => cascades.map(c => c.name).join("|")), "PERSIST: lists differ after signing back in").toBe(listsBefore);
+    // The account's lists arrive in their own fetch, after the film cards (watchBusy) are already drawn, so read
+    // them only once they are present or the wait runs out; a list that never comes back still fails below.
+    await expect.poll(() => page.evaluate(() => cascades.length), { timeout: 30_000 }).toBeGreaterThan(0).catch(() => {});
+    const listsAfter = await page.evaluate(() => cascades.map(c => c.name).join("|"));
+    expect(listsAfter, `PERSIST: lists differ after signing back in (before: "${listsBefore}", after: "${listsAfter}")`).toBe(listsBefore);
     await expect.poll(() => page.evaluate(() => watched.size), { message: "PERSIST: the rating did not survive sign-out/in", timeout: 30_000 }).toBe(watchedBefore);
     expect(await page.evaluate(() => notifyPrefs.inApp), "PERSIST: the alert setting did not survive sign-out/in").toBe(!inAppBefore);
 

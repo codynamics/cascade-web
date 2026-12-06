@@ -12,6 +12,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 import monitor.__main__ as monitor_main
+from monitor.tests._held_guard import setUpModule, tearDownModule  # noqa: F401  CAS-1923
 from monitor.batches import batch_url, ensure_batch, sydney_date
 from monitor.catchup import STAGES, catchup_hits, due_users, suppress_caught_up
 from monitor.matching import Hit
@@ -309,7 +310,7 @@ class CatchUp(unittest.TestCase):
                 _row(2, "u1", 1, "Cinema One", moment="catchup", detail={"stage": "cinema"}),
                 _row(3, "u1", 2, "Coming One", moment="catchup", detail={"stage": "coming"})]
         copy = push_copy_for(rows, "Max")
-        self.assertEqual(copy["title"], "Max found 3 films for you")
+        self.assertEqual(copy["title"], "Cascade found 3 films for you")
         self.assertEqual(copy["body"], "Cinema One, Coming One and 1 more.")
         self.assertEqual(push_copy_for(rows[:2], "Max")["body"], "Cinema One and Streamer.")
         self.assertEqual(push_copy_for(rows[:1], "Cascade")["title"], "Cascade found 1 film for you")
@@ -335,12 +336,12 @@ class CatchUp(unittest.TestCase):
                         scores_fn=lambda ids: {i: 80 for i in ids}, target_user="user-A")
         to, subject, html, text = send.call_args.args[:4]
         self.assertRegex(subject, r"found \d+ films? for you$")
-        order = [html.index(h) for h in ("In cinemas now", "On your streaming services", "Also found for you")]
+        order = [html.index(f">{h}</div>") for h in ("In Cinema", "Stream (included)", "Also found for you")]   # CAS-2010: the app's own sections
         self.assertEqual(order, sorted(order))
-        self.assertNotIn("Coming to cinemas", html)               # an empty group is left out
+        self.assertNotIn(">Upcoming</div>", html)                 # an empty group is left out
         see_all = f"dl=alerts:batch:{batch['id']}&src=email&cmp=catchup_alert&cta=see_all"
         self.assertGreaterEqual(html.replace("&amp;", "&").count(see_all), 2)
-        self.assertLess(html.index("See all in Cascade"), html.index("In cinemas now"))
+        self.assertLess(html.index("See all in Cascade"), html.index(">In Cinema</div>"))
         self.assertGreater(html.rindex("See all in Cascade"), html.rindex("View in Cascade"))
         self.assertEqual(html.count("View in Cascade"), 4)
         for needle in ("Cinema Opener", "Stream Arrival", "Rent Riser", "Weekend Past", ">80<", "<img"):

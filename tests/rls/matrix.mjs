@@ -72,7 +72,9 @@ const TABLES = parseTables(schemaSrc);
 // be readable before sign-in, CAS-1092/CAS-1108) — the only such table in schema.sql. Track it
 // explicitly so a new anon-read table is a decision (via checkPublicReadConsistency), not a
 // silent pass, and so app_config's own anon SELECT verdicts PASS instead of FAIL.
-export const PUBLIC_READ = new Set(['app_config']);
+// CAS-1912: qa_film_overlay is the second, also deliberate: the STAGING app reads the human-test film timeline with
+// the anon key (empty and never fetched in production; writes are service-role only).
+export const PUBLIC_READ = new Set(['app_config', 'qa_film_overlay']);
 
 export function parsePublicReadTables(src) {
   const tables = new Set();
@@ -96,9 +98,11 @@ export function checkPublicReadConsistency(parsed, declared = PUBLIC_READ) {
   return errors;
 }
 
-export function selectVerdict(table, total, publicRead = PUBLIC_READ) {
+export function selectVerdict(table, total, publicRead = PUBLIC_READ, status = 200) {
   if (publicRead.has(table)) {
-    if (total > 0) return { verdict: 'PASS', detail: 'expected public' };
+    // CAS-2038: a public table passes when the request succeeds, whatever the row count
+    // (a staging-only overlay such as qa_film_overlay is legitimately empty on production).
+    if (status >= 200 && status < 300) return { verdict: 'PASS', detail: 'expected public' };
     return { verdict: 'FAIL', detail: 'anon SELECT was rejected but the client needs this read' };
   }
   if (total === 0) return { verdict: 'PASS' };
@@ -147,7 +151,7 @@ async function probeSelect(table) {
     }
   }
   const total = rangeTotal(res);
-  return selectVerdict(table, total, PUBLIC_READ);
+  return selectVerdict(table, total, PUBLIC_READ, res.status);
 }
 
 function insertBody(table, columns) {

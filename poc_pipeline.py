@@ -3893,11 +3893,11 @@ def run(simulate_day: bool = False):
         print("   (none — run again with --simulate-day to see the alert path fire)")
 
 
-def _git(*args) -> str:
+def _git(*args, timeout: int = 10) -> str:
     """Best-effort git call from the repo dir; '' on any failure (no git, detached, etc.)."""
     try:
         r = subprocess.run(["git", *args], cwd=os.path.dirname(__file__),
-                           capture_output=True, text=True, timeout=10)
+                           capture_output=True, text=True, timeout=timeout)
         return r.stdout.strip() if r.returncode == 0 else ""
     except Exception:
         return ""
@@ -3948,41 +3948,128 @@ CATALOGUE_DROPPED_FIELDS = (
 )
 
 
+# CAS-2019: the catalogue is split. Field -> destination (the app code that reads it is in the commit message):
+#   DETAIL (opened card / film page only, sharded by tmdb_id): synopsis (full), videos, jw_link, trailers (full list)
+#   LIST carries synopsis trimmed to LIST_SYNOPSIS_CHARS, and trailers cut to the first key (the closed card's poster ▶)
+#   DROPPED (nothing in app_template.html reads them): release_dates, age_rating_src, wm_id, plus CATALOGUE_DROPPED_FIELDS
+CATALOGUE_DETAIL_FIELDS = ("synopsis", "videos", "jw_link", "trailers")
+CATALOGUE_UNREAD_FIELDS = ("release_dates", "age_rating_src", "wm_id")
+DETAIL_SHARDS = 64
+LIST_SYNOPSIS_CHARS = 160
+
+
+def _trim_synopsis(text):
+    if not isinstance(text, str) or len(text) <= LIST_SYNOPSIS_CHARS:
+        return text
+    return text[:LIST_SYNOPSIS_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+
+
+def list_record(m: dict) -> dict:
+    """The list-file form of one film: everything lists/cards/scoring/filters/search read, nothing else."""
+    skip = set(CATALOGUE_DROPPED_FIELDS) | set(CATALOGUE_UNREAD_FIELDS) | {"videos", "jw_link"}
+    r = {k: v for k, v in m.items() if k not in skip}
+    if "synopsis" in r:
+        r["synopsis"] = _trim_synopsis(r["synopsis"])
+    if isinstance(r.get("trailers"), list):
+        r["trailers"] = r["trailers"][:1]
+    return r
+
+
+def detail_record(m: dict) -> dict:
+    """The detail form: only the fields the list file trims or omits, and only when present."""
+    return {k: m[k] for k in CATALOGUE_DETAIL_FIELDS if m.get(k)}
+
+
+def encode_list(records: list[dict]) -> dict:
+    """Columnar form: {"keys": [...], "rows": [[absentIdx[], v0, v1, ...], ...]}. Key names appear once instead of
+    once per film (2.5 MB of the old file); offers are 4-tuples [service,type,price,format]. head loader
+    (catalogueBoot / __decodeCatalogue in app_template.html) rebuilds the exact objects."""
+    keys: list[str] = []
+    seen = set()
+    for r in records:
+        for k in r:
+            if k not in seen:
+                seen.add(k); keys.append(k)
+    rows = []
+    for r in records:
+        row = [[i for i, k in enumerate(keys) if k not in r]]
+        for k in keys:
+            v = r.get(k)
+            if k == "offers" and isinstance(v, list) and all(isinstance(o, dict) and set(o) <= {"service", "type", "price", "format"} for o in v):
+                v = [[o.get("service"), o.get("type"), o.get("price"), o.get("format")] for o in v]
+            row.append(v)
+        rows.append(row)
+    return {"keys": keys, "rows": rows}
+
+
+def decode_list(payload: dict) -> list[dict]:
+    """Inverse of encode_list (the JS decoder mirrors this; tests use it to read the published file)."""
+    keys, out = payload["keys"], []
+    for row in payload["rows"]:
+        absent = set(row[0]); r = {}
+        for i, k in enumerate(keys):
+            if i in absent:
+                continue
+            v = row[i + 1]
+            if k == "offers" and isinstance(v, list):
+                v = [{"service": o[0], "type": o[1], "price": o[2], "format": o[3]} if isinstance(o, list) else o for o in v]
+            r[k] = v
+        out.append(r)
+    return out
+
+
+def _write_hashed(directory: str, stem: str, payload: bytes) -> str:
+    file_hash = hashlib.sha256(payload).hexdigest()[:12]
+    name = f"{stem}.{file_hash}.json"
+    with open(os.path.join(directory, name), "wb") as f:
+        f.write(payload)
+    return name
+
+
 def write_catalogue(records: list[dict], catalogue_date: str, generated_at: str | None = None) -> None:
-    """CAS-1101: alongside the inlined MOVIES payload, publish a compact content-hashed catalogue
-    file (client-read fields only, no indentation) plus a small pointer file at the site root, so
-    a data-only refresh doesn't have to re-ship all of index.html. Old hashed files are pruned,
-    keeping only the one just written and whatever the pointer named before this call.
+    """CAS-1101 / CAS-2019: publish a compact content-hashed LIST file (columnar, see encode_list) plus
+    DETAIL_SHARDS content-hashed detail shards (sharded by tmdb_id % DETAIL_SHARDS), and a small pointer file at
+    the site root naming them all. Hashed files named by the previous pointer are kept (an open tab may still be
+    mid-fetch); everything else in catalogue/ is pruned.
 
     generated_at : CAS-1237's precise UTC timestamp (see payload["generatedAt"] in run()) — None
                   for a caller that predates it. The app converts it to the viewer's own Sydney
                   calendar date for the header label; `catalogue_date` (the bare UTC date) stays
                   the pointer's `generated` field, unchanged, for every other reader."""
     os.makedirs(CATALOGUE_DIR, exist_ok=True)
-    prev_name = None
+    prev_names: set[str] = set()
     if os.path.exists(CATALOGUE_POINTER):
         try:
-            prev_file = json.load(open(CATALOGUE_POINTER, encoding="utf-8")).get("file")
-            prev_name = os.path.basename(prev_file) if prev_file else None
-        except (json.JSONDecodeError, OSError):
-            prev_name = None
+            prev = json.load(open(CATALOGUE_POINTER, encoding="utf-8"))
+            for f in [prev.get("file")] + list(((prev.get("detail") or {}).get("files")) or []):
+                if f:
+                    prev_names.add(os.path.basename(f))
+        except (json.JSONDecodeError, OSError, AttributeError):
+            prev_names = set()
 
-    trimmed = [{k: v for k, v in m.items() if k not in CATALOGUE_DROPPED_FIELDS} for m in records]
-    payload = json.dumps(trimmed, separators=(",", ":")).encode("utf-8")
-    file_hash = hashlib.sha256(payload).hexdigest()[:12]
-    file_name = f"catalogue.{file_hash}.json"
-    with open(os.path.join(CATALOGUE_DIR, file_name), "wb") as f:
-        f.write(payload)
+    payload = json.dumps(encode_list([list_record(m) for m in records]), separators=(",", ":"),
+                         ensure_ascii=False).encode("utf-8")
+    file_name = _write_hashed(CATALOGUE_DIR, "catalogue", payload)
+    file_hash = file_name.split(".")[1]
+
+    shards: list[dict] = [{} for _ in range(DETAIL_SHARDS)]
+    for m in records:
+        d = detail_record(m)
+        if d and m.get("tmdb_id") is not None:
+            shards[int(m["tmdb_id"]) % DETAIL_SHARDS][str(m["tmdb_id"])] = d
+    detail_files = []
+    for i, shard in enumerate(shards):
+        blob = json.dumps(shard, separators=(",", ":"), ensure_ascii=False, sort_keys=True).encode("utf-8")
+        detail_files.append(f"catalogue/" + _write_hashed(CATALOGUE_DIR, f"detail-{i:02d}", blob))
 
     with open(CATALOGUE_POINTER, "w", encoding="utf-8") as f:
         json.dump({"file": f"catalogue/{file_name}", "hash": file_hash,
                     "generated": catalogue_date, "generatedAt": generated_at,
-                    "count": len(records)}, f, separators=(",", ":"))
+                    "count": len(records),
+                    "detail": {"shards": DETAIL_SHARDS, "files": detail_files}}, f, separators=(",", ":"))
         f.write("\n")
 
-    keep = {file_name}
-    if prev_name:
-        keep.add(prev_name)
+    keep = {file_name} | {os.path.basename(x) for x in detail_files} | prev_names
     for name in os.listdir(CATALOGUE_DIR):
         if name not in keep:
             os.remove(os.path.join(CATALOGUE_DIR, name))
@@ -4006,7 +4093,8 @@ def build_html(records: list[dict] | None = None, provider_status: dict | None =
         print("! app_template.html not found — cannot build index.html"); return
     info = build_version_info(provider_status)
     html = open(TEMPLATE_FILE, encoding="utf-8").read()
-    html = html.replace("__MOVIES_JSON__", json.dumps(records))
+    # CAS-2018: the films are NOT inlined any more — index.html carries no catalogue. The app's loader fetches
+    # catalogue.json -> the content-hashed catalogue/catalogue.<hash>.json written by write_catalogue() below.
     # CAS-503 follow-up: __TODAY__ only feeds the baked BUILD_DATE stamp now (the app's live
     # "today" is computed at runtime). Stamp it from the catalogue's own `generated` date, not
     # the build machine's wall clock — the wall clock varies with whoever/wherever rebuilds
@@ -4153,6 +4241,16 @@ def _sync_ios_www():
         src = os.path.join(os.path.dirname(__file__), name)
         if os.path.exists(src):
             shutil.copyfile(src, os.path.join(IOS_WWW_DIR, name))
+    # CAS-2018: the catalogue is no longer inside index.html, so the bundle carries the pointer and the hashed
+    # file it names (same relative paths the web app fetches) — the installed app boots from these locally.
+    for name in ("catalogue.json",):
+        src = os.path.join(os.path.dirname(__file__), name)
+        if os.path.exists(src):
+            shutil.copyfile(src, os.path.join(IOS_WWW_DIR, name))
+    www_cat = os.path.join(IOS_WWW_DIR, "catalogue")
+    if os.path.isdir(CATALOGUE_DIR):
+        shutil.rmtree(www_cat, ignore_errors=True)
+        shutil.copytree(CATALOGUE_DIR, www_cat)
 
 
 def run_build_html() -> int:
@@ -4170,6 +4268,30 @@ def run_build_html() -> int:
     return 0
 
 
+# CAS-1602: the build number may never go below the last one shown on staging (4160). A count below this
+# means the clone was shallow (Cloudflare Pages clones depth 1, so the count came out as 1).
+BUILD_FLOOR = 4160
+
+
+def _deployed_build_number(sha: str) -> int:
+    """Commit count of `sha`'s history, after making sure the clone is not shallow.
+    Raises RuntimeError rather than returning a small number it cannot trust (CAS-1602)."""
+    if _git("rev-parse", "--is-shallow-repository") == "true":
+        # `fetch --unshallow` over a full history needs far longer than _git's 10s default.
+        _git("fetch", "--unshallow", "--quiet", timeout=300)
+        if _git("rev-parse", "--is-shallow-repository") == "true":
+            _git("fetch", "--depth=2147483647", "--quiet", "origin", timeout=300)
+        if _git("rev-parse", "--is-shallow-repository") == "true":
+            raise RuntimeError("clone is still shallow after fetching full history; the commit count would be wrong")
+    count = _git("rev-list", "--count", sha)
+    if not count.isdigit():
+        raise RuntimeError(f"git rev-list --count {sha} returned {count!r}")
+    n = int(count)
+    if n <= BUILD_FLOOR:
+        raise RuntimeError(f"commit count {n} is not above the last shown build {BUILD_FLOOR}; history looks truncated")
+    return n
+
+
 def stamp_deploy() -> int:
     """`python poc_pipeline.py --stamp-deploy` (CAS-1600): rewrite ONLY version.json and build-info.js
     from the commit being deployed, so the served stamp always names the code actually served.
@@ -4177,10 +4299,8 @@ def stamp_deploy() -> int:
     names an older commit. Run at deploy time (Cloudflare Pages build command), never committed:
     it does not touch index.html, the catalogue or anything build-check compares.
     commit : CF_PAGES_COMMIT_SHA when the host exposes it, else git HEAD.
-    build  : commit count of the history (a shallow clone is unshallowed first), so two different
-             deployed commits never share a number."""
-    if _git("rev-parse", "--is-shallow-repository") == "true":
-        _git("fetch", "--unshallow", "--quiet")
+    build  : commit count of the full history (CAS-1602: unshallowed with a long timeout). If it cannot
+             be worked out the step exits non-zero — it never falls back to a small or stale number."""
     try:
         info = json.load(open(VERSION_JSON, encoding="utf-8"))
     except Exception:
@@ -4189,12 +4309,13 @@ def stamp_deploy() -> int:
     sha = (os.environ.get("CF_PAGES_COMMIT_SHA") or "").strip()
     if sha:
         cur["commit"] = sha[:7]
-        count = _git("rev-list", "--count", sha)
-        if count:
-            cur["build"] = int(count)
-    if cur["commit"] == "unknown" or not cur["build"]:
-        print("! cannot work out the deployed commit/build — leaving the committed stamp as is")
-        return 0
+    try:
+        if cur["commit"] == "unknown":
+            raise RuntimeError("cannot work out the deployed commit")
+        cur["build"] = _deployed_build_number(sha or "HEAD")
+    except RuntimeError as e:
+        print(f"::error::stamp-deploy failed: {e}", file=sys.stderr)
+        return 1
     if "providers" in info:
         cur["providers"] = info["providers"]
     with open(VERSION_JSON, "w", encoding="utf-8") as f:

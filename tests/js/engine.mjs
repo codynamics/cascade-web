@@ -136,7 +136,7 @@ if(typeof window.CascadeAuth === "undefined"){
 }
 ;globalThis.__ENGINE__ = {
   membClassifyPurchase, membBuy, membRestore, membRowActive, membLoadEntitlement, membGateCheck, membEnsureMember, membPriceLine, membFineText, membCtaLabel,
-  membAccountPlanText, openOnbMembership, openMembership, membShowInviteOnly, membPromoHTML, get membPromoHeld(){ return membPromoHeld; },
+  membPromoApplied, membAccountPlanText, openOnbMembership, openMembership, membShowInviteOnly, membPromoHTML, membOfferHTML, membPriceLineHTML, OB_MEMB_BENEFITS, get membPromoHeld(){ return membPromoHeld; },
   get membEnt(){ return membEnt; }, get membGated(){ return membGated; }, get membLastMessage(){ return membLastMessage; },
   MOVIES, CASCADE, STATUS_LABEL, SHOWABLE_N,
   // CAS-1327: TRACK_MIN is the agent score track's own floor — exported so scripts/scoreable_shim.mjs
@@ -453,7 +453,7 @@ if(typeof window.CascadeAuth === "undefined"){
   cascades,
   // CAS-1549: the first run's own draft + commit, driven by qa/sim/build_account.mjs. oafState is reassigned
   // wholesale by oafOpen, so it is set through a setter; oneAgentBuildDraft/oneAgentCommit are the app's own.
-  oneAgentBuildDraft, oneAgentCommit, ONE_AGENT_SETUP_STYLES,
+  oneAgentBuildDraft, oneAgentCommit, ONE_AGENT_SETUP_STYLES, oamMigrateReleasesV5,
   setOafState(v){ oafState = v; },
   cascadeToRow: c => window.CascadeShape.cascadeToRow(c),
   get onbFlow(){ return onbFlow; },
@@ -634,7 +634,7 @@ if(typeof window.CascadeAuth === "undefined"){
   get movingBatch(){ return movingBatch; },
   get alertBatches(){ return alertBatches; }, setAlertBatches(v){ alertBatches = v; },
   openBatchView: (...a) => window.openBatchView(...a), closeBatchView: () => window.closeBatchView(),
-  batchViewRows, batchControlsHTML, batchBandHTML, batchDateLabel, toDecideBatches, toDecideCount, toDecideHTML,
+  batchViewRows, batchControlsHTML, batchBandHTML, batchDateLabel,
   noteBatchAnswer, updateMovingBadge, WATCH_LEVEL_SHORT_LABEL,
   location,
   get watchPrefs(){ return watchPrefs; },
@@ -822,7 +822,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // catalogueHash is reassigned wholesale on every successful swap (never mutated in place), so it's
   // exposed through a getter/setter like watchPrefs/flowKind elsewhere in this file — a test resets it to
   // null to simulate a fresh load, or reads it back to assert a swap actually landed.
-  pollCatalogue,
+  pollCatalogue, applyStagingOverlay, applyOverlayRows,
   get catalogueHash(){ return catalogueHash; },
   setCatalogueHash(v){ catalogueHash = v; },
   // CAS-1194: reRegisterPushIfGranted is window-assigned-adjacent (a plain top-level async
@@ -864,9 +864,9 @@ if(typeof window.CascadeAuth === "undefined"){
   // MOOD_MAX is the mood-row cap the visibility helper below also gates on; oamSvcChipLabel is the mood
   // sheet's/Find's own short service-chip label (the prefill's own name fallback reads it too) — exported
   // directly so a test can assert each against a fixture rather than re-deriving them.
-  // CAS-1593: a list's own genre levels — the five-stop snap, the level reader, the draft (for tick/level edits)
-  // and the sheet's row/Set-all renderers, exported so list-levels.test.mjs can assert them directly.
-  snapPct, oamMoodLevel, oamStyleRowHTML, oamAllBoxHTML, oamDraftTicked, oamApplyLevelStop, OAM_LEVEL_STOPS,
+  // CAS-1690: a list's genre state (Off / Include / Favourite), its favourites reader, the draft's tick reader and
+  // the onboarding grid renderer the list sheet reuses — exported so list-favourites.test.mjs can assert them.
+  oamMoodGenreState, oamMoodFavs, oamDraftTicked, OAM_INCLUDE_PCT, OAM_FAV_BOOST, oafFavGridCellsHTML,
   get oamDraft(){ return oamDraft; },
   oamMoodFromDraft, MOOD_MAX, oamSvcChipLabel,
   // CAS-1400: the genre|keyword mode resolver.
@@ -891,7 +891,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // lift's own +5 — exported so a test can assert each directly, the same convention oaBar/oneScore above
   // use. oamWilRankInMood is "Where it lists"'s own per-film rank within a mood's Best-N cut, exported so a
   // test can assert it stays honest to oamApplyShowCap's watched-doesn't-count rule.
-  oaFav, oamOrderScore, OAM_FAV_LIFT, oamWilRankInMood,
+  oaFav, oamOrderScore, oamWilRankInMood,
   // CAS-1411: the cross-mood check and the shared Watched-selection helper it now swaps in.
   oamFilmShownInMood, moodWatchedSel, oamWilStageKeyFor, REVIEW_STEPS,
   // CAS-1379: filmMatchesSearch is the shared title/director/cast matcher Find's findSortedRows and the
@@ -923,16 +923,22 @@ if(typeof window.CascadeAuth === "undefined"){
 /** Read index.html, take its ONE classic engine script, and evaluate it against the stub DOM. */
 export function loadEngine({ htmlPath = path.join(ROOT, "index.html"), localStorageStore } = {}){
   const html = fs.readFileSync(htmlPath, "utf8");
-  const open = html.indexOf("<script>");
-  if(open < 0) throw new Error(`no classic <script> found in ${htmlPath}`);
+  // CAS-2018: the engine is the inert #appMain block now (the catalogueBoot loader injects it once the catalogue
+  // has arrived); there is no inline catalogue any more, so the harness plays the loader's part below.
+  const TAG = '<script type="text/plain" id="appMain">';
+  const open = html.indexOf(TAG);
+  if(open < 0) throw new Error(`no #appMain engine <script> found in ${htmlPath}`);
   const close = html.indexOf("</script>", open);
   if(close < 0) throw new Error(`unterminated <script> in ${htmlPath}`);
-  const src = html.slice(open + "<script>".length, close);
+  const src = html.slice(open + TAG.length, close);
   // A truncated or reshaped build would silently give us a tiny "engine" that passes everything, so refuse
   // anything that obviously isn't it.
   if(src.length < 200000) throw new Error(`engine script is only ${src.length} chars — is this a real build?`);
 
   const ctx = makeContext(localStorageStore);
+  // CAS-2018: what index.html used to inline — movies.json's own records — handed over as window.__CATALOGUE__,
+  // so MOVIES is the same filled array, synchronously, that every test has always seen.
+  ctx.__CATALOGUE__ = JSON.parse(fs.readFileSync(path.join(ROOT, "movies.json"), "utf8")).movies;
   const sandbox = vm.createContext(ctx);
   vm.runInContext(src + EXPORTS, sandbox, { filename: `${path.basename(htmlPath)}#engine`, timeout: 120000 });
   const api = ctx.__ENGINE__;

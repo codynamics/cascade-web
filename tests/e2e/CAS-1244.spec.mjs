@@ -26,11 +26,20 @@ async function toWatchScreen(page){
 
 async function seedFilm(page, { cascadeId, id, title, status }){
   await page.evaluate(({ cascadeId, id, title, status }) => {
-    MOVIES.push({ tmdb_id: id, title, status: [status], offers: [] });
+    // _fixture keeps rederiveStatuses() (rerun by every catalogue poll / date roll) from rewriting the
+    // hand-set status of a film that has no cinema_date; language "xx" always passes the taste baseline.
+    // Same shape cas752.spec.mjs uses for its synthetic films.
+    MOVIES.push({ _fixture: true, language: "xx", availability_confidence: "confirmed", genres: [], age_rating: null,
+      tmdb_id: id, title, status: [status], offers: [] });
     const e = entryFor(id);
     e.pinnedTo = [cascadeId];
     e.wins = { in_cinema: true };
     e.winsSource = { in_cinema: "manual" };
+    // One-agent model (CAS-1341): a list admits a film by its own rules, and `pinnedTo` no longer decides
+    // membership — an unscored, genreless synthetic film matches none. Hand-add it to the current list
+    // (mood.in is an explicit pick that filmInOneAgentMood honours first), so both stages really list one.
+    const mood = currentOamMood();
+    if(mood && !(mood.in || []).includes(id)) mood.in = [...(mood.in || []), id];
   }, { cascadeId, id, title, status });
 }
 
@@ -40,6 +49,8 @@ test.afterEach(async ({ page }) => {
       const i = MOVIES.findIndex(m => m.tmdb_id === id);
       if(i >= 0) MOVIES.splice(i, 1);
       delete notify[id];
+      const mood = currentOamMood();
+      if(mood && Array.isArray(mood.in)) mood.in = mood.in.filter(x => x !== id);
     });
   }, ALL_FILMS);
 });

@@ -63,11 +63,14 @@ test("CAS-1186 AC5: typing filters by title with a matching count, an unmatched 
   const sample = await page.evaluate(() => MOVIES.find(m => m.title.length >= 6).title.slice(0, 4));
   await runSearch(page, sample);
   const expectedCount = await page.evaluate(
-    q => MOVIES.filter(m => m.title.toLowerCase().includes(q.toLowerCase())).length, sample);
+    q => MOVIES.filter(m => filmMatchesSearch(m, q.trim().toLowerCase())).length, sample);
   expect(await findCount(page)).toBe(expectedCount);
+  // The search matches title, director and cast (filmMatchesSearch), so each shown row must satisfy that, not a title-only test.
   const allMatch = await findRows(page).evaluateAll(
-    (els, q) => els.every(el => (el.querySelector(".titletext, .stubname")?.textContent || "")
-      .toLowerCase().includes(q.toLowerCase())),
+    (els, q) => els.every(el => {
+      const m = MOVIES.find(x => x.tmdb_id === Number(el.id.replace("card-", "")));
+      return !!m && filmMatchesSearch(m, q.trim().toLowerCase());
+    }),
     sample);
   expect(allMatch).toBe(true);
 
@@ -125,7 +128,12 @@ test("CAS-1186 AC8: no console errors across open, page, search and close", asyn
   await page.waitForTimeout(300);
   await runSearch(page, "the");
   await page.waitForTimeout(200);
-  await page.locator("#findSearchClear").click();
+  // The search box scrolls with the list, so after the scroll-to-bottom above it is covered by result cards.
+  await page.locator("#findScreen").evaluate(el => { el.scrollTop = 0; });
+  // CAS-1698: on the ios project a result card's .cfoot still intercepts pointer events at the × after the
+  // scroll-to-top (CI run 46081628369), so Playwright's hit-test never lets a real click through. This test
+  // is about console errors, not hit-testing, so fire the button's own click and let clearFindSearch() run.
+  await page.locator("#findSearchClear").evaluate(el => el.click());
   await page.locator("#moviesBtn").click();
 
   expect(errors).toEqual([]);

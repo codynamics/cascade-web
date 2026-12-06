@@ -664,3 +664,40 @@ test("S14: a signed-in client's usage_events insert succeeds with queueUsageEven
   expect(otherInsert.error, "a signed-in user must not be able to attribute a usage_events row to another user")
     .toBeTruthy();
 });
+
+// CAS-1679: the signed-in reload-persistence half of tests/e2e/taste.spec.mjs's CAS-1594 case. A guest device keeps
+// no agent of its own, so that e2e test can no longer reload; here the account holds the agent, so a score-adjustment
+// step must reach the server and survive a real reload.
+test("S15: a Taste score-adjustment step saves to the server and survives a reload", async ({ page }) => {
+  const email = testEmail("s15");
+  const user = await createTestUser(email);
+  const [seededAgent] = await seedCascades(user.id, [{ name: "Blockbusters" }]);
+
+  await gotoIntegrityFresh(page);
+  await signInFromSplash(page, email);
+  await settleListing(page);
+
+  await openAgentsScreenFromNav(page);
+  await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
+  const row = page.locator('.oarow[data-style="Drama"]');
+  await row.locator(".oarowleft").click();
+  const step = row.locator('.oacstep[data-step="-10"]').first();
+  await expect(step).toBeVisible();
+  const key = await step.getAttribute("data-key");
+  await step.click();
+  const readLocal = () => page.evaluate(k => oneAgentCriteria().combo[k], key);
+  await expect.poll(readLocal).toBe(-10);
+
+  await page.evaluate(() => window.CascadePersistence.syncNow());
+  await expect.poll(async () => {
+    const criteria = await liveCascadeCriteria(seededAgent.id);
+    return criteria && criteria.combo ? criteria.combo[key] : undefined;
+  }, { timeout: 15_000 }).toBe(-10);
+
+  await page.reload();
+  await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
+  await settleListing(page);
+  await expect.poll(async () => {
+    try { return await readLocal(); } catch(e){ return undefined; }
+  }, { timeout: 15_000 }).toBe(-10);
+});

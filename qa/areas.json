@@ -14,7 +14,42 @@
  {
   "id": "onboarding",
   "group": "Cascade app",
-  "name": "Onboarding questions",
+  "name": "Onboarding v2 (who, services, genres, agent ready, become a member)",
+  "applies": [
+   "bench",
+   "phone",
+   "production",
+   "real",
+   "review"
+  ]
+ },
+ {
+  "id": "cinema-list",
+  "group": "Cascade app",
+  "name": "Cinema releases list and Me list made by onboarding",
+  "applies": [
+   "bench",
+   "phone",
+   "production",
+   "real",
+   "review"
+  ]
+ },
+ {
+  "id": "no-agent-name",
+  "group": "Cascade app",
+  "name": "No agent names anywhere (app, email, push)",
+  "applies": [
+   "bench",
+   "production",
+   "real",
+   "review"
+  ]
+ },
+ {
+  "id": "tut-banners",
+  "group": "Cascade app",
+  "name": "Tutorial banners (day one, 3 visits, dismiss, glow)",
   "applies": [
    "bench",
    "phone",

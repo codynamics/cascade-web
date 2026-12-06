@@ -1,35 +1,34 @@
-"""CAS-1567: the day-7 recap - "Your first week with <agent>".
+"""CAS-1567 / CAS-2026: the day-7 recap - "Your first week with Cascade".
 
 Who: every account whose sign-up was exactly RECAP_DAY Sydney calendar days before the 17:00 email phase's own
-Sydney date, once. "Once" is durable - the member's alert batch for that Sydney date is kind `recap` with
+Sydney date, once. "Once" is durable - the member's recap batch for that Sydney date (kind `recap`) has
 `emailed_at` set (monitor.batches) - never a run-local flag; a failed send leaves it unstamped, so a re-run the
 same day retries and a later day never sends one (day 8 is not day 7).
 
-What (all from the member's own ledger and verdicts; nothing invented):
-  alerted    distinct films the ledger alerted since sign-up
-  to_decide  of those, films with no `answer` on any ledger row and no user_films verdict (watched or Never)
-  ratings    the member's Watched verdicts (the app's own five Watched keys)
-  films      up to RECAP_MAX_FILMS still-to-decide films, newest first
+What (CAS-2026: a SNAPSHOT of what Cascade is watching, never a relist of the week's alerts):
+  genres  the genres the member has alerts switched on for, with which windows (Cinema / Rent / Stream)
+  films   the films the member switched an alert on for by hand, each with the window it waits for and where
+          the film is now
 
-Every film the recap names gets a ledger row in the recap batch (moment `recap`), so Email = Alerts holds. Those
-rows are written already-pushed: the recap has NO push (Lee, 25 Nov 2026).
+It is its own batch and its own email: a same-night window alert keeps its own alert batch and its own alert
+email, and the recap never touches either. The recap batch holds no ledger rows (it names no alert), has no push
+(Lee, 25 Nov 2026), and `emailed_at` is stamped on it only after the send.
 """
 from __future__ import annotations
 
 import datetime as _dt
-import uuid
 
 from .answer_links import WATCHED
 from .batches import ensure_batch, sydney_date
 
 RECAP_DAY = 7
-RECAP_MAX_FILMS = 5
-RECAP_MOMENT = "recap"
-RATING_KEYS = frozenset(d["key"] for d in WATCHED)
+RECAP_MOMENT = "recap"   # historic ledger moment of the pre-CAS-2026 recap rows; still excluded from alert counts
+RATING_KEYS = frozenset(d["key"] for d in WATCHED)   # the app's own five Watched keys (monitor.tasteline reads it)
+RECAP_HEADLINE = "Your first week with Cascade"
 
-
-def agent_headline(agent_name: str) -> str:
-    return f"Your first week with {agent_name}"
+# film_watch window key -> the member-facing word; one order everywhere.
+WINDOW_LABELS = {"in_cinema": "Cinema", "premium": "Rent", "rent": "Rent", "stream": "Stream"}
+AL_LABELS = (("cinema", "Cinema"), ("rent", "Rent"), ("stream", "Stream"))
 
 
 def _sydney_day(ts) -> _dt.date:
@@ -54,85 +53,73 @@ def due_users(store, now: _dt.datetime) -> list:
         if (today - signed_up).days != RECAP_DAY:
             continue
         fetch = getattr(store, "fetch_alert_batch", None)
-        batch = fetch(uid, today.isoformat()) if callable(fetch) else None
+        batch = fetch(uid, today.isoformat(), recap=True) if callable(fetch) else None
         if batch and batch.get("kind") == "recap" and batch.get("emailed_at"):
             continue
         out.append(str(uid))
     return out
 
 
-def compute(user_id, ledger_rows, user_film_rows, created_at, now: _dt.datetime) -> dict:
-    """The recap's numbers and the still-to-decide ledger rows, newest first (see the module header).
-    `ledger_rows` is the member's whole ledger; recap rows themselves are never counted as alerts."""
-    since = str(created_at or "")
-    alerts = [r for r in ledger_rows
-              if r.get("moment") != RECAP_MOMENT and str(r.get("found_at") or "") >= since]
-    alerted = {str(r.get("movie_id")) for r in alerts}
-    mine = [r for r in user_film_rows if str(r.get("user_id")) == str(user_id)]
-    decided = {str(r.get("movie_id")) for r in mine}
-    decided |= {str(r.get("movie_id")) for r in alerts if r.get("answer")}
-    newest: dict = {}
-    for r in alerts:
-        mid = str(r.get("movie_id"))
-        if mid in decided:
+def _window_words(keys) -> list:
+    """Member-facing window words for film_watch keys, de-duplicated, in Cinema / Rent / Stream order."""
+    words = {WINDOW_LABELS[k] for k in keys if k in WINDOW_LABELS}
+    return [w for w in ("Cinema", "Rent", "Stream") if w in words]
+
+
+def where_now(movie: dict) -> str:
+    """Where a film is right now, from the catalogue's own status list ("" when the catalogue does not know)."""
+    status = set((movie or {}).get("status") or [])
+    if "included_streaming" in status:
+        return "Streaming now"
+    if status & {"rental", "pvod"}:
+        return "Out to rent"
+    if "in_cinema" in status:
+        return "In cinemas now"
+    if "upcoming" in status:
+        return "Coming to cinemas"
+    return "Not out yet"
+
+
+def snapshot(user_id, cascades, film_watches, today_by_id) -> dict:
+    """{"genres": [(genre, [window words])], "films": [{movie_id, title, windows, where}]} from the member's own
+    standing settings: the active agent's per-genre alert switches and the films ticked by hand (an `auto`
+    placement is the agent's, not the member's, so it is left out). Nothing is invented."""
+    mine = [c for c in (cascades or []) if str(c.get("user_id")) == str(user_id)
+            and c.get("active", True) and not c.get("deleted_at")]
+    v2 = [c for c in mine if (c.get("criteria") or {}).get("v") == 2]
+    genres: dict = {}
+    for c in (v2 or mine):
+        for genre, style in ((c.get("criteria") or {}).get("styles") or {}).items():
+            al = (style or {}).get("al") or {}
+            words = [label for key, label in AL_LABELS if al.get(key)]
+            if words:
+                have = genres.setdefault(str(genre), [])
+                have.extend(w for w in words if w not in have)
+    films = []
+    for w in film_watches or []:
+        if str(w.get("user_id")) != str(user_id):
             continue
-        key = (str(r.get("found_at") or ""), str(r.get("id") or ""))
-        if mid not in newest or key > newest[mid][0]:
-            newest[mid] = (key, r)
-    ordered = [r for _, r in sorted(newest.values(), key=lambda kv: kv[0], reverse=True)]
-    return {"alerted": len(alerted), "to_decide": len(ordered),
-            "ratings": sum(1 for r in mine if r.get("status") in RATING_KEYS),
-            "rows": ordered}
-
-
-def write_ledger(store, user_id, batch_id, rows, now: _dt.datetime) -> dict:
-    """One `recap` ledger row per named film in the recap batch (a re-run reuses the ones already written).
-    Born pushed (no push for the recap); `emailed_at` is stamped only after the send.
-    Returns {movie_id: ledger row id} for every named film."""
-    existing = {str(r.get("movie_id")): r.get("id")
-                for r in store.fetch_user_notifications(user_id)
-                if r.get("moment") == RECAP_MOMENT and str(r.get("batch_id")) == str(batch_id)}
-    fresh = []
-    for r in rows:
-        mid = str(r.get("movie_id"))
-        if mid in existing:
+        sources = w.get("sources") or {}
+        keys = [k for k in (w.get("windows") or []) if sources.get(k) != "auto"]
+        words = _window_words(keys)
+        if not words:
             continue
-        row = {"id": str(uuid.uuid4()), "user_id": user_id, "cascade_id": r.get("cascade_id"), "movie_id": mid,
-               "moment": RECAP_MOMENT, "cascade_name": r.get("cascade_name"), "title": r.get("title"),
-               "detail": {}, "found_at": now.isoformat(), "pushed_at": now.isoformat(), "batch_id": batch_id}
-        existing[mid] = row["id"]
-        fresh.append(row)
-    if fresh:
-        store.insert_notifications(fresh)
-    return existing
+        mid = str(w.get("movie_id"))
+        movie = today_by_id.get(mid) or {}
+        films.append({"movie_id": mid, "title": movie.get("title") or w.get("title") or f"Film {mid}",
+                      "windows": words, "where": where_now(movie)})
+    films.sort(key=lambda f: (f["title"].lower(), f["movie_id"]))
+    return {"genres": sorted(genres.items()), "films": films}
 
 
-def prepare(store, user_id, agent_name, today_by_id, cascades_by_id, now: _dt.datetime, skip_movie_ids=(),
-            write: bool = True):
-    """Build everything the email needs for one member: (recap dict for emailer.render_digest, recap ledger row
-    ids by film, recap batch id). With write=False (dry run) nothing is written and the batch id is None.
-    `skip_movie_ids` are films the same email already shows as ordinary alert cards - not repeated here."""
-    from .matching import Hit, agent_channels
-    from .transitions import Transition
-    created = (store.fetch_user_created_at() or {}).get(str(user_id))
-    stats = compute(user_id, store.fetch_user_notifications(user_id), store.fetch_user_films(), created, now)
-    skip = {str(m) for m in skip_movie_ids}
-    chosen = [r for r in stats["rows"] if str(r.get("movie_id")) not in skip][:RECAP_MAX_FILMS]
-    batch_id, row_ids = None, {}
+def prepare(store, user_id, cascades, today_by_id, now: _dt.datetime, write: bool = True):
+    """Build everything the recap email needs for one member: (the recap dict for emailer.render_recap, the recap
+    batch id). With write=False (dry run) nothing is written and the batch id is None. The recap batch is the
+    member's own `recap` batch for the Sydney date - separate from the night's alert batch - and holds no rows."""
+    snap = snapshot(user_id, cascades, store.fetch_film_watches() if callable(getattr(store, "fetch_film_watches", None))
+                    else [], today_by_id)
+    batch_id = None
     if write:
-        batch = ensure_batch(store, user_id, sydney_date(now), "recap", agent_headline(agent_name))
+        batch = ensure_batch(store, user_id, sydney_date(now), "recap", RECAP_HEADLINE)
         batch_id = str(batch["id"]) if batch else None
-        if batch_id:
-            row_ids = write_ledger(store, user_id, batch_id, chosen, now)
-    hits = []
-    for r in chosen:
-        mid = str(r.get("movie_id"))
-        t = Transition(movie_id=mid, title=r.get("title") or "", moment=RECAP_MOMENT, services=[], price=None,
-                       movie=today_by_id.get(mid) or {}, stage=None)
-        cascade = cascades_by_id.get(str(r.get("cascade_id"))) if r.get("cascade_id") else None
-        hits.append(Hit(user_id=str(user_id), cascade_id=r.get("cascade_id"),
-                        cascade_name=r.get("cascade_name") or agent_name, transition=t,
-                        channels=agent_channels((cascade or {}).get("criteria") or {})))
-    recap = {"agent": agent_name, "alerted": stats["alerted"], "to_decide": stats["to_decide"],
-             "ratings": stats["ratings"], "hits": hits, "batch_id": batch_id}
-    return recap, row_ids, batch_id
+    return {**snap, "batch_id": batch_id}, batch_id

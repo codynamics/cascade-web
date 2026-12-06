@@ -45,6 +45,7 @@ from .catalogue import load_catalogue_file, load_today
 from .journey import (JourneyStore, Sends, SetupFail, _ledger, _run_engine_find, _write_catalogue,
                       accounts_from_list, neutralise)
 from . import recap as recap_mod
+from . import tips as tips_mod
 from .phases import email_phase, push_phase
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -103,8 +104,12 @@ def check_day(exp: dict, obs: dict) -> list:
     else:
         if obs["new_batches"] or obs["new_rows"]:
             problems.append(f"expected no new alerts, got {obs['new_batches']} batch(es) / {obs['new_rows']} row(s)")
-        if obs["pushes"] or obs["mails"]:
-            problems.append(f"expected no push or email, got push={obs['pushes']} email={obs['mails']}")
+        # CAS-1756: on its tip day (Sydney day 3: awards, day 5: Streaming Analysis - the clock decides which
+        # simulated day that is) the account gets exactly the "Did you know?" email on its own: no push, no alert.
+        want_mails = 1 if obs.get("tip_due") else 0
+        if obs["pushes"] or obs["mails"] != want_mails:
+            problems.append(f"expected {'one tip email and no push' if want_mails else 'no push or email'}, "
+                            f"got push={obs['pushes']} email={obs['mails']}")
     # CAS-1592: the one-time "<agent> has learned something" line. A day's expectation says `"taste_line": true`
     # only for an account seeded with 10 Watched ratings and a 5+ point pair; every other day expects none.
     if obs.get("taste_lines") is not None and obs["taste_lines"] != (1 if exp.get("taste_line") else 0):
@@ -129,9 +134,15 @@ def _kinds(batches, kind):
 
 
 def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: bool = False, out=print,
-                  clock=None, expectations_dir=FIRSTDAYS_DIR, banner_fn=app_banner) -> int:
+                  clock=None, expectations_dir=FIRSTDAYS_DIR, banner_fn=app_banner, seed_ratings=None) -> int:
     """Days 0..10 for each account. `set_created_at(uid, iso)` moves an account's creation time (the real one
-    writes auth.users; tests pass the in-memory store's). Returns 0 (all PASS), 1 (any FAIL) or 2 (SETUP FAIL)."""
+    writes auth.users; tests pass the in-memory store's). Returns 0 (all PASS), 1 (any FAIL) or 2 (SETUP FAIL).
+
+    CAS-2002: an expectation file may carry `"seed_ratings": {"by_day": 6, "count": 10, "skew": true}`. At the start of
+    that day `seed_ratings(key, uid, cfg)` is called (it seeds the account's Watched ratings and returns a function that
+    puts them back, run at the end whatever happened). From then on the first day an email goes out must carry the taste
+    line exactly once and no later day may (so it is not a fixed day: the recap lands on day 7 or 8 by the clock).
+    Without a `seed_ratings` hook the seeding is skipped and the line is not expected."""
     uids = list(accounts.values())
     now_fn = clock or (lambda: _dt.datetime.now(_dt.timezone.utc))
     try:
@@ -144,9 +155,10 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
     if missing:
         out("SETUP FAIL firstdays: no created_at on record for account(s) " + ", ".join(missing))
         return 2
-    jstore = JourneyStore(store, accounts, send)
+    jstore = JourneyStore(store, accounts, send, live_catchup=True)   # CAS-1867
     catalogue = neutralise(catalogue)
     fails = 0
+    restores, owed = [], {}   # CAS-2002: seeded accounts' restore functions; accounts still owed the taste line
     patch = mock.patch.object(monitor_main, "_dt", _fake_datetime(now_fn)) if clock else contextlib.nullcontext()
     try:
         store.purge_journey_state(uids, NO_FILM)   # a clean start: no ledger rows, no catch-up batch
@@ -170,6 +182,13 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                                      for k in accounts])
                 for (k, uid), banner in zip(accounts.items(), banners):
                     exp = specs[k]["days"][str(day)]
+                    cfg = specs[k].get("seed_ratings")
+                    if cfg and day == cfg.get("by_day") and k not in owed:
+                        if seed_ratings is None:
+                            print(f"SKIP firstdays seed_ratings for {k} on day {day} (no fixture hook: the taste line is not checked)")
+                        else:
+                            restores.append(seed_ratings(k, uid, cfg))
+                            owed[k] = True
                     seen = set(_ledger(store, uid))
                     batches_before = store.fetch_alert_batches(uid)
                     sends.reset()
@@ -190,7 +209,9 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                         mails = len([m for m in sends.mails if emails.get(m[0]) == uid])
                     recap_due = exp.get("run", True) and (
                         recap_mod._sydney_day(now) - recap_mod._sydney_day(created)).days == recap_mod.RECAP_DAY
-                    obs = {"banner": bool(banner), "send": send, "recap_due": bool(recap_due),
+                    tip_due = exp.get("run", True) and (
+                        recap_mod._sydney_day(now) - recap_mod._sydney_day(created)).days in tips_mod.TIPS
+                    obs = {"banner": bool(banner), "send": send, "recap_due": bool(recap_due), "tip_due": bool(tip_due),
                            "new_recap_batches": len(_kinds(batches, "recap")) - len(_kinds(batches_before, "recap")),
                            "recap_rows": sum(1 for r in new_rows if r.get("moment") == recap_mod.RECAP_MOMENT),
                            "new_rows": len(new_rows),
@@ -200,6 +221,13 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                            "total_catchup_batches": len(_kinds(batches, "catchup")),
                            "pushes": pushes, "mails": mails,
                            "taste_lines": None if send else len([e for e in sends.taste_lines if emails.get(e) == uid])}
+                    if k in owed and not send:
+                        # CAS-2002: the first email after seeding carries the line once; every later one does not
+                        # CAS-1756: a tip-only email (no alerts) never carries the taste line
+                        carrier = obs["mails"] and not obs["tip_due"]
+                        exp = dict(exp, taste_line=bool(owed[k] and carrier))
+                        if owed[k] and carrier:
+                            owed[k] = False
                     problems = check_day(exp, obs)
                     fails += bool(problems)
                     out(f"{'FAIL' if problems else 'PASS'} firstdays account={k} day={day} "
@@ -208,9 +236,24 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                         f"banner={obs['banner']}" + (" - " + "; ".join(problems) if problems else ""))
         return 1 if fails else 0
     finally:
+        for restore in restores:   # CAS-2002: the accounts' own ratings, whatever happened above
+            try:
+                restore()
+            except BaseException as err:   # noqa: BLE001 - one failed restore must not skip the rest
+                out(f"WARN firstdays: could not restore seeded ratings: {err}")
         for k, uid in accounts.items():   # the accounts' real creation time, whatever happened above
             set_created_at(uid, originals[uid])
         store.purge_journey_state(uids, NO_FILM)
+
+
+def default_seed_ratings(key, uid, cfg):
+    """CAS-2002: seed the QA account's ratings on staging (qa.sim.ratings) and return the function that restores them."""
+    from qa.sim import ratings
+    from qa.sim.accounts import Api
+    api = Api(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_ROLE_KEY"], "")
+    state = os.path.join(tempfile.mkdtemp(prefix="firstdays-ratings-"), "ratings.json")
+    ratings.prepare(api, state, key, cfg.get("count", 10), cfg.get("skew", True))
+    return lambda: ratings.restore(api, state)
 
 
 def main(argv=None, store=None, catalogue=None, out=print, accounts=None, set_created_at=None) -> int:
@@ -250,7 +293,8 @@ def main(argv=None, store=None, catalogue=None, out=print, accounts=None, set_cr
     except SetupFail as err:
         out(f"SETUP FAIL: {err}")
         return 2
-    rc = run_firstdays(store, accounts, catalogue, set_created_at, send=args.send, out=out)
+    rc = run_firstdays(store, accounts, catalogue, set_created_at, send=args.send, out=out,
+                       seed_ratings=default_seed_ratings)
     out("firstdays: " + {0: "all PASS", 1: "FAIL", 2: "SETUP FAIL"}[rc])
     return rc
 

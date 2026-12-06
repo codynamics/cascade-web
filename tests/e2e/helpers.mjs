@@ -49,7 +49,11 @@ export function withActiveMember(script){
  * it registers its own config.js/esm.sh routes and a route added later always wins over one added earlier. */
 export async function gotoFresh(page){
   await page.goto("/index.html");
-  await page.evaluate(() => { try{ localStorage.clear(); }catch(e){} });
+  // CAS-1798: empty the first page's in-memory usage log as well as storage. A signed-in first page auto-starts the
+  // one-agent flow (afterSignIn) and logs onbstep_shown "oaf_welcome"; on navigating away its pagehide rewrites that
+  // in-memory log to cascade_log AFTER the clear, so the real page's log began with a stale welcome and the
+  // once-per-entry check saw it twice. Same cure as CAS-1611's freshLoad in analytics.spec.mjs, in the shared helper.
+  await page.evaluate(() => { try{ usageLog = []; }catch(e){} try{ localStorage.clear(); }catch(e){} });
   await page.goto("/index.html");
   // MOVIES and friends are top-level `const` in a classic script, so they live in the global LEXICAL scope
   // are NOT properties of window — `window.MOVIES` is undefined while a bare `MOVIES` resolves fine. Worth
@@ -255,16 +259,23 @@ export async function toShortlist(page, kind){
  * answer the flow's two gated opening questions (cinema, rent) instead of finishFlow()'s blind Continue loop
  * hanging on them for 90s (CAS-1099 requeue: that is exactly what S1/S6/S10 did before this split existed). */
 export async function walkToServices(page, kind){
-  // CAS-1344: the CAS-1347 one-agent flow — welcome, where, services. `kind` "stream" answers Renting only
-  // (no cinema), anything else answers cinema + renting, the same two answers the old walk gave.
+  // CAS-1691: welcome, who (age + partner answered; Under 18 / No keeps the walk short), services.
+  // `kind` is kept for callers' signatures; where-you-watch is no longer asked (all three windows are on).
   const cta = page.locator("#oafCta");
   await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");   // welcome
   await cta.click();
-  await expect(page.locator("#oafWhereOpts")).toBeVisible();             // where
-  if(kind !== "stream") await page.locator('#oafWhereOpts .obopt[data-val="cinema"]').click();
-  await page.locator('#oafWhereOpts .obopt[data-val="rent"]').click();
+  await answerWho(page);
   await cta.click();
   await expect(page.locator("#oafSvcStores")).toBeVisible();             // services
+}
+
+/** CAS-1699: answer the "Who watches movies with you?" step - the age pill, then tap the partner / kids tiles if wanted
+ * (both start unlit; the Young kids tile is disabled for Under 18). */
+export async function answerWho(page, { age = "18plus", partner = "no", children = "no" } = {}){
+  await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
+  await page.locator(`.agetile[data-val="${age}"]`).click();
+  if(partner === "yes") await page.locator('.whotile[data-who="partner"]').click();
+  if(children === "yes" && age === "18plus") await page.locator('.whotile[data-who="children"]').click();
 }
 
 /** Every card on the shortlist, as {name, countText, count}. */
@@ -297,7 +308,7 @@ export const ctaCount = page => ctaLocator(page).textContent().then(numberIn);
  * a roster-wide figure read off onbFlow.workingAgents, whichever generator committed it. */
 export async function finishFlow(page){
   // CAS-1344: from the services step (or wherever the caller left the one-agent flow) to membership:
-  // services -> favourites (one genre on) -> age -> partner (No) -> children (No) -> name -> done -> Start watching.
+  // CAS-1699: services -> favourites (one genre on) -> people -> done -> Start watching (who is answered by walkToServices).
   const cta = page.locator("#oafCta");
   const step = () => page.evaluate(() => oafStep);
   for(let i = 0; i < 20; i++){
@@ -307,18 +318,14 @@ export async function finishFlow(page){
       await page.locator("#oafFavGrid .favcell .favtoggle").first().click();
     } else if(st === "topSvc"){
       // Lee, 14 Nov: "which streaming service do you use most?" — pick the first.
+      await expect(page.locator("#oafScreen:not([data-busy])")).toBeVisible();   // CAS-1704: settled before tapping
       await page.locator("#oafTopSvcOpts .chip").first().click();
-    } else if(st === "age"){
-      await page.locator('#oafAgeOpts .obopt[data-val="18plus"]').click();
-    } else if(st === "partner"){
-      await page.locator('#oafPartnerOpts .obopt[data-val="no"]').click();
-    } else if(st === "children"){
-      await page.locator('#oafChildrenOpts .obopt[data-val="no"]').click();
-    } else if(st === "nameAgent"){
-      await page.locator("#oafNameInput").fill("Archie");
+    } else if(st === "who"){
+      await answerWho(page);
     }
     await cta.click();
     await page.waitForTimeout(120);
+    await page.waitForFunction(() => { const s = document.getElementById("oafScreen"); return !s || !s.hasAttribute("data-busy"); });
   }
   await expect(page.locator("#membScreen.open")).toBeVisible();
   // Lee, 14 Nov: the membership screen no longer prints a film count — return the done screen's own count.
@@ -330,7 +337,8 @@ export async function finishFlow(page){
  * onboarded, with an agent, having never seen it — exactly what every caller here just built) — so by
  * default this also clears it, Skip-tour, the same way a person impatient to see their own listing would.
  * Every caller except CAS-976's own spec wants the plain, uninterrupted listing; pass
- * { skipTutorial: false } to see the tour as it actually first appears.
+ * { skipTutorial: false } to see the tour as it actually first appears (starts it, as a banner tap would);
+ * { skipTutorial: "leave" } to touch nothing and observe what the app does by itself (CAS-1735).
  * CAS-1030: membStart() (app_template.html) only proceeds straight to the listing for a guest (or an
  * already signed-in) device — membNeedsEmail() is also true for a device with a REAL (fake or not)
  * Supabase config that hasn't signed in yet, in which case membScreen renders an #membEmail field
@@ -340,7 +348,7 @@ export async function finishFlow(page){
  * #membEmail never renders) — only cas913's own configured-but-signed-out scenario hits this, so
  * filling it here when present costs the other callers nothing. */
 export async function toListing(page, opts = {}){
-  const { skipTutorial = true } = opts;
+  const { skipTutorial = true, settleTimeout = 30_000 } = opts;
   const membEmail = page.locator("#membEmail");
   const needsEmail = await membEmail.count() > 0;
   if(needsEmail) await membEmail.fill("e2e-smoke@example.com");
@@ -357,9 +365,13 @@ export async function toListing(page, opts = {}){
     await page.locator(".membcta").click();
     expect(await page.evaluate(() => window.CascadeAuth.status)).toBe("signed-in");
   }
-  await expect(page.locator("#membScreen.open")).toBeHidden({ timeout: 30_000 });
-  await settleListing(page);
-  if(skipTutorial){
+  await expect(page.locator("#membScreen.open")).toBeHidden({ timeout: settleTimeout });
+  await settleListing(page, settleTimeout);
+  if(skipTutorial === false){
+    // CAS-1702: the tour no longer opens by itself after sign-up; callers that want to see it start it as a banner would.
+    await page.evaluate(() => startTutorialV2());
+  }
+  if(skipTutorial === true){
     const tour = page.locator("#tutScrim.open");
     // maybeStartTutorial() (already called synchronously above, inside membStartWork) schedules the
     // actual open via requestAnimationFrame(()=>requestAnimationFrame(startTutorial)) — a fixed
@@ -382,7 +394,7 @@ export async function toListing(page, opts = {}){
 }
 
 /** The listing streams its cards in batches, so wait for the count to stop moving. */
-export async function settleListing(page){
+export async function settleListing(page, timeout = 30_000){
   await page.waitForFunction(() => {
     const g = document.querySelectorAll("#groups .group").length;
     return g > 0 || document.querySelector("#groups .emptyres, #groups .empty");

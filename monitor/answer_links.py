@@ -84,7 +84,7 @@ def verify_token(secret: str, token: str, now: float = None):
 
 
 def answer_url(site_url: str, token: str) -> str:
-    return f"{site_url}{ANSWER_PATH}?t={token}"
+    return f"{site_url.rstrip('/')}/{ANSWER_PATH}?t={token}"
 
 
 class AnswerContext:

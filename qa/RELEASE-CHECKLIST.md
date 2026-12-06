@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-98 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+274 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -18,18 +18,56 @@
   - signing out and into another account never shows the first account's data
 - [ ] **ACCT-005** Row-level security matrix holds _(sql, auto)_
   - each role can read and write only the rows the matrix allows
+- [ ] **ACCT-006** Starred films never carry from one account to the next on the same device (CAS-1610) _(browser, auto)_
+  - sign-out clears the in-memory stars, no device copy of stars exists, and a new account shows none
+- [ ] **ACCT-017** About carries the data credits and the retired splash About page is gone _(unit, auto)_
+  - About shows the data credits; no stale About page remains
 - [ ] **ADMIN-001** Admin views render for an admin and are hidden from everyone else _(unit, auto)_
   - admin-only views are not reachable for a normal account
+- [ ] **ADMIN-002** Members list, member activity and onboarding views return every member to an admin and nothing to anyone else _(unit, auto)_
+  - admin_members, admin_member_activity and admin_member_onboarding return all members' rows for an admin, zero rows for a non-admin, and are denied to anon
+  - the member page reads the same views, so its data is gated the same way
+- [ ] **ADMIN-003** Member emails and cascades lists are admin-only and carry the fields the admin tabs read _(unit, auto)_
+  - admin_member_emails and admin_cascades return every member's rows to an admin and none to a non-admin
+  - the admin_*_list functions are SECURITY DEFINER with the analytics_admins guard and not executable by anon
+- [ ] **ADMIN-006** Admin views refuse a non-admin and anon outright _(unit, auto)_
+  - a non-admin gets zero rows and anon is denied on every admin view
+- [ ] **ADMIN-007** Admin member emails come from a function, not auth.users, and the admin views are read-only _(unit, auto)_
+  - an admin reads every member row; no public view depends on auth.users; admin views are SELECT only
+- [ ] **AGETILE-001** Who step age question reads How old are you? with the single line You can change this later in the app. (CAS-1709) _(browser, auto)_
+  - the who step shows the heading How old are you? and the one line You can change this later in the app.
+- [ ] **AGETILE-002** Two age tiles, 18 or over and Under 18, neither preselected (CAS-1709) _(browser, auto)_
+  - exactly two tiles, Under 18 and 18 or over, and neither is checked when the step opens
+- [ ] **AGETILE-003** Picking one age tile unpicks the other (CAS-1709) _(browser, auto)_
+  - tapping 18 or over checks it; tapping Under 18 then checks Under 18 and unchecks 18 or over
+- [ ] **AGETILE-004** The chosen age tile reads ✓ Selected in the same cyan as ✓ Added (CAS-1709) _(browser, auto)_
+  - the chosen tile reads ✓ Selected and the other reads Tap to choose
+  - the ✓ Selected colour equals the ✓ Added colour on My partner
+- [ ] **AGETILE-005** Age tiles carry no rating text (CAS-1709) _(browser, auto)_
+  - each tile shows only its label and its status line; no rating names such as PG, MA 15+ or R 18+
+- [ ] **AGETILE-006** No under-13 option and no age gate (CAS-1709) _(browser, auto)_
+  - no under-13 option, date-of-birth field or confirm-your-age prompt exists; choosing either tile lets the user continue (deliberate - launch is Australia-only)
+- [ ] **AGETILE-007** Continue is disabled until an age tile is chosen (CAS-1709) _(browser, auto)_
+  - Continue is disabled on the who step until one age tile is chosen, then enabled
+- [ ] **AGETILE-008** Under 18 greys out Young kids (CAS-1709) _(browser, auto)_
+  - choosing Under 18 sets Young kids aria-disabled and children to no; tapping it does nothing
 - [ ] **ALERTS-001** Alerts opens on Today first, then remembers the period for the session _(browser, auto)_
   - first open of a session is Today; after picking a period it stays; reload or sign-out returns to Today
 - [ ] **ALERTS-002** Alerts jump-to lands flush and re-render never flashes _(browser, auto)_
   - Jump to lands under the sticky chrome and is one-shot; the subtitle says agent for a one-agent account
 - [ ] **ALERTS-003** Alert moments and switches sync to the account _(unit, auto)_
   - turning a moment off on one device is off on the others
+- [ ] **ALERTS-006** From your email (CAS-1584): films are ordinary cards, no Watch On / Watched panels opened out _(unit, auto)_
+  - films in a From your email view show as ordinary cards with no Watch On / Watched panel opened under each
+  - each card's own buttons still answer the email
+  - the Alerts screen never shows a To decide row, and the Alerts tab badge counts unseen alert rows only
 - [ ] **FIND-001** Find lists any film by name regardless of agents, services or watched _(browser, auto)_
   - no agent/tab/service/watched/style narrowing applies in Find
 - [ ] **FIND-002** Find by person and by title behave as specified _(unit, auto)_
   - a person search returns that person's films; a title search ranks exact matches first
+- [ ] **FIND-006** Database search has a clear x inside the field that empties it and keeps the keyboard up _(browser, auto)_
+  - the x shows only while the field has text, sits inside the field's right end, tap target 44pt
+  - tapping it empties the field, clears the results and the saved search, hides the x and leaves the field focused
 - [ ] **FIRSTRUN-001** First-run flow never leaves a painted step hidden behind the app _(browser, auto)_
   - ?oneagent=setup opens #oafScreen and every step stays visible and tappable
   - handing control back mid-flow keeps the open class on #oafScreen
@@ -46,6 +84,17 @@
 - [ ] **FIRSTRUN-007** Signed-out cold load opens on the splash with no flash of the main nav _(browser, auto)_
   - an onboarded device with no stored session opens #splash at boot, with no frame of the app first
   - an onboarded device with a stored session opens the app, not the splash
+- [ ] **FIRSTRUN-008** Onboarding v2 - who tiles, services sections and favourite genres copy (CAS-1708 B) _(browser, auto)_
+  - Who watches movies with you? shows three tiles: Just me (Always on), My partner and Young kids (Tap to add, toggling to ✓ Added and back); Continue is disabled until age is answered
+  - Which services do you have? always shows the rental and streaming sections; no Where do you watch movies? step exists
+  - favourite genres: sub-line reads Switch on the genres you like. Make the ones you love a favourite.
+- [ ] **FIRSTRUN-009** Onboarding v2 - done screen has no agent name and no Cinema/Rent/Stream row, and sorts into Cinema releases (CAS-1708 B) _(browser, auto)_
+  - heading Your lists are ready. with Next: become a member and start watching.
+  - the YOUR AGENT IS WORKING FOR YOU box has only genres and services rows, no Cinema/Rent/Stream row, no agent name, no name field
+  - the list chips include Cinema releases and never Latest and Best
+- [ ] **FIRSTRUN-010** Onboarding v2 - Become a member and Check your email screens (CAS-1708 B) _(browser, auto)_
+  - CASCADE badge sits above a one-line Become a member heading; no Membership title
+  - Check your email: button reads Continue, no Membership title, Change email returns to the email entry
 - [ ] **INV-001** Invite arrival is recorded and a recipient sees the film and one question _(browser, auto)_
   - a ?inv=<token>#/film/<id> link shows the film and one Yes/No question on one screen
 - [ ] **INV-002** Sending an invite creates a real invites record, to one or several friends _(browser, auto)_
@@ -56,13 +105,23 @@
   - friends load from loadFriends(); the picker adds a person by name and email
 - [ ] **INV-005** Recommend Cascade sends one recommendation per selected person _(browser, auto)_
   - signed-in only; one recommendations row per recipient with an email; WhatsApp/SMS hand-off for the rest
+- [ ] **INV-019** Friends picker: tapping a friend row selects then deselects it, with no separate tick button _(unit, auto)_
+  - a friend row toggles on one tap; channel buttons show only once selected
+- [ ] **INV-020** Recommend Cascade: two friends sharing one email get a single recommendation, different emails get one each _(unit, auto)_
+  - no member is sent the same recommendation twice
 - [ ] **LISTS-001** Moods and lists round-trip and keep their sort _(unit, auto)_
   - a mood saved then reloaded is identical; its sort survives opening a cascade
 - [ ] **LISTS-002** A list can be created from a Find search _(unit, auto)_
   - Save as list from Find builds a mood with that search's people or genre
-- [ ] **LISTS-003** A list sets its own genre levels (five stops) and Set all genres _(browser, auto)_
-  - the list sheet shows a five-stop level row per genre and a Set all genres box, with no Override switch or Taste link
-  - tapping the junction between boxes 2 and 3 picks Top 10%; only the checkbox toggles a genre; Set all genres at 50% puts every ticked genre at Top 50%
+- [ ] **LISTS-003** A list sets each genre Off / Include / Favourite, with All on and All off _(browser, auto)_
+  - the list sheet shows the onboarding Off / Include / ♥ Favourite row per genre and All on / All off buttons, with no five-stop track, Override switch or Taste link
+  - tapping a genre's name toggles Off and Include; ♥ makes it a Favourite (orange) and its cards show ♥ in the genre line
+- [ ] **LISTS-005** Lists own their genres (CAS-1593, CAS-1690): no Override, Taste link or thumbs; row name toggles Off/Include; All on / All off _(browser, auto)_
+  - the My taste/Override segment, the Taste link and the read-only thumbs are gone from the list sheet
+  - tapping a row's name toggles it Off and Include
+  - All on turns every Off genre to Include and keeps Favourites; All off turns every genre Off
+- [ ] **LISTS-006** One tap changes the list after swiping the list row (CAS-1706) _(browser, auto)_
+  - after a swipe of the list row that fires no click, the next single tap on a list chip selects it
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_
@@ -86,7 +145,7 @@
   - the already-used message from MEMB_PROMO_MSG
 - [ ] **MEMB-012** Sign-up: already a member _(unit, auto)_
   - the already-a-member message from MEMB_PROMO_MSG
-- [ ] **MEMB-013** Sign-up: right code gives a free year (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **MEMB-013** Sign-up: right code gives a free year _(unit, auto)_
   - the account gets a free year
   - the code screen must not say "Start your free month"
 - [ ] **MEMB-014** Sign-up: invalid email _(unit, auto)_
@@ -95,14 +154,41 @@
   - an email that already has an account is handled without a duplicate
 - [ ] **MEMB-016** Sign-up: network failure shows the offline message _(unit, auto)_
   - the offline message shows, never "Failed to fetch"
-- [ ] **MEMB-017** Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **MEMB-017** Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1945) _(planned, manual)_
   - services, windows, taste, agent and lists are in user_prefs and in the app, before and after reload
 - [ ] **MEMB-018** Signed-out cold load goes straight to the splash (CAS-1577) _(browser, auto)_
-  - no flash of the main nav on a signed-out cold load
+  - no frame of the main nav paints on a cold load before the splash or onboarding (CAS-1753: shell hidden in the markup until boot decides); an onboarded signed-in account sees the nav and never the splash
 - [ ] **MEMB-019** The focused field stays above the keyboard on sign-up and agent-name screens (CAS-1579) _(device, manual)_
   - on iPhone the focused input is not covered by the keyboard on #membScreen and #oafScreen
+- [ ] **MEMB-025** Sign-up and sign-in code fields show the same number of digits as the emailed code _(unit, auto)_
+  - the Check your email code field (#membCode) and the sign-in dialog code field (#authCode) both take placeholder digits and maxlength from CASCADE_CONFIG.OTP_LENGTH (staging 6, production 8)
 - [ ] **NOTIF-001** Tapping a notification lands on Alerts, not the film page _(browser, auto)_
   - pushNotificationActionPerformed opens Alerts (Today)
+- [ ] **ONBV2-001** No agent name anywhere - a stored name 'Nova' appears on no screen and nothing sets one (CAS-1708 D) _(browser, auto)_
+  - with a stored agent name Nova, Watch, Lists, the list sheet, Taste, Alerts, Settings and the done screen never show Nova
+  - mentions read your agent / Your agent; no control names or renames the agent
+- [ ] **ONBV2-002** Tutorial banners from day one with the right copy; the tour does not start after sign-up (CAS-1708 E) _(browser, auto)_
+  - after sign-up the tour does not start and the user lands on Watch
+  - the banner reads New to Cascade? Take the tour, with 1 minute, a line about the screen, View tutorial and a close button
+- [ ] **ONBV2-003** Tutorial banner placement on Watch, Taste, Alerts and Database (CAS-1708 E) _(browser, auto)_
+  - Watch: under the status boxes, above the first section; Taste: under Built from your N verdicts; Alerts: above Period; Database: under the heading, above search
+- [ ] **ONBV2-004** Tutorial banner glow stops with reduced motion (CAS-1708 E) _(browser, auto)_
+  - the glow runs 3 iterations; with reduced motion there is no animation
+- [ ] **ONBV2-005** Tutorial banner visit rules - first 3 visits per screen, 10 minutes away is not a visit, close hides for the visit and counts (CAS-1708 E) _(browser, auto)_
+  - a visit is app open or return after 30+ minutes; each screen's banner shows on its first 3 visits, at most once per visit, counted per screen
+  - the close button hides the banner for that visit only and counts as one of the 3
+- [ ] **ONBV2-006** View tutorial starts that screen's tour and its banner never shows again (CAS-1708 E) _(browser, auto)_
+  - tapping View tutorial on Taste starts the Taste tour; after it, Taste's banner never returns
+- [ ] **ONBV2-C01** Cinema releases pinned list made by onboarding - only-cinema-releases on, Upcoming and In cinemas only, How far back 1 year (CAS-1708 C) _(unit, auto)_
+  - the pinned list is Cinema releases with the only-cinema-releases setting on; it shows only Upcoming and In cinemas films; How far back = 1 year
+  - every genre Include; onboarding Favourites are Favourite; genres Off in onboarding stay Include here
+- [ ] **ONBV2-C02** Me list matches onboarding; Partner and Family lists exist when partner / kids are on (CAS-1708 B, C) _(unit, auto)_
+  - the Me list matches onboarding exactly (Off / Include / Favourite) with How many = Best 80
+  - with partner and/or kids on, the Partner and Family lists exist with the genres the removed screens preselected
+- [ ] **ONBV2-C03** Existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed pinned list keeps its name (CAS-1708 C) _(unit, auto)_
+  - seeded moods through the migration function: a default Latest and Best becomes Cinema releases with the setting on; a renamed pinned list keeps its name with the setting on; Me list and how-far-back untouched
+- [ ] **ONBV2-C04** Alerts follow Favourite genres only, not Cinema releases' all-Include genres (CAS-1708 C) _(unit, auto)_
+  - rental and streaming alerts still fire although Cinema releases is cinema-only; all genres on in Cinema releases adds no alerts for non-favourites
 - [ ] **OPS-001** Static lint guards pass _(unit, auto)_
   - device parity, XSS sinks, review-prompt copy, device-key allowlist, password sign-in guard and QA drift all pass
 - [ ] **OPS-002** Data-quality checks block app-breaking catalogue defects _(unit, auto)_
@@ -119,10 +205,23 @@
   - the streaming total never double-counts a film on two services
 - [ ] **SVC-003** Language settings screen opens and saves _(browser, auto)_
   - #languagesScreen opens from Settings and the choice applies to the listing
+- [ ] **SVC-004** Settings foot shows the version line (CAS-1585, CAS-1600, CAS-1602) and never overflows sideways _(browser, auto)_
+  - a muted centred line at the foot of Settings, for example "Cascade 1.0.0 (build N) · Staging"; production shows nothing after the build number
+  - the numbers match the running build's BUILD_INFO on the web and in the iOS app (iOS half is checked by Lee on the device)
+  - no sideways scroll at 390px
+- [ ] **SVC-015** Starting a new Cascade clears leftover service picks, a signed-in device keeps its own _(unit, auto)_
+  - service choices never leak from a previous run into onboarding
+- [ ] **SVC-016** Service analysis lists: only-here and marginal films are sorted and match the counts _(unit, auto)_
+  - each listed film belongs to exactly the stated service(s) and the lists match the totals
 - [ ] **TASTE-001** Taste screen edits survive a reload _(browser, auto)_
   - changing taste on #agentsScreen persists in the account and is still there after reload
 - [ ] **TASTE-002** One-agent model - single owner, single score, taste profile _(unit, auto)_
   - there is one agent per account, one score box per film and a taste profile built from the answers
+- [ ] **TASTE-004** Taste is alerts and learning only (CAS-1594): no level sliders, one row per genre, stepped sub-genres _(unit, auto)_
+  - no level sliders and no MOVIE MINIMUM SCORE on Taste
+  - each genre has exactly one row showing Alerts on or No alerts plus a verdict count
+  - sub-genre steps: -10 sets -10 and Never marks it never
+  - applying a recommendation never changes a genre's level
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_
@@ -131,8 +230,31 @@
   - the score row and notify control steps are skipped, not pointed at an off-screen anchor
 - [ ] **TUT-004** Tutorial banner shows once and does not reappear after dismissal _(unit, auto)_
   - the banner follows the seen map and the visit flag
+- [ ] **TUT-005** Watch tutorial pointing (CAS-1581): arrow under Watch from the first frame, Me chip on step 5, card steady on steps 12-14 _(browser, auto)_
+  - step 2: the arrow is under Watch from the first frame and the card does not move while the other buttons fade
+  - step 5: the arrow points at the Me chip, never the screen edge (run with a member who has at least five lists)
+  - steps 12 to 14: the card appears once, below the film card, with no jump
+- [ ] **TUT-006** Bubble holds still after landing on every step of every tour (CAS-1590, CAS-1597, CAS-1599) _(browser, auto)_
+  - nothing moves 500 ms after the bubble shows, on every step of every tour; Invite step 1's bubble appears once, after the card has settled
+  - no step is skipped
+- [ ] **TUT-028** Watch tutorial rings sit over visible targets and no stale ring remains (CAS-1739) _(browser, auto)_
+  - every Watch step, at 390x844 and desktop width: each ring and trail outline is inside the app column over a target that is visible in its scrolling strip, and only the current step's targets and trail are outlined
+- [ ] **TUT-029** Database tutorial step 4 spotlights a Where it lists panel with the button its text names (CAS-1744) _(browser, auto)_
+  - play the Database tutorial to the Where it lists step: the outlined result carries a Show in Watch or Add it to… button whenever any result does, and the step text only promises a button when a result has one
+- [ ] **TUT-030** Database tutorial rings only each step's own targets, never other nav tabs (CAS-1746) _(browser, auto)_
+  - play the Database tutorial: step 1 rings only the Database tab (not Taste, Alerts or Watch), and at every step no other nav tab carries a ring
+- [ ] **TUT-031** Tutorials rows show Started / ✓ Watched from the tour's own progress _(browser, auto)_
+  - a fresh account's Tutorials rows carry no chip; skipping a tour part-way shows Started; finishing with Done shows ✓ Watched in the ✓ Added cyan; an old {played:true} record shows Started
+- [ ] **TUT-COPY** Every control a tutorial step names in bold is on screen at that step (CAS-1943) _(browser, auto)_
+  - each <b> name in a step's text is visible on screen at that step, so copy describing a removed control fails; four documented exemptions (an example list name, a closed-menu row, an icon glyph, a conditional button) are listed in the spec
 - [ ] **TUT-GEO** Every tour step lands on its target and holds still (390x844) _(browser, auto)_
   - ring on the target, arrow tip on the target, bubble on screen and clear of it, nothing moves 500 ms after the bubble shows, no step skipped. Any ticket that adds, removes or changes a tour step updates tests/e2e/tutorial-geometry.spec.mjs in the same commit
+- [ ] **TUT-RING** Tutorial ring is centred on its target at 390x844, on every step of every tour (CAS-1943) _(browser, auto)_
+  - after each step settles, the centre of the ring (#tutHole, or the union of the multi-target rings) is within 2px of the centre of the union of the step's target rects, on all six tours
+- [ ] **TUT-RING-INSET** Tutorial ring stays centred with a 47px top safe-area inset (CAS-1943) _(browser, auto)_
+  - with 47px of top padding on the page (the app's env(safe-area-inset-top) consumption, simulated), the ring centre is within 2px of the target-union centre on every step of every tour
+- [ ] **TUT-RING-SCROLL** Tutorial ring stays centred on its target after the page is scrolled mid-step (CAS-1943) _(browser, auto)_
+  - scroll the page during each step, wait for the scroll to end, and the ring centre is still within 2px of the target-union centre (the CAS-1941 late-scroll defect)
 - [ ] **WATCH-001** Header carries Watch, Alerts, Find and Agents in one row at every phone width _(browser, auto)_
   - four nav items share one row at 390 and 430 px, menu on the far right, one shared selected style
 - [ ] **WATCH-002** Watch top has two stage groups and moods, collapses only on a tap _(browser, auto)_
@@ -158,77 +280,399 @@
   - npm run test:engine exits 0
 - [ ] **WATCH-012** Accessibility scan of the five highest-traffic surfaces _(browser, auto)_
   - axe finds no violations on onboarding, Watch, Agents, Moving and the film card at 390x844
+- [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
+  - Me › Streaming on screen after every account load settles plus 3 s
+- [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_
+  - Me › Streaming on screen after every account load settles plus 3 s
+- [ ] **WATCH-LAND-C** A deep link on a cold open still wins over the Me › Streaming landing _(browser, auto)_
+  - the deep-linked film or list is not overridden by the landing
+- [ ] **WATCH-LAND-D** Cold open with no Me list lands on the first list after Cinema releases _(browser, auto)_
+  - the first list after Cinema releases is selected
+- [ ] **WATCH-SNAP-A** Signed-in open paints the server landing snapshot (top 5 cards + stage counts) before the catalogue, keeping nothing on the device (CAS-2020) _(browser, auto)_
+  - with the catalogue delayed 3 s the 5 snapshot cards and the stage counts are on screen first
+  - the live list replaces them with a short cross-fade; localStorage, IndexedDB and Cache Storage hold no snapshot or account data
 
 ## Part B
 
+- [ ] **ACCT-008** Review: Account at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Account screen (Menu -> Account): it shows sign-in details, sign-out, and the feedback row
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **ACCT-011** Review: Help at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Help screen (Menu -> Help): it shows help topics, the feedback form entry and any links
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **ACCT-014** Review: About at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the About screen (Menu -> About): it shows the app description, version, and the links to Privacy and support
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **ADMIN-004** Admin Dashboard, Members, Movie data and System health tabs read sensibly at a glance _(claude, manual)_
+  - Sign-in: a non-admin account is refused with a plain message; an admin account lands on the Dashboard
+  - Dashboard: the cards, onboarding, activation and retention figures are present, labelled, and none shows NaN, undefined or an empty box
+  - Members: the list shows every member with sign-up date and activity; opening a member shows their onboarding steps and activity
+  - Movie data: the cinema, upcoming and rental film counts and the catalogue date are present and plausible against the app
+  - System health: build, catalogue age, uptime probe and client errors are shown and readable
+  - no tab shows an agent name or a console error
 - [ ] **ALERTS-004** Every moment fires for forward progress only, once per film _(unit, auto)_
   - each moment fires exactly when the film enters it and never on backward progress
 - [ ] **ALERTS-005** Film journeys behave - 12 scripted journeys _(journey, auto)_
   - each journey's expected alerts (and non-alerts) match what the monitor produces day by day
+- [ ] **ALERTS-007** Review: the Alerts screen at 390x844 matches what was sent _(claude, manual)_
+  - on staging at 390x844 the Alerts screen lists each alert that was sent, with the same films and wording as the email, fully on screen
+  - film cards are ordinary cards; no agent name, no invented count or urgency
+  - no console error
+- [ ] **FIND-003** Review: Find at 390x844 - search results and film cards read right _(claude, manual)_
+  - on staging at 390x844 Find shows its search box and results with film cards fully on screen, nothing clipped
+  - a title search and a person search each return sensible results with plain copy, no agent name, no invented count
+  - no console error
 - [ ] **FIRSTDAYS-001** First-ten-days simulator expectations hold for accounts a-d _(firstdays, auto)_
   - each of the four first-days accounts gets exactly the alerts its expectation file lists, on the day it lists
 - [ ] **FIRSTDAYS-002** Catch-up alert is sent once for a new account, then daily alerts follow _(unit, auto)_
   - the catch-up digest uses kind catchup_alert and is not repeated the next day
-- [ ] **FIRSTDAYS-003** Day 0: the Watch tutorial starts by itself; Alerts is empty (planned: CAS-1583 follow-up check) _(planned, manual)_
-  - a new account's first Watch visit starts the Watch tutorial without a tap
-  - Alerts is empty and says "<agent> reports every morning"
+- [ ] **FIRSTDAYS-003** Day 0: the first Watch visit offers the Watch tutorial; Alerts is empty _(browser, auto)_
+  - a new account's first Watch visit offers the Watch tutorial (the New to Cascade? banner); it starts on a tap, not by itself (CAS-1702)
+  - Alerts is empty: it says "No alerts today." and "Nothing new yet. You'll see it here first.", with no film rows
+  - tapping the banner starts the Watch tutorial
 - [ ] **FIRSTDAYS-004** Day +1 catch-up: top 3 in cinemas, 5 coming, 10 streaming on the member's services _(firstdays, auto)_
   - top 3 in cinemas, top 5 coming to cinemas, top 10 streaming on the member's own services
   - watched films and empty groups are skipped
   - one push at 7:30 names the top two films
   - the 17:00 email lists only catch-up films not yet seen
   - the same stage is never announced twice
-- [ ] **FIRSTDAYS-005** Tutorial banner from day +1: hidden for good after a second ✕ _(browser, auto)_
+- [ ] **FIRSTDAYS-005** Tutorial banner from day one: first 3 visits per screen, at most one per visit (CAS-1702, replaces the day-2 / second-X rules) _(browser, auto)_
   - the banner shows only on a screen whose tutorial has not been played
-  - at most one banner per visit (a new visit is an app open or a return after 30+ minutes)
-  - after a second ✕ it never returns
-- [ ] **FIRSTDAYS-006** Rating reminder card from day +2 while fewer than 5 Watched ratings (planned: CAS-1583 follow-up check) _(planned, manual)_
+  - each screen's banner shows on its first 3 visits, at most once per visit, counted per screen (a new visit is an app open or a return after 30+ minutes)
+  - X hides the banner for that visit only and counts as one of the 3; it never ends the banners early
+- [ ] **FIRSTDAYS-006** Rating reminder card from day +2 while fewer than 5 Watched ratings _(unit, auto)_
   - the card is never a rating sheet and has a ✕
   - shown at most 3 times in total, counted in user_prefs.view.rnudge.rem
   - never in a visit that already showed a tutorial or banner
   - events taste_reminder_shown and taste_reminder_dismiss are recorded
-- [ ] **FIRSTDAYS-007** Taste card after 10+ ratings and a real adjustment of 5+ points (planned: CAS-1583 follow-up check) _(planned, manual)_
-  - the card says "<agent> has learned something" and names the strongest adjustment
-  - See Taste opens Taste
-  - shown once
+- [ ] **FIRSTDAYS-007** Taste card after 10+ ratings and a real adjustment of 5+ points _(browser, auto)_
+  - with 10 skewed ratings the card says "Your agent has learned something" and names the strongest adjustment (the app's own text)
+  - See Taste opens the Taste screen (alerts and learning only, CAS-1594)
+  - shown once, whether it was opened or dismissed
   - events taste_card_shown, taste_card_open and taste_card_dismiss are recorded
+  - with 10 ratings and no 5-point adjustment no card shows
 - [ ] **FIRSTDAYS-008** Day +7 first-week recap email "Your first week with <agent>" _(unit, auto)_
   - merged into the 17:00 email with no push
   - lists films alerted and up to 5 still to decide (newest first, with the Watch On / Watched buttons), rating count as one text line
   - batch kind recap; each named film has a ledger row and the recap has its own view in Alerts
   - sent even with nothing left ("You're all caught up.")
   - sent once: a failed send retries the same day, days 6 and 8 never send it
-- [ ] **FIRSTDAYS-009** Across all ten days: at most one email and one push a day; one card or banner per visit (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **FIRSTDAYS-009** Across all ten days: at most one email and one push a day; one card or banner per visit _(unit, auto)_
   - no account gets more than one email or one push on any day
   - at most one card or banner per visit, never a pop-up
 - [ ] **FIRSTDAYS-010** A push or email link opens its own "From your email" view in Alerts _(browser, auto)_
-  - the view has the band, an All alerts button and a To decide row until every film is answered
+  - the view has the band and an All alerts button; the Alerts screen never shows a To decide row
   - an emailed film stays in its view, tagged Watched, after it is watched
-- [ ] **FIRSTDAYS-011** Never: any one-off rating exercise (planned: CAS-1583 follow-up check) _(planned, manual)_
+- [ ] **FIRSTDAYS-011** Never: any one-off rating exercise _(unit, auto)_
   - no "Seen any of these?" sheet, no rating push and no rating email prompt on any day
   - finding one fails the run
 - [ ] **FIRSTDAYS-012** Buttons: wording in emails and Alerts is exactly the app's _(unit, auto)_
   - Watch On: Cinema, Premium, Rent, Stream, Never (Premium, Rent and Cinema only when switched on for that member)
   - Watched: Wow!, Watch Again, Enjoyed, So-so, Disliked
-  - an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with "Open in Cascade", and removes the film from To decide in the app
+  - an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with "Open in Cascade", and records the answer in the app
+- [ ] **FIRSTDAYS-013** Taste line in an alert email (CAS-1592): once, with See Taste, never an extra email or push _(unit, auto)_
+  - with 10 or more Watched ratings AND a strongest genre-pair adjustment of 5 points or more, the next alert email already going out (recap included) carries once "<agent> has learned something", the app's own line (for example "Sci-fi with Thriller is up 6 from your ratings") and a "See Taste" link (cmp=taste_line)
+  - it never causes an extra email or a push, and the following day's email does not repeat it
+  - no rating prompts
+- [ ] **FIRSTDAYS-014** Negative: with 9 ratings, or a best adjustment of 4, no taste line appears _(unit, auto)_
+  - with 9 Watched ratings no taste line is in the email and the shim is not asked
+  - with 10 ratings but a best adjustment under 5 points no taste line is in the email
+- [ ] **FIRSTDAYS-015** A failed send does not count as sent: the taste line goes in the next successful email _(unit, auto)_
+  - a failed send does not record the line as sent; the next successful email carries it once
+- [ ] **FIRSTDAYS-016** Condensed first-days run: account a reaches 10 skewed ratings by day 6 and its email carries the taste line once _(firstdays, auto)_
+  - account a is seeded with 10 skewed Watched ratings by day 6 (qa.sim.ratings, put back after the run), so the first 17:00 email after that (the day-7 recap, on day 7 or 8 by the clock) carries the taste line once
+  - no later email carries it; a seeded account whose first email lacks the line is a FAIL
+- [ ] **FIRSTDAYS-017** Review: the day-N banners and emails a new member gets read right, in order, on staging _(claude, manual)_
+  - at 390x844 on staging, for a freshly aged first-days account, each day's banner shows the right day's copy, once, and does not cover what it describes
+  - each day's email matches the expectation file for that day: right alerts, plain copy, no agent name, no invented count or urgency
+  - the order of banners and emails across days 0-10 matches qa/firstdays/*.json
+- [ ] **INV-007** Review: Invite link landing at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open an invite link landing (?inv=<token>#/film/<id>): it shows the film and one Yes/No question on one screen
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **INV-010** Review: Friends at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Friends screen (Menu -> Friends): it shows the friends list or its empty state and the add-person picker
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **INV-013** Review: Invites at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Invites screen (Menu -> Invites): it shows sent invites with replies, or its empty state
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **INV-016** Review: Recommend at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Recommend screen (Menu -> Recommend): it shows the film and recipient pickers and the send controls
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **MEMB-020** Review: sign-up screen at 390x844 reads clearly, in order, and a valid promo code shows the right state _(claude, manual)_
+  - on staging at 390x844 the sign-up screen shows its heading, email field, promo box and primary button in that order, with no clipped or overlapping text
+  - the copy is truthful: no invented count, urgency or timer, and no agent name
+  - after a valid promo code the box shows the accepted state and the price/free-month copy matches the code; an invalid code shows a plain message and does not block sign-up
+  - no console error
+- [ ] **MEMB-021** Review: sign-out then sign-in returns the member to where the flow expects _(claude, manual)_
+  - on staging at 390x844 the sign-in screen shows the email field and the emailed-code step with plain copy and a way back
+  - signing out from the Menu lands on the splash with no flash of the main nav
+  - signing in again with an emailed code (a lee+ staging address only) returns to the app on the screen the member left, with their data present
 - [ ] **NOTIF-002** Daily and unseen alert digests render one card per film with tracked links _(unit, auto)_
   - every link carries src=email and cmp=<kind>; Watch On / Watched buttons are signed answer links
 - [ ] **NOTIF-003** Badge clears and push re-registers on sign-in _(unit, auto)_
   - opening Alerts clears the badge; signing in re-registers the push token
+- [ ] **NOTIF-005** Review: the alert email reads right and matches the Alerts screen _(claude, manual)_
+  - a staging alert email (lee+ address only) has plain copy, correct films and buttons, no agent name and no invented count or urgency
+  - the films and wording match what the Alerts screen shows for the same alert
+- [ ] **ONBREV-001** Review: onboarding - Welcome at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Welcome step (first step after the splash)
+  - right means: the welcome copy and the button to continue read correctly and make sense as the start of setup; the heading, any intro line and the primary button are all visible
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-002** Review: onboarding - Who watches movies with you? at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Who watches movies with you? step
+  - right means: the question, the Me / Partner / Family style choices and the age tiles read correctly; choices respond to a tap and show a selected state; the step makes sense after Welcome
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-003** Review: onboarding - Which services do you have? at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Which services do you have? step
+  - right means: the question and the list of streaming, rental and store services read correctly; a tapped service shows a selected state; the footer button stays reachable and the list scrolls inside the step without hiding the button
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-004** Review: onboarding - Which streaming service do you use most? at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Which streaming service do you use most? step, reached only after choosing 2 or more streaming services (with 0 or 1 it is skipped)
+  - right means: the question reads correctly and lists only the streaming services chosen on the previous step; one can be chosen; the step is skipped with fewer than 2 streaming services
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-005** Review: onboarding - Your favourite genres at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Your favourite genres step
+  - right means: the heading and the genre grid read correctly; genres respond to a tap with a clear selected state; the grid fits the screen or scrolls without clipping the heading or the button
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-006** Review: onboarding - A favourite actor or director? at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the A favourite actor or director? step
+  - right means: the heading, the search field and the chosen-people chips read correctly; typing shows results; the step is clearly optional and can be passed; the keyboard does not hide the field
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-007** Review: onboarding - Your agent is ready at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Your agent is ready step
+  - right means: the copy refers to your agent (never a name such as Nova); the chips summarising the choices wrap without a lone chip on a row; the count shown is truthful for the choices made
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-008** Review: onboarding - Become a member at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Become a member step
+  - right means: the benefit rows, the price and the sign-up fields read correctly and truthfully with no invented urgency or count; the email field and button sit high and clear of the keyboard; the legal line and the Have a promo code? link are visible; nothing is entered or purchased
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **ONBREV-009** Review: onboarding - Check your email at 390x844 - copy, layout and place in the flow _(claude, manual)_
+  - on staging at 390x844 with a fresh lee+ address, open the Check your email step, reached with a fresh lee+ address on staging
+  - right means: the copy tells the user a code was sent to the address entered and what to do next; the code field and the resend / change email options are visible and not clipped; the step makes sense after Become a member
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll; no console error
+  - the step makes sense in the flow: it follows from the step before and leads to the next one
+- [ ] **CINLIST-001** Review: Cinema releases list and Me list at 390x844 - titles, empty state, copy and lists make sense (CAS-1869) _(claude, manual)_
+  - on staging at 390x844 with an account that has just finished onboarding, open Watch: the list chips show Cinema releases and the Me list, each opens and shows films
+  - the Cinema releases list shows only Upcoming and In cinemas films; titles and copy are truthful and read sensibly; an empty list explains what to do
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **NONAME-001** Review: no agent name on Watch, Alerts, Database or Taste at 390x844 - nothing asks for, shows or renames an agent name (CAS-1870) _(claude, manual)_
+  - on staging at 390x844 with an account that has finished onboarding, open Watch, Alerts, Database and Taste in turn: none shows an agent name, a name field or a rename control
+  - copy that refers to the agent reads 'your agent' / 'Your agent' only; no console error
+- [ ] **TUTBAN-001** Review: day-one tutorial banners on Alerts, Database and Taste at 390x844 - copy, placement, X hides one banner, height holds (CAS-1871) _(claude, manual)_
+  - on staging at 390x844 with an account that has just finished onboarding, open Alerts, Database and Taste in turn: each shows its own tutorial banner with truthful copy and a View tutorial control
+  - tapping X on one banner hides only that banner; the other screens still show theirs
+  - at 390px height the banner does not push the main content off screen or clip it (CAS-1814); no sideways scroll, no console error
+- [ ] **SVC-006** Review: Services at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Services screen (Menu -> Services): it shows the service list, its toggles and their saved state
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **SVC-009** Review: Settings at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Settings screen (Menu -> Settings): it shows the settings rows, the language entry and the build line at the foot
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
+- [ ] **SVC-012** Review: Analysis at 390x844 - titles, empty state, copy and links make sense _(claude, manual)_
+  - on staging at 390x844 open the Analysis screen (Menu -> Analysis): it shows the totals and lists, their titles and empty states
+  - titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works
+  - no sideways scroll, nothing clipped, no console error
 - [ ] **TASTE-003** Agent behaviour suite passes (node and python halves) _(agent-suite, auto)_
   - npm run test:agents exits 0 - every PASS/FAIL line in qa-agents-report.txt is PASS or an agreed SKIP
+- [ ] **TASTE-005** Review: Taste screen at 390x844 - sliders and genre levels read right _(claude, manual)_
+  - on staging at 390x844 the Taste screen shows each genre with its level control fully on screen, nothing clipped or overlapping
+  - setting a level and Never shows the matching state and plain copy; no agent name, no invented count or urgency
+  - no console error
+- [ ] **TUT-009** Review: Watch tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Watch tour (tour:watch) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-011** Review: Lists (moods) tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Lists (moods) tour (tour:moods) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-014** Review: Alerts tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Alerts tour (tour:alerts) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - the Alerts tour has two steps: the Alerts tab, then the Period picker (Today, Week, 2 weeks, Month); step 2 names Period and Today, never a To decide row, and reads the same on an account with no alerts (CAS-2027)
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-017** Review: Database tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Database tour (tour:database) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-020** Review: Agent tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Agent tour (tour:agent) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-023** Review: Invite tutorial at 390x844 - every step shown, on target, card clear _(claude, manual)_
+  - on staging at 390x844 play the Invite tour (tour:invite) from Menu -> Tutorials: every step is shown, in order, none skipped
+  - each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands
+  - documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason
+  - no console error
+- [ ] **TUT-025** Review: Tutorials screen at 390x844 - all tours listed and each opens _(claude, manual)_
+  - on staging at 390x844 Menu -> Tutorials lists every tour with a plain title and short copy, nothing clipped, no invented count or urgency
+  - each row opens its tour; the seen state matches what was played
+  - no console error
+- [ ] **WATCH-013** Review: Watch at 390x844 - Cinema releases naming, film card and Watch On read right _(claude, manual)_
+  - on staging at 390x844 the Watch list shows the 'Cinema releases' naming, each film card's poster, title and Watch On control fully on screen with no clipped or overlapping text
+  - copy is truthful: no agent name, no invented count, urgency or timer
+  - opening Watch On on a card shows its levels clearly and tapping away closes it; no console error
 
 ## Part C
 
+- [ ] **ACCT-010** iPhone: Account - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the Account rows are tappable at 44px, the keyboard does not cover a focused field, and sign-out is reachable but not tapped
+- [ ] **ACCT-013** iPhone: Help - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the feedback form: the keyboard does not hide the message or email field, the image picker opens the photo library, and the Send button stays reachable
+- [ ] **ACCT-016** iPhone: About - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the Privacy and support links open (in-app or Safari) and return to Cascade; nothing is clipped by the notch or home indicator
+- [ ] **ALERTS-009** Phone: a push tap opens Alerts on the iPhone, and Alerts scrolls cleanly _(lee-phone, manual)_
+  - tapping a Cascade push on the iPhone opens the app on the Alerts screen showing that alert
+  - the Alerts list scrolls smoothly and nothing sits under the safe-area
+- [ ] **FIND-005** Phone: Find on the iPhone - keyboard, scroll and film card _(lee-phone, manual)_
+  - on the iPhone the search box opens the keyboard without covering the results, the results scroll smoothly and the film card opens and closes with one tap
+  - the header and nav stay inside the safe-area
+- [ ] **FIRSTDAYS-018** Phone: the first-day banner on the iPhone _(lee-phone, manual)_
+  - on a new account on the iPhone the first-day banner shows fully inside the safe-area, does not cover the header or nav, and dismisses with one tap
+  - scrolling the screen behind the banner does not move or clip it
+- [ ] **INV-009** iPhone: Invite link landing - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, open an invite link from Messages: the app or page opens on the film with the Yes/No question, with no sideways scroll
+- [ ] **INV-012** iPhone: Friends - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the contact picker or share sheet opens, the add-person form keyboard does not cover the fields, and cancelling adds nobody
+- [ ] **INV-015** iPhone: Invites - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the list scrolls smoothly under the sticky header, replies are readable, and the share sheet opens from an invite and can be cancelled
+- [ ] **INV-018** iPhone: Recommend - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the share sheet and WhatsApp/SMS hand-off open and can be cancelled without sending; the keyboard does not cover the recipient field
 - [ ] **LISTS-004** Long-pressing a genre row on iPhone never brings up the text magnifier _(lee-phone, manual)_
-  - press and hold a genre name or level track in the list sheet on iPhone; no magnifier or selection appears, and dragging a level still works
+  - press and hold a genre name in the list sheet on iPhone; no magnifier or selection appears
 - [ ] **MEMB-006** A real purchase in the TestFlight build unlocks membership _(lee-phone, manual)_
   - buying in the iOS build marks the account a member and the web build then admits the same account
+- [ ] **MEMB-024** Phone: sign-in on the iPhone - keyboard, code autofill and safe-area _(lee-phone, manual)_
+  - the email field and the code field stay above the keyboard when focused
+  - the emailed code offers iOS autofill from the email and signs in with one tap
+  - the sign-in screen respects the top and bottom safe-area (nothing under the notch or home bar)
 - [ ] **NOTIF-004** A real alert arrives on the phone as push and as email _(lee-phone, manual)_
   - the QA account receives the push and the email for one test alert, and the email buttons open the confirmation page
+- [ ] **CINLIST-002** iPhone: Cinema releases and Me lists - chip scroll, touch and list switching _(lee-phone, manual)_
+  - on the iPhone, the list chips on Watch scroll sideways with one finger, each chip is tappable at 44px, and switching between Cinema releases and Me list keeps the scroll position sensible
+  - the list's settings sheet opens, the keyboard does not hide a focused field, and nothing is clipped by the home bar
+- [ ] **TUTBAN-002** iPhone: tutorial banners on Alerts, Database and Taste - X is tappable, height behaviour holds _(lee-phone, manual)_
+  - on the iPhone with a new account, the banner on Alerts, Database and Taste shows once on first visit; X is tappable at 44px and hides only that banner
+  - the banner leaves room for the screen's content above the home bar and the keyboard does not cover Database search when focused (CAS-1814)
+- [ ] **SVC-008** iPhone: Services - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the toggles are comfortably tappable, the list scrolls and the sticky header stays clear of the notch
+- [ ] **SVC-011** iPhone: Settings - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, rows are tappable, the language screen opens and returns, and the build line at the foot is readable and not clipped by the home indicator
+- [ ] **SVC-014** iPhone: Analysis - touch, keyboard and share sheet _(lee-phone, manual)_
+  - on the iPhone, the totals and lists fit 390pt wide with no sideways scroll and scroll smoothly
+- [ ] **TASTE-007** Phone: Taste sliders on the iPhone - drag, scroll and safe-area _(lee-phone, manual)_
+  - on the iPhone each slider drags smoothly with a thumb and does not fight the page scroll
+  - the screen scrolls to the last genre and nothing sits under the home indicator
+- [ ] **TUT-007** iPhone: Watch tutorial step 5 points at the Me chip and the bubble holds still _(device, manual)_
+  - on the iPhone, play the Watch tutorial with a member who has at least five lists; on step 5 the arrow is on the Me chip and the bubble does not move after it appears (scroll timing is not visible on a desktop browser)
+- [ ] **TUT-008** iPhone: Invite tutorial step 1 bubble appears once and holds still _(device, manual)_
+  - on the iPhone, play the Invite tutorial; step 1's bubble appears once, after the card has settled, and does not glide or jump afterwards
+- [ ] **TUT-013** iPhone: Lists (moods) tutorial - safe-area, scroll and sticky header _(lee-phone, manual)_
+  - on the iPhone play the Lists (moods) tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears
+- [ ] **TUT-016** iPhone: Alerts tutorial - safe-area, scroll and sticky header _(lee-phone, manual)_
+  - on the iPhone play the Alerts tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears
+- [ ] **TUT-019** iPhone: Database tutorial - safe-area, scroll and sticky header _(lee-phone, manual)_
+  - on the iPhone play the Database tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears
+- [ ] **TUT-022** iPhone: Agent tutorial - safe-area, scroll and sticky header _(lee-phone, manual)_
+  - on the iPhone play the Agent tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears
+- [ ] **TUT-027** iPhone: Tutorials screen - scroll, tap targets and safe-area _(lee-phone, manual)_
+  - on the iPhone the Tutorials screen scrolls to its last row, each row is easy to tap, and nothing sits under the home indicator or the sticky header
 
 ## Part D
 
+- [ ] **ONBPROD-001** Production: first-run onboarding opens on cascademovies.com and walks the steps up to, not past, account creation (read-only) _(claude, manual)_
+  - https://cascademovies.com opened signed out at 390x844 shows the splash then the Welcome step, with nothing clipped or off screen and no console error
+  - Who watches movies with you?, Which services do you have?, Your favourite genres and A favourite actor or director? each open in turn and their choices respond to a tap
+  - Which streaming service do you use most? appears only when 2 or more streaming services were chosen
+  - Your lists are ready and Become a member open and show their copy and price; stop on Become a member, before any email is typed
+  - the page reports the production ENV (not staging) and shows no STAGING tag
+  - nothing is written: no sign-up is made, no email or code is entered, no purchase or promo code is used (never CASCADEFRIENDS), never lee+c1
+- [ ] **ONBPROD-002** Production: an already-onboarded production QA account lands on the app, not on onboarding (read-only) _(claude, manual)_
+  - uses the production QA account named by the release chat: opening https://cascademovies.com signed in goes to the app and does not reopen the onboarding wizard
+  - the account's existing agents and lists are unchanged; no step is completed and no setting is changed
+  - no console error; sign-out is not tapped; nothing is created, changed or deleted
+- [ ] **REAL-020** The deployed staging site serves this build (version stamp) _(browser, auto)_
+  - version.json on the site is at or past this commit's build
+  - CASCADE_CONFIG.ENV is staging; own case so a stale stamp fails only this one
+- [ ] **REAL-021** A new person's Cinema releases list and Me list exist after onboarding _(browser, auto)_
+  - the Watch list chips show Cinema releases and the account has a list
+- [ ] **REAL-022** No agent name is asked for or shown on Watch, Alerts, Database or Taste _(browser, auto)_
+  - none of the four main screens contains agent-naming text
+- [ ] **REAL-030** Day-one tutorial banners show on Alerts, Database and Taste; X hides one _(browser, auto)_
+  - a new account sees the banner on each screen on its first visit
+  - tapping X removes that banner for the visit
+- [ ] **REAL-040** Watch: film card opens, a Watched answer is saved _(browser, auto)_
+  - the card stays usable after opening the film page
+  - a Watched answer is recorded
+- [ ] **REAL-050** Database: a film title typed in the search is found _(browser, auto)_
+  - the Database screen lists the film searched for
+- [ ] **REAL-060** Taste: the Taste screen opens for an account that has rated a film _(browser, auto)_
+  - the Taste (agents) screen opens with content
+- [ ] **REAL-070** Alerts in the app: Alerts opens and the in-app setting can be switched and restored _(browser, auto)_
+  - Alerts screen has content
+  - Allow in-app notifications toggles both ways
+- [ ] **REAL-071** Alerts by email: the email setting saves (Blocked until the mailbox secrets exist) _(browser, auto)_
+  - Send me alerts by email toggles; reported Blocked while MS_* secrets are missing (CAS-1574)
+- [ ] **REAL-072** Alerts by push: Notification Settings offers the push setting _(browser, auto)_
+  - the Notification Settings screen opens and names push or notifications
+- [ ] **REAL-080** Invite a friend: the invite sheet opens for a film and cancels without sending _(browser, auto)_
+  - #filmInvite opens with an Invite action and closes on Cancel; nothing is sent
+- [ ] **REAL-090** Menu: Account opens and shows the account _(browser, auto)_
+  - the Account screen opens
+- [ ] **REAL-091** Menu: Friends opens _(browser, auto)_
+  - the Friends screen opens
+- [ ] **REAL-092** Menu: Movie Invites opens _(browser, auto)_
+  - the Movie Invites screen opens
+- [ ] **REAL-093** Menu: My Streaming Services opens _(browser, auto)_
+  - the services screen opens
+- [ ] **REAL-094** Menu: Settings opens and lists Notification Settings _(browser, auto)_
+  - the Settings screen opens with Notification Settings
+- [ ] **REAL-095** Menu: Streaming Analysis opens _(browser, auto)_
+  - the Streaming Analysis screen opens
+- [ ] **REAL-096** Menu: Tutorials opens and lists the tours _(browser, auto)_
+  - the Tutorials screen opens with the Watch tour
+- [ ] **REAL-097** Menu: Recommend Cascade opens _(browser, auto)_
+  - the Recommend Cascade sheet opens
+- [ ] **REAL-098** Menu: Help opens _(browser, auto)_
+  - the Help screen opens
+- [ ] **REAL-099** Menu: About opens and shows the build line _(browser, auto)_
+  - the About screen opens with its Build section
+- [ ] **REAL-100** Lists tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-101** Alerts tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-102** Database tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-103** Taste tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-104** Invite a friend tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-105** Watch tutorial plays from the Tutorials screen to its end _(browser, auto)_
+  - tour runs to completion
+- [ ] **REAL-110** Early account days: a day-0 account has an error-free Alerts screen _(browser, auto)_
+  - Alerts text holds no undefined or NaN
 - [ ] **REAL-001** A new person signs up on the deployed staging site and uses the core features _(browser, auto)_
   - the deployed site serves this commit and reports CASCADE_CONFIG.ENV staging
   - sign-up with promo code CASCADEFRIENDS sends the real six-digit code email from the staging sender with no confirmation link
@@ -245,8 +689,96 @@
 
 ## Post-production check
 
+- [ ] **ACCT-009** Production: Account opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Account screen (Menu -> Account) opens and shows its data; sign-out is not tapped
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **ACCT-012** Production: Help opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Help screen (Menu -> Help) opens and shows its data; no feedback is submitted
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **ACCT-015** Production: About opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the About screen (Menu -> About) opens and shows its data; no external link is followed beyond opening it
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **ADMIN-005** Admin site on production is read-only reachable, refuses a non-admin and shows its figures _(claude, manual)_
+  - the admin site loads on production and a non-admin sign-in is refused (no data returned)
+  - signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted
+  - the admin site's reported database version matches the production release
+- [ ] **ALERTS-008** Production: the Alerts screen loads on cascademovies.com for the QA account (read-only) _(claude, manual)_
+  - the Alerts screen opens on cascademovies.com for the production QA account with its alerts present and no console error
+  - the page reports the production ENV
+  - no alert is answered, dismissed or sent; never a write to a real member, never lee+c1
+- [ ] **FIND-004** Production: Find loads on cascademovies.com and a search returns films (read-only) _(claude, manual)_
+  - https://cascademovies.com opens Find for the production QA account; searching a well-known title returns that film, with no console error
+  - the page reports the production ENV
+  - nothing is written: no Watch On, verdict or list change, never lee+c1
+- [ ] **INV-008** Production: Invite link landing opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, an invite link landing (?inv=<token>#/film/<id>) opens and shows its data; no answer is submitted
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **INV-011** Production: Friends opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Friends screen (Menu -> Friends) opens and shows its data; no person is added or removed and nothing is sent to anyone real
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **INV-014** Production: Invites opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Invites screen (Menu -> Invites) opens and shows its data; no invite is sent or deleted
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **INV-017** Production: Recommend opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Recommend screen (Menu -> Recommend) opens and shows its data; nothing is sent to anyone real
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **MEMB-022** Production: sign-in page and code-email step are reachable on cascademovies.com (read-only) _(claude, manual)_
+  - https://cascademovies.com shows the sign-in page and the email field; entering an address reaches the code step without error
+  - the page reports the production ENV (not staging) and the console shows no error
+  - no account is created, no code is requested for a real member, and CASCADEFRIENDS is never used
+- [ ] **MEMB-023** Production: sign-up page loads on cascademovies.com and makes no sign-up (read-only) _(claude, manual)_
+  - the sign-up / membership screen opens on cascademovies.com showing the iPhone-app message and no purchase button, with no console error
+  - the page reports the production ENV
+  - no sign-up is made and CASCADEFRIENDS is never entered; the real-user sign-up check is CAS-1591
+- [ ] **CINLIST-003** Production: Cinema releases and Me list open on Watch with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Watch shows the Cinema releases chip and the Me list; each opens and lists films
+  - no setting is changed, no list is created, renamed or deleted; never lee+c1, never CASCADEFRIENDS
+- [ ] **NONAME-002** Production: no agent name on Watch, Alerts, Database or Taste (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Watch, Alerts, Database and Taste show no agent name, name field or rename control
+  - nothing is changed or created; never lee+c1, never CASCADEFRIENDS
+- [ ] **TUTBAN-003** Production: tutorial banners render on Alerts, Database and Taste for a day-one account (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, where a screen's banner is still due, Alerts, Database and Taste show their banner; X hides that one banner only
+  - no tutorial is completed, no setting is changed; never lee+c1, never CASCADEFRIENDS
 - [ ] **REL-005** Production serves the release commit _(claude, manual)_
   - https://cascademovies.com/version.json commit equals the release commit
   - the published catalogue is under 30 hours old
 - [ ] **REL-006** One test alert reaches the production QA account only _(lee-phone, manual)_
   - the QA account (never lee+c1 or a real member) receives one hits_stream alert as push and email within 10 minutes
+- [ ] **SVC-007** Production: Services opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Services screen (Menu -> Services) opens and shows its data; no service is toggled
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **SVC-010** Production: Settings opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Settings screen (Menu -> Settings) opens and shows its data; no setting is changed
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **SVC-013** Production: Analysis opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, the Analysis screen (Menu -> Analysis) opens and shows its data; nothing is changed
+  - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
+- [ ] **TASTE-006** Production: Taste screen loads on cascademovies.com for the QA account (read-only) _(claude, manual)_
+  - the Taste screen opens from the Menu on cascademovies.com for the production QA account with its genres and levels present and no console error
+  - the page reports the production ENV
+  - no level is changed, never a write to a real member, never lee+c1
+- [ ] **TUT-010** Production: Watch tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Watch opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-012** Production: Lists (moods) tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Lists (moods) opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-015** Production: Alerts tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Alerts opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-018** Production: Database tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Database opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-021** Production: Agent tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Agent opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-024** Production: Invite tutorial opens from the Tutorials screen and reaches its last step (read-only) _(claude, manual)_
+  - on cascademovies.com for the production QA account, Menu -> Tutorials -> Invite opens the tour and Next reaches the last step, then it closes
+  - no list, alert, rating or invite is changed or sent; never lee+c1
+- [ ] **TUT-026** Production: Tutorials screen opens from the Menu on cascademovies.com (read-only) _(claude, manual)_
+  - the Tutorials screen opens from the Menu for the production QA account and lists every tour with no console error
+  - no tour is left half-played that would change the account's seen state beyond what a normal play does; never lee+c1
+- [ ] **WATCH-014** Production: Watch loads on cascademovies.com for the QA account with films present (read-only) _(claude, manual)_
+  - https://cascademovies.com opens Watch for the production QA account with film cards present and no console error
+  - the page reports the production ENV
+  - nothing is changed: no Watch On level, verdict or drop is set, never a write to a real member, never lee+c1

@@ -45,23 +45,29 @@ test("AC1/AC2/AC3: stage groups, moods, and the removed controls", async ({ page
     expect(await page.locator(sel).count(), sel).toBe(0);
   }
 
-  // AC3: the two default moods, Top scores selected, filt.sort "cascade"; tapping Releases flips both.
+  // AC3 (CAS-1662: rewritten for the one-agent lists, CAS-1491/CAS-1693 — the old Top scores/Releases pair is
+  // gone): the built-in list is "releases", named Cinema releases, pinned first (CAS-1879: the selected chip on open is Me, CAS-1786).
   const chipNames = await page.locator(".moodchip").allTextContents();
-  expect(chipNames[0]).toContain("Top scores");
-  expect(chipNames[1]).toContain("Releases");
-  await expect(page.locator('.moodchip[data-mood="top"]')).toHaveClass(/\bon\b/);
-  await expect(page.locator('.moodchip[data-mood="releases"]')).not.toHaveClass(/\bon\b/);
-  expect(await page.evaluate(() => filt.sort)).toBe("cascade");
-
-  await page.locator('.moodchip[data-mood="releases"]').click();
-  await settleListing(page);
-  await expect(page.locator('.moodchip[data-mood="releases"]')).toHaveClass(/\bon\b/);
-  await expect(page.locator('.moodchip[data-mood="top"]')).not.toHaveClass(/\bon\b/);
-  expect(await page.evaluate(() => filt.sort)).toBe("cinema");
+  expect(chipNames[0]).toContain("Cinema releases");
+  // CAS-1879: since CAS-1786 a fresh sign-in lands on "Me" (the first list after Cinema releases; Cinema releases
+  // only when there is no other list), so the selected chip on open is that one, not always "releases".
+  const landing = (await page.locator('.moodchip[data-mood="me"]').count()) ? "me" : "releases";
+  await expect(page.locator(`.moodchip[data-mood="${landing}"]`)).toHaveClass(/\bon\b/);
 });
 
 test("AC5: no account write on boot; selecting a mood pushes exactly one mood field", async ({ page }) => {
   await toWatchScreen(page);
+
+  // CAS-1663: "releases" (the one built-in, CAS-1662) is already selected on open, and tapping the selected chip
+  // opens its edit sheet instead of selecting — so add a second list and select it first, then watch the
+  // switch BACK to releases. The spy goes in after, so these set-up writes are not counted.
+  await page.evaluate(() => {
+    const extra = { ...oamMoodDefaultFields(), id: "t-cas1663-extra", name: "Extra" };
+    watchMoods = [...oamMoodsListReal().map(m => ({ ...m })), extra];
+    window.setWatchMood(extra.id);
+  });
+  await settleListing(page);
+  await expect(page.locator('.moodchip[data-mood="t-cas1663-extra"]')).toHaveClass(/\bon\b/);
 
   const pushed = await page.evaluate(() => {
     const calls = [];
@@ -84,15 +90,20 @@ test("AC5: no account write on boot; selecting a mood pushes exactly one mood fi
 test("AC7/AC8: creating and deleting a mood", async ({ page }) => {
   await toWatchScreen(page);
 
+  // CAS-1664: rewritten for the one-agent lists (CAS-1341/CAS-1491) — "+ List" opens the OAM sheet, whose name
+  // input is #oamMoodName and whose Save is .oamhead .donebtn (#moodSaveBtn is hidden there).
+  // CAS-1726: the first run (CAS-1701) now provisions several lists (Cinema releases, Me, the top service), so the
+  // count is read once on open and the test asserts base -> base+1 -> base, never a fixed 1/2/1.
+  const base = await page.locator(".moodchip").count();
   await page.locator("#moodAddBtn").click();
   await expect(page.locator("#watchSheetTitle")).toHaveText("New list");
-  await page.locator("#moodSaveBtn").click();
-  await expect(page.locator(".moodchip")).toHaveCount(2);   // empty name saves nothing
-  await expect(page.locator("#moodName")).toBeFocused();
+  await page.locator("#watchSheetBody .oamhead .donebtn").click();
+  await expect(page.locator(".moodchip")).toHaveCount(base);   // empty name saves nothing
+  await expect(page.locator("#oamMoodName")).toBeFocused();
 
-  await page.locator("#moodName").fill("Friday");
-  await page.locator("#moodSaveBtn").click();
-  await expect(page.locator(".moodchip")).toHaveCount(3);
+  await page.locator("#oamMoodName").fill("Friday");
+  await page.locator("#watchSheetBody .oamhead .donebtn").click();
+  await expect(page.locator(".moodchip")).toHaveCount(base + 1);
   await expect(page.locator('.moodchip[data-mood]').last()).toHaveClass(/\bon\b/);
 
   // Delete it back off: first tap arms, second tap (within 4s) deletes.
@@ -100,7 +111,7 @@ test("AC7/AC8: creating and deleting a mood", async ({ page }) => {
   await page.locator("#moodDeleteBtn").click();
   await expect(page.locator("#moodDeleteBtn")).toHaveText("Tap again to delete");
   await page.locator("#moodDeleteBtn").click();
-  await expect(page.locator(".moodchip")).toHaveCount(2);
+  await expect(page.locator(".moodchip")).toHaveCount(base);
 });
 
 // Lee, 2026-11-17: the collapse control (CAS-1283 AC2/AC3) is removed — the bar is always open.
@@ -124,17 +135,19 @@ test("a device that had saved the bar collapsed still boots open", async ({ page
 
 test("AC12: watchNavKey() differs between two moods that differ only in top", async ({ page }) => {
   await toWatchScreen(page);
-  const differ = await page.evaluate(() => {
-    const a = window.CascadePersistence.watchNavKey();
-    const mood = window.watchMoodsList ? window.watchMoodsList()[0] : null;
-    // Flip the selected mood's own `top` via the real save path so the live state (and the key) reflect it.
-    window.openMoodSheetFor(window.onMoodChipTap ? document.querySelector(".moodchip.on").dataset.mood : null);
-    document.getElementById("moodTop").click();
-    document.getElementById("moodSaveBtn").click();
-    const b = window.CascadePersistence.watchNavKey();
-    return a !== b;
-  });
-  expect(differ).toBe(true);
+  // CAS-1665: rewritten for the one-agent lists (CAS-1341/CAS-1491) — the v1 sheet's #moodTop/#moodSaveBtn and
+  // openMoodSheetFor are gone. The v2 equivalent of "Show top" is the list's SHOW cap (HOW MANY section): tap the
+  // selected chip to open its sheet, change Show, save, and the nav key must change.
+  const before = await page.evaluate(() => window.CascadePersistence.watchNavKey());
+  await page.locator(".moodchip.on").click();
+  await page.locator('#watchSheetBody .oamsec[data-sec="how"] .oamsechd').click();
+  const seg = page.locator('#watchSheetBody .mfseg[aria-label="Show"]');
+  const cur = await seg.locator('[aria-pressed="true"]').first().textContent();
+  await seg.locator("button", { hasText: /^Best 20$/ }).click();
+  expect(cur.trim()).not.toBe("Best 20");   // the list must change, else the key can't
+  await page.locator("#watchSheetBody .oamhead .donebtn").click();
+  const after = await page.evaluate(() => window.CascadePersistence.watchNavKey());
+  expect(after).not.toBe(before);
 });
 
 test("AC13: no stale selector for a removed control remains", async ({ page }) => {

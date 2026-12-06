@@ -56,5 +56,9 @@ test("CAS-1079: replaying the tour from Moving (via Help) uncovers the listing f
   await expect(page.locator("#tutScrim")).toHaveClass(/open/);
   expect(await page.evaluate(() => tutKey)).toBe("watch");
 
-  expect(await playTour(page)).toEqual(reference);
+  const replay = await playTour(page);
+  // CAS-1720: on a mismatch say which cards went missing, so a flaky nightly names the skipped step.
+  const missing = reference.filter(t => !replay.includes(t));
+  expect(missing, `cards skipped in the replay: ${JSON.stringify(missing)}`).toEqual([]);
+  expect(replay).toEqual(reference);
 });

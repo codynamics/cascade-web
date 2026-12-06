@@ -15,6 +15,7 @@ whatever is due:
 | Sydney local time of the tick | Dispatches |
 | --- | --- |
 | 01:00-01:04 | `daily.yml` |
+| 02:00-02:04 | `nightly-qa.yml` with `ref=staging`, `nightly=true` (CAS-1790; the workflow's own cron stays as a fallback and its `guard` job skips a second start the same UTC night) |
 | 03:00-03:04 | `alerts.yml` `phase=find` |
 | 07:30-07:34 | `alerts.yml` `phase=push` |
 | 17:00-17:04 | `alerts.yml` `phase=email` |

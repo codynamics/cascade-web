@@ -11,8 +11,8 @@ import { PUBLIC_READ, parsePublicReadTables, checkPublicReadConsistency, selectV
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const schemaSrc = fs.readFileSync(path.join(ROOT, 'supabase', 'schema.sql'), 'utf8');
 
-test('parsePublicReadTables finds exactly app_config in the real schema', () => {
-  assert.deepStrictEqual(parsePublicReadTables(schemaSrc), new Set(['app_config']));
+test('parsePublicReadTables finds exactly app_config and qa_film_overlay (CAS-1912) in the real schema', () => {
+  assert.deepStrictEqual(parsePublicReadTables(schemaSrc), new Set(['app_config', 'qa_film_overlay']));
 });
 
 test('PUBLIC_READ matches the real schema (no silent anon-read table)', () => {
@@ -24,9 +24,13 @@ test('selectVerdict: a public table whose SELECT succeeds verdicts PASS', () => 
   assert.equal(result.verdict, 'PASS');
 });
 
-test('selectVerdict: a public table whose SELECT is rejected verdicts FAIL', () => {
-  const result = selectVerdict('app_config', 0, new Set(['app_config']));
-  assert.equal(result.verdict, 'FAIL');
+test('selectVerdict: a public table whose SELECT is rejected (42501, 401/403) verdicts FAIL', () => {
+  assert.equal(selectVerdict('app_config', null, new Set(['app_config']), 401).verdict, 'FAIL');
+  assert.equal(selectVerdict('app_config', 0, new Set(['app_config']), 403).verdict, 'FAIL');
+});
+
+test('selectVerdict (CAS-2038): a public table whose request is OK with 0 rows verdicts PASS', () => {
+  assert.equal(selectVerdict('qa_film_overlay', 0, new Set(['qa_film_overlay']), 200).verdict, 'PASS');
 });
 
 test('selectVerdict: a non-public table whose SELECT returns rows verdicts FAIL', () => {

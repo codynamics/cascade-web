@@ -1,6 +1,6 @@
 """CAS-1576: staging vs production sign-in / email settings parity.
 
-    SUPABASE_ACCESS_TOKEN=... python3 -I ci/env_parity.py
+    SUPABASE_PARITY_TOKEN=... python3 -I ci/env_parity.py
 
 Reads each project's auth config through the Supabase Management API (GET /v1/projects/{ref}/config/auth),
 the deployed edge function slugs (GET /v1/projects/{ref}/functions) and public.schema_migrations
@@ -12,7 +12,10 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
+
+MARKER_RE = re.compile(r"staging", re.I)
 
 STAGING_REF = "oenvezqluwqdwlzfhisc"
 PRODUCTION_REF = "ypccfyatejejslzlfrbf"
@@ -42,6 +45,7 @@ MUST_DIFFER = {
     "uri_allow_list": None,
     "smtp_sender_name": ("Cascade Staging", "Cascade"),
 }
+SENDER_NAME = {"staging": "Cascade Staging", "production": "Cascade"}
 SECRET_RE = re.compile(r"pass|secret|token|key|jwt|hook", re.I)
 
 
@@ -80,6 +84,45 @@ def compare_auth(stg, prod):
     return rows
 
 
+def email_marker_rows(auth, role):
+    """CAS-1771: the staging-marker check on one project's auth emails. role "production": no auth email subject or
+    body, and not the sender name, may say "staging" (the sender must be exactly "Cascade"). role "staging": the
+    inverse - the marker must be present (sender name "Cascade Staging"), which proves the check would catch a swap.
+    Returns [(path, "<email>", "<role>", verdict)]."""
+    prod = role == "production"
+    rows = []
+    for t in TEMPLATES:
+        for label, key in (("subject", "mailer_subjects_" + t), ("body", "mailer_templates_%s_content" % t)):
+            if prod:
+                hit = bool(MARKER_RE.search(str(auth.get(key) or "")))
+                rows.append(("auth email %s %s" % (t, label), "", role,
+                             "FAIL (staging marker in production %s template: %s)" % (label, key) if hit
+                             else "PASS (no staging marker)"))
+    name = auth.get("smtp_sender_name")
+    if prod:
+        ok = name == SENDER_NAME["production"]
+        rows.append(("auth email sender name", "", role, "PASS (no staging marker)" if ok else
+                     "FAIL (production sender name is %r, expected 'Cascade': smtp_sender_name)" % (name,)))
+    else:
+        ok = name == SENDER_NAME["staging"]
+        rows.append(("auth email sender name", "", role, "PASS (staging marker present)" if ok else
+                     "FAIL (staging sender name is %r, expected 'Cascade Staging': smtp_sender_name)" % (name,)))
+    return rows
+
+
+def non_auth_marker_rows():
+    """CAS-1771: every non-auth email path (monitor/ emails, the send-code-email edge function) rendered with
+    production config; any staging marker in subject, sender or body fails. Nothing is sent."""
+    sys.path.insert(0, os.path.join(ROOT, "ci"))
+    import email_paths
+    rows = []
+    for name, parts in email_paths.render_all().items():
+        bad = email_paths.staging_hits(parts)
+        rows.append((name, "", "production", "FAIL (staging marker in production email: %s)" % name if bad
+                     else "PASS (no staging marker)"))
+    return rows
+
+
 def compare_sets(name, stg, prod, expected=None):
     """Compare two sets of names; with `expected`, both must equal it."""
     stg, prod = set(stg), set(prod)
@@ -103,19 +146,28 @@ def repo_migrations():
     return [f.split("_", 1)[0] for f in os.listdir(MIG_DIR) if re.match(r"^\d{4}_.+\.sql$", f)]
 
 
-def api(token, method, path, body=None):
+class ParityReadError(Exception):
+    pass
+
+
+def api(token, method, path, body=None, project="?"):
     req = urllib.request.Request(API + path, method=method, headers={
         "Authorization": "Bearer " + token, "Content-Type": "application/json", "User-Agent": "cascade-env-parity"},
         data=json.dumps(body).encode() if body is not None else None)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise ParityReadError("%s project: %s %s returned HTTP %s %s" % (project, method, path, e.code, e.reason))
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise ParityReadError("%s project: %s %s failed: %s" % (project, method, path, e))
 
 
-def fetch(token, ref):
-    auth = api(token, "GET", "/v1/projects/%s/config/auth" % ref)
-    funcs = {f["slug"] for f in api(token, "GET", "/v1/projects/%s/functions" % ref)}
+def fetch(token, ref, project="?"):
+    auth = api(token, "GET", "/v1/projects/%s/config/auth" % ref, project=project)
+    funcs = {f["slug"] for f in api(token, "GET", "/v1/projects/%s/functions" % ref, project=project)}
     rows = api(token, "POST", "/v1/projects/%s/database/query" % ref,
-               {"query": "select version from public.schema_migrations"})
+               {"query": "select version from public.schema_migrations"}, project=project)
     return auth, funcs, {str(r["version"]) for r in rows}
 
 
@@ -128,13 +180,18 @@ def render(rows):
 
 
 def main():
-    token = os.environ.get("SUPABASE_ACCESS_TOKEN", "")
+    token = os.environ.get("SUPABASE_PARITY_TOKEN", "")
     if not token:
-        print("env-parity: SUPABASE_ACCESS_TOKEN is not set.")
+        print("env-parity FAIL: SUPABASE_PARITY_TOKEN is not set (read-only token scoped to both Supabase organisations).")
         return 2
-    sa, sf, sm = fetch(token, STAGING_REF)
-    pa, pf, pm = fetch(token, PRODUCTION_REF)
+    try:
+        sa, sf, sm = fetch(token, STAGING_REF, "staging")
+        pa, pf, pm = fetch(token, PRODUCTION_REF, "production")
+    except ParityReadError as e:
+        print("env-parity FAIL: could not read settings - %s. Check that SUPABASE_PARITY_TOKEN has access to this project's organisation." % e)
+        return 1
     rows = compare_auth(sa, pa)
+    rows += email_marker_rows(pa, "production") + email_marker_rows(sa, "staging") + non_auth_marker_rows()
     rows += compare_sets("edge functions", sf, pf)
     rows += compare_sets("schema_migrations", sm, pm, expected=repo_migrations())
     print(render(rows))

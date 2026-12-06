@@ -190,7 +190,10 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   const user = await createTestUser(email);
   const [agent] = await seedCascades(user.id, [{ name: "AC45 Distinct Agent",
     criteria: { watchMarkers: { stream: 70 }, status: ["included_streaming"], kind: "stream" } }]);
-  await seedUserPrefs(user.id, { ref_code: testRefCode("CAS1219AC45") });
+  // CAS-1702: banners show from day one and persist a per-screen shown count to user_prefs.view.tutSeen on
+  // first render - a legitimate write, but not what this test is about. Seed Watch's tour as played so no
+  // banner (and so no write) happens.
+  await seedUserPrefs(user.id, { ref_code: testRefCode("CAS1219AC45"), view: { tutSeen: { watch: { played: true, dismissed: 0, shown: 0 } } } });
   await seedNotifyPrefs(user.id, { in_app: true, email_on: true, email_address: email });
 
   // A clean boot first, so the account load genuinely ran once before this device "reboots".
@@ -200,13 +203,40 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   await waitForAccountLoads(page);
   expect(await page.evaluate(() => cascades[0].watchMarkers.stream)).toBe(70);
 
+  // CAS-1804: Nightly QA #5 saw the final "nothing non-GET" check fail on one POST to agent_films (passed on
+  // retry). That POST is the app's legitimate first-ever admission write: the first boot's admissions
+  // (recomputeFound passes that run after the account loads, as user_prefs/film_watch apply) can still be
+  // queued or in flight when waitForAccountLoads returns, so a reload straight after leaves the server one
+  // admission short and the reloaded device correctly writes it. Quiesce the first boot before "rebooting":
+  // the acct queue is empty and the server's agent_films count has held steady across two reads 1s apart.
+  // Only the setup changes; every assertion on the reloaded boot is untouched.
+  const agentFilmCount = async () => {
+    const { count, error } = await admin.from("agent_films")
+      .select("movie_id", { count: "exact", head: true }).eq("user_id", user.id);
+    if(error) throw new Error(`counting agent_films failed: ${error.message}`);
+    return count;
+  };
+  await expect.poll(async () => {
+    const queued = await page.evaluate(() => window.CascadeAccountStore.queue.length);
+    if(queued) return false;
+    const a = await agentFilmCount();
+    await page.waitForTimeout(1000);
+    const b = await agentFilmCount();
+    return a === b && !(await page.evaluate(() => window.CascadeAccountStore.queue.length));
+  }, { timeout: 30_000, message: "first boot never finished persisting its admissions" }).toBe(true);
+
   // CAS-1221: there is no on-device mirror left to doctor (cascade_cascades is never written) — a reload
   // starts this device's own `cascades` at [] unconditionally, which is the thing AC4/AC5 actually need to
   // prove: NOTHING, stale or otherwise, may paint before the fan-out settles.
 
-  // AC5: every /rest/v1/ response delayed 3s at boot.
+  // AC5: every /rest/v1/ response is held at boot until the test releases it. CAS-1778: this was a fixed 3s
+  // timer, raced by `waitForFunction` + a 1200ms sleep - on a slow runner those could outlast the 3s, the
+  // fan-out settled, groups rendered and the "still loading" assertions failed intermittently. Holding the
+  // requests behind an explicit gate makes "mid-load" a state the test controls, not a wall-clock window.
+  let releaseRest;
+  const restGate = new Promise(r => { releaseRest = r; });
   await page.route("**/rest/v1/**", async route => {
-    await new Promise(r => setTimeout(r, 3000));
+    await restGate;
     await route.continue();
   });
   const allRequests = recordRestRequests(page);
@@ -219,8 +249,10 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   await page.reload();
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
 
-  // Still well inside the 3s delay: no group (so no film count), the loading state instead.
-  await page.waitForTimeout(1200);
+  // The fan-out is held: no group (so no film count), the loading state instead. Wait for the app's own
+  // loading-state signal rather than a timer, then give any early (wrong) render a moment to show itself.
+  await page.waitForSelector("#groups .acctloading");
+  await page.waitForTimeout(500);
   const duringLoad = await page.evaluate(() => ({
     groups: document.querySelectorAll("#groups .group").length,
     loading: !!document.querySelector("#groups .acctloading"),
@@ -229,6 +261,7 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   expect(duringLoad.loading, "the loading state must be showing instead").toBe(true);
   expect(restWrites(requests), "no non-GET request may start before the fan-out has settled").toEqual([]);
 
+  releaseRest();
   await settleListing(page);
   await waitForAccountLoads(page);
 

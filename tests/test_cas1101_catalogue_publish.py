@@ -46,7 +46,7 @@ class CataloguePublish(unittest.TestCase):
 
     def _films(self, pointer):
         with open(os.path.join(self.tmp.name, pointer["file"]), encoding="utf-8") as f:
-            return json.load(f)
+            return pp.decode_list(json.load(f))   # CAS-2019: the list file is columnar
 
     def test_pointer_hash_matches_file_and_it_parses(self):
         pp.write_catalogue(self.movies, "2026-09-29")
@@ -54,7 +54,7 @@ class CataloguePublish(unittest.TestCase):
         with open(os.path.join(self.tmp.name, pointer["file"]), "rb") as f:
             raw = f.read()
         self.assertEqual(pointer["hash"], hashlib.sha256(raw).hexdigest()[:12])
-        films = json.loads(raw)
+        films = pp.decode_list(json.loads(raw))
         self.assertEqual(len(films), len(self.movies))
         self.assertEqual(pointer["count"], len(self.movies))
         self.assertEqual(pointer["generated"], "2026-09-29")
@@ -85,7 +85,8 @@ class CataloguePublish(unittest.TestCase):
         films = self._films(self._pointer())
         for original, trimmed in zip(self.movies, films):
             self.assertEqual(set(trimmed.keys()),
-                              set(original.keys()) - set(pp.CATALOGUE_DROPPED_FIELDS))
+                              set(original.keys()) - set(pp.CATALOGUE_DROPPED_FIELDS)
+                              - set(pp.CATALOGUE_UNREAD_FIELDS) - {"videos", "jw_link"})
 
     def test_old_hashed_files_pruned_to_current_and_previous(self):
         pp.write_catalogue(self.movies[:5], "2026-09-27")
@@ -99,7 +100,51 @@ class CataloguePublish(unittest.TestCase):
         self.assertNotIn(os.path.basename(first), remaining)
         self.assertIn(os.path.basename(second), remaining)
         self.assertIn(os.path.basename(third), remaining)
-        self.assertEqual(len(remaining), 2)
+        lists = [n for n in remaining if n.startswith("catalogue.")]
+        self.assertEqual(len(lists), 2)
+        # CAS-2019: every detail shard the current pointer names exists
+        for f in self._pointer()["detail"]["files"]:
+            self.assertIn(os.path.basename(f), remaining)
+
+    def test_list_file_is_under_5mb_and_every_file_is_small(self):
+        # CAS-2019
+        pp.write_catalogue(self.movies, "2026-09-29")
+        pointer = self._pointer()
+        self.assertLess(os.path.getsize(os.path.join(self.tmp.name, pointer["file"])), 5 * 1000 * 1000)
+        for name in os.listdir(pp.CATALOGUE_DIR):
+            self.assertLess(os.path.getsize(os.path.join(pp.CATALOGUE_DIR, name)), 5 * 1000 * 1000, name)
+
+    def test_decode_list_round_trips_a_record_exactly(self):
+        # CAS-2019: absent vs null vs offers tuples
+        recs = [{"tmdb_id": 1, "title": "A", "cinema_date": None,
+                 "offers": [{"service": "S", "type": "sub", "price": None, "format": None},
+                            {"service": "T", "type": "rent", "price": 4.99, "format": "HD"}]},
+                {"tmdb_id": 2, "title": "B", "offers": []}]
+        self.assertEqual(pp.decode_list(pp.encode_list(recs)), recs)
+
+    def test_detail_shards_hold_each_film_once_in_its_own_shard(self):
+        # CAS-2019: one shard per film (tmdb_id % shards), carrying the full synopsis/trailers/videos/jw_link
+        pp.write_catalogue(self.movies, "2026-09-29")
+        pointer = self._pointer()
+        det = pointer["detail"]
+        self.assertEqual(det["shards"], pp.DETAIL_SHARDS)
+        self.assertEqual(len(det["files"]), pp.DETAIL_SHARDS)
+        seen = {}
+        for i, f in enumerate(det["files"]):
+            with open(os.path.join(self.tmp.name, f), encoding="utf-8") as fh:
+                shard = json.load(fh)
+            for tid, d in shard.items():
+                self.assertEqual(int(tid) % pp.DETAIL_SHARDS, i)
+                self.assertNotIn(tid, seen)
+                seen[tid] = d
+        for m in self.movies:
+            for k in pp.CATALOGUE_DETAIL_FIELDS:
+                if m.get(k):
+                    self.assertEqual(seen[str(m["tmdb_id"])][k], m[k])
+        for f in self._films(pointer):
+            self.assertLessEqual(len(f.get("synopsis") or ""), pp.LIST_SYNOPSIS_CHARS + 1)
+            self.assertLessEqual(len(f.get("trailers") or []), 1)
+            self.assertNotIn("videos", f); self.assertNotIn("jw_link", f)
 
     def test_real_catalogue_file_is_under_24mb(self):
         pp.write_catalogue(self.movies, "2026-09-29")

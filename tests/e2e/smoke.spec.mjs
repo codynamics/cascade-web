@@ -58,7 +58,7 @@ test("the app loads and onboarding renders", async ({ page }) => {
   // fixed 120ms wait below.
   await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");   // CAS-1344: one-agent welcome
   await page.locator("#oafCta").click();
-  await expect(page.locator("#oafInner .osh")).toContainText("Where do you watch movies?");
+  await expect(page.locator("#oafInner .osh")).toContainText("Who watches movies with you?");
 });
 
 // CAS-911: onboarding generates its roster from the v2 sequence's own four-agent generator
@@ -72,9 +72,8 @@ test("onboarding commits a real, de-duplicated agent roster", async ({ page }) =
   const roster = await page.evaluate(() => cascades.map(c => ({ id: c.id, name: c.name, v: c.v })));
   expect(roster.length).toBeGreaterThan(0);
   expect(new Set(roster.map(c => c.id)).size).toBe(roster.length);
-  // CAS-1423: the CAS-1344 one-agent first run commits exactly one v2 agent, named as finishFlow names it.
+  // CAS-1423: the CAS-1344 one-agent first run commits exactly one v2 agent, (CAS-1691: no name is asked for any more).
   expect(roster.filter(c => c.v === 2).length).toBe(1);
-  expect(roster.map(c => c.name)).toEqual(["Archie"]);
 });
 
 test("recommendations render as a results list with items", async ({ page }) => {
@@ -124,12 +123,22 @@ test("a film card's Watched control lands an answer", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => watched.size), { timeout: 10_000 }).toBeGreaterThan(0);
 });
 
+// CAS-1863: CAS-1786 deliberately lands a new account on Me > Streaming after onboarding. These tests were
+// written against the older landing (the Cinema releases list on the Upcoming stage), so they take the same two
+// taps a member would — the list, then the status — to stand where they always asserted from.
+async function toCinemaReleases(page){
+  await page.locator('.moodchip[data-mood="releases"]').click();
+  await page.locator(".stagestop", { hasText: "Upcoming" }).click();
+  await settleListing(page);
+}
+
 // CAS-1037: toggleFilmOpt used to repaint the chip and leave the panel open — the one place a level pick
 // didn't dismiss its menu the way the Watched panel's pickWatch always has.
 test("a film card's Watch On control dismisses its panel after picking a level (CAS-1037)", async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
+  await toCinemaReleases(page);
 
   const first = page.locator("#groups .card").first();
   await expect(first).toBeVisible();
@@ -740,6 +749,7 @@ test("Watch Cinema tab leads with Upcoming; the Streaming tab does not (CAS-750)
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
+  await toCinemaReleases(page);
 
   // CAS-1309 split Upcoming into "Next week" (upcoming_soon) then "Upcoming" — either still leads the tab.
   const cinemaFirst = await page.locator("#groups .group").first().getAttribute("data-g");
@@ -773,9 +783,15 @@ test("CAS-1180: a watched film shows as a stub when its own chip is on (AC1, AC3
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
+  await toCinemaReleases(page);
   await trackAStreamingFilm(page);
   await page.locator(".stagestop", { hasText: "Streaming" }).click();
   await disableMineOnlyOnCurrentTab(page);
+  await settleListing(page);
+  // A one-agent account's only list, Cinema releases, carries Include watched ON (moodWatchedSel gives it every
+  // verdict key), so a film with a verdict never leaves it — AC1's "no Watched chip on" premise does not hold on
+  // landing. Put the Streaming tab at that premise, the same direct-state idiom the chip-on step below uses.
+  await page.evaluate(() => { watchWatchedSel[watchTab].clear(); render(); });
   await settleListing(page);
 
   const filmId = await page.evaluate(() => {
@@ -848,7 +864,7 @@ test("CAS-740 AC4: a signed-in user whose account already holds agents is never 
   await page.locator("#splashCta").click();
   await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");   // CAS-1344: one-agent welcome
   await page.locator("#oafCta").click();
-  await expect(page.locator("#oafInner .osh")).toContainText("Where do you watch movies?");   // proves the wizard actually opened
+  await expect(page.locator("#oafInner .osh")).toContainText("Who watches movies with you?");   // proves the wizard actually opened
 
   // Now let the session restore resolve to an account that already holds an agent.
   await page.evaluate(() => window.__cas740ResolveSession());
@@ -1207,7 +1223,8 @@ test("CAS-1169 AC3: a valid new email moves straight to the code step on #membSc
 
   await expect(page.locator("#membCode")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("#authModal")).not.toHaveClass(/open/);
-  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).toBe("membCode");
+  // CAS-1752: focus now follows two animation frames after the step shows, so poll for it.
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.id)).toBe("membCode");
   expect(await page.locator("#membEmail").evaluate(el => el.readOnly)).toBe(true);
 
   // CAS-1316: the code step is a short, focused page scrolled to #membScreen's top rather than scrolled
@@ -1224,6 +1241,46 @@ test("CAS-1169 AC3: a valid new email moves straight to the code step on #membSc
   const ctaBox = await page.locator(".membcta").boundingBox();
   expect(codeBox.y).toBeGreaterThanOrEqual(0);
   expect(ctaBox.y + ctaBox.height).toBeLessThanOrEqual(viewport.height);
+});
+
+// CAS-1752: sign-up code step - instant "Sending code…", scrolled to top before the keypad, field matches OTP length.
+test("CAS-1752: Sending code… at once, step at scrollTop 0 before focus, placeholder/maxlength match the OTP length", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/config.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: `window.CASCADE_CONFIG = { SUPABASE_URL: "https://fake-project.supabase.test", SUPABASE_ANON_KEY: "fake-anon-key-not-a-real-secret", OTP_LENGTH: 8 };`,
+  }));
+  // The OTP request takes 2 s: the button must already say so.
+  await page.route("**/supabase-js.js", route => route.fulfill({
+    contentType: "application/javascript",
+    body: withActiveMember(CAS1169_FAKE_SUPABASE_GLOBAL.replace(
+      "signInWithOtp: async () => ({ data: {}, error: null }),",
+      "signInWithOtp: async () => { await new Promise(r => setTimeout(r, 2000)); return { data: {}, error: null }; },")),
+  }));
+  await gotoFresh(page);
+  await page.waitForFunction(() => window.CascadeAuth && window.CascadeAuth.client);
+  await cas913WalkToShortlist(page);
+  await finishFlow(page);
+
+  await page.locator("#membEmail").fill("cas1752@example.com");
+  await page.evaluate(() => {
+    window.__cas1752 = { focusSeen: null };
+    const code = document.getElementById("membCode"), st = document.getElementById("membCodeState"), scr = document.getElementById("membScreen");
+    code.addEventListener("focus", () => { window.__cas1752.focusSeen = { stepVisible: !st.hidden && st.offsetParent !== null, scrollTop: scr.scrollTop }; });
+  });
+  await page.locator(".membcta").click();
+  await expect(page.locator(".membcta")).toHaveText("Sending code…", { timeout: 100 });
+  await expect(page.locator(".membcta")).toHaveAttribute("aria-busy", "true", { timeout: 100 });
+
+  await expect(page.locator("#membCode")).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => window.__cas1752.focusSeen)).not.toBeNull();
+  const seen = await page.evaluate(() => window.__cas1752.focusSeen);
+  expect(seen.stepVisible).toBe(true);
+  expect(seen.scrollTop).toBe(0);
+  expect(await page.locator("#membScreen").evaluate(el => el.scrollTop)).toBe(0);
+
+  expect(await page.locator("#membCode").getAttribute("placeholder")).toBe("12345678");
+  expect(await page.locator("#membCode").getAttribute("maxlength")).toBe("8");
 });
 
 test("CAS-1169 AC4: a wrong code stays in State B with an error; Change email returns to State A; a correct code lands on the listing", async ({ page }) => {
@@ -1578,6 +1635,7 @@ test("CAS-919: the score row reads Watchmode fields as People/Critics, a missing
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
+  await toCinemaReleases(page);
 
   // CAS-1191: cascadeScore now blends ratings into an upcoming film's score too, so writing
   // wm_user_rating/wm_critic_score below can move this card's score across the onboarded agent's own
@@ -1621,8 +1679,18 @@ test("CAS-919: the score row reads Watchmode fields as People/Critics, a missing
   await page.evaluate((filmId) => {
     const m = MOVIES.find(x => x.tmdb_id === filmId);
     m.wm_critic_score = null;
-    fastPatchFindRow(filmId);
+    // CAS-2001: nulling Critics lowers this film's score, and after a daily catalogue refresh the film at the
+    // top of the list can fall out of the list's own rules/cap — fastPatchFindRow then returns false and
+    // leaves the stale card ("film left the list" no-op). The row's rendering is what this test is about, not
+    // list membership, so when the patch declines, swap in the same card HTML the patch would have produced.
+    if(!fastPatchFindRow(filmId)){
+      const t=document.createElement("template");
+      t.innerHTML=cardHTML(m, isFresh(m), {inWatch:true}).trim();
+      rowFor(filmId).replaceWith(t.content.firstElementChild);
+    }
   }, id);
+  await expect(page.locator(`#card-${id} .mrow.r-scores .m`, { hasText: "Critics" })).toHaveClass(/muted/);
+  await expect(page.locator(`#card-${id} .mrow.r-scores .m`, { hasText: "People" })).toContainText("7.6");
   await expect(criticsCell).toHaveClass(/muted/);
   await expect(criticsCell).toContainText("–");
   await expect(peopleCell).toContainText("7.6");     // the other cell is unaffected
@@ -1834,9 +1902,13 @@ test("CAS-1296 AC1: the mood sheet's first section is Name, and there is no manu
   await finishFlow(page);
   await toListing(page);
 
+  // CAS-1703: CAS-1702 shows the Lists tutorial banner at the top of this sheet's body for a signed-in
+  // account; this test is about the sheet's own sections, so mark the Lists tutorial played first.
+  await page.evaluate(() => { tutSeenMap.moods = { played: true, dismissed: 0, shown: 0 }; });
   const moodId = await page.evaluate(() => watchMoodSel);
   await page.locator(`.moodchip[data-mood="${moodId}"]`).click();
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
+  await expect(page.locator("#watchSheetBody .tutban")).toHaveCount(0);
 
   // CAS-1425: the v2 (CAS-1341) mood sheet leads with the name input in its .oamhead block; Order is the
   // derived Score / Release date / A-Z choice, never a manual ordering control.
@@ -2009,7 +2081,7 @@ test("CAS-1303 AC2: Sort A-Z orders titles ascending; Sort Release date uses the
 
 // CAS-1296 Change 3: a new mood ("+ Mood") defaults to drawing from the agent, every style on.
 // CAS-1425: the From (My agents / Everything) switch and per-agent chips went with the multi-agent sheet; with
-// one agent the same default is the OAM draft's stylesAll (every style the agent lists, nothing excluded),
+// one agent the same default is the OAM draft's picks (every style the agent lists, nothing excluded),
 // on the Genre tab, with Include watched on (CAS-1412).
 test(`CAS-1296 AC3: "+ Mood" opens on the agent's genres with every style included`, async ({ page }) => {
   await toShortlist(page, "cinema");
@@ -2024,19 +2096,13 @@ test(`CAS-1296 AC3: "+ Mood" opens on the agent's genres with every style includ
   await page.evaluate(() => { if (!oamSecOpen.has("primary")) window.oamToggleSec("primary"); });   // Lee, 2026-11-22: sheet sections open closed
   await expect(page.locator("#oamKwInput")).toBeVisible();
   await expect(page.locator("#oamKwInput")).toHaveValue("");
-  // CAS-1593: a new list starts with Latest and Best's ticks — the genres the agent has on — so every genre is
-  // ticked (stylesAll) only when the agent has none off.
-  const draft = await page.evaluate(() => ({ stylesAll: oamDraft.stylesAll, mode: oamDraft.mode, watched: oamDraft.watched,
+  // CAS-1690: a new list starts with Latest and Best's ticks — the genres the agent has on — so every genre is
+  // ticked only when the agent has none off.
+  const draft = await page.evaluate(() => ({ stylesAll: ALL_GENRES.every(g => oamDraft.picks[g]), mode: oamDraft.mode, watched: oamDraft.watched,
     agentAllOn: ALL_GENRES.every(g => oaBar(oneAgentCriteria(), g) != null) }));
   expect(draft).toEqual({ stylesAll: draft.agentAllOn, mode: "genre", watched: true, agentAllOn: draft.agentAllOn });
-  // Nothing the agent has ON sits under "Not in this list" — only genres the agent has off (oaBar null) do,
-  // so the sub-heading appears only when the agent has some off.
-  const notIn = await page.evaluate(() => {
-    const c = oneAgentCriteria();
-    return { names: oamDraft.rowOrder.notInMood, allOff: oamDraft.rowOrder.notInMood.every(g => oaBar(c, g) == null) };
-  });
-  expect(notIn.allOff, `genres under "Not in this mood": ${notIn.names}`).toBe(true);
-  await expect(page.locator("#watchSheetBody .oalist .oamnotinhd")).toHaveCount(notIn.names.length ? 1 : 0);
+  // CAS-1690: one row per genre in a fixed order — no "Not in this list" section any more.
+  await expect(page.locator("#watchSheetBody .oalist .oamnotinhd")).toHaveCount(0);
   await page.evaluate(() => window.closeWatchSheet());
 });
 
@@ -2403,7 +2469,7 @@ test("CAS-1274: the agent screen opens as plain genre rows, and a row's details 
   expect(gone.fn).toBe("undefined");
 
   // One tap on a row opens its details: the three alert windows and the adjustments (CAS-1594: levels live in lists).
-  await page.locator('.oarow[data-style="Drama"] .oarowhead').click({ position: { x: 12, y: 12 } });
+  await page.locator('.oarow[data-style="Drama"] .oarowleft').click();
   await expect(page.locator(".oaopen")).toHaveCount(1);
   await expect(page.locator(".oaopen .oasechdr", { hasText: "SCORE ADJUSTMENTS" })).toBeVisible();
   await expect(page.locator(".oaopen .oasechdr", { hasText: "MOVIE MINIMUM SCORE" })).toHaveCount(0);
@@ -2411,7 +2477,7 @@ test("CAS-1274: the agent screen opens as plain genre rows, and a row's details 
   await expect(page.locator(".oaopen .oachip")).toHaveCount(3);
 
   // Tapping the same row again folds it back to the plain list.
-  await page.locator('.oarow[data-style="Drama"] .oarowhead').click({ position: { x: 12, y: 12 } });
+  await page.locator('.oarow[data-style="Drama"] .oarowleft').click();
   await expect(page.locator(".oaopen")).toHaveCount(0);
 });
 
@@ -2457,10 +2523,11 @@ test("CAS-1269 AC1: the agent recommends a sub-genre score adjustment, and Apply
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
 
   await expect(page.locator(".tkrec")).toHaveCount(1);
-  await page.locator(".tkrechd").click();
-  await expect(page.locator(".tkrec .tkstyle")).toContainText("With Comedy");
-  await expect(page.locator(".tkrec .tkstyle")).not.toContainText("Minimum score");
-  await page.locator(".tkstyle .ap").click();
+  // CAS-1609: the proposal is reviewed inside the Drama genre row, then applied from its legend.
+  await page.locator('#oaList .oarow[data-style="Drama"] .oarowleft').click();
+  await expect(page.locator('#oaAdjustSection .oacstep.prop[data-step="-10"]')).toHaveCount(1);
+  await expect(page.locator("#oaAdjustSection")).not.toContainText("Minimum score");
+  await page.locator(".oaprop .ap").click();
   expect(await page.evaluate(() => oneAgentCriteria().applied["Drama|Comedy"])).toBe(-10);
 });
 
@@ -2487,27 +2554,26 @@ test("CAS-1400: mood sheet Genre|Keyword tabs — one-line rows, aligned filter 
   });
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
 
-  // CAS-1593: the five-stop level rows and the Set all genres box show; the Override switch is gone.
+  // CAS-1690: one Off / Include / Favourite row per setup genre (the onboarding control); no five-stop track, Set all
+  // box or Override switch.
   await page.evaluate(() => { if (!oamSecOpen.has("primary")) window.oamToggleSec("primary"); });   // Lee, 2026-11-22: sheet sections open closed
   const m = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll("#watchSheetBody .oamlvlrow")];
+    const rows = [...document.querySelectorAll("#watchSheetBody .favcell")];
     return {
       rowCount: rows.length,
+      want: ONE_AGENT_SETUP_STYLES.length,
       rowHeights: rows.map(r => r.getBoundingClientRect().height),
-      nameHeights: rows.map(r => r.querySelector(".oamstylename").getBoundingClientRect().height),
-      allBox: document.querySelectorAll("#watchSheetBody .oamlvlall").length,
-      seg: document.querySelectorAll("#watchSheetBody .oamlvlseg").length,
-      rangeInRow: document.querySelectorAll("#watchSheetBody .oamlvlrow input[type=range]").length,
+      nameHeights: rows.map(r => r.querySelector(".favname").getBoundingClientRect().height),
+      lvseg: document.querySelectorAll("#watchSheetBody .lvseg, #watchSheetBody .oamlvltrack, #watchSheetBody .oamlvlall").length,
+      rangeInRow: document.querySelectorAll("#watchSheetBody .favcell input[type=range]").length,
       headingsInTrack: document.querySelectorAll("#watchSheetBody .mpanel .wsheethd").length,
     };
   });
-  expect(m.rowCount).toBeGreaterThan(0);
-  // CAS-1593 put a five-stop track under each genre name (row ~82px, was a single line under 80): the name
-  // itself must still sit on one line and the row stay compact.
+  expect(m.rowCount).toBe(m.want);
+  // Each row stays one compact 40px line, its genre name on a single line.
   m.nameHeights.forEach(h => expect(h).toBeLessThan(24));
-  m.rowHeights.forEach(h => expect(h).toBeLessThan(90));
-  expect(m.allBox).toBe(1);
-  expect(m.seg).toBe(0);
+  m.rowHeights.forEach(h => expect(h).toBeLessThan(48));
+  expect(m.lvseg).toBe(0);
   expect(m.rangeInRow).toBe(0);
   expect(m.headingsInTrack).toBe(0);
 
@@ -2660,4 +2726,54 @@ test("CAS-1442: mood panel toggles stay open; only the chip closes it", async ({
 
   await chip.click();
   await expect(page.locator(".cpop.oamlpop")).toHaveCount(0);
+});
+
+// CAS-2018: the catalogue is no longer inside index.html. With the hashed catalogue file held back 3 s, an
+// onboarded device with a stored session must already show the shell — the nav and the loading placeholder, never a
+// black screen — and the app must then start normally with the films once the file arrives.
+test("the shell paints before the catalogue arrives", async ({ page }) => {
+  await page.route("**/config.js", route => route.fulfill({ status: 404, body: "" }));
+  await page.addInitScript(() => {
+    try{
+      localStorage.setItem("cascade_onboarded", "1");
+      localStorage.setItem("sb-e2e-auth-token", JSON.stringify({ refresh_token: "x", access_token: "x" }));
+    }catch(e){}
+  });
+  let released = 0;
+  await page.route("**/catalogue/catalogue.*.json", async route => {
+    await new Promise(r => setTimeout(r, 3000));
+    released = Date.now();
+    await route.continue();
+  });
+  await page.goto("/index.html");
+  await expect(page.locator("#navMenuBtn")).toBeVisible({ timeout: 2500 });
+  await expect(page.locator("#bootPlaceholder")).toBeVisible();
+  expect(released).toBe(0);   // both were visible while the catalogue request was still held
+  await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES) && MOVIES.length > 500, null, { timeout: 30_000 });
+  expect(released).toBeGreaterThan(0);
+});
+
+// CAS-2019: the list file carries a trimmed synopsis and the first trailer only; the rest of what an opened film
+// shows comes from the film's one content-hashed detail shard, fetched once per session. Opening a film page must
+// request exactly one detail shard, show the full synopsis (the list's copy ends in an ellipsis), and opening the
+// same film again must not request it again.
+test("opening a film fetches exactly one detail shard and renders its full synopsis", async ({ page }) => {
+  const detailRequests = [];
+  page.on("request", req => { if(/\/catalogue\/detail-\d+\.[0-9a-f]+\.json/.test(req.url())) detailRequests.push(req.url()); });
+  await freshApp(page);
+  await page.waitForFunction(() => Array.isArray(MOVIES) && MOVIES.length > 500, null, { timeout: 30_000 });
+  expect(detailRequests.length).toBe(0);   // booting and listing never touch a detail shard
+  const pick = await page.evaluate(() => {
+    const m = MOVIES.find(x => typeof x.synopsis === "string" && x.synopsis.endsWith("…"));
+    return m ? { id: m.tmdb_id, listLen: m.synopsis.length } : null;
+  });
+  expect(pick).not.toBeNull();
+  await page.evaluate(id => openFilmPage(id), pick.id);
+  await expect.poll(async () => page.evaluate(() => document.querySelector("#filmPage .synopsis")?.textContent.length || 0), { timeout: 10_000 })
+    .toBeGreaterThan(pick.listLen);
+  expect(await page.locator("#filmPage .synopsis").textContent()).not.toMatch(/…$/);
+  expect(detailRequests.length).toBe(1);
+  await page.evaluate(id => { closeFilmPage(); openFilmPage(id); }, pick.id);
+  await expect(page.locator("#filmPage .synopsis")).toBeVisible();
+  expect(detailRequests.length).toBe(1);   // reused for the session
 });

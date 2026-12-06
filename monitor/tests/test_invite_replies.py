@@ -13,6 +13,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 from monitor.__main__ import main
+from monitor.tests._held_guard import setUpModule, tearDownModule  # noqa: F401  CAS-1923
 from monitor.store import InMemoryStore
 
 FIXTURES = "monitor/fixtures"

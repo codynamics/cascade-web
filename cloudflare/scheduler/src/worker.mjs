@@ -6,6 +6,7 @@
 // only 5 per account and the old per-job crons (10) made the deploy fail. Each tick works out the Sydney
 // local hour and minute (DST-aware, via Intl) and dispatches what is due in that 5-minute window:
 //   01:00-01:04 -> daily.yml
+//   02:00-02:04 -> nightly-qa.yml (CAS-1790; GitHub's own cron for it ran 7-8 h late or not at all)
 //   03:00-03:04 -> alerts.yml (phase=find)
 //   07:30-07:34 -> alerts.yml (phase=push)
 //   17:00-17:04 -> alerts.yml (phase=email)
@@ -28,6 +29,7 @@ export const CRON = {
 };
 
 export const DAILY_SYDNEY_HOUR = 1;
+export const NIGHTLY_QA_SYDNEY_HOUR = 2;
 export const ALERTS_SYDNEY_HOUR = 3;
 export const PUSH_SYDNEY_TIME = { hour: 7, minute: 30 };
 export const EMAIL_SYDNEY_HOUR = 17;
@@ -64,6 +66,10 @@ export function dispatchesForTick(epochMs) {
   const { hour, minute } = sydneyClock(epochMs);
   const due = [];
   if (hour === DAILY_SYDNEY_HOUR && inWindow(minute, 0)) due.push({ workflow: "daily.yml", inputs: null });
+  // CAS-1790: `nightly: "true"` makes nightly-qa.yml's guard job skip if the fallback cron already started tonight's run.
+  if (hour === NIGHTLY_QA_SYDNEY_HOUR && inWindow(minute, 0)) {
+    due.push({ workflow: "nightly-qa.yml", inputs: { ref: "staging", nightly: "true" } });
+  }
   if (hour === ALERTS_SYDNEY_HOUR && inWindow(minute, 0)) due.push({ workflow: "alerts.yml", inputs: { phase: "find" } });
   if (hour === PUSH_SYDNEY_TIME.hour && inWindow(minute, PUSH_SYDNEY_TIME.minute)) {
     due.push({ workflow: "alerts.yml", inputs: { phase: "push" } });

@@ -24,6 +24,7 @@ from contextlib import redirect_stdout
 
 from monitor import compute_transitions
 from monitor.__main__ import main
+from monitor.tests._held_guard import setUpModule, tearDownModule  # noqa: F401  CAS-1923
 from monitor.notify_test import (DEFAULT_FIXTURES, FIXTURE_MARKER, arm_watch, build_catalogues,
                                   build_real_catalogues, cleanup_stale_real_film, find_real_film,
                                   load_fixture_films, report_and_verify, validate_target_user)

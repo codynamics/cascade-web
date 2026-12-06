@@ -10,6 +10,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 import monitor.__main__ as monitor_main
+from monitor.tests._held_guard import setUpModule, tearDownModule  # noqa: F401  CAS-1923
 from monitor.phases import EMAIL_LOOKBACK_H, PUSH_LOOKBACK_H, email_phase, push_copy_for, push_phase
 from monitor.store import InMemoryStore
 

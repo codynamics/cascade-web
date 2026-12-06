@@ -74,3 +74,353 @@
   refs:
     - tests/e2e/tutorial-geometry.spec.mjs
     - tutorialReposition()
+- id: TUT-005
+  part: A
+  title: "Watch tutorial pointing (CAS-1581): arrow under Watch from the first frame, Me chip on step 5, card steady on steps 12-14"
+  how: browser
+  area:
+    - watch-tut
+  expect:
+    - "step 2: the arrow is under Watch from the first frame and the card does not move while the other buttons fade"
+    - "step 5: the arrow points at the Me chip, never the screen edge (run with a member who has at least five lists)"
+    - "steps 12 to 14: the card appears once, below the film card, with no jump"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs
+    - tutorialReposition()
+- id: TUT-006
+  part: A
+  title: "Bubble holds still after landing on every step of every tour (CAS-1590, CAS-1597, CAS-1599)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+  expect:
+    - "nothing moves 500 ms after the bubble shows, on every step of every tour; Invite step 1's bubble appears once, after the card has settled"
+    - "no step is skipped"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs
+- id: TUT-028
+  part: A
+  title: "Watch tutorial rings sit over visible targets and no stale ring remains (CAS-1739)"
+  how: browser
+  area:
+    - watch-tut
+  expect:
+    - "every Watch step, at 390x844 and desktop width: each ring and trail outline is inside the app column over a target that is visible in its scrolling strip, and only the current step's targets and trail are outlined"
+  refs:
+    - tests/e2e/CAS-1739.spec.mjs
+- id: TUT-029
+  part: A
+  title: "Database tutorial step 4 spotlights a Where it lists panel with the button its text names (CAS-1744)"
+  how: browser
+  area:
+    - tut-database
+  expect:
+    - "play the Database tutorial to the Where it lists step: the outlined result carries a Show in Watch or Add it to… button whenever any result does, and the step text only promises a button when a result has one"
+  refs:
+    - tests/e2e/CAS-1744.spec.mjs
+- id: TUT-030
+  part: A
+  title: "Database tutorial rings only each step's own targets, never other nav tabs (CAS-1746)"
+  how: browser
+  area:
+    - tut-database
+  expect:
+    - "play the Database tutorial: step 1 rings only the Database tab (not Taste, Alerts or Watch), and at every step no other nav tab carries a ring"
+  refs:
+    - tests/e2e/CAS-1746.spec.mjs
+- id: TUT-007
+  part: C
+  title: "iPhone: Watch tutorial step 5 points at the Me chip and the bubble holds still"
+  how: device
+  area:
+    - watch-tut
+  expect:
+    - "on the iPhone, play the Watch tutorial with a member who has at least five lists; on step 5 the arrow is on the Me chip and the bubble does not move after it appears (scroll timing is not visible on a desktop browser)"
+- id: TUT-008
+  part: C
+  title: "iPhone: Invite tutorial step 1 bubble appears once and holds still"
+  how: device
+  area:
+    - tut-invite
+  expect:
+    - "on the iPhone, play the Invite tutorial; step 1's bubble appears once, after the card has settled, and does not glide or jump afterwards"
+- id: TUT-009
+  part: B
+  title: "Review: Watch tutorial at 390x844 - every step shown, on target, card clear"
+  how: claude
+  area:
+    - watch-tut
+  expect:
+    - "on staging at 390x844 play the Watch tour (tour:watch) from Menu -> Tutorials: every step is shown, in order, none skipped"
+    - "each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands"
+    - "documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason"
+    - "no console error"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs
+    - "tour:watch"
+- id: TUT-010
+  part: PROD
+  title: "Production: Watch tutorial opens from the Tutorials screen and reaches its last step (read-only)"
+  how: claude
+  area:
+    - watch-tut
+  expect:
+    - "on cascademovies.com for the production QA account, Menu -> Tutorials -> Watch opens the tour and Next reaches the last step, then it closes"
+    - "no list, alert, rating or invite is changed or sent; never lee+c1"
+- id: TUT-011
+  part: B
+  title: "Review: Lists (moods) tutorial at 390x844 - every step shown, on target, card clear"
+  how: claude
+  area:
+    - tut-lists
+  expect:
+    - "on staging at 390x844 play the Lists (moods) tour (tour:moods) from Menu -> Tutorials: every step is shown, in order, none skipped"
+    - "each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands"
+    - "documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason"
+    - "no console error"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs
+    - "tour:moods"
+- id: TUT-012
+  part: PROD
+  title: "Production: Lists (moods) tutorial opens from the Tutorials screen and reaches its last step (read-only)"
+  how: claude
+  area:
+    - tut-lists
+  expect:
+    - "on cascademovies.com for the production QA account, Menu -> Tutorials -> Lists (moods) opens the tour and Next reaches the last step, then it closes"
+    - "no list, alert, rating or invite is changed or sent; never lee+c1"
+- id: TUT-013
+  part: C
+  title: "iPhone: Lists (moods) tutorial - safe-area, scroll and sticky header"
+  how: lee-phone
+  area:
+    - tut-lists
+  expect:
+    - "on the iPhone play the Lists (moods) tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears"
+- id: TUT-014
+  part: B
+  title: "Review: Alerts tutorial at 390x844 - every step shown, on target, card clear"
+  how: claude
+  area:
+    - tut-alerts
+  expect:
+    - "on staging at 390x844 play the Alerts tour (tour:alerts) from Menu -> Tutorials: every step is shown, in order, none skipped"
+    - "the Alerts tour has two steps: the Alerts tab, then the Period picker (Today, Week, 2 weeks, Month); step 2 names Period and Today, never a To decide row, and reads the same on an account with no alerts (CAS-2027)"
+    - "each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands"
+    - "documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason"
+    - "no console error"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs
+    - "tour:alerts"
+- id: TUT-015
+  part: PROD
+  title: "Production: Alerts tutorial opens from the Tutorials screen and reaches its last step (read-only)"
+  how: claude
+  area:
+    - tut-alerts
+  expect:
+    - "on cascademovies.com for the production QA account, Menu -> Tutorials -> Alerts opens the tour and Next reaches the last step, then it closes"
+    - "no list, alert, rating or invite is changed or sent; never lee+c1"
+- id: TUT-016
+  part: C
+  title: "iPhone: Alerts tutorial - safe-area, scroll and sticky header"
+  how: lee-phone
+  area:
+    - tut-alerts
+  expect:
+    - "on the iPhone play the Alerts tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears"
+- id: TUT-017
+  part: B
+  title: "Review: Database tutorial at 390x844 - every step shown, on target, card clear"
+  how: claude
+  area:
+    - tut-database
+  expect:
+    - "on staging at 390x844 play the Database tour (tour:database) from Menu -> Tutorials: every step is shown, in order, none skipped"
+    - "each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands"
+    - "documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason"
+    - "no console error"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs
+    - "tour:database"
+- id: TUT-018
+  part: PROD
+  title: "Production: Database tutorial opens from the Tutorials screen and reaches its last step (read-only)"
+  how: claude
+  area:
+    - tut-database
+  expect:
+    - "on cascademovies.com for the production QA account, Menu -> Tutorials -> Database opens the tour and Next reaches the last step, then it closes"
+    - "no list, alert, rating or invite is changed or sent; never lee+c1"
+- id: TUT-019
+  part: C
+  title: "iPhone: Database tutorial - safe-area, scroll and sticky header"
+  how: lee-phone
+  area:
+    - tut-database
+  expect:
+    - "on the iPhone play the Database tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears"
+- id: TUT-020
+  part: B
+  title: "Review: Agent tutorial at 390x844 - every step shown, on target, card clear"
+  how: claude
+  area:
+    - tut-agent
+  expect:
+    - "on staging at 390x844 play the Agent tour (tour:agent) from Menu -> Tutorials: every step is shown, in order, none skipped"
+    - "each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands"
+    - "documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason"
+    - "no console error"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs
+    - "tour:agent"
+- id: TUT-021
+  part: PROD
+  title: "Production: Agent tutorial opens from the Tutorials screen and reaches its last step (read-only)"
+  how: claude
+  area:
+    - tut-agent
+  expect:
+    - "on cascademovies.com for the production QA account, Menu -> Tutorials -> Agent opens the tour and Next reaches the last step, then it closes"
+    - "no list, alert, rating or invite is changed or sent; never lee+c1"
+- id: TUT-022
+  part: C
+  title: "iPhone: Agent tutorial - safe-area, scroll and sticky header"
+  how: lee-phone
+  area:
+    - tut-agent
+  expect:
+    - "on the iPhone play the Agent tour start to finish: the card and arrow stay clear of the notch and home indicator and the sticky header, the target scrolls into view, and the bubble does not move after it appears"
+- id: TUT-023
+  part: B
+  title: "Review: Invite tutorial at 390x844 - every step shown, on target, card clear"
+  how: claude
+  area:
+    - tut-invite
+  expect:
+    - "on staging at 390x844 play the Invite tour (tour:invite) from Menu -> Tutorials: every step is shown, in order, none skipped"
+    - "each step's highlight and arrow sit on the element the text names; the card is fully on screen and does not cover what it describes; nothing jumps after the card lands"
+    - "documented conditional skips (CAS-976 rule, e.g. services steps for an account with no services) are the only steps left out; list any skipped step with the reason"
+    - "no console error"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs
+    - "tour:invite"
+- id: TUT-024
+  part: PROD
+  title: "Production: Invite tutorial opens from the Tutorials screen and reaches its last step (read-only)"
+  how: claude
+  area:
+    - tut-invite
+  expect:
+    - "on cascademovies.com for the production QA account, Menu -> Tutorials -> Invite opens the tour and Next reaches the last step, then it closes"
+    - "no list, alert, rating or invite is changed or sent; never lee+c1"
+- id: TUT-025
+  part: B
+  title: "Review: Tutorials screen at 390x844 - all tours listed and each opens"
+  how: claude
+  area:
+    - m-tutorials
+  expect:
+    - "on staging at 390x844 Menu -> Tutorials lists every tour with a plain title and short copy, nothing clipped, no invented count or urgency"
+    - "each row opens its tour; the seen state matches what was played"
+    - "no console error"
+  refs:
+    - tests/e2e/tutorials.spec.mjs
+    - "#tutorialsScreen"
+- id: TUT-026
+  part: PROD
+  title: "Production: Tutorials screen opens from the Menu on cascademovies.com (read-only)"
+  how: claude
+  area:
+    - m-tutorials
+  expect:
+    - "the Tutorials screen opens from the Menu for the production QA account and lists every tour with no console error"
+    - "no tour is left half-played that would change the account's seen state beyond what a normal play does; never lee+c1"
+- id: TUT-027
+  part: C
+  title: "iPhone: Tutorials screen - scroll, tap targets and safe-area"
+  how: lee-phone
+  area:
+    - m-tutorials
+  expect:
+    - "on the iPhone the Tutorials screen scrolls to its last row, each row is easy to tap, and nothing sits under the home indicator or the sticky header"
+- id: TUT-031
+  part: A
+  title: Tutorials rows show Started / ✓ Watched from the tour's own progress
+  how: browser
+  area:
+    - m-tutorials
+  expect:
+    - "a fresh account's Tutorials rows carry no chip; skipping a tour part-way shows Started; finishing with Done shows ✓ Watched in the ✓ Added cyan; an old {played:true} record shows Started"
+  refs:
+    - tests/e2e/CAS-1787.spec.mjs
+    - tutStatusOf()
+- id: TUT-RING
+  part: A
+  title: "Tutorial ring is centred on its target at 390x844, on every step of every tour (CAS-1943)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+    - m-tutorials
+  expect:
+    - "after each step settles, the centre of the ring (#tutHole, or the union of the multi-target rings) is within 2px of the centre of the union of the step's target rects, on all six tours"
+  refs:
+    - tests/e2e/tutorial-ring.spec.mjs
+    - tutorialReposition()
+- id: TUT-RING-SCROLL
+  part: A
+  title: "Tutorial ring stays centred on its target after the page is scrolled mid-step (CAS-1943)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+  expect:
+    - "scroll the page during each step, wait for the scroll to end, and the ring centre is still within 2px of the target-union centre (the CAS-1941 late-scroll defect)"
+  refs:
+    - tests/e2e/tutorial-ring.spec.mjs
+    - tutLateReposition()
+- id: TUT-RING-INSET
+  part: A
+  title: "Tutorial ring stays centred with a 47px top safe-area inset (CAS-1943)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+  expect:
+    - "with 47px of top padding on the page (the app's env(safe-area-inset-top) consumption, simulated), the ring centre is within 2px of the target-union centre on every step of every tour"
+  refs:
+    - tests/e2e/tutorial-ring.spec.mjs
+- id: TUT-COPY
+  part: A
+  title: "Every control a tutorial step names in bold is on screen at that step (CAS-1943)"
+  how: browser
+  area:
+    - watch-tut
+    - tut-lists
+    - tut-alerts
+    - tut-database
+    - tut-agent
+    - tut-invite
+  expect:
+    - "each <b> name in a step's text is visible on screen at that step, so copy describing a removed control fails; four documented exemptions (an example list name, a closed-menu row, an icon glyph, a conditional button) are listed in the spec"
+  refs:
+    - tests/e2e/tutorial-ring.spec.mjs

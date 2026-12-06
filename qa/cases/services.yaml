@@ -32,5 +32,127 @@
   expect:
     - "#languagesScreen opens from Settings and the choice applies to the listing"
   refs:
+    - "tests/e2e/CAS-1916-svc-003.spec.mjs"
     - "#languagesScreen"
     - "#settingsScreen"
+- id: SVC-004
+  part: A
+  title: "Settings foot shows the version line (CAS-1585, CAS-1600, CAS-1602) and never overflows sideways"
+  how: browser
+  area:
+    - m-settings
+  expect:
+    - "a muted centred line at the foot of Settings, for example \"Cascade 1.0.0 (build N) · Staging\"; production shows nothing after the build number"
+    - "the numbers match the running build's BUILD_INFO on the web and in the iOS app (iOS half is checked by Lee on the device)"
+    - "no sideways scroll at 390px"
+  refs:
+    - tests/e2e/smoke.spec.mjs
+    - "#settingsBuild"
+    - "#settingsScreen"
+- id: SVC-006
+  part: B
+  title: "Review: Services at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-services
+  expect:
+    - "on staging at 390x844 open the Services screen (Menu -> Services): it shows the service list, its toggles and their saved state"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#prefs"
+- id: SVC-007
+  part: PROD
+  title: "Production: Services opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-services
+  expect:
+    - "on cascademovies.com for the production QA account, the Services screen (Menu -> Services) opens and shows its data; no service is toggled"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: SVC-008
+  part: C
+  title: "iPhone: Services - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-services
+  expect:
+    - "on the iPhone, the toggles are comfortably tappable, the list scrolls and the sticky header stays clear of the notch"
+- id: SVC-009
+  part: B
+  title: "Review: Settings at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-settings
+  expect:
+    - "on staging at 390x844 open the Settings screen (Menu -> Settings): it shows the settings rows, the language entry and the build line at the foot"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#settingsScreen"
+- id: SVC-010
+  part: PROD
+  title: "Production: Settings opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-settings
+  expect:
+    - "on cascademovies.com for the production QA account, the Settings screen (Menu -> Settings) opens and shows its data; no setting is changed"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: SVC-011
+  part: C
+  title: "iPhone: Settings - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-settings
+  expect:
+    - "on the iPhone, rows are tappable, the language screen opens and returns, and the build line at the foot is readable and not clipped by the home indicator"
+- id: SVC-012
+  part: B
+  title: "Review: Analysis at 390x844 - titles, empty state, copy and links make sense"
+  how: claude
+  area:
+    - m-analysis
+  expect:
+    - "on staging at 390x844 open the Analysis screen (Menu -> Analysis): it shows the totals and lists, their titles and empty states"
+    - "titles and copy are truthful and read sensibly; the empty state (if any) explains what to do; every link or row works"
+    - "no sideways scroll, nothing clipped, no console error"
+  refs:
+    - "#svcAnalysis"
+- id: SVC-013
+  part: PROD
+  title: "Production: Analysis opens from the Menu with the QA account's data present (read-only)"
+  how: claude
+  area:
+    - m-analysis
+  expect:
+    - "on cascademovies.com for the production QA account, the Analysis screen (Menu -> Analysis) opens and shows its data; nothing is changed"
+    - "no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1"
+- id: SVC-014
+  part: C
+  title: "iPhone: Analysis - touch, keyboard and share sheet"
+  how: lee-phone
+  area:
+    - m-analysis
+  expect:
+    - "on the iPhone, the totals and lists fit 390pt wide with no sideways scroll and scroll smoothly"
+- id: SVC-015
+  part: A
+  title: Starting a new Cascade clears leftover service picks, a signed-in device keeps its own
+  how: unit
+  area:
+    - m-services
+  expect:
+    - service choices never leak from a previous run into onboarding
+  refs:
+    - tests/js/cas1106-onb-services-reset.test.mjs
+- id: SVC-016
+  part: A
+  title: "Service analysis lists: only-here and marginal films are sorted and match the counts"
+  how: unit
+  area:
+    - m-analysis
+  expect:
+    - each listed film belongs to exactly the stated service(s) and the lists match the totals
+  refs:
+    - tests/js/cas1250-svc-analysis-lists.test.mjs

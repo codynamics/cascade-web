@@ -141,3 +141,77 @@
     - axe finds no violations on onboarding, Watch, Agents, Moving and the film card at 390x844
   refs:
     - tests/e2e/CAS-960.spec.mjs
+- id: WATCH-013
+  part: B
+  title: "Review: Watch at 390x844 - Cinema releases naming, film card and Watch On read right"
+  how: claude
+  area:
+    - watch
+  expect:
+    - "on staging at 390x844 the Watch list shows the 'Cinema releases' naming, each film card's poster, title and Watch On control fully on screen with no clipped or overlapping text"
+    - "copy is truthful: no agent name, no invented count, urgency or timer"
+    - "opening Watch On on a card shows its levels clearly and tapping away closes it; no console error"
+  refs:
+    - "#moviesBtn"
+    - closeWatchPanel()
+- id: WATCH-014
+  part: PROD
+  title: "Production: Watch loads on cascademovies.com for the QA account with films present (read-only)"
+  how: claude
+  area:
+    - watch
+  expect:
+    - "https://cascademovies.com opens Watch for the production QA account with film cards present and no console error"
+    - "the page reports the production ENV"
+    - "nothing is changed: no Watch On level, verdict or drop is set, never a write to a real member, never lee+c1"
+- id: WATCH-LAND-A
+  part: A
+  title: Cold open with saved list Cinema releases lands on Me › Streaming and stays
+  how: browser
+  area:
+    - watch
+  expect:
+    - Me › Streaming on screen after every account load settles plus 3 s
+  refs:
+    - tests/e2e/CAS-1960.spec.mjs
+- id: WATCH-LAND-B
+  part: A
+  title: Cold open with no saved list lands on Me › Streaming and stays
+  how: browser
+  area:
+    - watch
+  expect:
+    - Me › Streaming on screen after every account load settles plus 3 s
+  refs:
+    - tests/e2e/CAS-1960.spec.mjs
+- id: WATCH-LAND-C
+  part: A
+  title: A deep link on a cold open still wins over the Me › Streaming landing
+  how: browser
+  area:
+    - watch
+  expect:
+    - the deep-linked film or list is not overridden by the landing
+  refs:
+    - tests/e2e/CAS-1960.spec.mjs
+- id: WATCH-LAND-D
+  part: A
+  title: Cold open with no Me list lands on the first list after Cinema releases
+  how: browser
+  area:
+    - watch
+  expect:
+    - the first list after Cinema releases is selected
+  refs:
+    - tests/e2e/CAS-1960.spec.mjs
+- id: WATCH-SNAP-A
+  part: A
+  title: Signed-in open paints the server landing snapshot (top 5 cards + stage counts) before the catalogue, keeping nothing on the device (CAS-2020)
+  how: browser
+  area:
+    - watch
+  expect:
+    - with the catalogue delayed 3 s the 5 snapshot cards and the stage counts are on screen first
+    - the live list replaces them with a short cross-fade; localStorage, IndexedDB and Cache Storage hold no snapshot or account data
+  refs:
+    - tests/e2e/CAS-2020.spec.mjs

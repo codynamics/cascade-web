@@ -39,3 +39,48 @@
     - monitor/agent_tests/test_agents_pipeline.py
     - monitor/agent_tests/test_agents_alerting.py
     - monitor/agent_tests/test_agents_scaffold.py
+- id: TASTE-004
+  part: A
+  title: "Taste is alerts and learning only (CAS-1594): no level sliders, one row per genre, stepped sub-genres"
+  how: unit
+  area:
+    - taste
+  expect:
+    - "no level sliders and no MOVIE MINIMUM SCORE on Taste"
+    - "each genre has exactly one row showing Alerts on or No alerts plus a verdict count"
+    - "sub-genre steps: -10 sets -10 and Never marks it never"
+    - "applying a recommendation never changes a genre's level"
+  refs:
+    - tests/js/taste-alerts-only.test.mjs
+    - tests/e2e/taste.spec.mjs
+- id: TASTE-005
+  part: B
+  title: "Review: Taste screen at 390x844 - sliders and genre levels read right"
+  how: claude
+  area:
+    - taste
+  expect:
+    - "on staging at 390x844 the Taste screen shows each genre with its level control fully on screen, nothing clipped or overlapping"
+    - "setting a level and Never shows the matching state and plain copy; no agent name, no invented count or urgency"
+    - "no console error"
+  refs:
+    - tests/e2e/taste.spec.mjs
+- id: TASTE-006
+  part: PROD
+  title: "Production: Taste screen loads on cascademovies.com for the QA account (read-only)"
+  how: claude
+  area:
+    - taste
+  expect:
+    - "the Taste screen opens from the Menu on cascademovies.com for the production QA account with its genres and levels present and no console error"
+    - "the page reports the production ENV"
+    - "no level is changed, never a write to a real member, never lee+c1"
+- id: TASTE-007
+  part: C
+  title: "Phone: Taste sliders on the iPhone - drag, scroll and safe-area"
+  how: lee-phone
+  area:
+    - taste
+  expect:
+    - "on the iPhone each slider drags smoothly with a thumb and does not fight the page scroll"
+    - "the screen scrolls to the last genre and nothing sits under the home indicator"

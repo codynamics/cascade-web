@@ -203,21 +203,25 @@ MOMENT_TO_AL_WINDOW = {
 }
 
 
+def _signup_date(value) -> Optional[str]:
+    """CAS-2015: the ISO date (YYYY-MM-DD) part of a timestamp/date string, or None."""
+    v = str(value or "")[:10]
+    return v if len(v) == 10 and v[4] == "-" and v[7] == "-" else None
+
+
 def one_agent_alerts(movie: dict, criteria: dict, window: str) -> bool:
     """Python mirror of app_template.html's `oneAgentAlerts(m, window)` — a v2 agent's per-style
-    alert switch: does THIS film's main style (its first genre) have `window` switched on in
-    `criteria.styles[style].al`? A plain lookup on the criteria object already in hand, with no
+    alert switch (CAS-2016): does ANY of this film's genres have `window` switched on in
+    `criteria.styles[genre].al`? A plain lookup on the criteria object already in hand, with no
     score/taste arithmetic behind it — unlike compute_admission()'s own question, CAS-825's hand-
     porting caution does not apply here, the same reasoning agent_channels() above already relies
     on for its own plain lookup on `channelsLive`."""
-    genres = movie.get("genres") or []
-    main = genres[0] if genres else None
-    if main is None:
-        return False
-    style = (criteria.get("styles") or {}).get(main)
-    if not style:
-        return False
-    return bool((style.get("al") or {}).get(window))
+    styles = criteria.get("styles") or {}
+    for g in movie.get("genres") or []:
+        style = styles.get(g)
+        if style and (style.get("al") or {}).get(window):
+            return True
+    return False
 
 
 # CAS-1466: a film's CURRENT window-derived moment (``_current_moment``) -> the v2 `al` window key
@@ -619,7 +623,8 @@ def _collapse_by_rank(hits: list, rank_of: dict) -> list:
 
 def match(cascades: list, transitions: list, already=None, admission=None, suppressed=None,
           excluded=None, film_watches=None, placement_counts=None, picks=None,
-          hand_picked=None, watch_windows=None) -> dict:
+          hand_picked=None, watch_windows=None, user_created=None, sub_services=None,
+          opinioned=None) -> dict:
     """Return {user_id: [Hit, ...]} — one entry per (cascade, transition) that fires and hasn't
     been sent before.
 
@@ -675,6 +680,16 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
                   ordinary agent-criteria path keeps answering that question from ``film_watches``
                   (CAS-841), as it always has. None/missing -> every window reads as its own
                   engine-matching default (see ``window_enabled``).
+    user_created : {user_id: auth.users.created_at} — CAS-2015: for a v2 account, `announced` is not
+                  sent for a film already upcoming before the account existed (its window_dates
+                  "upcoming" stamp is earlier than the sign-up day): the day +1 catch-up stood in
+                  for it. None/missing -> that rule is not applied.
+    sub_services : {user_id: [service name, ...]} — CAS-2042: the member's own `user_prefs.sub_services`.
+                  A film with a MANUAL Cinema/Premium/Rent placement also fires `hits_stream` when it
+                  reaches streaming on one of these (in addition to the window they chose). None ->
+                  the rule never fires.
+    opinioned   : iterable of (user_id, movie_id) the member has watched or blocked (user_films rows)
+                  — CAS-2042: such a film never gets the manual-placement streaming alert.
 
     CAS-784: when two of a user's active Cascades both catch the same film at the same moment,
     only one Hit survives — since CAS-925 both would already be attributed to the same owner, this
@@ -690,17 +705,28 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
     cascades_by_user = _cascades_by_user(cascades)
     hand_picked = {(str(u), str(m)) for u, m in (hand_picked or ())}
     watch_windows = watch_windows or {}
+    own_services = {str(u): set(v or ()) for u, v in (sub_services or {}).items()}
+    opinioned = {(str(u), str(m)) for u, m in (opinioned or ())}
     by_user: dict = {}
 
     for c in cascades:
         if not c.get("active", True):
             continue
         moments = set(c.get("alert_moments") or [])
+        # CAS-2014: a v2 agent's stored alert_moments never carries the two cinema-opening reminders
+        # (oneAgentMomentsOf only unions window arrivals), but a Cinema alert covers the whole journey
+        # to cinema (Lee, 23 Nov 2026). Derive them here from the styles' own `al.cinema` switches so
+        # existing accounts benefit without re-saving; the per-film style gate below still decides.
+        if (c.get("criteria") or {}).get("v") == 2 and any(
+                isinstance(s, dict) and (s.get("al") or {}).get("cinema")
+                for s in ((c.get("criteria") or {}).get("styles") or {}).values()):
+            moments |= REMINDER_MOMENTS
         # The global exclude is applied to the Cascade's own list, so everything downstream —
         # the de-dupe key, the ledger, the digest — simply never sees a muted moment.
         moments -= muted.get(str(c["user_id"]), set())
         criteria = c.get("criteria") or {}
         is_v2 = criteria.get("v") == 2
+        signup = _signup_date((user_created or {}).get(str(c["user_id"])))
         for t in transitions:
             uid = str(c["user_id"])
             if (uid, str(t.movie_id)) in off:
@@ -713,7 +739,24 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
             hand = (is_v2 and (uid, str(t.movie_id)) in hand_picked
                     and t.moment in MOMENT_TO_WINDOW and t.moment not in muted.get(uid, set())
                     and window_enabled(watch_windows.get(uid), MOMENT_TO_WINDOW[t.moment]))
-            if not hand:
+            # CAS-2014: a hand-set Cinema alert on a film (a manual in_cinema film_watch) carries the
+            # cinema-opening reminders for a v2 account whatever the film's genre style says.
+            hand_cinema = False
+            if is_v2 and t.moment in REMINDER_MOMENTS and t.moment not in muted.get(uid, set()):
+                prow = placements.get((uid, str(t.movie_id)))
+                hand_cinema = bool(prow and "in_cinema" in prow["windows"]
+                                   and prow["sources"].get("in_cinema") == "manual")
+            # CAS-2042: a hand-set Cinema/Premium/Rent placement also alerts when the film first reaches
+            # streaming on one of the member's OWN services (the window they chose still alerts as
+            # before). Never/Watched films (off / opinioned) get nothing.
+            hand_stream = False
+            if t.moment == "hits_stream" and t.moment not in muted.get(uid, set())                     and (uid, str(t.movie_id)) not in opinioned:
+                prow = placements.get((uid, str(t.movie_id)))
+                hand_stream = bool(
+                    prow and any(w in prow["windows"] and prow["sources"].get(w) == "manual"
+                                 for w in ("in_cinema", "premium", "rent"))
+                    and own_services.get(uid, set()) & set(t.services or ()))
+            if not hand and not hand_cinema and not hand_stream:
                 if t.moment not in moments:
                     continue
                 if not matches_criteria(t.movie_id, c["id"], "today", admission):
@@ -727,7 +770,15 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
                 if is_v2 and t.moment in MOMENT_TO_AL_WINDOW and \
                         not one_agent_alerts(t.movie, criteria, MOMENT_TO_AL_WINDOW[t.moment]):
                     continue
-                if t.moment in REMINDER_MOMENTS:
+                if is_v2 and t.moment == "announced":
+                    # CAS-2015: announced follows the film's genre's cinema alert, and never fires
+                    # for a film that was already upcoming when the account was created.
+                    if not one_agent_alerts(t.movie, criteria, "cinema"):
+                        continue
+                    up = _signup_date(((t.movie.get("window_dates") or {}).get("upcoming")))
+                    if signup and up and up < signup:
+                        continue
+                if t.moment in REMINDER_MOMENTS or t.moment == "announced":
                     current = _current_watch_on(placements, c["user_id"], t.movie_id)
                     if current is not None and current != "in_cinema":
                         continue                                # already placed past cinema — no reminder

@@ -30,6 +30,13 @@ const STAGES = {
   streaming: ["stream", "in_cinema"],
 };
 
+// CAS-2012: the standing a film must hold to be put in a stage. The Alerts screen sections a batch by the film's
+// own primaryStatus, so a film outside these has no section there and the badge/email count would not add up.
+const STAGE_STANDING = {
+  cinema: new Set(["opening_week", "in_cinema"]),
+  coming: new Set(["upcoming"]),
+};
+
 async function readStdin(){
   const chunks = [];
   for await (const chunk of process.stdin) chunks.push(chunk);
@@ -55,6 +62,7 @@ function stageIds(E, stage, mood, held, subServices){
   const out = [];
   for(const m of ordered){
     if(held.has(String(m.tmdb_id))) continue;
+    if(STAGE_STANDING[stage] && !STAGE_STANDING[stage].has(E.primaryStatus(m))) continue;
     if(stage === "streaming"){
       const onOwn = (m.offers || []).some(o => (o.type === "sub" || o.type === "free") && own.has(E.svcCanon(o.service)));
       if(!onOwn) continue;

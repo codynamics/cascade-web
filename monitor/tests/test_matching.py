@@ -1602,6 +1602,108 @@ class OneAgentAlertTests(unittest.TestCase):
         self.assertEqual(hits.get("u1", []), [])
 
 
+class OneAgentCinemaReminderTests(unittest.TestCase):
+    """CAS-2014: a v2 agent's Cinema alert covers opens_soon / past_opening_weekend, derived by the
+    monitor from styles[*].al.cinema (stored alert_moments never carries them)."""
+
+    def _movie(self, tmdb_id=9801, genre="Crime"):
+        return {"tmdb_id": tmdb_id, "title": "Reminder Film", "genres": [genre], "status": ["upcoming"],
+                "cinema_date": "2026-12-11", "language": "en", "imdb_rating": 7.0, "imdb_votes": 5000,
+                "wm_user_rating": 7.5, "wm_critic_score": 70, "offers": []}
+
+    def _cascade(self, al, genre="Crime"):
+        return [{"id": "v2", "user_id": "u1", "name": "My agent", "active": True,
+                 "alert_moments": ["hits_cinema", "hits_rent", "hits_pvod", "hits_stream"],
+                 "criteria": {"v": 2, "styles": {genre: {"bar": 1, "al": al}}}}]
+
+    def _hits(self, moment, al, watches=None, cascades=None, genre="Crime"):
+        movie = self._movie(genre=genre)
+        t = Transition(str(movie["tmdb_id"]), movie["title"], moment, movie=movie)
+        cascades = cascades or self._cascade(al, genre)
+        return match(cascades, [t], admission=_admit(cascades, today=[movie]),
+                     film_watches=watches or []).get("u1", [])
+
+    def test_cinema_on_gets_both_reminders(self):
+        al = {"cinema": True, "rent": False, "stream": False}
+        self.assertEqual(len(self._hits("opens_soon", al)), 1)
+        self.assertEqual(len(self._hits("past_opening_weekend", al)), 1)
+
+    def test_cinema_off_gets_neither(self):
+        al = {"cinema": False, "rent": True, "stream": True}
+        self.assertEqual(self._hits("opens_soon", al), [])
+        self.assertEqual(self._hits("past_opening_weekend", al), [])
+
+    def test_cinema_on_for_another_style_does_not_leak(self):
+        cascades = self._cascade({"cinema": True}, genre="Drama")
+        self.assertEqual(self._hits("opens_soon", None, cascades=cascades), [])
+
+    def test_hand_set_cinema_film_watch_gets_opens_soon(self):
+        al = {"cinema": False, "rent": False, "stream": False}
+        w = [{"user_id": "u1", "movie_id": "9801", "windows": ["in_cinema"],
+              "sources": {"in_cinema": "manual"}}]
+        self.assertEqual(len(self._hits("opens_soon", al, watches=w)), 1)
+
+    def test_hand_set_cinema_still_respects_global_mute(self):
+        al = {"cinema": False}
+        movie = self._movie()
+        t = Transition("9801", movie["title"], "opens_soon", movie=movie)
+        w = [{"user_id": "u1", "movie_id": "9801", "windows": ["in_cinema"],
+              "sources": {"in_cinema": "manual"}}]
+        cascades = self._cascade(al)
+        hits = match(cascades, [t], admission=_admit(cascades, today=[movie]), film_watches=w,
+                     excluded={"u1": ["opens_soon"]})
+        self.assertEqual(hits.get("u1", []), [])
+
+
+class ManualPlacementStreamAlertTests(unittest.TestCase):
+    """CAS-2042: a film with a MANUAL Cinema/Premium/Rent placement also fires hits_stream when it
+    reaches streaming on one of the member's own services."""
+
+    def _setup(self, svc=("Netflix",)):
+        movie = {"tmdb_id": 9901, "title": "Fjord", "genres": ["Drama"], "status": ["included_streaming"],
+                 "cinema_date": "2026-01-01", "language": "en", "offers": []}
+        t = Transition("9901", "Fjord", "hits_stream", movie=movie, services=list(svc))
+        cascades = [{"id": "c1", "user_id": "u1", "name": "A", "active": True,
+                     "alert_moments": ["hits_stream"], "criteria": {"v": 2, "styles": {}}}]
+        return t, cascades
+
+    def _hits(self, svc=("Netflix",), window="in_cinema", source="manual", mine=("Netflix",),
+              opinioned=None, suppressed=None, already=None):
+        t, cascades = self._setup(svc)
+        w = [{"user_id": "u1", "movie_id": "9901", "windows": [window], "sources": {window: source}}]
+        return match(cascades, [t], admission={}, film_watches=w, sub_services={"u1": list(mine)},
+                     opinioned=opinioned, suppressed=suppressed, already=already).get("u1", [])
+
+    def test_manual_cinema_fires_on_own_service(self):
+        self.assertEqual(len(self._hits()), 1)
+
+    def test_manual_rent_and_premium_fire(self):
+        self.assertEqual(len(self._hits(window="rent")), 1)
+        self.assertEqual(len(self._hits(window="premium")), 1)
+
+    def test_service_not_owned_is_silent(self):
+        self.assertEqual(self._hits(svc=("Stan",)), [])
+
+    def test_never_or_watched_is_silent(self):
+        self.assertEqual(self._hits(opinioned={("u1", "9901")}), [])
+        self.assertEqual(self._hits(suppressed={("u1", "9901")}), [])
+
+    def test_auto_placement_does_not_gain_the_rule(self):
+        self.assertEqual(self._hits(source="auto"), [])
+
+    def test_manual_stream_placement_fires_exactly_once(self):
+        t, cascades = self._setup()
+        movie = t.movie
+        w = [{"user_id": "u1", "movie_id": "9901", "windows": ["stream"], "sources": {"stream": "manual"}},
+             {"user_id": "u1", "movie_id": "9901", "windows": ["in_cinema"], "sources": {"in_cinema": "manual"}}]
+        hits = match(cascades, [t], admission=_admit(cascades, today=[movie]), film_watches=w,
+                     sub_services={"u1": ["Netflix"]}).get("u1", [])
+        self.assertEqual(len(hits), 1)
+
+    def test_already_sent_is_not_repeated(self):
+        self.assertEqual(self._hits(already={("c1", "9901", "hits_stream")}), [])
+
+
 class HandPickedAlertTests(unittest.TestCase):
     """CAS-1343 AC2/AC3: a film hand-added to a v2 mood (`user_prefs.view.moods[*].in`) alerts on a
     window arrival regardless of the agent's own admission or per-style alert switch (AC2) —

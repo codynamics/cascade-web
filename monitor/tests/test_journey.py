@@ -128,6 +128,20 @@ class TheCheckIsStrict(unittest.TestCase):
         self.assertIn("SETUP FAIL", lines[0])
 
 
+class QuietFor(unittest.TestCase):
+    """CAS-2029: the `quiet` criterion looks at every genre of the film, not just the main one."""
+
+    def test_a_secondary_genre_with_alerts_on_is_not_quiet(self):
+        cascade = {"criteria": {"styles": {"Horror": {"al": {"cinema": False}},
+                                           "Science Fiction": {"al": {"cinema": True}}}}}
+        film = {"genres": ["Horror", "Science Fiction", "Adventure"]}
+        self.assertFalse(journey.quiet_for(cascade, film))
+
+    def test_alerts_off_or_unlisted_genres_are_quiet(self):
+        cascade = {"criteria": {"styles": {"Horror": {"al": {"cinema": False}}}}}
+        self.assertTrue(journey.quiet_for(cascade, {"genres": ["Horror", "War"]}))
+
+
 class Cleanup(unittest.TestCase):
     def _spy(self, store):
         calls = []
@@ -184,6 +198,20 @@ class Wiring(unittest.TestCase):
         self.assertIsNone(js.fetch_user_held_ids())
         self.assertEqual(sorted(js.fetch_push_tokens()), sorted(accounts.values()))   # synthetic device tokens
 
+    def test_a_fresh_account_is_never_owed_a_live_catchup(self):   # CAS-1815
+        store, accounts = build_store()
+        for uid in accounts.values():
+            store.set_user_created_at(uid, "2099-01-01T00:00:00+00:00")
+        js = journey.JourneyStore(store, accounts, send=False)
+        self.assertEqual(js.fetch_user_created_at(), {})
+
+    def test_first_days_store_keeps_the_real_creation_times(self):   # CAS-1867
+        store, accounts = build_store()
+        for uid in accounts.values():
+            store.set_user_created_at(uid, "2099-01-01T00:00:00+00:00")
+        js = journey.JourneyStore(store, accounts, send=False, live_catchup=True)
+        self.assertEqual(js.fetch_user_created_at(), store.fetch_user_created_at())
+
     def test_send_off_never_touches_the_real_senders(self):
         j = one_step_journey({"a": [{"moment": "hits_cinema", "channels": ["in_app", "push", "email"]}]})
         with mock.patch("monitor.phases.send_via_apns") as apns, mock.patch("monitor.phases.send_via_resend") as mail, \
@@ -227,7 +255,9 @@ class SimulateWorkflow(unittest.TestCase):
         doc = yaml.safe_load(raw)
         triggers = doc.get("on", doc.get(True))
         self.assertEqual(list(triggers), ["workflow_dispatch"])
-        self.assertEqual(set(triggers["workflow_dispatch"]["inputs"]), {"journey", "firstdays", "send"})
+        self.assertEqual(set(triggers["workflow_dispatch"]["inputs"]), {"journey", "firstdays", "send", "human_email", "human_day",
+                                                                          "human_timeline", "human_restore_to", "human_clear",
+                                                                          "human_send"})   # CAS-2006 added the human-test inputs
         self.assertIs(triggers["workflow_dispatch"]["inputs"]["send"]["default"], False)
         self.assertEqual(doc["jobs"]["simulate"]["environment"], "staging")
         self.assertNotIn("production", raw.lower())

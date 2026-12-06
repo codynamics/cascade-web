@@ -330,7 +330,7 @@ test("VRD-4: a pairing the person overrode is never recommended", () => {
 test("LST-1: Latest and Best is pinned first, and a new account's lists open on it", () => {
   const list = E.oneAgentStarterMoods({}, ["M"]);
   assert.equal(list[0].id, "releases");
-  assert.equal(list[0].name, "Latest and Best");
+  assert.equal(list[0].name, "Cinema releases");
   assert.equal(list[0].show, "40", "Best 40 per stage");
   assert.equal(E.ONE_AGENT_MOOD_BUILTINS[0].id, "releases");
 });
@@ -354,7 +354,9 @@ test("LST-2: Best N is a hard maximum of N films in each stage, taken by score",
 });
 
 test("LST-3: a genre list shows only its genres", () => {
-  const com = film(["Comedy"], 80), dra = film(["Drama"], 80), hor = film(["Horror"], 80);
+  // CAS-1695: a list admits at the genre's top-25% bar (CAS-1690), which tracks the catalogue (Drama is 83 today), so the
+  // fixtures score 95 to clear it whatever the catalogue holds; this check is about genre selection, not the bar.
+  const com = film(["Comedy"], 95), dra = film(["Drama"], 95), hor = film(["Horror"], 95);
   withWorld([com, dra, hor], () => {
     const c = agent({Comedy:60, Drama:60, Horror:60});
     withAgent(c, () => {
@@ -433,7 +435,7 @@ test("LST-7: a hand-added film is kept by the Best N cut even when it would not 
 test("STR-1 (CAS-1528): starter lists follow the first-run answers, in the order the first run asks", () => {
   const all = E.oneAgentStarterMoods({ partner:true, kids:true, topSvc:"nfx", person:"Christopher Nolan",
     dateStyles:["Romance"], familyStyles:["Family"] }, ["M"]);
-  deq(all.map(m => m.id), ["releases","me","topsvc","fav-person","date","family"]);
+  deq(all.map(m => m.id), ["releases","me","date","family","topsvc","fav-person"]);
   deq(E.oneAgentStarterMoods({}, ["M"]).map(m => m.id), ["releases","me"], "no answers: just the two defaults");
   deq(E.oneAgentStarterMoods({ partner:true }, ["M"]).map(m => m.id), ["releases","me","date"]);
   deq(E.oneAgentStarterMoods({ kids:true }, ["M"]).map(m => m.id), ["releases","me","family"]);
@@ -480,4 +482,14 @@ test("SHM-1: the monitor's admission shim agrees with the app for a v2 agent on 
     assert.ok(inApp.length > 0 && inApp.length < films.length, "setup: the sample splits into in and out");
     deq(inShim, inApp);
   });
+});
+
+test("CAS-1701: onboarding picks drive Me (mirrored, Best 80) and Cinema releases (1 yr back)", () => {
+  const list = E.oneAgentStarterMoods({ picks:{ Action:"fav", Drama:"incl" } }, ["M"]);
+  const me = list.find(m => m.id === "me");
+  deq(me.styles, ["Action","Drama"]);
+  deq(me.favs, ["Action"]);
+  assert.equal(me.show, "80");
+  assert.equal(list[0].years, 1);
+  assert.equal(E.oneAgentStarterMoods({}, ["M"])[0].years, 0, "repair path without picks is untouched");
 });

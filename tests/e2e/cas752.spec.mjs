@@ -47,14 +47,26 @@ async function seedFilms(page, cascadeId){
     // clear-verdict tap silently failed, dropping the film out of filmMatchesWatchTab's non-tagged branch
     // (and therefore out of watchScopeRows() entirely) instead of restoring the card. wm_critic_score/
     // wm_user_rating are the fields that basis actually reads; comfortably high so this never rides a floor.
-    MOVIES.push({ tmdb_id: a, title: "CAS-752 — A", status: ["included_streaming"], offers: [], wm_critic_score: 90, wm_user_rating: 9.0 });
-    MOVIES.push({ tmdb_id: b, title: "CAS-752 — B", status: ["included_streaming"], offers: [], wm_critic_score: 90, wm_user_rating: 9.0 });
+    // CAS-1729: a synthetic film must clear the account-wide gates the one-agent listing (oamStagePool) applies —
+    // language "xx" clears passesTasteBase (the default Languages filter is ["en"] and a film with no language
+    // fails it), a confirmed offer clears showable(), and _fixture keeps rederiveStatuses() from rewriting the
+    // status (same shape as tests/js/invariants.test.mjs's fixtureFilm).
+    const FIX = { _fixture: true, language: "xx", availability_confidence: "confirmed", genres: [], age_rating: null };
+    MOVIES.push({ tmdb_id: a, title: "CAS-752 — A", status: ["included_streaming"], offers: [{ service: "Test", type: "sub", price: null }], wm_critic_score: 90, wm_user_rating: 9.0, ...FIX });
+    MOVIES.push({ tmdb_id: b, title: "CAS-752 — B", status: ["included_streaming"], offers: [{ service: "Test", type: "sub", price: null }], wm_critic_score: 90, wm_user_rating: 9.0, ...FIX });
     [a, b].forEach(id => {
       const e = entryFor(id);
       e.pinnedTo = [cascadeId];
       e.wins = { stream: true };
       e.winsSource = { stream: "manual" };
     });
+    // CAS-1669: the one-agent Watch listing (CAS-1341) is the selected list's own pool, not "every film an agent
+    // lists" — pinnedTo/wins above no longer get a synthetic film onto the screen, so it was never rendered and
+    // #card-<id> was not found. Add both films to the selected list by hand (mood.in is always admitted),
+    // the same fix CAS-1667 made in cas1248.
+    if(!watchMoods.some(m => m && m.v2)) watchMoods = oamMoodDefaultsNow();
+    const mood = watchMoods.find(m => m && m.v2 && m.id === watchMoodSel) || watchMoods.find(m => m && m.v2);
+    if(mood) mood.in = [...(mood.in || []), a, b];
   }, { cascadeId, a: FILM_A, b: FILM_B });
 }
 
@@ -168,6 +180,17 @@ test("CAS-752 AC3: tapping the stub's control to clear the verdict restores the 
 test("CAS-752 AC4: leaving the Watch listing and returning rebuilds it without the film", async ({ page }) => {
   const cascadeId = await toWatchScreen(page);
   await seedFilms(page, cascadeId);
+  // CAS-1887: AC4 is "the ordinary Watched filter drops a film whose verdict predates this visit", which only
+  // holds when the selected list does NOT include watched films. Since CAS-1411/CAS-1412 that is the list's own
+  // `watched` flag (a signed-in account's saved list can have it on - a new list starts with it on), and a list
+  // that includes watched films correctly keeps the disliked film as a stub after the rebuild. Pin the selected
+  // list to "not including watched" so the case tests the behaviour it is named for on any account.
+  await page.evaluate(() => {
+    const mood = currentOamMood();
+    mood.watched = false;
+    WATCH_LEVEL_KEYS.forEach(t => { watchWatchedSel[t] = moodWatchedSel(mood); });
+    render();
+  });
   await toStreamTab(page);
 
   await page.evaluate(id => setOpinion(id, "disliked"), FILM_A);

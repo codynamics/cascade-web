@@ -22,3 +22,47 @@
   refs:
     - tests/js/cas1379-find-person-search.test.mjs
     - tests/js/cas1387-find-search.test.mjs
+- id: FIND-003
+  part: B
+  title: "Review: Find at 390x844 - search results and film cards read right"
+  how: claude
+  area:
+    - database
+  expect:
+    - "on staging at 390x844 Find shows its search box and results with film cards fully on screen, nothing clipped"
+    - "a title search and a person search each return sensible results with plain copy, no agent name, no invented count"
+    - "no console error"
+  refs:
+    - "#findBtn"
+    - tests/js/cas1387-find-search.test.mjs
+- id: FIND-004
+  part: PROD
+  title: "Production: Find loads on cascademovies.com and a search returns films (read-only)"
+  how: claude
+  area:
+    - database
+  expect:
+    - "https://cascademovies.com opens Find for the production QA account; searching a well-known title returns that film, with no console error"
+    - "the page reports the production ENV"
+    - "nothing is written: no Watch On, verdict or list change, never lee+c1"
+- id: FIND-005
+  part: C
+  title: "Phone: Find on the iPhone - keyboard, scroll and film card"
+  how: lee-phone
+  area:
+    - database
+  expect:
+    - "on the iPhone the search box opens the keyboard without covering the results, the results scroll smoothly and the film card opens and closes with one tap"
+    - "the header and nav stay inside the safe-area"
+- id: FIND-006
+  part: A
+  title: Database search has a clear x inside the field that empties it and keeps the keyboard up
+  how: browser
+  area:
+    - database
+  expect:
+    - "the x shows only while the field has text, sits inside the field's right end, tap target 44pt"
+    - "tapping it empties the field, clears the results and the saved search, hides the x and leaves the field focused"
+  refs:
+    - tests/e2e/CAS-1962.spec.mjs
+    - "#findSearchClear"
