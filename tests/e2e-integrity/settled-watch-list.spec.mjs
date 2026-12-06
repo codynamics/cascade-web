@@ -75,6 +75,17 @@ test("AC2: a reconcile that changes nothing on the server calls render() zero ti
   // first; render()/pollCatalogue() themselves are unchanged.
   await page.waitForFunction(() => typeof catalogueHash === "string" && catalogueHash.length > 0, { timeout: 30_000 });
   await page.waitForTimeout(500);
+  // CAS-2046: other late boot work (the memberships read, a detail shard landing) can still paint after the
+  // warm-up, and one of those fell inside the measured pass on a first attempt (1 render, passed on retry).
+  // Wait until render() has been quiet for 1.5s so the counter reset below only sees the measured reconcile.
+  await page.evaluate(() => new Promise((resolve) => {
+    let last = window.CascadePersistence.renderCallCount, since = Date.now();
+    const t = setInterval(() => {
+      const n = window.CascadePersistence.renderCallCount;
+      if(n !== last){ last = n; since = Date.now(); }
+      else if(Date.now() - since >= 1500){ clearInterval(t); resolve(); }
+    }, 100);
+  }));
 
   const firstCardId = await page.evaluate(() => document.querySelector("#groups [id^='card-']")?.id);
   expect(firstCardId, "the seeded wide-open agent must list at least one film").toBeTruthy();
