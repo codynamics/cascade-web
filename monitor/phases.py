@@ -23,11 +23,12 @@ import datetime as _dt
 from .answer_links import AnswerContext, secret_from_env
 from .batches import agent_name_for, batch_id_of, ensure_batch, headline_for, sydney_date
 from .catchup import STAGE_ORDER
-from .emailer import format_invite_reply, render_digest, render_recap, send_via_resend
+from .emailer import format_invite_reply, render_digest, render_recap, render_tip, send_via_resend
 from .matching import Hit, agent_channels, compute_scores, delivery_plan, prefs_for
 from .pusher import send_via_apns
 from . import recap as recap_mod
 from . import tasteline
+from . import tips as tips_mod
 from .transitions import Transition
 
 PUSH_LOOKBACK_H = 12    # the push covers last night's 03:00 run, with slack for a late or re-dispatched run
@@ -270,6 +271,10 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
         replies_by_user.setdefault(str(r.get("sender_id")), []).append(r)
 
     films_by_user = None   # CAS-1592: read lazily, once, only if someone is actually getting an email
+    # CAS-1756: members owed a "Did you know?" tip this run. It folds into their alert email; only a member who gets no
+    # alert email today is sent it on its own, below.
+    tips_due = tips_mod.due_users(store, now, user_prefs)
+    tip_handled: set = set()
 
     for user_id in sorted(set(by_user) | set(replies_by_user)):
         if target_user and user_id != str(target_user):
@@ -277,6 +282,7 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
         pref = prefs_for(prefs, user_id)
         email = pref["email_address"] or _store_get(store, "fetch_user_email", None, user_id)
         if delivery_plan(pref, email) != "email":
+            tip_handled.add(user_id)
             continue    # email off, or no address: nothing to send (and the rows stay unstamped)
         # Only what the member has NOT seen in the app, not already emailed, and the agent allows email.
         mine = [r for r in by_user.get(user_id, [])
@@ -286,6 +292,7 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
         if not mine and not replies:
             print(f"[monitor] email: {user_id} has nothing unseen - no email.")
             continue
+        tip_handled.add(user_id)
         batch_id = None
         if mine:
             # CAS-1535: every film the email names carries the batch id BEFORE the send - if it cannot be
@@ -319,7 +326,8 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
                            for r in replies],
             scores=scores, watch_windows=(user_prefs.get(user_id) or {}).get("watch_windows"), today=now.date(),
             kind="catchup_alert" if catchup else "unseen_alert", batch_id=batch_id, answers=answers,
-            taste_line=taste_line)
+            taste_line=taste_line, tip=None if catchup else tips_due.get(user_id))
+        tip = None if catchup else tips_due.get(user_id)
         print(f"[monitor] email: {user_id} ({email}): {len(hits)} unseen alert(s), {len(replies)} "
               f"invite reply(s){', taste line' if taste_line else ''} - subject: {digest['subject']!r}")
         if dry_run:
@@ -336,6 +344,8 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
         stamp = now.isoformat()
         if taste_line:
             tasteline.record_sent(store, user_id, stamp)
+        if tip:
+            tips_mod.record_sent(store, user_id, tip, stamp)   # CAS-1756: only after the send landed
         try:
             store.mark_notifications([r.get("id") for r in mine], "emailed_at", stamp)
         except Exception as err:   # noqa: BLE001 - the batch id is already on every row, so the link stays right
@@ -346,9 +356,38 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
                 store.mark_invite_replies_digested([r.get("id") for r in replies], stamp)
             except Exception as err:   # noqa: BLE001
                 print(f"[monitor] could not mark invite replies digested for {user_id}: {err}")
+    _tip_emails(store, now, send, dry_run, target_user, prefs, tips_due, tip_handled, stats)
     _recap_emails(store, today_movies, now, send, dry_run, target_user, prefs, stats)
     print(f"[monitor] email phase: sent {stats['sent']} digest(s), {stats['failed']} failed.")
     return stats
+
+
+def _tip_emails(store, now, send, dry_run, target_user, prefs, tips_due, handled, stats) -> None:
+    """CAS-1756: a "Did you know?" tip on a day its member gets no alert email: a small email of its own at 17:00 with
+    the alert email's header and footer. Recorded as sent only after the send landed (a failed send leaves it for a
+    same-day re-run, and is never moved to a later day)."""
+    for user_id in sorted(tips_due):
+        if user_id in handled or (target_user and user_id != str(target_user)):
+            continue
+        pref = prefs_for(prefs, user_id)
+        email = pref["email_address"] or _store_get(store, "fetch_user_email", None, user_id)
+        if delivery_plan(pref, email) != "email":
+            continue
+        tip = tips_due[user_id]
+        digest = render_tip(tip)
+        print(f"[monitor] email: {user_id} ({email}): tip {tip['line']} on its own - subject: {digest['subject']!r}")
+        if dry_run:
+            continue
+        stats["users"] += 1
+        stats["attempted"] += 1
+        try:
+            send(email, digest["subject"], digest["html"], digest["text"])
+        except Exception as err:   # noqa: BLE001 - one bad send must not abort the rest
+            stats["failed"] += 1
+            print(f"[monitor] email: {user_id} tip failed: {err} - not recorded as sent.")
+            continue
+        stats["sent"] += 1
+        tips_mod.record_sent(store, user_id, tip, now.isoformat())
 
 
 def _recap_emails(store, today_movies, now, send, dry_run, target_user, prefs, stats) -> None:

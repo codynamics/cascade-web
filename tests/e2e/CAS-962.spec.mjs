@@ -12,7 +12,7 @@
 // unreachable for them. Every test now reaches the app through the CURRENT first run (#oafScreen, via the
 // shared helpers), not the retired v2_* wizard.
 import { test, expect } from "@playwright/test";
-import { freshApp, walkToServices, finishFlow, toListing } from "./helpers.mjs";
+import { freshApp, walkToServices, finishFlow, toListing, guestOnboarded } from "./helpers.mjs";
 
 /** Base64url-encode a plain object the same way the (now receive-only) share-link format expects —
  * see app_template.html's unb64url/sanitiseShared. An empty-ish object is a valid share: every field
@@ -92,4 +92,23 @@ test("CAS-962 AC6: a load with no ?dl= is unaffected — no deep-link event fire
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
   const log = await page.evaluate(() => JSON.parse(localStorage.getItem("cascade_log") || "[]"));
   expect(log.some(e => e.type === "deeplink_applied")).toBe(false);
+});
+
+// CAS-1756: the "Did you know?" email tips' two deep links.
+test("CAS-1756 AC4: dl=awards opens a new list sheet with the awards filter on, named Award winners", async ({ page }) => {
+  // A guest device keeps its agent in memory only, so the link is applied in-page (a reload would drop the agent the
+  // list sheet needs; a signed-in account reloads it from the server, which this suite has no stack for).
+  await guestOnboarded(page);
+  await page.evaluate(() => { pendingDeepLink = "awards"; applyDeepLink(); });
+  await expect(page.locator("#watchSheet")).toHaveClass(/open/);
+  expect(await page.evaluate(() => ({ e: oamDraft.editingId, awards: oamDraft.awards, name: oamDraft.name })))
+    .toEqual({ e: null, awards: "nominated", name: "Award winners" });
+  expect(await page.evaluate(() => DEEPLINK_DESTINATIONS.has("awards") && DEEPLINK_DESTINATIONS.has("analysis"))).toBe(true);
+});
+
+test("CAS-1756 AC4: ?dl=analysis opens Streaming Analysis", async ({ page }) => {
+  await onboardedDevice(page);
+  await page.goto("/index.html?dl=analysis");
+  await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
+  await expect(page.locator("#svcAnalysis")).toHaveClass(/open/);
 });

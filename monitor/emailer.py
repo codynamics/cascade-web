@@ -783,6 +783,38 @@ def _taste_line_block(taste_line, site_url, esc):
     return html, text
 
 
+# ---- the "Did you know?" tips (CAS-1756) ---------------------------------------------------------------
+
+TIP_SUBJECT = "Did you know?"
+
+
+def _tip_block(tip, site_url, esc):
+    """(html row, text lines): heading, two lines of copy and ONE button to the tip's ?dl= destination."""
+    href = track_url(f"{site_url}?dl={tip['dl']}", tip["cmp"], tip["cta"])
+    text = [tip["heading"], tip["text"], f"{tip['button']}: {href}", ""]
+    html = (
+        '<tr><td style="padding-top:18px;">'
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+        '<td style="background:#f1eefe;border-radius:12px;padding:12px 14px;">'
+        f'<div style="font-size:15px;font-weight:800;color:#141A2A;">{esc(tip["heading"])}</div>'
+        f'<div style="font-size:14px;color:#4b5563;margin-top:2px;">{esc(tip["text"])}</div>'
+        f'<div style="margin-top:8px;"><a href="{esc(href)}" style="font-size:14px;color:#6b48f2;font-weight:700;'
+        f'text-decoration:none;">{esc(tip["button"])} &rsaquo;</a></div>'
+        '</td></tr></table></td></tr>')
+    return html, text
+
+
+def render_tip(tip, site_url: str = None) -> dict:
+    """{'subject', 'html', 'text'} for a tip sent on its own (a day with no alert email): same shell as the alert email."""
+    site_url = resolve_site_url(site_url)
+    esc = _html.escape
+    html, text = _tip_block(tip, site_url, esc)
+    kind = tip["cmp"]
+    text += ["Cascade only writes when something is worth your time.",
+             f"Change what I'm told: {track_url(site_url, kind, 'change_alerts')}"]
+    return {"subject": TIP_SUBJECT, "html": _wrap_html(html, site_url, kind, esc), "text": "\n".join(text)}
+
+
 # ---- the digest itself --------------------------------------------------------------------------
 
 def _wrap_html(body_rows, site_url, kind, esc) -> str:
@@ -813,7 +845,7 @@ def _wrap_html(body_rows, site_url, kind, esc) -> str:
 
 def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_windows=None,
                   today=None, kind: str = "daily_alert", batch_id=None, answers=None,
-                  taste_line=None) -> dict:
+                  taste_line=None, tip=None) -> dict:
     """Return {'subject', 'html', 'text'} for one user's consolidated digest (CAS-1196: one card
     per film, no status/agent section headings — see the per-film helpers above).
 
@@ -830,6 +862,8 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
                     set, or no ledger row for the film) a button opens the film in Cascade instead.
     taste_line    : CAS-1592 - {"agent", "text"}: the one-time "<agent> has learned something" block (monitor.tasteline),
                     first in the body, with a "See Taste" link. Not rendered into a catch-up.
+    tip           : CAS-1756 - a monitor.tips.TIPS entry: the "Did you know?" section at the foot of the email (one
+                    button). Not rendered into a catch-up.
     today         : the date "in N days"/subject phrasing is relative to; defaults to today (UTC).
     batch_id      : CAS-1535 - the night's alert batch (monitor.batches). When given, every film link and
                     the "See all in Cascade" link open that batch's own view in Alerts
@@ -904,6 +938,10 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
                 f'<a href="{esc(_see_all_link(site_url, batch_id, kind, "see_all"))}" style="font-size:14px;color:#6b48f2;'
                 'font-weight:700;text-decoration:none;">See all in Cascade ›</a></td></tr>'
             )
+    if tip:
+        tip_html, tip_text = _tip_block(tip, site_url, esc)
+        body_rows += tip_html
+        text = text.replace("\nChange what I'm told:", "\n" + "\n".join(tip_text) + "\nChange what I'm told:", 1)
     return {"subject": subject, "html": _wrap_html(body_rows, site_url, kind, esc), "text": text}
 
 

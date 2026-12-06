@@ -6534,7 +6534,8 @@ const didReset = URLQ.has("reset");
 // APPLIED yet — applyDeepLink() (below) is the one place that happens, called once it's actually safe
 // to: a returning user's boot, or the moment first-run onboarding genuinely finishes. A device that has
 // never onboarded must still run the whole flow; this only decides where to land afterwards.
-const DEEPLINK_DESTINATIONS = new Set(["cinema","streaming","moving","family","taste"]);
+// CAS-1756: "awards" (a new list sheet with the awards filter on) and "analysis" (Streaming Analysis) - the Did you know? email tips.
+const DEEPLINK_DESTINATIONS = new Set(["cinema","streaming","moving","family","taste","awards","analysis"]);
 const dlParam = URLQ.get("dl");
 let pendingDeepLink = DEEPLINK_DESTINATIONS.has(dlParam) ? dlParam : null;
 // CAS-1536: an alert email's own batch link — `?dl=alerts:batch:<uuid>` (optionally `&film=<movie_id>`), the
@@ -12837,6 +12838,10 @@ function applyDeepLink(){
     openMovingScreen();
   } else if(dest==="taste"){
     window.openTasteScreen();   // CAS-1592: the alert email's "See Taste" link
+  } else if(dest==="awards"){
+    window.openAwardsListSheet();   // CAS-1756
+  } else if(dest==="analysis"){
+    window.openSvcAnalysis();       // CAS-1756
   } else if(dest==="family"){
     const agent = cascades.find(c=>c.template==="onb_family");
     if(agent) briefOpen(agent.id, "agents");
@@ -22228,6 +22233,19 @@ window.openOamMoodSheetForNew=()=>{
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
   oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOtherSvcsOpen=false;
   openWatchSheet();
+};
+// CAS-1756: the "Did you know?" email's awards tip - a new list sheet with the awards filter on (winners and
+// nominees: "nominated" counts a winner too) and the name "Award winners". Nothing is saved until the member saves.
+// The list sheet needs the member's agent, which on a cold boot may still be loading: wait for it (up to ~10 s).
+window.openAwardsListSheet=(tries=0)=>{
+  if(!oneAgentCriteria()){
+    if(tries<40) setTimeout(()=>window.openAwardsListSheet(tries+1), 250);
+    return;
+  }
+  window.openOamMoodSheetForNew();
+  if(!oamDraft) return;
+  oamDraft.awards="nominated"; oamDraft.name="Award winners";
+  renderOamMoodSheetBody();
 };
 // CAS-1395: the new-mood draft's own people/svc/name/watched fields, built from Find's current search and
 // service — pulled out standalone so it can be asserted directly, without going through the sheet at all.

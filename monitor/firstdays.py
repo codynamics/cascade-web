@@ -45,6 +45,7 @@ from .catalogue import load_catalogue_file, load_today
 from .journey import (JourneyStore, Sends, SetupFail, _ledger, _run_engine_find, _write_catalogue,
                       accounts_from_list, neutralise)
 from . import recap as recap_mod
+from . import tips as tips_mod
 from .phases import email_phase, push_phase
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -103,8 +104,12 @@ def check_day(exp: dict, obs: dict) -> list:
     else:
         if obs["new_batches"] or obs["new_rows"]:
             problems.append(f"expected no new alerts, got {obs['new_batches']} batch(es) / {obs['new_rows']} row(s)")
-        if obs["pushes"] or obs["mails"]:
-            problems.append(f"expected no push or email, got push={obs['pushes']} email={obs['mails']}")
+        # CAS-1756: on its tip day (Sydney day 3: awards, day 5: Streaming Analysis - the clock decides which
+        # simulated day that is) the account gets exactly the "Did you know?" email on its own: no push, no alert.
+        want_mails = 1 if obs.get("tip_due") else 0
+        if obs["pushes"] or obs["mails"] != want_mails:
+            problems.append(f"expected {'one tip email and no push' if want_mails else 'no push or email'}, "
+                            f"got push={obs['pushes']} email={obs['mails']}")
     # CAS-1592: the one-time "<agent> has learned something" line. A day's expectation says `"taste_line": true`
     # only for an account seeded with 10 Watched ratings and a 5+ point pair; every other day expects none.
     if obs.get("taste_lines") is not None and obs["taste_lines"] != (1 if exp.get("taste_line") else 0):
@@ -204,7 +209,9 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                         mails = len([m for m in sends.mails if emails.get(m[0]) == uid])
                     recap_due = exp.get("run", True) and (
                         recap_mod._sydney_day(now) - recap_mod._sydney_day(created)).days == recap_mod.RECAP_DAY
-                    obs = {"banner": bool(banner), "send": send, "recap_due": bool(recap_due),
+                    tip_due = exp.get("run", True) and (
+                        recap_mod._sydney_day(now) - recap_mod._sydney_day(created)).days in tips_mod.TIPS
+                    obs = {"banner": bool(banner), "send": send, "recap_due": bool(recap_due), "tip_due": bool(tip_due),
                            "new_recap_batches": len(_kinds(batches, "recap")) - len(_kinds(batches_before, "recap")),
                            "recap_rows": sum(1 for r in new_rows if r.get("moment") == recap_mod.RECAP_MOMENT),
                            "new_rows": len(new_rows),
@@ -216,8 +223,10 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                            "taste_lines": None if send else len([e for e in sends.taste_lines if emails.get(e) == uid])}
                     if k in owed and not send:
                         # CAS-2002: the first email after seeding carries the line once; every later one does not
-                        exp = dict(exp, taste_line=bool(owed[k] and obs["mails"]))
-                        if owed[k] and obs["mails"]:
+                        # CAS-1756: a tip-only email (no alerts) never carries the taste line
+                        carrier = obs["mails"] and not obs["tip_due"]
+                        exp = dict(exp, taste_line=bool(owed[k] and carrier))
+                        if owed[k] and carrier:
                             owed[k] = False
                     problems = check_day(exp, obs)
                     fails += bool(problems)
