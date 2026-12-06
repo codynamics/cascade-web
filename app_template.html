@@ -82,10 +82,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     }
     if(onboarded && stored && !location.search && !location.hash) D.documentElement.classList.remove("boot");
     // CAS-2037: the mirror case. Onboarded, no stored session, plain URL is a certain splash (boot's own
-    // test below: !hasStoredAuthSession()). Since CAS-2018 boot runs after the catalogue arrives, i.e. after
+    // test below: !hasStoredAuthSession(), which is true without an account config, so config.js (loaded sync above) must have set SUPABASE_URL — CAS-913: no config boots to the app). Since CAS-2018 boot runs after the catalogue arrives, i.e. after
     // DOMContentLoaded, so the splash must be opened during parse (see the script after #splash) or the
     // hidden shell reveals before it, which CAS-1577 forbids.
-    W.__bootSplash = onboarded && !stored && !location.search && !location.hash;
+    W.__bootSplash = !!(W.CASCADE_CONFIG && W.CASCADE_CONFIG.SUPABASE_URL) && onboarded && !stored && !location.search && !location.hash;
   }catch(e){}
   var done = false;
   function start(records, pointer, failed){
