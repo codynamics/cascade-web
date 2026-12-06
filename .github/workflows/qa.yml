@@ -694,6 +694,8 @@ jobs:
         continue-on-error: true
         env:
           QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
+          # CAS-2043: the run's own head commit (version.json inside the checkout names the previous commit)
+          QA_TESTED_COMMIT: ${{ github.sha }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
           REPORTS=""; for f in qa-reports/*.xml qa-reports/*.json; do [ -f "$f" ] && REPORTS="$REPORTS --report $f"; done

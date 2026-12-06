@@ -188,7 +188,19 @@ def case_tests(case, tests):
     return found
 
 
-def case_outcome(case, jobs, outcomes, tests, why=""):
+def _ref_matches(ref_path, f):
+    path = _norm(ref_path.partition("::")[0])
+    return "/" in path and (f == path or f.endswith("/" + path) or path.endswith("/" + f))
+
+
+def unmapped_failures(cases, tests):
+    """CAS-2043: spec files with a failing test that no case refs, sorted. A job that fails because of one of these is
+    recorded once against the job (JOB-<job>), never against whichever case happens to share that job."""
+    refs = [r for c in cases for r in (c.get("refs") or [])]
+    return sorted({f for f, _t, st in tests if st == "fail" and not any(_ref_matches(r, f) for r in refs)})
+
+
+def case_outcome(case, jobs, outcomes, tests, why="", unmapped=()):
     """-> (state, detail): per-test when the case's tests are in a report, else the job outcome (job-level)."""
     mine = case_tests(case, tests)
     if mine:
@@ -200,12 +212,17 @@ def case_outcome(case, jobs, outcomes, tests, why=""):
     # CAS-1905: name the job(s) and their outcome, so "job-level" always says which job wrote nothing and why
     named = ", ".join(f"{j}={outcomes.get(j) or 'unknown'}" for j in jobs)
     reason = "; ".join(x for x in (why, f"job {named}" if named else "") if x)
-    return case_state(jobs, outcomes), "job-level" + (f" ({reason})" if reason else "")
+    state = case_state(jobs, outcomes)
+    if state == "fail" and unmapped:
+        # CAS-2043: the failure is in a spec no case owns, so this case has no evidence against it; JOB-<job> carries the failure
+        return "notrun", f"job-level ({reason}); failure is in unmapped spec: " + ", ".join(unmapped)[:150]
+    return state, "job-level" + (f" ({reason})" if reason else "")
 
 
 def case_results(cases, profile, outcomes, tests=(), why=""):
     """-> [(case, state, detail)] for the written cases this workflow run covers."""
     out = []
+    unmapped = unmapped_failures(cases, tests)
     for c in cases:
         if case_status(c) == "planned":
             continue
@@ -219,7 +236,7 @@ def case_results(cases, profile, outcomes, tests=(), why=""):
         # a case whose own tests appear in a report this run is covered even when `how` names no job for it
         if not jobs and not ("cases" not in profile and case_kind(c) == profile["kind"] and case_tests(c, tests)):
             continue
-        st, detail = case_outcome(c, jobs or [], outcomes, tests, why)
+        st, detail = case_outcome(c, jobs or [], outcomes, tests, why, unmapped)
         out.append((c, st, detail))
     return out
 
@@ -255,7 +272,8 @@ def build_info(root=ROOT):
     try:
         with open(os.path.join(root, "version.json"), encoding="utf-8") as fh:
             v = json.load(fh)
-        return v.get("build"), os.environ.get("QA_TESTED_COMMIT") or v.get("commit")
+        # CAS-2043: version.json is stamped before the commit exists, so it names the PREVIOUS commit; the workflow passes the run's own sha
+        return v.get("build"), (os.environ.get("QA_TESTED_COMMIT") or "")[:7] or v.get("commit")
     except (OSError, ValueError):
         return None, None
 
@@ -282,10 +300,18 @@ def make_case_rows(args, outcomes, cases, build, commit, url, tests=(), why=""):
     """One qa_case_results row per written case this run covers (round_id is filled in when written)."""
     profile = PROFILES[args.workflow]
     res = {"pass": "Pass", "fail": "Fail", "notrun": "Blocked" if args.blocked else "Not run"}
-    return [{"round_id": None, "build": build, "commit": commit, "env": args.env or profile["env"],
+    rows = [{"round_id": None, "build": build, "commit": commit, "env": args.env or profile["env"],
              "point": args.point or profile["point"], "kind": profile["kind"], "case_id": c["id"],
              "result": res[st], "detail": detail, "run_url": url}
             for c, st, detail in case_results(cases, profile, outcomes, tests, why)]
+    # CAS-2043: a failure in a spec no case refs is recorded once against its job, so it still shows red
+    files = unmapped_failures(cases, tests)
+    for j in sorted({j for c in cases for jl in (profile.get("how") or {}).values() for j in jl} & {k for k, v in outcomes.items() if v == "failure"}) if files else []:
+        rows.append({"round_id": None, "build": build, "commit": commit, "env": args.env or profile["env"],
+                     "point": args.point or profile["point"], "kind": profile["kind"], "case_id": f"JOB-{j}",
+                     "result": "Fail", "detail": (f"job {j}=failure; failing spec with no case ref: " + ", ".join(files))[:300],
+                     "run_url": url})
+    return rows
 
 
 COLS = ("round_id", "build", "commit", "env", "point", "kind", "area_id", "result", "source", "detail", "run_url",
@@ -483,7 +509,9 @@ def main(argv=None):
         if not dsn:
             print("qa_report: QA_DATABASE_URL is not set - results not recorded (not a failure)")
             return 0
-        rid = write_rows(dsn, rows, case_rows, cases, load_areas(), prune=args.sync)
+        job_cases = [{"id": r["case_id"], "title": "Job-level failure with no case ref", "how": "sql", "part": "A", "area": []}
+                     for r in case_rows if r["case_id"].startswith("JOB-")]
+        rid = write_rows(dsn, rows, case_rows, cases + job_cases, load_areas(), prune=args.sync)
         print(f"qa_report: wrote {len(rows)} area rows and {len(case_rows)} case rows (round {rid}) for {args.workflow}")
     except Exception as e:  # reporting must never turn a check red
         warn_not_recorded(e)

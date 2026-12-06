@@ -252,3 +252,40 @@ class Cas1906RunCommit(unittest.TestCase):
         report = wf[wf.index("\n  report:"):]
         self.assertIn("needs.guard.outputs.sha", report)
         self.assertIn("sha: ${{ steps.sha.outputs.sha }}", wf)
+
+
+class Cas2043UnmappedSpec(unittest.TestCase):
+    """CAS-2043: a failing spec no case refs is recorded against its job, never against an unrelated case."""
+    CASES = [{"id": "FIRSTRUN-006", "how": "sql", "part": "A", "area": ["login", "signup"],
+              "refs": ["tests/e2e-integrity/account-integrity.spec.mjs"]}]
+    TESTS = [("tests/e2e/settled-watch-list.spec.mjs", "AC2 no-op reconcile", "fail")]
+
+    class A:
+        workflow, env, point, source_job, blocked = "qa", None, None, "qa-report", False
+
+    def rows(self):
+        return qa_report.make_case_rows(self.A, {"integrity": "failure", "data": "success"}, self.CASES, 1, "abc1234", None,
+                                        self.TESTS, "this case has no spec ref in this run's reports")
+
+    def test_no_unrelated_case_marked_fail(self):
+        by = {r["case_id"]: r for r in self.rows()}
+        self.assertNotEqual(by["FIRSTRUN-006"]["result"], "Fail")
+        self.assertIn("settled-watch-list.spec.mjs", by["FIRSTRUN-006"]["detail"])
+
+    def test_job_row_still_fails_and_names_spec(self):
+        by = {r["case_id"]: r for r in self.rows()}
+        self.assertEqual(by["JOB-integrity"]["result"], "Fail")
+        self.assertIn("settled-watch-list.spec.mjs", by["JOB-integrity"]["detail"])
+
+    def test_mapped_failure_still_fails_its_case(self):
+        tests = [("tests/e2e-integrity/account-integrity.spec.mjs", "x", "fail")]
+        rows = qa_report.make_case_rows(self.A, {"integrity": "failure"}, self.CASES, 1, "abc1234", None, tests)
+        self.assertEqual({r["case_id"]: r["result"] for r in rows}, {"FIRSTRUN-006": "Fail"})
+
+    def test_commit_is_short_run_sha(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "version.json"), "w", encoding="utf-8") as fh:
+                json.dump({"build": 1, "commit": "prev000"}, fh)
+            with mock.patch.dict(os.environ, {"QA_TESTED_COMMIT": "d59b35c1234567890"}):
+                self.assertEqual(qa_report.build_info(d), (1, "d59b35c"))
