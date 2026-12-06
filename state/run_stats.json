@@ -4,5 +4,90 @@
     "attempted": 7,
     "delivered": 5,
     "errors": 2
+  },
+  "tmdb": {
+    "calls": 10171,
+    "errors": 0,
+    "not_found": 0,
+    "status_counts": {}
+  },
+  "watchmode": {
+    "quota": 2500,
+    "quota_used": 1812,
+    "remaining_monthly_credits": 688,
+    "calls": 71,
+    "errors": 0,
+    "mismatch": 0,
+    "mismatch_ids": [],
+    "quarantined": 36
+  },
+  "oscarbase": {
+    "calls": 32,
+    "errors": 1
+  },
+  "cinema_chains": {
+    "chains": {
+      "hoyts": {
+        "fetched": 44,
+        "matched": 27,
+        "unmatched": 17,
+        "unmatched_titles": [
+          "Disney's Hexed",
+          "Above The Below",
+          "Spider-Man: (Brand New) Brand New Day",
+          "Maatrubhumi: May War Rest in Peace (Hindi, Eng Sub)",
+          "Festive Fun with Peppa Cinema Experience",
+          "Sindure Jatra (Nepali, Eng Sub)",
+          "Eetha (Hindi, Eng Sub)",
+          "Vrushakarma (Telugu, Eng Sub)",
+          "Yeh Prem Mol Liya (Hindi, Eng Sub)",
+          "The Happiest Cell (Vietnamese, Eng Sub)",
+          "2 Aile Arasinda (Turkish, Eng Sub)",
+          "Hadoota (Arabic, Eng Sub)",
+          "MAYAN (Malayalam, Eng Sub)",
+          "Dune: Part Two - Re-issue",
+          "Dune - Re-issue",
+          "Hail Mary (Malayalam, Eng sub)",
+          "Scene (Tamil, Eng Sub)"
+        ],
+        "ignored": false
+      },
+      "event": {
+        "fetched": 57,
+        "matched": 29,
+        "unmatched": 28,
+        "unmatched_titles": [
+          "Disney's Hexed",
+          "Above the Below",
+          "Spider-Man: (Brand New) Brand New Day",
+          "Little Monsters 2",
+          "Home Alone",
+          "Maatrubhumi: May War Rest in Peace",
+          "Eetha",
+          "Andr\u00e9 Rieu's 2026 Christmas Concert - Let It Snow",
+          "Festive Fun With Peppa",
+          "Love Actually",
+          "Mayan Chapter 1 - Beyond the Shadows",
+          "Train",
+          "Dune - Double Feature",
+          "The Holiday",
+          "Vrushakarma",
+          "Alias Rukmini",
+          "Hail Mary",
+          "Elf",
+          "Made in the West",
+          "The Polar Express",
+          "Yeh Prem Mol Liya",
+          "Andrew Lloyd Webber's Starlight Express - Live on Stage",
+          "Arthur Christmas",
+          "Home Alone 2 - Lost In New York",
+          "Godzilla Minus One Minus Color",
+          "Asteroid Hunters",
+          "3D Under the Sea",
+          "How The Grinch Stole Christmas"
+        ],
+        "ignored": false
+      }
+    }
   }
 }
