@@ -23328,7 +23328,8 @@ function oneAgentBuildDraft(){
   const windows = oafActiveWindows();
   const styles={};
   ONE_AGENT_SETUP_STYLES.forEach(s=>{
-    const pick = oafState.favs[s];
+    // CAS-2044 (supersedes CAS-1701 for Cinema releases): every genre is Favourite whatever the member chose.
+    const pick = "fav";
     // CAS-1701: an unmarked genre is still ON for the agent (✓ bar 80, no alerts) — Cinema releases' ticks ARE the
     // agent's, and onboarding Off has no effect on that list. Me's own Off comes from who.picks, not from here.
     const al={};

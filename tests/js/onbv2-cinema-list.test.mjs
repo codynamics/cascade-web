@@ -52,16 +52,20 @@ test("ONBV2-C02: Me list mirrors onboarding (Off/Include/Favourite) at Best 80; 
   assert.equal(moodOf(none, "family"), undefined, "no Family list when kids are off");
 });
 
-test("ONBV2-C04: alerts come from Favourite genres only, not Cinema releases' all-Include genres", () => {
+test("ONBV2-C04 (CAS-2044): Cinema releases' genres are every genre Favourite, whatever onboarding chose", () => {
   const E = loadEngine();
-  const [g0, g1] = E.ONE_AGENT_SETUP_STYLES;
-  const d = draftFor(E, {favs: [g0]});
+  const [g0, g1, g2] = E.ONE_AGENT_SETUP_STYLES;
+  const d = draftFor(E, {favs: [g0], off: [g2]});
   const anyAlert = s => Object.values(s.al).some(Boolean);
-  assert.equal(anyAlert(d.styles[g0]), true, "the Favourite genre alerts in every picked window (cinema, rent, stream)");
-  assert.equal(d.styles[g0].al.cinema && d.styles[g0].al.rent && d.styles[g0].al.stream, true, "rental and streaming still fire");
-  assert.equal(anyAlert(d.styles[g1]), false, "an Include genre adds no alert, though Cinema releases lists it");
+  E.ONE_AGENT_SETUP_STYLES.forEach(g => {
+    assert.equal(d.styles[g].fav, true, g + " is Favourite");
+    assert.equal(d.styles[g].al.cinema && d.styles[g].al.rent && d.styles[g].al.stream, true, g + " alerts in every picked window");
+  });
   const none = draftFor(E, {});
-  assert.equal(Object.values(none.styles).some(anyAlert), false, "no favourites: no alerts at all");
+  assert.equal(Object.values(none.styles).every(s => s.fav && anyAlert(s)), true, "no onboarding favourites: still every genre Favourite");
+  const me = moodOf(d, "me");
+  assert.equal(JSON.stringify(me.favs), JSON.stringify([g0]), "Me still mirrors onboarding exactly");
+  assert.ok(!me.styles.includes(g2), "a genre Off in onboarding is still Off on Me");
 });
 
 test("ONBV2-C03: existing accounts migrate - default Latest and Best becomes Cinema releases, a renamed list keeps its name (CAS-1708 C)", () => {
