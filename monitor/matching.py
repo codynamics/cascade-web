@@ -623,7 +623,8 @@ def _collapse_by_rank(hits: list, rank_of: dict) -> list:
 
 def match(cascades: list, transitions: list, already=None, admission=None, suppressed=None,
           excluded=None, film_watches=None, placement_counts=None, picks=None,
-          hand_picked=None, watch_windows=None, user_created=None) -> dict:
+          hand_picked=None, watch_windows=None, user_created=None, sub_services=None,
+          opinioned=None) -> dict:
     """Return {user_id: [Hit, ...]} — one entry per (cascade, transition) that fires and hasn't
     been sent before.
 
@@ -683,6 +684,12 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
                   sent for a film already upcoming before the account existed (its window_dates
                   "upcoming" stamp is earlier than the sign-up day): the day +1 catch-up stood in
                   for it. None/missing -> that rule is not applied.
+    sub_services : {user_id: [service name, ...]} — CAS-2042: the member's own `user_prefs.sub_services`.
+                  A film with a MANUAL Cinema/Premium/Rent placement also fires `hits_stream` when it
+                  reaches streaming on one of these (in addition to the window they chose). None ->
+                  the rule never fires.
+    opinioned   : iterable of (user_id, movie_id) the member has watched or blocked (user_films rows)
+                  — CAS-2042: such a film never gets the manual-placement streaming alert.
 
     CAS-784: when two of a user's active Cascades both catch the same film at the same moment,
     only one Hit survives — since CAS-925 both would already be attributed to the same owner, this
@@ -698,6 +705,8 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
     cascades_by_user = _cascades_by_user(cascades)
     hand_picked = {(str(u), str(m)) for u, m in (hand_picked or ())}
     watch_windows = watch_windows or {}
+    own_services = {str(u): set(v or ()) for u, v in (sub_services or {}).items()}
+    opinioned = {(str(u), str(m)) for u, m in (opinioned or ())}
     by_user: dict = {}
 
     for c in cascades:
@@ -737,7 +746,17 @@ def match(cascades: list, transitions: list, already=None, admission=None, suppr
                 prow = placements.get((uid, str(t.movie_id)))
                 hand_cinema = bool(prow and "in_cinema" in prow["windows"]
                                    and prow["sources"].get("in_cinema") == "manual")
-            if not hand and not hand_cinema:
+            # CAS-2042: a hand-set Cinema/Premium/Rent placement also alerts when the film first reaches
+            # streaming on one of the member's OWN services (the window they chose still alerts as
+            # before). Never/Watched films (off / opinioned) get nothing.
+            hand_stream = False
+            if t.moment == "hits_stream" and t.moment not in muted.get(uid, set())                     and (uid, str(t.movie_id)) not in opinioned:
+                prow = placements.get((uid, str(t.movie_id)))
+                hand_stream = bool(
+                    prow and any(w in prow["windows"] and prow["sources"].get(w) == "manual"
+                                 for w in ("in_cinema", "premium", "rent"))
+                    and own_services.get(uid, set()) & set(t.services or ()))
+            if not hand and not hand_cinema and not hand_stream:
                 if t.moment not in moments:
                     continue
                 if not matches_criteria(t.movie_id, c["id"], "today", admission):

@@ -1655,6 +1655,55 @@ class OneAgentCinemaReminderTests(unittest.TestCase):
         self.assertEqual(hits.get("u1", []), [])
 
 
+class ManualPlacementStreamAlertTests(unittest.TestCase):
+    """CAS-2042: a film with a MANUAL Cinema/Premium/Rent placement also fires hits_stream when it
+    reaches streaming on one of the member's own services."""
+
+    def _setup(self, svc=("Netflix",)):
+        movie = {"tmdb_id": 9901, "title": "Fjord", "genres": ["Drama"], "status": ["included_streaming"],
+                 "cinema_date": "2026-01-01", "language": "en", "offers": []}
+        t = Transition("9901", "Fjord", "hits_stream", movie=movie, services=list(svc))
+        cascades = [{"id": "c1", "user_id": "u1", "name": "A", "active": True,
+                     "alert_moments": ["hits_stream"], "criteria": {"v": 2, "styles": {}}}]
+        return t, cascades
+
+    def _hits(self, svc=("Netflix",), window="in_cinema", source="manual", mine=("Netflix",),
+              opinioned=None, suppressed=None, already=None):
+        t, cascades = self._setup(svc)
+        w = [{"user_id": "u1", "movie_id": "9901", "windows": [window], "sources": {window: source}}]
+        return match(cascades, [t], admission={}, film_watches=w, sub_services={"u1": list(mine)},
+                     opinioned=opinioned, suppressed=suppressed, already=already).get("u1", [])
+
+    def test_manual_cinema_fires_on_own_service(self):
+        self.assertEqual(len(self._hits()), 1)
+
+    def test_manual_rent_and_premium_fire(self):
+        self.assertEqual(len(self._hits(window="rent")), 1)
+        self.assertEqual(len(self._hits(window="premium")), 1)
+
+    def test_service_not_owned_is_silent(self):
+        self.assertEqual(self._hits(svc=("Stan",)), [])
+
+    def test_never_or_watched_is_silent(self):
+        self.assertEqual(self._hits(opinioned={("u1", "9901")}), [])
+        self.assertEqual(self._hits(suppressed={("u1", "9901")}), [])
+
+    def test_auto_placement_does_not_gain_the_rule(self):
+        self.assertEqual(self._hits(source="auto"), [])
+
+    def test_manual_stream_placement_fires_exactly_once(self):
+        t, cascades = self._setup()
+        movie = t.movie
+        w = [{"user_id": "u1", "movie_id": "9901", "windows": ["stream"], "sources": {"stream": "manual"}},
+             {"user_id": "u1", "movie_id": "9901", "windows": ["in_cinema"], "sources": {"in_cinema": "manual"}}]
+        hits = match(cascades, [t], admission=_admit(cascades, today=[movie]), film_watches=w,
+                     sub_services={"u1": ["Netflix"]}).get("u1", [])
+        self.assertEqual(len(hits), 1)
+
+    def test_already_sent_is_not_repeated(self):
+        self.assertEqual(self._hits(already={("c1", "9901", "hits_stream")}), [])
+
+
 class HandPickedAlertTests(unittest.TestCase):
     """CAS-1343 AC2/AC3: a film hand-added to a v2 mood (`user_prefs.view.moods[*].in`) alerts on a
     window arrival regardless of the agent's own admission or per-style alert switch (AC2) —
