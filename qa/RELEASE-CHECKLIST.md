@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-273 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+274 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -288,6 +288,9 @@
   - the deep-linked film or list is not overridden by the landing
 - [ ] **WATCH-LAND-D** Cold open with no Me list lands on the first list after Cinema releases _(browser, auto)_
   - the first list after Cinema releases is selected
+- [ ] **WATCH-SNAP-A** Signed-in open paints the server landing snapshot (top 5 cards + stage counts) before the catalogue, keeping nothing on the device (CAS-2020) _(browser, auto)_
+  - with the catalogue delayed 3 s the 5 snapshot cards and the stage counts are on screen first
+  - the live list replaces them with a short cross-fade; localStorage, IndexedDB and Cache Storage hold no snapshot or account data
 
 ## Part B
 

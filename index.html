@@ -108,6 +108,58 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     }
     return out;
   };
+  // CAS-2020: landing snapshot. A signed-in open on an onboarded device with a stored, unexpired session fetches the
+  // account's own `view.landing_snapshot` (written by the app through merge_user_prefs_view) in parallel with the
+  // catalogue and paints the top 5 cards + stage counts the moment it arrives. Read-only; NOTHING is written to the
+  // device (no localStorage / IndexedDB / Cache API) — the snapshot lives on the server only. An expired token, a new
+  // account (no snapshot) or any failure paints nothing, so boot waits for the live list exactly as before.
+  W.__tSnapshot = null;
+  (function(){
+    try{
+      var cfg = W.CASCADE_CONFIG;
+      if(!cfg || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || D.documentElement.classList.contains("boot")) return;
+      var sess = null;
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf("sb-") === 0 && k.slice(-11) === "-auth-token"){
+          var v = JSON.parse(localStorage.getItem(k) || "null");
+          sess = (v && v.currentSession) || v;
+        }
+      }
+      if(!sess || !sess.access_token || !sess.user || !sess.user.id) return;
+      if(sess.expires_at && sess.expires_at * 1000 < Date.now() + 5000) return;
+      var e = function(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+      var paint = function(sn){
+        var groups = D.getElementById("groups"), top = D.getElementById("watchTop");
+        if(!groups || W.__tCatalogue || groups.querySelector(".card, .group")) return;
+        var stops = (sn.counts || []).slice(0, 8).map(function(c){
+          return '<button type="button" class="stagestop' + (c.on ? " on" : "") + '" disabled tabindex="-1"><span class="stagename">' + e(c.label) +
+            '</span><span class="stagecount"><span class="gdot ' + e(c.dot) + '" aria-hidden="true"></span>' + (c.n | 0) + '</span></button>';
+        }).join("");
+        var cards = sn.films.slice(0, 5).map(function(f){
+          var bg = /^\/[\w.-]+$/.test(f.poster || "") ? ' style="background-image:url(https://image.tmdb.org/t/p/w185' + f.poster + ')"' : "";
+          var band = f.score >= 85 ? "hi" : f.score >= 70 ? "mid" : "lo";
+          var score = typeof f.score === "number" && f.score >= 0 ? '<span class="qpub ' + band + '"><b>' + (f.score | 0) + '</b><small>Public</small></span>' : "";
+          var meta = [f.year, f.statusLabel, f.svc].filter(Boolean).map(e).join(" · ");
+          return '<div class="card snapcard" data-snap="' + (f.tmdb_id | 0) + '"><div class="cbody"><div class="ctop hasmatch"><div class="ptomb"><div class="poster"' + bg +
+            '></div></div><div class="title"><span class="titletext">' + e(f.title) + '</span>' + score + '</div><div class="metaline">' + meta + '</div></div></div></div>';
+        }).join("");
+        if(top && stops){ top.hidden = false; top.innerHTML = '<div class="stgroups snapstops"><div class="stgrp" style="flex:1 1 0"><div class="stsegs">' + stops + '</div></div></div>'; }
+        groups.innerHTML = '<div class="snapview" aria-busy="true"><div class="list">' + cards + '</div></div>';
+        W.__tSnapshot = now();
+      };
+      var ready = function(sn){
+        if(D.getElementById("groups")) paint(sn); else D.addEventListener("DOMContentLoaded", function(){ paint(sn); });
+      };
+      fetch(cfg.SUPABASE_URL + "/rest/v1/user_prefs?select=view&user_id=eq." + encodeURIComponent(sess.user.id),
+        {headers: {apikey: cfg.SUPABASE_ANON_KEY, Authorization: "Bearer " + sess.access_token}})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(rows){
+          var sn = rows && rows[0] && rows[0].view && rows[0].view.landing_snapshot;
+          if(sn && sn.v === 1 && Array.isArray(sn.films) && sn.films.length && Array.isArray(sn.counts)) ready(sn);
+        }).catch(function(){});
+    }catch(err){}
+  })();
   var done = false;
   function start(records, pointer, failed){
     if(done) return; done = true;
@@ -268,6 +320,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      decided the destination, so no frame of the main nav can paint before the splash or onboarding. Hiding it
      after a script ran (CAS-1577) left a window on slow boots. visibility keeps layout, so no reflow on reveal. */
   html.boot .phone{visibility:hidden}
+  /* CAS-2020: the server's landing snapshot (head loader) is a read-only preview until live data replaces it. */
+  .snapview{pointer-events:none}
+  #groups.snapin>*{animation:snapfade .3s ease both}
+  @keyframes snapfade{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){ #groups.snapin>*{animation:none} }
   .phone{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--bg);
     position:relative;padding-bottom:40px}
   /* CAS-459: on iOS the WKWebView renders edge-to-edge under the notch/status-bar, so the sticky
@@ -28169,6 +28226,43 @@ function reconcilePatchSettledList(){
 // an iPhone, which made a first tap look ignored). Every other render still recomputes. The flag is read and
 // cleared at the top of the very next render, so it can never leak into a later one.
 let watchSkipRecomputeOnce = false;
+// CAS-2020: the landing snapshot. Each full rebuild of the LANDING list (the tab/stage/list first computed this page load —
+// a later switch of list never overwrites it) saves {list, stage counts, top 5 closed-card facts} to the account's `view`
+// through merge_user_prefs_view (pushViewFieldDebounced), only when it differs from what was last saved. Server only: the
+// device keeps no copy. The head loader reads it back on the next signed-in open (see catalogueBoot).
+let landingSnapKey = null, landingSnapSent = null;
+function landingSnapshotSave(groups){
+  const cp = window.CascadePersistence;
+  if(!cp || !cp.accountActive()) return;
+  const key = watchTab+"|"+watchCinemaStage+"|"+watchMoodSel;
+  if(landingSnapKey===null) landingSnapKey = key;
+  if(key!==landingSnapKey) return;
+  const oneC = oneAgentCriteria();
+  const films=[];
+  for(const g of groups){
+    for(const m of g.items){
+      if(films.length>=5) break;
+      if(taggedOut(m)) continue;
+      const q = oneC ? oneScoreParts(m).value : cascadeScore(m);
+      const st = primaryStatus(m);
+      const svcOffer = dedupOffers(m.offers||[]).find(o=>o.type==="sub"||o.type==="free");
+      films.push({tmdb_id:m.tmdb_id, title:m.title, year:yearOf(m), poster:m.poster||null, score:q, status:st,
+        statusLabel:CAP_LABEL[st]||CAP_LABEL[st==="opening_week"?"opening":st==="in_cinema"?"cinema":""]||"", svc:svcOffer ? svcName(svcOffer.service) : ""});
+    }
+  }
+  const counts=[];
+  document.querySelectorAll("#watchTop .stagestop").forEach(b=>{
+    counts.push({key:b.dataset.stage, label:(b.querySelector(".stagename")||{}).textContent||"",
+      dot:((b.querySelector(".gdot")||{}).className||"gdot").replace(/^gdot\s*/,""), n:parseInt((b.querySelector(".stagecount")||{}).textContent,10)||0,
+      on:b.classList.contains("on")});
+  });
+  if(!films.length) return;
+  const snap={v:1, mood:watchMoodSel, tab:watchTab, counts, films};
+  const json=JSON.stringify(snap);
+  if(json===landingSnapSent) return;
+  landingSnapSent=json;
+  pushViewFieldDebounced("landing_snapshot", snap);
+}
 function render(){
   const skipRecompute = watchSkipRecomputeOnce; watchSkipRecomputeOnce = false;
   renderCallCount++;
@@ -28182,7 +28276,8 @@ function render(){
     if(cpT && cpT.accountActive()) bootMark("t_account");
   }
   if(!accountFanoutSettled()){
-    $("groups").innerHTML = accountLoadingHTML();
+    // CAS-2020: the server's landing snapshot (painted by the head loader) stays up until the live list replaces it.
+    if(!$("groups").querySelector(".snapview")) $("groups").innerHTML = accountLoadingHTML();
     renderJumpBar();
     syncHeaderHeight();
     // CAS-1236 AC-LOAD: the loading placeholder just replaced whatever cards were on screen (if any) — the
@@ -28258,11 +28353,14 @@ function render(){
   // the stub is rendered in the sort's own order, and the count counts only films you haven't answered.
   // CAS-150: no blurb above the list. The section heads carry the counts where they mean something, and
   // the order is a thing you can see by reading down the list — saying it in a line was chrome, not honesty.
+  // CAS-2020: the live list replaces the server snapshot; cards fade in over it rather than jumping.
+  if(wrap.querySelector(".snapview")){ wrap.classList.add("snapin"); setTimeout(()=>wrap.classList.remove("snapin"), 400); }
   wrap.innerHTML="";
   const ac=activeCascade();
   // CAS-421: the groups this pass will actually render, decided up front — so `pending` starts at its
   // final count before any fillListChunked can call back and never dips to zero between groups.
   const groups=listingGroups(rows, ac);
+  landingSnapshotSave(groups);   // CAS-2020
   // CAS-717: each status section further splits into per-agent blocks (owner rank order, already how
   // `items` sorts) — `pending` now counts those blocks, not the sections, since each gets its own
   // fillListChunked call.
@@ -29155,6 +29253,7 @@ bootMark("t_shell");   // CAS-1985
       t_script: BOOT_T.t_script ?? null, t_movies: BOOT_T.t_movies ?? null, t_dcl: BOOT_T.t_dcl ?? null,
       t_shell: BOOT_T.t_shell ?? null, t_account: BOOT_T.t_account ?? null, t_list: BOOT_T.t_list ?? null,
       t_session: BOOT_T.t_session ?? null, t_fanout_start: BOOT_T.t_fanout_start ?? null, t_fanout_end: BOOT_T.t_fanout_end ?? null,
+      t_snapshot: window.__tSnapshot ?? null,   // CAS-2020: snapshot cards painted (loader in <head>)
       signin_during_load: BOOT_SIGNIN_DURING_LOAD,
       plat: (typeof Capacitor!=="undefined" && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? "ios" : "web",
       env: RUNTIME_ENV, films: MOVIES.length,
