@@ -20,11 +20,27 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://cascademovies.com"
 PROD_REF = "ypccfyatejejslzlfrbf"
 BLOCKED_EMAIL = "lee+c1@codynamics.com.au"
-FUNCTIONS = ("membership-verify", "membership-notifications")
+# CAS-2047: per-function probe. Each entry is (HTTP method, statuses that prove the function is deployed and
+# up). Any 5xx, a 404 "function not found", or no answer is a FAIL because it is never in the accepted set.
+#   membership-verify        OPTIONS -> any 2xx (CORS preflight handled).
+#   membership-notifications OPTIONS -> 2xx or 405 (the function only serves POST and answers 405 to a
+#                            preflight; a 405 still comes from the running function, not the gateway's 404).
+FUNCTIONS = {
+    "membership-verify": ("OPTIONS", range(200, 300)),
+    "membership-notifications": ("OPTIONS", tuple(range(200, 300)) + (405,)),
+}
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 MAX_CATALOGUE_HOURS = 30
 ALERT_WAIT_SECONDS = 600
 UPTIME_RUNS = 24
+
+
+def catalogue_stamp(cat):
+    """CAS-2047: the publish time in catalogue.json. Current format (CAS-2019) is a manifest with
+    `generatedAt`; the old dict shape used `generated_at`."""
+    if isinstance(cat, dict):
+        return cat.get("generatedAt") or cat.get("generated_at")
+    return None
 
 
 def check_qa_user(qa_user, blocked_id):
@@ -42,7 +58,18 @@ def check_qa_user(qa_user, blocked_id):
 def check_version(io, release):
     got = (io.site_version() or {}).get("commit") or ""
     ok = bool(release) and bool(got) and (got.startswith(release) or release.startswith(got))
-    return ok, "version.json commit %s vs release %s" % (got or "?", release or "?")
+    base = "version.json commit %s vs release %s" % (got or "?", release or "?")
+    if ok or not release:
+        return ok, base
+    # CAS-2047: a PR-path release never runs the production stamp step, so the stamp can lag while the site
+    # is current. Compare the served index.html with the release's; identical = PR-path, not stale.
+    try:
+        served, built = io.site_index_html(), io.release_index_html(release)
+    except Exception as e:
+        return False, "%s; could not compare index.html (%s)" % (base, e)
+    if served is not None and served == built:
+        return True, "stamp not updated (PR-path release); served index.html matches release; " + base
+    return False, "STALE SITE: %s; served index.html differs from release" % base
 
 
 def check_migrations(io, release):
@@ -68,12 +95,12 @@ def check_catalogue_age(io, now=None):
 
 def check_functions(io):
     bad = []
-    for name in FUNCTIONS:
+    for name, (method, accepted) in FUNCTIONS.items():
         try:
-            status = io.function_health(name)
+            status = io.function_health(name, method)
         except Exception as e:  # a network error is a FAIL, not a crash
             status = "error %s" % e
-        if not (isinstance(status, int) and 200 <= status < 300):
+        if not (isinstance(status, int) and status in accepted):
             bad.append("%s=%s" % (name, status))
     return not bad, "edge functions %s" % (", ".join(bad) if bad else "answer OK")
 
@@ -87,8 +114,15 @@ def check_health_and_uptime(io):
         health.get("ok"), len(runs), UPTIME_RUNS, len(bad_runs))
 
 
+class SetupError(Exception):
+    """The check's own setup is wrong (not a release defect)."""
+
+
 def check_alert(io, qa_user, wait=ALERT_WAIT_SECONDS, poll=30):
     """One hits_stream test alert to qa_user only; ledger row, push stamp and email stamp within `wait` s."""
+    prefs = io.channel_prefs(qa_user) or {}
+    if not prefs.get("in_app") and not prefs.get("email_on"):
+        raise SetupError("QA user has every channel off (in-app and email); turn one on - no alert sent")
     armed = io.send_test_alert(qa_user)
     deadline = io.clock() + wait
     row = None
@@ -120,6 +154,10 @@ def run(io, release, qa_user):
     for name, fn in checks:
         try:
             ok, detail = fn()
+        except SetupError as e:
+            print("SETUP-ERROR %s - %s" % (name, e))
+            failed += 1
+            continue
         except Exception as e:
             ok, detail = False, "error: %s" % e
         print("%s %s - %s" % ("PASS" if ok else "FAIL", name, detail))
@@ -166,11 +204,24 @@ class LiveIO:
         if v.get("catalogue_published_at"):
             return v["catalogue_published_at"]
         cat = json.loads(self._fetch(SITE + "/catalogue.json")[1])
-        return (cat or {}).get("generated_at") if isinstance(cat, dict) else None
+        return catalogue_stamp(cat)
 
-    def function_health(self, name):
+    def site_index_html(self):
+        return self._fetch(SITE + "/index.html")[1]
+
+    def release_index_html(self, release):
+        return subprocess.run(["git", "show", "%s:index.html" % release], capture_output=True, text=True,
+                              encoding="utf-8", cwd=ROOT, check=True).stdout
+
+    def channel_prefs(self, qa_user):
+        rows = self._rest("/rest/v1/notify_prefs?select=in_app,email_on&user_id=eq.%s" % qa_user)
+        row = rows[0] if rows else {}
+        # No row = the app defaults (in-app on, email off), same as monitor.matching.PREFS_DEFAULT.
+        return {"in_app": row.get("in_app", True) is not False, "email_on": bool(row.get("email_on"))}
+
+    def function_health(self, name, method="OPTIONS"):
         try:
-            return self._fetch("%s/functions/v1/%s" % (self.url, name), {"apikey": self.key}, "OPTIONS")[0]
+            return self._fetch("%s/functions/v1/%s" % (self.url, name), {"apikey": self.key}, method)[0]
         except urllib.error.HTTPError as e:
             return e.code
 

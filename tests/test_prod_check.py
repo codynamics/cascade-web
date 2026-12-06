@@ -17,7 +17,8 @@ class Fake:
         self.t = 0
         self.d = dict(version={"commit": "abc123"}, files=["0001", "0002"], recorded=["0001", "0002"],
                       published=(NOW - dt.timedelta(hours=3)).isoformat(), fn=200,
-                      health={"ok": True}, uptime=["success"] * 24,
+                      health={"ok": True}, prefs={"in_app": True, "email_on": True},
+                      served="<html>a</html>", built="<html>b</html>", uptime=["success"] * 24,
                       rows=[{"moment": "hits_stream", "pushed_at": "x", "emailed_at": "y"}])
         self.d.update(kw)
         self.sent = []
@@ -29,8 +30,14 @@ class Fake:
     def recorded_migrations(self): return self.d["recorded"]
     def catalogue_published_at(self): return self.d["published"]
 
-    def function_health(self, n):
+    def site_index_html(self): return self.d["served"]
+    def release_index_html(self, r): return self.d["built"]
+    def channel_prefs(self, u): return self.d["prefs"]
+
+    def function_health(self, n, method="OPTIONS"):
         v = self.d["fn"]
+        if isinstance(v, dict):
+            v = v[n]
         if isinstance(v, Exception):
             raise v
         return v
@@ -50,6 +57,32 @@ class ProdCheck(unittest.TestCase):
     def test_version(self):
         self.assertTrue(pc.check_version(Fake(), "abc123")[0])
         self.assertFalse(pc.check_version(Fake(), "def456")[0])
+
+    def test_version_pr_path(self):
+        ok, msg = pc.check_version(Fake(built="<html>a</html>"), "def456")
+        self.assertTrue(ok)
+        self.assertIn("PR-path", msg)
+        ok, msg = pc.check_version(Fake(), "def456")
+        self.assertFalse(ok)
+        self.assertIn("STALE", msg)
+
+    def test_catalogue_stamp_formats(self):
+        self.assertEqual(pc.catalogue_stamp({"generatedAt": "2026-12-06T14:33:36Z", "count": 1}),
+                         "2026-12-06T14:33:36Z")
+        self.assertEqual(pc.catalogue_stamp({"generated_at": "2026-01-01T00:00:00Z"}), "2026-01-01T00:00:00Z")
+        self.assertIsNone(pc.catalogue_stamp([]))
+
+    def test_functions_405_membership_notifications(self):
+        self.assertTrue(pc.check_functions(Fake(fn={"membership-verify": 200, "membership-notifications": 405}))[0])
+        self.assertFalse(pc.check_functions(Fake(fn={"membership-verify": 405, "membership-notifications": 200}))[0])
+        self.assertFalse(pc.check_functions(Fake(fn={"membership-verify": 200, "membership-notifications": 503}))[0])
+        self.assertFalse(pc.check_functions(Fake(fn={"membership-verify": 200, "membership-notifications": 404}))[0])
+
+    def test_alert_all_channels_off_is_setup_error(self):
+        f = Fake(prefs={"in_app": False, "email_on": False})
+        with self.assertRaises(pc.SetupError):
+            pc.check_alert(f, QA)
+        self.assertEqual(f.sent, [])
 
     def test_migrations(self):
         self.assertTrue(pc.check_migrations(Fake(), "x")[0])
