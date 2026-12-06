@@ -26202,6 +26202,7 @@ const MEMB_PRODUCT_ID="au.com.codynamics.cascade.membership.monthly";
 let membEnt={state:"unknown", row:null};   // state: "unknown" | "active" | "none"
 let membProduct=null;                      // StoreKit's localized product info, native only
 let membBusy=false;
+let membPrefetch=null;                     // CAS-2041: the fan-out's own early memberships read, consumed once by membGateCheck
 let membLastMessage="";                    // what membMessage() last painted ("" = nothing shown)
 function membIsNativeApp(){ return !!(typeof Capacitor!=="undefined" && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); }
 function membPlugin(){ return (typeof Capacitor!=="undefined" && Capacitor.Plugins && Capacitor.Plugins.NativePurchases) || null; }
@@ -26587,7 +26588,7 @@ function membGateDone(){ membGated=false; }
 // (public.web_access) replace it for Lee's own testers.
 async function membGateCheck(){
   if(onbMembershipInFlight || flowOn || (typeof oafIsOpen==="function" && oafIsOpen())) return;
-  await membLoadEntitlement();
+  { const pre=membPrefetch; membPrefetch=null; await (pre || membLoadEntitlement()); }   // CAS-2041
   if(membEnt.state!=="none") {
     if(membGated){ closeMembership(); membGated=false; maybeStartTutorial(); }   // CAS-1531: the tour waited behind this screen
     return;
@@ -29254,7 +29255,7 @@ bootMark("t_shell");   // CAS-1985
     logEvent("boot_timing", {
       t_script: BOOT_T.t_script ?? null, t_movies: BOOT_T.t_movies ?? null, t_dcl: BOOT_T.t_dcl ?? null,
       t_shell: BOOT_T.t_shell ?? null, t_account: BOOT_T.t_account ?? null, t_list: BOOT_T.t_list ?? null,
-      t_session: BOOT_T.t_session ?? null, t_fanout_start: BOOT_T.t_fanout_start ?? null, t_fanout_end: BOOT_T.t_fanout_end ?? null,
+      t_session: BOOT_T.t_session ?? null, t_fanout_start: BOOT_T.t_fanout_start ?? null, t_fanout_end: BOOT_T.t_fanout_end ?? null, t_list_data: BOOT_T.t_list_data ?? null,
       t_snapshot: window.__tSnapshot ?? null,   // CAS-2020: snapshot cards painted (loader in <head>)
       signin_during_load: BOOT_SIGNIN_DURING_LOAD,
       plat: (typeof Capacitor!=="undefined" && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? "ios" : "web",
@@ -29839,9 +29840,13 @@ function acctFetchKeepalive(init){
     userPrefsReady=false;
     agentFilmsReady=false;
     agentFilmsLoaded=false;
-    const allLoads = Promise.allSettled([
-      loadAccount(), loadAccountFilms(), loadNotifyPrefs(), loadRealAlerts(),
-      loadFilmPicks(), loadInvites(), loadFriends(),
+    // CAS-2041: the first Watch list needs exactly these six reads — cascades (agents), user_films (verdicts),
+    // film_picks (hand pins), film_watch (Watch On ticks), user_prefs (watch window / styles), agent_films
+    // (admitted films). Everything else (notify_prefs, notifications + alert_batches, invites, friends, and
+    // the membership read below) starts in the same instant but finishes after the list is up, never blocking it.
+    const listLoads = Promise.allSettled([
+      loadAccount(), loadAccountFilms(),
+      loadFilmPicks(),
       // CAS-1133: recomputeFound()'s own Watch-On placement step (the thing that decides which tab a newly
       // admitted film lands in) is gated on both flags below via `placementReady` and silently skips placement
       // — not just this pass, forever — if render() never runs again after they flip true. Every other flag
@@ -29854,7 +29859,7 @@ function acctFetchKeepalive(init){
       loadUserPrefs().finally(()=>{ userPrefsReady=true; if(typeof render==="function") render(); }),
       // CAS-1224: agentFilmsLoaded flips here, unblocking recomputeFound's placementReady and
       // pushAgentFilmAdmission so this render can queue a freshly-matched admission — but NOT flushed yet.
-      // applyWatchPrefsToCascades() below (run only once every load in allLoads has settled) can still
+      // applyWatchPrefsToCascades() below (run only once every list load has settled) can still
       // change which films a wide-open agent matches, so flushing here would miss — and leave unflushed
       // past agentFilmsReady — any admission that derivation newly surfaces. The real flush, awaited before
       // agentFilmsReady flips, happens once below instead, after that derivation has had its say.
@@ -29863,17 +29868,24 @@ function acctFetchKeepalive(init){
         if(typeof render==="function") render();
       }),
     ]);
+    const restLoads = Promise.allSettled([ loadNotifyPrefs(), loadRealAlerts(), loadInvites(), loadFriends() ]);
+    // CAS-2041: the memberships read no longer waits for cascades to load (afterSignIn -> membGateCheck);
+    // it starts now, alongside the rest, and membGateCheck consumes it once.
+    if(typeof membLoadEntitlement==="function") membPrefetch = membLoadEntitlement();
+    const allLoads = Promise.all([listLoads, restLoads]);
     allLoads.then(()=>{
       const t1 = performance.now();
       bootMark("t_fanout_end");   // CAS-2023
       console.log('[CAS-460] account fan-out end (' + label + ')', t1, 'elapsed_ms', (t1-_t460fanout).toFixed(1));
     });
+    await listLoads;
+    bootMark("t_list_data");   // CAS-2041: every read the first list needs is in
     // CAS-1107: every load above must settle — success or failure — BEFORE this device's own queued-but-
     // unsent acctOp writes (if any survived from before this boot) get their retry. The old order let a
     // sync fire on whatever baseline this device booted with before a real account load had confirmed
     // anything. A table whose own load fails still leaves acctTableFail latched for it (see acctRead),
     // which the sync side already gates on, so a failed load here still means zero writes to that table.
-    await allLoads;
+    // CAS-2041: was `await allLoads` — the derivations below need only the list loads.
     // CAS-1224: loadUserPrefs() only derives watch-window status onto whatever cascades already existed
     // at ITS OWN resolution — independently timed against loadAccount() in the Promise.allSettled above —
     // so cascades landing after it never get a window at all. A pure recompute (CAS-1218: never a write by
@@ -29926,6 +29938,8 @@ function acctFetchKeepalive(init){
     // this device's only durability story left, so sending the queue directly IS the whole job now):
     // resend anything still queued from before this boot, now that every load above has had its chance to
     // establish this session's real baseline first.
+    // CAS-1107: queued writes still wait for EVERY load (list and rest) before their retry.
+    await allLoads;
     if(window.CascadeAccountStore) await window.CascadeAccountStore.sendQueue();
   }
   // CAS-1100: every key a signed-in device ever wrote that mirrors account content or account sync state —
@@ -30720,17 +30734,19 @@ function acctFetchKeepalive(init){
     // CAS-667: movingReady must resolve on every exit — including a failed fetch — so a signed-in device
     // that never gets an answer isn't left showing Moving's loading state forever.
     const c=client(); if(!c||!accountActive()){ realAlerts=[]; movingReady=true; updateMovingBadge(); return; }
+    // CAS-2041: alert_batches no longer waits for the notifications read — both start now.
+    const batchesLoad = loadAlertBatches();
     const { data, error } = await c.from("notifications")
       .select("id,movie_id,moment,title,cascade_name,found_at,read_at")
       .order("found_at", { ascending:false }).limit(200);
-    if(error){ console.warn("notifications load", error); logSyncFailed("notifications", error); movingReady=true; return; }
+    if(error){ console.warn("notifications load", error); logSyncFailed("notifications", error); movingReady=true; await batchesLoad; return; }
     realAlerts = data || [];
     movingReady=true;
     updateMovingBadge();
     // A device parked on Moving as the landing screen — the exact race this ticket fixes — must see its
     // loading state resolve into the real rows once the ledger actually answers, not just on next open.
     if(typeof renderMovingScreen==="function" && $("movingScreen") && $("movingScreen").classList.contains("open")) renderMovingScreen();
-    await loadAlertBatches();
+    await batchesLoad;
   }
   // CAS-1536: the emailed batches of the last 30 days and which of their films have an answer yet. Failure
   // leaves the previous list in place; never blocks the ledger load above.
@@ -31543,14 +31559,36 @@ function acctFetchKeepalive(init){
     if(!c || !uid()) return false;
     for(const { table, pk } of tables){
       let rows = [], from = 0;
-      for(;;){
-        const { data, error } = await c.from(table).select("*")
-          .order(pk, { ascending:true }).range(from, from+ACCT_STORE_PAGE-1);
-        if(error){ console.warn("acctLoad", table, error); return false; }
-        const page = data || [];
-        rows = rows.concat(page);
-        if(page.length < ACCT_STORE_PAGE) break;
-        from += ACCT_STORE_PAGE;
+      // CAS-2041: the first page also asks for the row count; when more pages are known to follow they are
+      // read in parallel instead of one round trip after another. No count (a client that does not return one)
+      // falls back to the sequential loop below, unchanged.
+      const first = await c.from(table).select("*", { count:"exact" })
+        .order(pk, { ascending:true }).range(0, ACCT_STORE_PAGE-1);
+      if(first.error){ console.warn("acctLoad", table, first.error); return false; }
+      const firstPage = first.data || [];
+      rows = firstPage;
+      from = ACCT_STORE_PAGE;
+      if(firstPage.length >= ACCT_STORE_PAGE){
+        if(typeof first.count === "number" && first.count > ACCT_STORE_PAGE){
+          const starts = [];
+          for(let f=ACCT_STORE_PAGE; f<first.count; f+=ACCT_STORE_PAGE) starts.push(f);
+          const pages = await Promise.all(starts.map(f => c.from(table).select("*")
+            .order(pk, { ascending:true }).range(f, f+ACCT_STORE_PAGE-1)));
+          for(const pg of pages){
+            if(pg.error){ console.warn("acctLoad", table, pg.error); return false; }
+            rows = rows.concat(pg.data || []);
+          }
+        } else {
+          for(;;){
+            const { data, error } = await c.from(table).select("*")
+              .order(pk, { ascending:true }).range(from, from+ACCT_STORE_PAGE-1);
+            if(error){ console.warn("acctLoad", table, error); return false; }
+            const page = data || [];
+            rows = rows.concat(page);
+            if(page.length < ACCT_STORE_PAGE) break;
+            from += ACCT_STORE_PAGE;
+          }
+        }
       }
       acctStore[table] = rows;
     }
