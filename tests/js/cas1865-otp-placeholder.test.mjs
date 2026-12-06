@@ -1,5 +1,5 @@
 // CAS-1865: the sign-up code field (#membCode) and the sign-in dialog's (#authCode) placeholder/maxlength both come
-// from CASCADE_CONFIG.OTP_LENGTH, which is per environment (staging 6, production 8).
+// from CASCADE_CONFIG.OTP_LENGTH, which is per environment (staging 6, production 6).
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -18,7 +18,7 @@ function run(config) {
   return { attrs: ctx.attrs, authCode };
 }
 
-for (const [host, n] of [["cascade-web-3x1.pages.dev", 6], ["cascademovies.com", 8]]) {
+for (const [host, n] of [["cascade-web-3x1.pages.dev", 6], ["cascademovies.com", 6]]) {
   test(`${host}: sign-up and sign-in code fields both show ${n} digits`, () => {
     const c = cfg(host);
     assert.equal(c.OTP_LENGTH, n);
