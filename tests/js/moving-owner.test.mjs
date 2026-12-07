@@ -215,7 +215,20 @@ test("CAS-852 AC2: rows inside one lane, same window, are ordered newest first",
   E.localStorage.setItem("cascade_had_account", "1");
   const owner = ownerCascade("cas852-ac2-owner", 0, "Owner Agent");
   E.cascades.push(owner);
-  const [older, newer] = pickSameWindow(E, 2);
+  // CAS-2051: two hand-built fixtures, not catalogue donors — the first two films of one primaryStatus
+  // bucket drifted out of the listing when catalogue sizing / the daily refresh changed the catalogue.
+  // `_fixture` is exempt from rederiveStatuses(), so both sit in the same window whatever the data holds.
+  const mkFixture = id => ({
+    tmdb_id: id, title: `CAS-2051 fixture ${id}`, _fixture: true,
+    status: ["included_streaming"], genres: [], age_rating: null, language: "xx",
+    availability_confidence: "confirmed",
+    offers: [{ service: "Test", type: "sub", price: null, format: null }],
+    wm_user_rating: 90, wm_critic_score: 90,
+  });
+  const older = mkFixture(-205101), newer = mkFixture(-205102);
+  E.MOVIES.push(older, newer);
+  E.invalidateComputeCaches();
+  try{
   E.notify[older.tmdb_id] = { cascadeIds: [owner.id] };
   E.notify[newer.tmdb_id] = { cascadeIds: [owner.id] };
   E.realAlerts.length = 0;
@@ -234,6 +247,10 @@ test("CAS-852 AC2: rows inside one lane, same window, are ordered newest first",
   // result is a plain array, comparable to the literal on the right (see the CAS-667 AC2 test for why).
   assert.deepEqual([...lane.rows].map(r => r.filmId), [String(newer.tmdb_id), String(older.tmdb_id)],
     "AC2: two rows in the same window must be ordered newest first");
+  }finally{
+    [older, newer].forEach(f => { const i = E.MOVIES.indexOf(f); if(i >= 0) E.MOVIES.splice(i, 1); });
+    E.invalidateComputeCaches();
+  }
 }));
 
 test("CAS-852 AC1: a lane with one stream, one in-cinema and one upcoming film emits upcoming, in cinema, stream", () => withState(() => {
