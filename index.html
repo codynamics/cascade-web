@@ -28555,17 +28555,22 @@ window.jumpToSection = (k, opts) => {
   // CAS-1238: honour prefers-reduced-motion for the jump itself, same gate REDUCE_MOTION already applies
   // to card animations elsewhere — the settle corrections below are already instant.
   scroller.scrollBy({top:first, behavior: (instant || REDUCE_MOTION.matches) ? "auto" : "smooth"});
-  let tries=0, expectedTop=null;
-  // CAS-1475: a jump is one-shot. Any user input, or a scroll position we did not put there, ends the chase.
+  let tries=0, steady=0;
+  // CAS-1475: a jump is one-shot. Any user input ends the chase.
+  // CAS-2049: root cause of the intermittent ~88px miss on WebKit (ALERTS-002): the chase used to (a) stop at the
+  // FIRST check that read "arrived", so a late layout shift above the group (the Alerts list paints in chunks, so
+  // posters/rows above the target land after the jump) moved it 88px with nothing left to correct it, and (b) abort
+  // when scrollTop differed from the value it had just set, which a clamp or scroll-anchoring adjustment from that
+  // same reflow also causes, stranding the heading mid-way. Now only real user input ends it early (listeners
+  // below), and it needs 3 consecutive arrived reads (~240ms) before it declares victory, re-correcting any shift.
   const stopOnUser=()=>{ if(token===_sectionJumpToken) _sectionJumpToken++; };
   if(scrollerId){ ["wheel","touchstart","pointerdown","keydown"].forEach(ev=>scroller.addEventListener(ev,stopOnUser,{once:true,passive:true})); }
   const settle=()=>{
     if(token!==_sectionJumpToken) return;   // superseded by a newer jump, or explicitly cancelled
-    if(scrollerId && expectedTop!==null && Math.abs(scroller.scrollTop-expectedTop)>2) return;   // moved by someone else
     const d=delta();
-    if(d===null || Math.abs(d)<=(scrollerId?2:4) || tries++>=40) return;   // arrived, gone, or given up rather than loop
-    scroller.scrollBy(0,d);
-    expectedTop=scroller.scrollTop;
+    if(d===null || tries++>=40) return;     // gone, or given up rather than loop
+    if(Math.abs(d)<=(scrollerId?2:4)){ if(++steady>=3) return; }   // arrived; confirm it holds across a few frames
+    else { steady=0; scroller.scrollBy(0,d); }
     setTimeout(settle,80);
   };
   setTimeout(settle, instant ? 60 : 420);                    // let the smooth scroll have its run first
