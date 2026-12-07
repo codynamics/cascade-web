@@ -24313,6 +24313,14 @@ function movingItemHTML(it){
 // are appended in idle-time chunks. Every film still appears; a re-render cancels the chunks still pending.
 const MOVING_FIRST_PAINT=100, MOVING_CHUNK=60;
 let movingPaintToken=0, movingPaintQueue=[], movingPushTarget=null;
+// CAS-2048: append rows and register posters for ONLY the new ones — observeLazyPosters(list) rescanned the whole,
+// ever-growing list on every chunk (quadratic over a ~2,000-row ledger), which kept the main thread busy long enough
+// to starve the NOTIF-001 test's own polling on slow WebKit runners.
+function movingAppendItems(list, items){
+  const before=list.children.length;
+  list.insertAdjacentHTML("beforeend", items.map(movingItemHTML).join(""));
+  for(let i=before;i<list.children.length;i++) observeLazyPosters(list.children[i]);
+}
 // CAS-2031: a push tap names one film; if it sits beyond the first paint, paint the queued rows up to and
 // including it now (order kept: rows are appended at the end of their lane), so it can be scrolled to.
 function movingPaintThrough(id){
@@ -24321,8 +24329,7 @@ function movingPaintThrough(id){
     if(i<0) continue;
     const list=document.getElementById(job.listId); if(!list) return;
     const part=job.items.splice(0, i+1);
-    list.insertAdjacentHTML("beforeend", part.map(movingItemHTML).join(""));
-    observeLazyPosters(list);
+    movingAppendItems(list, part);
     return;
   }
 }
@@ -24335,8 +24342,7 @@ function movingPaintRest(queue, token){
     const list=document.getElementById(job.listId);
     if(!list){ queue.shift(); movingPaintRest(queue, token); return; }
     const part=job.items.splice(0, MOVING_CHUNK);
-    list.insertAdjacentHTML("beforeend", part.map(movingItemHTML).join(""));
-    observeLazyPosters(list);
+    movingAppendItems(list, part);
     if(!job.items.length) queue.shift();
     movingPaintRest(queue, token);
   });
@@ -24438,6 +24444,14 @@ function renderMovingScreen(markSeen){
   observeLazyPosters($("movingBody"));   // CAS-1103: movingLaneHTML's cards carry the same lazy poster tiles
   renderJumpBar({jumpBarId:"movingJumpBar", listCtlId:"movingListCtl", groupsSel:"#movingGroups .group", isOwn:()=>false, label:"Jump to"});
   syncHeaderHeight();   // CAS-852: #movingHead's height can change (window switch) — re-measure so the lane heading's --stickyh offset never drifts
+  // CAS-2048: root cause of the intermittent NOTIF-001 (CAS-1206 AC1) WebKit failure — movingPaintThrough read the
+  // module-level movingPaintQueue, but this function only ever filled its local restQueue, so the CAS-2031
+  // "paint up to the tapped row" step never saw a job and did nothing. A tapped film beyond the first
+  // MOVING_FIRST_PAINT rows then existed only once the idle chunks reached it, and every re-render (loadRealAlerts,
+  // markRealAlertsRead) restarts painting from 100 rows, so on a slow runner it could stay absent for the whole wait.
+  // Share the live queue, and re-apply the paint-through after each render while a push target is pending.
+  movingPaintQueue=restQueue;
+  if(movingPushTarget!=null) movingPaintThrough(movingPushTarget);
   movingPaintRest(restQueue, paintToken);   // CAS-1921
 }
 // CAS-650: switching the window re-renders in place.
