@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-06T20:31:39.787635+00:00",
+  "checked_at": "2026-12-07T06:01:35.847508+00:00",
   "checks": [
     {
       "name": "catalogue_size",
@@ -156,12 +156,12 @@
     },
     {
       "name": "email_send",
-      "ok": false,
-      "value": 5,
-      "threshold": 7,
-      "detail": "5/7 Resend call(s) delivered, 2 error(s).",
-      "status": "fail",
-      "checked_at": "2026-12-06T20:31:39.787635+00:00"
+      "ok": null,
+      "value": 0,
+      "threshold": 0,
+      "detail": "no email attempted this run \u2014 unavailable.",
+      "status": "unknown",
+      "checked_at": "2026-12-07T06:01:35.847508+00:00"
     },
     {
       "name": "push_send",
@@ -170,8 +170,8 @@
       "threshold": 0,
       "detail": "APNs configured but no push attempted this run \u2014 unavailable.",
       "status": "unknown",
-      "checked_at": "2026-12-06T20:31:39.787635+00:00"
+      "checked_at": "2026-12-07T06:01:35.847508+00:00"
     }
   ],
-  "ok": false
+  "ok": true
 }
