@@ -31947,12 +31947,27 @@ function acctFetchKeepalive(init){
       while(queue.length){
         const op = queue[0];
         const outcome = await processOp(c, op);
-        if(outcome === "retry-later") break;
+        if(outcome === "retry-later"){ scheduleRequeue(); break; }
+        requeueStep = 0;
         if(op._resolve) op._resolve();
         queue.shift();
         persistQueue();
       }
     } finally { sending = false; }
+  }
+  // CAS-2052: a "retry-later" op used to sit at the head of the queue until a reconnect ("online") or the
+  // NEXT acctOp() nudged it — so one transient failure (a timeout, a 5xx, a dropped request) left a member's
+  // rating/alert change unsent indefinitely if they did nothing else. The deployed real-user check caught it
+  // as "changes still unsent 30s after making them". One pending timer re-runs sendQueue with a growing
+  // delay; a success resets the step. The queue itself is untouched (nothing reverted, nothing dropped).
+  let ACCT_OP_REQUEUE_DELAYS = [3000, 8000, 20000];
+  let requeueStep = 0, requeueTimer = null;
+  function scheduleRequeue(){
+    if(requeueTimer) return;
+    const ms = ACCT_OP_REQUEUE_DELAYS[Math.min(requeueStep, ACCT_OP_REQUEUE_DELAYS.length - 1)];
+    requeueStep++;
+    requeueTimer = setTimeout(() => { requeueTimer = null; sendQueue(); }, ms);
+    if(requeueTimer && typeof requeueTimer.unref === "function") requeueTimer.unref();
   }
   // A reconnect is the one event that can unstick a queue left at "retry-later" without a new acctOp ever
   // arriving to nudge it.
@@ -31982,6 +31997,8 @@ function acctFetchKeepalive(init){
     get queue(){ ensureQueueForCurrentUid(); return queue; },
     get ACCT_OP_RETRY_DELAYS(){ return ACCT_OP_RETRY_DELAYS; },
     set ACCT_OP_RETRY_DELAYS(v){ ACCT_OP_RETRY_DELAYS = v; },
+    get ACCT_OP_REQUEUE_DELAYS(){ return ACCT_OP_REQUEUE_DELAYS; },
+    set ACCT_OP_REQUEUE_DELAYS(v){ ACCT_OP_REQUEUE_DELAYS = v; },
     get SEND_ONCE_TIMEOUT_MS(){ return SEND_ONCE_TIMEOUT_MS; },
     set SEND_ONCE_TIMEOUT_MS(v){ SEND_ONCE_TIMEOUT_MS = v; },
   };

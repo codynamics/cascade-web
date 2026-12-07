@@ -159,3 +159,23 @@ test("CAS-1094 AC6: acctLoad over 2,037 rows makes 3 requests and returns every 
     assert.equal(JSON.stringify(E.CascadeAccountStore.acctStore.widgets), JSON.stringify(ALL));
   } finally { signOut(E); }
 });
+
+test("CAS-2052: an op left at retry-later is re-sent on its own, with no new acctOp and no reconnect", async () => {
+  const E = loadEngine();
+  let upserts = 0;
+  const client = fakeClient(state => {
+    if(state.kind !== "upsert") return { data: [], error: null, status: 200 };
+    upserts++;
+    if(upserts <= 4) return { data: null, error: { message: "503" }, status: 503 };   // all 4 attempts of pass 1
+    return { data: [state.rows], error: null, status: 201 };
+  });
+  signIn(E, client, "cas2052-test-user");
+  try{
+    zeroBackoff(E);
+    E.CascadeAccountStore.ACCT_OP_REQUEUE_DELAYS = [5];
+    await E.CascadeAccountStore.acctOp({ id:"op-1", table:"widgets", kind:"insert", fields:{ id:"w1" } });
+    assert.equal(E.CascadeAccountStore.queue.length, 1, "sanity: the first pass ended transient, op still queued");
+    for(let i = 0; i < 100 && E.CascadeAccountStore.queue.length; i++) await new Promise(r => setTimeout(r, 10));
+    assert.equal(E.CascadeAccountStore.queue.length, 0, "the queue must drain by itself after a transient failure");
+  } finally { signOut(E); }
+});
