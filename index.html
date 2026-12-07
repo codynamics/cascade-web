@@ -28569,7 +28569,11 @@ window.jumpToSection = (k, opts) => {
     if(token!==_sectionJumpToken) return;   // superseded by a newer jump, or explicitly cancelled
     const d=delta();
     if(d===null || tries++>=40) return;     // gone, or given up rather than loop
-    if(Math.abs(d)<=(scrollerId?2:4)){ if(++steady>=3) return; }   // arrived; confirm it holds across a few frames
+    // CAS-2053: a group near the end of a short list can never reach the chrome edge once the scroller is at its
+    // scroll end — that is "arrived" (nothing below to scroll into), not "keep chasing". Without this the chase ran its
+    // full ~3.6s and dragged the reader back down after they had scrolled up (the CAS-1475 one-shot).
+    const atEnd = scrollerId && d>0 && scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop<=2;
+    if(Math.abs(d)<=(scrollerId?2:4) || atEnd){ if(++steady>=3) return; }   // arrived; confirm it holds across a few frames
     else { steady=0; scroller.scrollBy(0,d); }
     setTimeout(settle,80);
   };
