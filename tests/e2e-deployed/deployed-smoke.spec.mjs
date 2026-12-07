@@ -14,6 +14,7 @@ import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { OTP_LENGTH, OTP_RE } from "./otp.mjs";
+import { recordVerify, expectMembershipClosed } from "./signup-diag.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
@@ -228,9 +229,10 @@ test("real user on the deployed site", async ({ page }) => {
       code = checkEmail(await readSignInEmail(started));
       results.emailChecks = "Pass";
     }
+    await recordVerify(page);   // CAS-2050: so a stuck sign-up says what verify answered
     await page.locator("#membCode").fill(code);
     await page.locator(".membcta").click();
-    await expect(page.locator("#membScreen.open"), "SIGNUP: the code was entered but the app did not open").toBeHidden({ timeout: 60_000 });
+    await expectMembershipClosed(page, emailBlocked ? "admin fallback" : "real email");
     expect(await page.evaluate(() => window.CascadeAuth.status)).toBe("signed-in");
 
     // reach Watch with films showing

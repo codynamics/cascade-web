@@ -11,6 +11,7 @@ import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { OTP_RE } from "./otp.mjs";
+import { recordVerify, expectMembershipClosed } from "./signup-diag.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
@@ -147,9 +148,10 @@ test.describe.serial("real site: every app area", () => {
     await page.locator(".membcta").click();
     await expect(page.locator("#membCode"), "SIGNUP: no code box appeared").toBeVisible({ timeout: 60_000 });
     // With the mailbox secrets missing the code comes from the admin API (the email itself is then unproven; the email cases skip).
+    await recordVerify(page);   // CAS-2050: so a stuck sign-up says what verify answered
     await page.locator("#membCode").fill(emailBlocked ? await fallbackCode() : await readCode(started));
     await page.locator(".membcta").click();
-    await expect(page.locator("#membScreen.open"), "SIGNUP: the code was entered but the app did not open").toBeHidden({ timeout: 60_000 });
+    await expectMembershipClosed(page, emailBlocked ? "admin fallback" : "real email");
     await page.waitForFunction(() => window.CascadeAuth.status === "signed-in", null, { timeout: 60_000 });
     await page.waitForFunction(() => document.querySelectorAll("#groups .card, #groups .stub").length > 0, null, { timeout: 60_000 });
     listsAtStart = await page.evaluate(() => cascades.map(c => c.name).join("|"));
