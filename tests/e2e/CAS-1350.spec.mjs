@@ -42,6 +42,8 @@ test("CAS-1350/CAS-1699: the first run completes end to end, welcome through Sta
   await expectHeadingBelowHeader(page);
   await expect(page.locator("#oafSvcStores")).toBeVisible();
   await expect(page.locator("#oafSvcSubs")).toBeVisible();
+  // CAS-2066: the done count only counts films on a chosen service, so pick one.
+  await page.locator("#oafSvcSubs .chip.svc", { hasText: "Netflix" }).first().click();
   await page.locator("#oafCta").click();   // services -> favourites (under 2 streaming services: no topSvc)
 
   // CAS-1699: every genre starts Off, so Continue is disabled until at least one is Include or Favourite.
