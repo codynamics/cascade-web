@@ -26711,6 +26711,42 @@ function tasteRowSel(){
   row.setAttribute("data-tuttaste","1");
   return ["#oaList .oarow[data-tuttaste]"];
 }
+// CAS-2060: the one main genre the Taste tutorial's steps 2-4 are about (same pick as tasteRowSel).
+function tasteTourStyle(){
+  const rows=[...document.querySelectorAll("#oaList .oarow")];
+  const g=((tasteTourFilm()||{}).genres||[])[0];
+  const row=(g&&rows.find(r=>r.dataset.style===g)) || rows.find(r=>r.dataset.style==="Action") || rows[0];
+  return row ? row.dataset.style : null;
+}
+// Opens that genre's row with no animation (step 4 arrives with the row already open, or re-opens it on Back/Next).
+function tasteTourOpenNow(){
+  const c=oneAgentCriteria(); if(!c) return;
+  const style=oaOpenStyle || tasteTourStyle(); if(!style) return;
+  if(oaOpenStyle===style) return;
+  oaOrderSnapshot=oaComputeOrder(c); oaOpenStyle=style;
+  oaShowAllAdj=false; oaComboFilmsOpen.clear(); oaSuggestionOpen=false;
+  renderAgentsScreen();
+}
+function tasteOpenSel(){
+  return ["#oaList .oarow.oa-open .oarowleft","#oaList .oarow.oa-open .oaalerts","#oaAdjustSection .oasechdr"];
+}
+// Step 3's beat: ~600 ms after the card is placed, open the ringed row the way a tap does, then re-resolve the
+// targets (the render replaced the DOM) and re-position once the expand has finished. Timers go through
+// tutNarrowTimers so Back / Next / Skip (tutClearNarrow) cancel it.
+function tasteOpenBeat(){
+  const idx=tutIdx;
+  if(oaOpenStyle) return;   // reduced motion: before() already opened it
+  const style=tasteTourStyle(); if(!style) return;
+  tutNarrowTimers.push(setTimeout(()=>{
+    if(tutIdx!==idx || oaOpenStyle) return;
+    window.oaToggleStyle(style);
+    tutNarrowTimers.push(setTimeout(()=>{
+      if(tutIdx!==idx) return;
+      const r=tutResolveStep(tutSteps[idx]);
+      if(r){ tutCurrent=r; tutorialReposition(); }
+    }, OA_DUR+120));
+  }, 600));
+}
 function tutExpandCard(on){
   if(tourCardId==null) return;
   if(on !== expandedSet.has(tourCardId)) toggleExpand(tourCardId);
@@ -27205,17 +27241,19 @@ const TOURS = {
     {html:TUT_P("The <b>Taste</b> area is organised by main movie genre."),
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, get sel(){ return tasteRowSel(); }, trail:["#agentsBtn"]},
-    // Lee, 21 Nov: the Agent recommendations card (CAS-1479/1480/1498).
+    // CAS-2060: step 3 opens that row on screen after a beat (run), replacing the old "Tap a genre to open it" step.
+    {html:TUT_P("Open a main genre and it lists the alerts you've switched on for it, plus an analysis and score adjustments for its sub-genres."),
+      before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); if(oaReducedMotion()) tasteTourOpenNow(); },
+      run(){ tasteOpenBeat(); },
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
+      get sel(){ return oaOpenStyle ? tasteOpenSel() : tasteRowSel(); }, trail:["#agentsBtn"]},
+    {html:TUT_P("<b>SCORE ADJUSTMENTS</b>: as you rate films, your agent adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
+      "Each sub-genre has a row of steps, from <b>Never</b> to +10. Tap a step to set it yourself. <b>Never</b> hides that combination."),
+      before(){ closeSettings(); openAgentsScreen(); tasteTourOpenNow(); }, sel:["#oaAdjustSection .oasechdr","#oaAdjustSection .oacsteps"], trail:["#agentsBtn"]},
+    // Lee, 21 Nov: the Agent recommendations card (CAS-1479/1480/1498); skipped when no card is showing.
     {html:TUT_P("<b>Agent recommendations</b>: as you rate films, your agent suggests adjustments for each genre. Nothing changes until you apply them."),
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:[".tkrec"], trail:["#agentsBtn"]},
-    // CAS-1942: film alerts per genre — the open genre's alerts label and its Cinema / Rent / Stream chips.
-    {html:TUT_P("Tap a genre to open it. Its alerts label shows whether alerts are on, and <b>Cinema</b>, <b>Rent</b> and <b>Stream</b> choose when you're told about its films: when they reach cinemas, become available to rent, or arrive on streaming.",
-      "A line underneath says when you'll be alerted."),
-      before(){ v2OpenFirstOnStyle(); }, sel:["#oaList .oarow.oa-open .oarowalerts","#oaList .oarow.oa-open .oaalerts"], trail:["#agentsBtn"]},
-    {html:TUT_P("<b>SCORE ADJUSTMENTS</b>: as you rate films, your agent adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
-      "Each sub-genre has a row of steps, from <b>Never</b> to +10. Tap a step to set it yourself. <b>Never</b> hides that combination."),
-      before(){ v2OpenFirstOnStyle(); }, sel:["#oaAdjustSection .oasechdr","#oaAdjustSection .oacsteps"], trail:["#agentsBtn"]},
     {html:TUT_P("That's it. Cascade checks the whole catalogue overnight and reports every morning."),
       before(){ oaOpenStyle=null; oaOrderSnapshot=null; closeSettings(); showAgentsHome(); }, center:true},
   ]},
@@ -27505,6 +27543,7 @@ let tutNarrowTimers=[], tutShut=new Set(), tutShutDrawn=new Set(), tutHoldCard=f
 function tutClearNarrow(){ tutNarrowTimers.forEach(clearTimeout); tutNarrowTimers=[]; tutShut=new Set(); tutShutDrawn=new Set(); }
 // step.narrow: selectors (of the step's own targets) that fade out one by one, ~0.9s apart, after a beat.
 function tutRunNarrow(step){
+  if(step.run) step.run();   // CAS-2060: a step's own timed beat (Taste step 3 opens its row)
   (step.narrow||[]).forEach((sel,i)=>{
     tutNarrowTimers.push(setTimeout(()=>{
       const el=tutFirstVisible(document, sel);
