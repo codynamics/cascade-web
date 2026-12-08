@@ -95,7 +95,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
-      - run: npx playwright install --with-deps webkit
+      # CAS-2073: a transient apt/download stall once held this step ~55 min. Bound each attempt at 10 min, up to 3 attempts.
+      - name: Install Playwright webkit (10 min per attempt, 3 attempts)
+        timeout-minutes: 32
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 10m npx playwright install --with-deps webkit; then exit 0; fi
+            echo "playwright install attempt $attempt failed or timed out"
+          done
+          exit 1
       - name: Ensure psql is available
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client)
       - run: npm run build
@@ -178,7 +186,15 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
-      - run: npx playwright install --with-deps webkit
+      # CAS-2073: a transient apt/download stall once held this step ~55 min. Bound each attempt at 10 min, up to 3 attempts.
+      - name: Install Playwright webkit (10 min per attempt, 3 attempts)
+        timeout-minutes: 32
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 10m npx playwright install --with-deps webkit; then exit 0; fi
+            echo "playwright install attempt $attempt failed or timed out"
+          done
+          exit 1
       - name: Ensure psql is available
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client)
       - name: Account integrity (local Supabase)
