@@ -115,6 +115,11 @@ for(const key of TOUR_KEYS){
       }
       await expect.poll(async () => (await snapshot(page)).cardOpacity, { message: `${who}: bubble shows` }).toBeGreaterThan(0.99);
 
+      // CAS-2064 (follows CAS-2060's Taste step 3): that step opens its row ~600 ms after the card is placed, then
+      // re-positions. Wait for that beat to finish so the settle loop below does not sample the quiet moment before
+      // it and read the open as drift. The stability checks themselves are unchanged.
+      await expect.poll(() => page.evaluate(() => tutBeatBusy), { message: `${who}: step beat finished`, timeout: 10000 }).toBe(false);
+
       // CAS-1586: wait for the layout to come to rest (two consecutive samples 120 ms apart that agree), so
       // slow CI WebKit's settling is not read as drift. A bubble that never rests within 4 s still fails: `a`
       // is then the last unsettled sample and the +500 ms check below reports it as moved.

@@ -26759,10 +26759,12 @@ function tasteOpenBeat(){
   const idx=tutIdx;
   if(oaOpenStyle) return;   // reduced motion: before() already opened it
   const style=tasteTourStyle(); if(!style) return;
+  tutBeatBusy=true;   // CAS-2064: true until the open + re-position below has finished; the geometry spec waits on it
   tutNarrowTimers.push(setTimeout(()=>{
-    if(tutIdx!==idx || oaOpenStyle) return;
+    if(tutIdx!==idx || oaOpenStyle){ tutBeatBusy=false; return; }
     window.oaToggleStyle(style);
     tutNarrowTimers.push(setTimeout(()=>{
+      tutBeatBusy=false;
       if(tutIdx!==idx) return;
       const r=tutResolveStep(tutSteps[idx]);
       if(r){ tutCurrent=r; tutorialReposition(); }
@@ -27603,8 +27605,8 @@ function tutScrollIntoPlace(step){
   // Scrolled directly (not scrollIntoView + scroll-margin), since the margin can be negative.
   window.scrollBy(0, anchor.getBoundingClientRect().top - margin);
 }
-let tutNarrowTimers=[], tutShut=new Set(), tutShutDrawn=new Set(), tutHoldCard=false;
-function tutClearNarrow(){ tutNarrowTimers.forEach(clearTimeout); tutNarrowTimers=[]; tutShut=new Set(); tutShutDrawn=new Set(); }
+let tutNarrowTimers=[], tutShut=new Set(), tutShutDrawn=new Set(), tutHoldCard=false, tutBeatBusy=false;
+function tutClearNarrow(){ tutNarrowTimers.forEach(clearTimeout); tutNarrowTimers=[]; tutBeatBusy=false; tutShut=new Set(); tutShutDrawn=new Set(); }
 // step.narrow: selectors (of the step's own targets) that fade out one by one, ~0.9s apart, after a beat.
 function tutRunNarrow(step){
   if(step.run) step.run();   // CAS-2060: a step's own timed beat (Taste step 3 opens its row)
