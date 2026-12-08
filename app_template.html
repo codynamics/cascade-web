@@ -27277,7 +27277,7 @@ const TOURS = {
       before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(3)","#oamMoreSec .morebody > .wsheetsec:nth-child(4)"]},
     // Only renders for a saved list (the engine skips it on a new one).
     {html:TUT_P("<b>Position</b> moves this list left or right along your list row."),
-      before(){ tutListSheet(["pos"]); }, sel:["#oamPosSec .mfseg button:first-child","#oamPosSec .mfseg button:last-child"]},
+      before(){ tutListSheet(["pos"]); }, sel:['#oamPosSec .mfseg[aria-label="Position"]']},
     {html:TUT_P("To make a new list, tap <b>+ List</b>. You can have up to 10."),
       before(){ closeWatchSheetQuiet(); showAgentsHome(); tutMoodRowTo("#moodAddBtn"); }, sel:["#moodAddBtn"], trail:TUT_W},
   ]},
@@ -27362,10 +27362,11 @@ const TOURS = {
     {html:TUT_P("Watching with someone? Open any film and tap <b>Invite a friend to watch this</b>."),
       before(){ closeSettings(); tutCloseInviteSheet(); tutMenuShow(false); showAgentsHome(); if(tourCardId==null) tutCaptureCard(); tutExpandCard(true); },
       after(){ tutExpandCard(false); }, scope:"card", sel:[".exsharebtn"], trail:TUT_W, trailCard:true, needsAccount:true},
-    // CAS-2063: orientation step. Spotlights the whole open sheet (no part dimmed); nothing is selected or sent.
+    // CAS-2063: orientation step on the open sheet; nothing is selected or sent. CAS-2067: it lights the sheet's
+    // header, not the whole full-height sheet, so the bubble can sit clear of its target.
     {html:TUT_P("This is the invite screen. Pick who's coming, suggest a date, add a note, then tap <b>Invite</b>. The next steps take you through each part."),
       before(){ tutMenuShow(false); tutOpenInviteSheet(); }, after(){ tutCloseInviteSheet(); },
-      sel:["#filmInvite"], needsAccount:true},
+      sel:["#filmInvite .modalhead"], needsAccount:true},
     {html:TUT_P("Pick who's coming from your friends, or add someone new with their email or mobile."),
       before(){ tutMenuShow(false); tutOpenInviteSheet(); }, after(){ tutCloseInviteSheet(); },
       sel:["#filmInvite .fnewbtn","#filmInvitePicker"], needsAccount:true},
