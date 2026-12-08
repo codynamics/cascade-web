@@ -10007,7 +10007,7 @@ function cardTopHTML(m, inWatch=false){
       <!-- CAS-373: the title text gets its own span so it (not the badge) is what truncates — the rating
            badge is flex:none and always shows, collapsed or expanded. -->
       <div class="title"><span class="titletext">${m.title}</span>${cert}${fixtureBadge}${titleScore}</div>
-      <div class="metaline">${(m.genres||[]).length ? oamMetaGenresHTML(m, inWatch && oneAgentC)+cult : cult.replace(/^ · /,"")}</div>
+      <div class="metaline">${(m.genres||[]).length ? `<span class="metagenres">${oamMetaGenresHTML(m, inWatch && oneAgentC)}</span>`+cult : cult.replace(/^ · /,"")}</div>
       ${syn}
       <div class="mrow r-money">${moneyRowHTML(m)}</div>
       <div class="mrow r-scores">${scoresRowHTML(m)}${rowScore}${oscMarkHTML(m)}${condensedBadgeHTML(m)}${attributionHTML(m, inWatch)}</div>
@@ -26672,6 +26672,45 @@ function tutCaptureCard(){
     }
   }
 }
+// CAS-2059: the Taste tutorial's film. First rendered Watch card (on screen or not) by preference: Action main
+// genre with a sub-genre, Action main genre, any sub-genre, else the first visible card.
+function tasteCaptureCard(){
+  tourCardEl=null; tourCardId=null;
+  const rank=el=>{
+    const id=Number((/card-(\d+)/.exec(el.id)||[])[1]);
+    const m=MOVIES.find(x=>x.tmdb_id===id), g=(m&&m.genres)||[];
+    return (g[0]==="Action"&&g.length>=2)?0 : g[0]==="Action"?1 : g.length>=2?2 : 3;
+  };
+  let best=null, bestR=9;
+  for(const el of document.querySelectorAll("#groups .card")){
+    const r=el.getBoundingClientRect();
+    if(r.width<=0 || r.height<=0) continue;
+    const k=rank(el);
+    if(k<bestR){ best=el; bestR=k; if(k===0) break; }
+  }
+  tourCardEl=best;
+  if(best){ const m=/card-(\d+)/.exec(best.id); tourCardId=m?Number(m[1]):null; }
+}
+function tasteTourFilm(){ return tourCardId==null ? null : (MOVIES.find(x=>x.tmdb_id===tourCardId)||null); }
+function tasteStep1HTML(){
+  const g=((tasteTourFilm()||{}).genres||[]).map(x=>`<b>${esc(x)}</b>`);
+  if(!g.length) return TUT_P("Cascade's <b>Taste</b> area analyses the movies you watch, to find the main genres and sub-genres you enjoy most.");
+  const subs=g.slice(1);
+  const join=subs.length>1 ? subs.slice(0,-1).join(", ")+" and "+subs[subs.length-1] : subs[0];
+  const first = subs.length
+    ? `Most movies have a main genre, listed first, and sub-genres after it. This movie's main genre is ${g[0]}, and its ${subs.length>1?"sub-genres are":"sub-genre is"} ${join}.`
+    : `Most movies have a main genre, listed first, and sub-genres after it. This movie's main genre is ${g[0]}.`;
+  return TUT_P(first, "Cascade's <b>Taste</b> area analyses the movies you watch, to find the main genres and sub-genres you enjoy most.");
+}
+function tasteRowSel(){
+  const rows=[...document.querySelectorAll("#oaList .oarow")];
+  const g=((tasteTourFilm()||{}).genres||[])[0];
+  const row=(g&&rows.find(r=>r.dataset.style===g)) || rows.find(r=>r.dataset.style==="Action") || rows[0];
+  if(!row) return ["#oaList .oarow"];
+  rows.forEach(r=>r.removeAttribute("data-tuttaste"));
+  row.setAttribute("data-tuttaste","1");
+  return ["#oaList .oarow[data-tuttaste]"];
+}
 function tutExpandCard(on){
   if(tourCardId==null) return;
   if(on !== expandedSet.has(tourCardId)) toggleExpand(tourCardId);
@@ -27159,16 +27198,17 @@ const TOURS = {
       before(){ tutFindSearch("Nolan"); }, sel:["#findSaveAsMoodBtn"], trail:["#findBtn"]},
   ]},
   agent:{ title:"Taste tutorial", steps:[
-    {html:TUT_P("<b>Taste</b>: what your agent has learned from your verdicts, and the alerts you want for each genre. How many films of each genre you see is set in each list."),
+    // CAS-2059: opens on a film card's genre line (the film chosen by tasteCaptureCard), then the one Taste row.
+    {get html(){ return tasteStep1HTML(); },
+      before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); tasteCaptureCard(); tutExpandCard(false); },
+      scope:"card", sel:[".metagenres"], trail:TUT_W, tasteFilm:true},
+    {html:TUT_P("The <b>Taste</b> area is organised by main movie genre."),
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
-      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#oaList .oarow"], trail:["#agentsBtn"]},
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, get sel(){ return tasteRowSel(); }, trail:["#agentsBtn"]},
     // Lee, 21 Nov: the Agent recommendations card (CAS-1479/1480/1498).
     {html:TUT_P("<b>Agent recommendations</b>: as you rate films, your agent suggests adjustments for each genre. Nothing changes until you apply them."),
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:[".tkrec"], trail:["#agentsBtn"]},
-    {html:TUT_P("Most movies have a main genre, listed first, and sub-genres after it: a Sci-fi that is also a Thriller, a Comedy that is also a Romance.",
-      "Your Cascade agent studies those combinations in what you watch and rate, and works out which ones you're most and least likely to enjoy."),
-      center:true},
     // CAS-1942: film alerts per genre — the open genre's alerts label and its Cinema / Rent / Stream chips.
     {html:TUT_P("Tap a genre to open it. Its alerts label shows whether alerts are on, and <b>Cinema</b>, <b>Rent</b> and <b>Stream</b> choose when you're told about its films: when they reach cinemas, become available to rent, or arrive on streaming.",
       "A line underneath says when you'll be alerted."),
@@ -27401,7 +27441,7 @@ function tutorialAdvance(dir){
     // transient cause; re-capture it and look again. A card that is genuinely absent still skips (CAS-976).
     if(!resolved && step.scope==="card"){
       const stale = !tourCardEl || !tourCardEl.isConnected || tourCardEl.getBoundingClientRect().width<=0;
-      if(stale){ if(tutV2Active) v2CaptureCard(); else tutCaptureCard(); resolved=tutResolveStep(step); }
+      if(stale){ if(step.tasteFilm) tasteCaptureCard(); else if(tutV2Active) v2CaptureCard(); else tutCaptureCard(); resolved=tutResolveStep(step); }
     }
     if(resolved){
       tutHoldCard = (step.scope==="card" || step.wholeCard) && sig0 !== tourCardId+":"+(tourCardId!=null && expandedSet.has(tourCardId));
