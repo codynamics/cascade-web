@@ -28790,15 +28790,22 @@ window.jumpToSection = (k, opts) => {
   // below), and it needs 3 consecutive arrived reads (~240ms) before it declares victory, re-correcting any shift.
   const stopOnUser=()=>{ if(token===_sectionJumpToken) _sectionJumpToken++; };
   if(scrollerId){ ["wheel","touchstart","pointerdown","keydown"].forEach(ev=>scroller.addEventListener(ev,stopOnUser,{once:true,passive:true})); }
+  // CAS-2065: per-frame trace of the chase (target top vs chrome bottom) for the e2e spec to print on failure.
+  const trace=(window.__jumpTrace=window.__jumpTrace||[]);
+  const note=(e)=>{ if(trace.length<600) trace.push(Object.assign({k, t:Math.round(performance.now())},e)); };
+  if(scrollerId) note({start:1});
   const settle=()=>{
-    if(token!==_sectionJumpToken) return;   // superseded by a newer jump, or explicitly cancelled
+    if(token!==_sectionJumpToken){ if(scrollerId) note({end:"superseded"}); return; }   // superseded by a newer jump, or explicitly cancelled
     const d=delta();
-    if(d===null || tries++>=40) return;     // gone, or given up rather than loop
+    if(d===null || tries++>=60){ if(scrollerId) note({end:"gave-up"}); return; }     // gone, or given up rather than loop
     // CAS-2053: a group near the end of a short list can never reach the chrome edge once the scroller is at its
     // scroll end — that is "arrived" (nothing below to scroll into), not "keep chasing". Without this the chase ran its
     // full ~3.6s and dragged the reader back down after they had scrolled up (the CAS-1475 one-shot).
     const atEnd = scrollerId && d>0 && scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop<=2;
-    if(Math.abs(d)<=(scrollerId?2:4) || atEnd){ if(++steady>=3) return; }   // arrived; confirm it holds across a few frames
+    if(scrollerId) note({d:Math.round(d*10)/10, top:scroller.scrollTop, sh:scroller.scrollHeight, ch:scroller.clientHeight, atEnd:!!atEnd, steady});
+    // CAS-2065: CAS-2049's 3 steady reads (~240ms) still let a late layout shift on WebKit (~88px) land after the chase
+    // had declared victory. A flush hold now has to survive ~1s (12 reads) of settled layout; the at-end case keeps 3.
+    if(Math.abs(d)<=(scrollerId?2:4) || atEnd){ if(++steady>=(atEnd?3:12)){ if(scrollerId) note({end:"held"}); return; } }   // arrived; confirm it holds
     else { steady=0; scroller.scrollBy(0,d); }
     setTimeout(settle,80);
   };

@@ -40,11 +40,25 @@ test("CAS-1475: Jump to lands flush, stays put after the user scrolls, and re-re
     await page.waitForTimeout(1500);
     // A group near the end of a short list cannot scroll flush once #movingScreen is already at its scroll end
     // (nothing below it to scroll into); that is the browser's limit, not a mis-aimed jump. So: flush, or at the end.
-    const atEnd = await page.evaluate(() => { const s = document.getElementById("movingScreen"); return s.scrollHeight - s.clientHeight - s.scrollTop <= 2; });
-    if(!atEnd) expect(Math.abs(await flush(page, g))).toBeLessThanOrEqual(4);
+    // CAS-2065: same condition, same tolerance; expect.poll only waits for it (the chase now holds ~1s), and on failure
+    // the per-frame chase trace is printed so the CI log shows the real cause.
+    try {
+      await expect.poll(async () => {
+        const atEnd = await page.evaluate(() => { const s = document.getElementById("movingScreen"); return s.scrollHeight - s.clientHeight - s.scrollTop <= 2; });
+        return atEnd || Math.abs(await flush(page, g)) <= 4;
+      }, { timeout: 6000 }).toBe(true);
+    } catch(e) {
+      const tr = await page.evaluate(() => window.__jumpTrace || []);
+      console.log(`CAS-2065 jump trace for "${g}" (flush=${await flush(page, g)}):
+` + tr.filter(x => x.k === g).map(x => JSON.stringify(x)).join("
+"));
+      throw e;
+    }
   }
 
-  // One-shot: scroll up, force the reload path, wait — nothing drags it back.
+  // One-shot: scroll up, force the reload path, wait — nothing drags it back. (CAS-2065: let the last chase finish first, so
+  // the programmatic scroll-up below is not mistaken for user input to a chase that is still holding.)
+  await expect.poll(() => page.evaluate(() => { const t = window.__jumpTrace || []; const l = t[t.length - 1]; return !!(l && l.end); }), { timeout: 6000 }).toBe(true);
   await page.evaluate(() => { document.getElementById("movingScreen").scrollTop -= 300; });
   const top0 = await page.evaluate(() => document.getElementById("movingScreen").scrollTop);
   await page.evaluate(() => refreshMovingIfOpen());
