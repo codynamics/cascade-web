@@ -22516,9 +22516,9 @@ function renderOamMoodSheetBody(){
       </div>
       <div class="wsheetsec">
         <div class="wsheethd"><span>Which films</span></div>
-        <div class="mfrow"><span>Only films I add by hand</span>
+        <div class="mfrow"><span>Only films I've added to this list</span>
           <button type="button" class="mftog${d.handOnly?" on":""}" role="switch" aria-checked="${!!d.handOnly}"
-            aria-label="Only films I add by hand" onclick="toggleOamDraftHandOnly()"><i></i></button>
+            aria-label="Only films I've added to this list" onclick="toggleOamDraftHandOnly()"><i></i></button>
         </div>
         ${d.handOnly ? "" : `<div class="mfrow"><span>Include films I've watched</span>
           <button type="button" class="mftog${d.watched?" on":""}" role="switch" aria-checked="${!!d.watched}"
@@ -27221,25 +27221,43 @@ const TOURS = {
       // The filter icon only shows on the selected mood, so select it first.
       before(){ closeWatchSheetQuiet(); showAgentsHome(); const id=tutMoodsTourMoodId(); setWatchMood(id); tutMoodRowTo(`.moodrow .moodchip[data-mood="${id}"]`); },
       get sel(){ return [`.moodrow .moodchip[data-mood="${tutMoodsTourMoodId()}"] .moodedit`]; }, trail:TUT_WM, tap:true},
+    // CAS-1789: orientation. Every section closed; the ring visits the four headers ~1.2 s each and ends on More
+    // filters (tutListsOrient, via init/run; reduced motion rings all four at once).
+    {html:TUT_P("Each list is divided into key sections: the genres it includes, the streaming services it shows, how many films and in what order, and a set of powerful <b>More filters</b>."),
+      before(){ tutListSheet([]); }, init(){ tutListsOrientInit(); }, run(){ tutListsOrientRun(); },
+      sel:["#oamGenreSec .oamsechd","#oamSvcSec .oamsechd","#oamHowSec .oamsechd","#oamMoreSec .oamsechd"]},
     {html:TUT_P("Give the list a name. It's the label on the list row."),
-      before(){ tutOpenMoodsTourSheet(); }, after(){ closeWatchSheetQuiet(); }, sel:["#oamMoodName"]},
+      before(){ tutListSheet([]); }, after(){ tutListSheetEnd(); }, sel:["#oamMoodName"]},
+    // CAS-1789: opens Genres and rings only the Action row (else the first); the grid is `lit`, so the other rows stay clear.
     {html:TUT_P("Each list has its own genres. Off leaves a genre out, ✓ includes it, and ♥ makes it a favourite: favourites come first and show more of their films.",
       "For example, for a list of only dramas, switch every other genre off."),
-      before(){ tutOpenMoodsTourSheet(); tutSheetMode("genre"); tutSheetAdvanced(false); }, sel:["#watchSheet .oamfavgrid .favcell"]},
-    // Lee, 2026-11-17: the Agent settings / Agent override switch sits under the genre rows.
-    {html:TUT_P("Love a genre? Tap <b>♥</b> to make it a favourite: it comes first in this list and shows more of its films. Use <b>All on</b> or <b>All off</b> to start over."),
-      before(){ tutOpenMoodsTourSheet(); tutSheetMode("genre"); tutSheetAdvanced(true); }, sel:["#watchSheet .oamallbtns"]},
+      before(){ tutListSheet(["primary"]); },
+      get sel(){ return [tutFirstVisible(document, `#oamFavGrid .favcell[data-style="Action"]`) ? `#oamFavGrid .favcell[data-style="Action"]` : "#oamFavGrid .favcell"]; },
+      lit:["#oamFavGrid"]},
+    {html:TUT_P("You can quickly switch all genres on or off with these buttons."),
+      before(){ tutListSheet(["primary"]); }, sel:["#watchSheet .oamallbtns"]},
     // The "during account setup" lines only appear when that setup mood exists (Lee, 16 Nov).
     {get html(){ return TUT_P("<b>Or find films by name</b>: type an actor, director or title instead. A name here switches the genres off.",
       ...(watchMoods.some(m=>m.id==="fav-person") ? ["During account setup, we set up a list with your favourite actor or director to show you how this is done."] : [])); },
-      before(){ tutOpenMoodsTourSheet(); tutSheetMode("genre"); tutSheetAdvanced(false); }, sel:["#watchSheet #oamKwSec"]},
+      before(){ tutListSheet(["primary"]); }, sel:["#watchSheet #oamKwSec"]},
     {get html(){ return TUT_P("Show only films included on one of your services, so the whole list is ready to watch tonight.",
       ...(watchMoods.some(m=>m.id==="topsvc") ? ["During account setup, we created a list with your most-used streaming service to show you how this is done."] : [])); },
-      before(){ tutOpenMoodsTourSheet(); tutSheetMode("genre"); }, sel:["#oamSvcSec"]},
+      before(){ tutListSheet([]); }, sel:["#oamSvcSec"]},
+    {html:TUT_P("You can build a list from any streaming service, including ones you don't have. It's a good way to judge whether to add a service, or swap one for another."),
+      before(){ tutListSheet(["svc"], true); }, sel:["#oamSvcSec .chips:not(.oamothersvcs)","#oamSvcSec .oamothersvcs"]},
     {html:TUT_P("Choose how many films the list shows, and in what order."),
-      before(){ tutOpenMoodsTourSheet(); }, sel:["#oamHowSec"]},
+      before(){ tutListSheet([]); }, sel:["#oamHowSec"]},
+    {html:TUT_P("<b>Show</b> sets how many films the list holds: all of them, or its best 20, 40, 60 or 80. <b>Order</b> sorts them by score, release date or A–Z."),
+      before(){ tutListSheet(["how"]); }, sel:['#oamHowSec .mfseg[aria-label="Show"]','#oamHowSec .mfseg[aria-label="Order"]']},
     {html:TUT_P("<b>More filters</b> narrow it further: age ratings, awards, how far back, films you've seen, and more."),
-      before(){ tutOpenMoodsTourSheet(); }, sel:["#watchSheet .morebtn"]},
+      before(){ tutListSheet([]); }, sel:["#watchSheet .morebtn"]},
+    {html:TUT_P("<b>Who's watching</b> keeps the list to the age ratings you pick. <b>Which films</b> lets you include films you've watched, keep only films with a cinema release, or show only films you've added to this list yourself."),
+      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(1)","#oamMoreSec .morebody > .wsheetsec:nth-child(2)"]},
+    {html:TUT_P("<b>Awards</b> keeps only films that were nominated or won. <b>How far back</b> limits the list to films from the last 1 to 10 years."),
+      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(3)","#oamMoreSec .morebody > .wsheetsec:nth-child(4)"]},
+    // Only renders for a saved list (the engine skips it on a new one).
+    {html:TUT_P("<b>Position</b> moves this list left or right along your list row."),
+      before(){ tutListSheet(["pos"]); }, sel:["#oamPosSec .mfseg button:first-child","#oamPosSec .mfseg button:last-child"]},
     {html:TUT_P("To make a new list, tap <b>+ List</b>. You can have up to 10."),
       before(){ closeWatchSheetQuiet(); showAgentsHome(); tutMoodRowTo("#moodAddBtn"); }, sel:["#moodAddBtn"], trail:TUT_W},
   ]},
@@ -27385,10 +27403,37 @@ function tutMoodsTourMoodId(){
   const ms=watchMoodsList();
   return (ms.find(m=>m.id==="me") || ms.find(m=>m.id!=="releases") || ms[0] || {}).id;
 }
-function tutOpenMoodsTourSheet(){
+// CAS-1789: puts the list sheet in an exact state — open on the tour's list, with exactly the sections in `open`
+// expanded (and "Services I don't have" expanded or not). Leaving a step never runs its after(), so every step's
+// before() sets this absolutely. Section toggles only flip a class and touch no draft: nothing is saved.
+function tutListSheet(open, others){
   if(!document.getElementById("watchSheet").classList.contains("open")) openOamMoodSheetFor(tutMoodsTourMoodId());
-  // Lee, 2026-11-22: sections open closed — the tour's steps point inside PRIMARY SEARCH, so open it.
-  if(!oamSecOpen.has("primary")) window.oamToggleSec("primary");
+  ["primary","svc","how","more","pos"].forEach(k=>{ if(oamSecOpen.has(k)!==open.includes(k)) window.oamToggleSec(k); });
+  if(!!others!==oamOtherSvcsOpen) window.toggleOamOtherSvcs();
+}
+// Restores the sheet's section / expand state and closes it unsaved (the sheet resets both on its next open too).
+function tutListSheetEnd(){
+  closeWatchSheetQuiet();
+  oamSecOpen=new Set(); oamOtherSvcsOpen=false;
+}
+// Step 2's orientation: all four headers are targets, but only one is lit at a time (tutShut hides the rest).
+function tutListsOrientInit(){
+  if(oaReducedMotion() || !tutCurrent) return;
+  tutCurrent.els.slice(1).forEach(el=>{ tutShut.add(el); tutShutDrawn.add(el); });
+}
+function tutListsOrientRun(){
+  if(oaReducedMotion() || !tutCurrent) return;
+  const idx=tutIdx, els=tutCurrent.els.slice();
+  if(els.length<2) return;
+  tutBeatBusy=true;   // the geometry spec waits on this until the ring has come to rest on the last header
+  els.slice(1).forEach((el,i)=>{
+    tutNarrowTimers.push(setTimeout(()=>{
+      if(tutIdx!==idx) return;
+      tutShut.add(els[i]); tutShut.delete(el); tutShutDrawn.delete(el);
+      tutorialReposition();
+      if(i===els.length-2) tutNarrowTimers.push(setTimeout(()=>{ tutBeatBusy=false; }, 900));
+    }, 1200*(i+1)));
+  });
 }
 function tutSheetMode(mode){ /* Lee, 2026-11-20: Genres always show and there is no mode switch — nothing to do */ }
 // Database tutorial: puts `q` in the search box and runs it. With `typed`, the letters appear one by one first.
@@ -27468,7 +27513,8 @@ function tutResolveStep(step){
   // A step with several selectors (the four nav chips) needs them all; one with alternatives (trailers or
   // "no trailer yet") needs any one.
   if(!els.length) return null;
-  return {els, trail:tutResolveTrail(step)};
+  const lit=[]; (step.lit||[]).forEach(sel=>{ const el=tutFirstVisible(document, sel); if(el) lit.push(el); });   // CAS-1789: cleared of the shade, no ring
+  return {els, trail:tutResolveTrail(step), lit};
 }
 // The one gate for the automatic (non-replay) trigger: onboarding done, at least one agent, not already
 // seen or skipped, and nothing else already on screen (a deep link opening straight into another screen
@@ -27620,6 +27666,7 @@ function tutRunNarrow(step){
 function showTutorialCard(){
   const step=tutSteps[tutIdx];
   tutClearNarrow();
+  if(step.init) step.init();   // CAS-1789: a step's own starting state for the ring (Lists step 2 lights one header)
   if(step.html) $("tutText").innerHTML=step.html; else $("tutText").textContent=step.text;
   $("tutTitle").textContent=tutTitle;
   $("tutDemo").innerHTML=tutDemoHTML(step.demo);
@@ -27763,7 +27810,8 @@ function tutorialReposition(){
   const clipTop = inCard ? tutStickyBottom() : -Infinity;
   const clip = b => { if(b.y>=clipTop) return b; const y=clipTop; return {...b, y, h:Math.max(0, b.y+b.h-y)}; };
   const trailBox = el => el===tourCardEl ? clip(box(el.getBoundingClientRect())) : box(el.getBoundingClientRect());
-  const holes=[...trail.map(el=>({b:trailBox(el)})), ...allEls.map(el=>({b:box(el.getBoundingClientRect()), shut:tutShut.has(el)}))];
+  const lit = tutCurrent && tutCurrent.lit ? tutCurrent.lit : [];
+  const holes=[...trail.map(el=>({b:trailBox(el)})), ...lit.map(el=>({b:box(el.getBoundingClientRect())})), ...allEls.map(el=>({b:box(el.getBoundingClientRect()), shut:tutShut.has(el)}))];
   // Holes are kept (not re-created) so a target fading out animates its hole closed (fill → white).
   const g=$("tutMaskHoles");
   while(g.childNodes.length>holes.length) g.lastChild.remove();

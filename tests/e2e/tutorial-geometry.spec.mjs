@@ -172,7 +172,7 @@ for(const key of TOUR_KEYS){
       if(!b.dir) faults.push(`${lbl}: no arrow`);
       else if(!tipOn) faults.push(`${lbl}: arrow tip (${b.tip.x.toFixed(0)},${b.tip.y.toFixed(0)}) is not on any target of ${b.sel}: ${JSON.stringify(live)}`);
       // 4b. the bubble does not cover the target
-      b.targets.forEach((t, j) => { if(overlaps(b.card, t)) faults.push(`${lbl}: bubble overlaps target ${j} of ${b.sel}`); });
+      b.targets.forEach((t, j) => { if(!b.shut[j] && overlaps(b.card, t)) faults.push(`${lbl}: bubble overlaps target ${j} of ${b.sel}`); });
 
       }
       if(i < total - 1){
