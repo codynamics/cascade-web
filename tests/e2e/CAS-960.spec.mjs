@@ -65,7 +65,7 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
     await freshApp(page);
     await page.locator("#splashCta").click();
     await expect(page.locator("#oafScreen")).toHaveClass(/open/);
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
     const { detail } = await scanSurface(page, "onboarding — #oafScreen welcome", "#oafScreen");
     expect(detail).toEqual([]);
     const unnamed = await page.evaluate(() => [...document.querySelectorAll("#oafScreen button")]
@@ -220,7 +220,7 @@ test("Dynamic Type: onboarding does not clip and the CTA stays reachable (CAS-96
   await assertNoOverflow(page, "onboarding — splash");
 
   await page.locator("#splashCta").click();
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
   await expect(page.locator("#oafCta")).toBeInViewport();
   await assertNoOverflow(page, "onboarding — #oafScreen welcome");
 });
@@ -290,7 +290,7 @@ test.describe("reduced motion (CAS-960 AC7)", () => {
     await expect(page.locator("#splashCta")).toBeVisible();
     await assertNoAnimation(page, "onboarding — splash");
     await page.locator("#splashCta").click();
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
     await assertNoAnimation(page, "onboarding — #oafScreen welcome");
   });
 

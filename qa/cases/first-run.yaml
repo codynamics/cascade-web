@@ -16,6 +16,7 @@
     - tests/e2e/CAS-1707.spec.mjs
     - tests/e2e/CAS-1773.spec.mjs
     - tests/e2e/CAS-1775.spec.mjs
+    - tests/e2e/CAS-2066.spec.mjs
     - tests/e2e/CAS-1772.spec.mjs
     - "#oafScreen"
     - oafOpen()

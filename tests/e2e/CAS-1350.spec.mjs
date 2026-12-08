@@ -25,7 +25,7 @@ test("CAS-1350/CAS-1699: the first run completes end to end, welcome through Sta
   await page.evaluate(() => window.oafOpen());
 
   await expect(page.locator("#oafScreen")).toHaveClass(/open/);
-  await expect(page.locator("#oafInner .osh")).toHaveText("Let's get you set up.");
+  await expect(page.locator("#oafInner .osh")).toHaveText("Let's find your films.");
   await expectHeadingBelowHeader(page);
   await page.locator("#oafCta").click();   // welcome -> who
 

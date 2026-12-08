@@ -120,7 +120,7 @@ test("CAS-1206 AC4 (onboarding showing): a tap that arrives mid-flow is dropped,
   if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) await page.locator("#splashCta").click();
   // CAS-1548: first run is the one-agent flow (#oafScreen, CAS-1344), not the retired #onbStepInner wizard.
   await expect(page.locator("#oafScreen")).toHaveClass(/open/);
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
 
   await fireActionPerformed(page, 999999);
 

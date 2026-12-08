@@ -56,7 +56,7 @@ test("the app loads and onboarding renders", async ({ page }) => {
   // gotoStep moves onto the incoming pane the instant it's created) is what makes this locator
   // resolve to exactly one element even mid-slide, instead of racing the 460ms slide against the
   // fixed 120ms wait below.
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");   // CAS-1344: one-agent welcome
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");   // CAS-1344: one-agent welcome
   await page.locator("#oafCta").click();
   await expect(page.locator("#oafInner .osh")).toContainText("Who watches movies with you?");
 });
@@ -862,7 +862,7 @@ test("CAS-740 AC4: a signed-in user whose account already holds agents is never 
 
   await expect(page.locator("#splashCta")).toBeVisible();
   await page.locator("#splashCta").click();
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");   // CAS-1344: one-agent welcome
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");   // CAS-1344: one-agent welcome
   await page.locator("#oafCta").click();
   await expect(page.locator("#oafInner .osh")).toContainText("Who watches movies with you?");   // proves the wizard actually opened
 
@@ -1231,7 +1231,7 @@ test("CAS-1169 AC3: a valid new email moves straight to the code step on #membSc
   // to the button — the heading takes over the line the offer/benefits chrome used to own, and that
   // chrome (including .membenefits) is hidden for the duration of this state.
   await expect(page.locator(".membh")).toHaveText("Check your email");
-  await expect(page.locator(".membenefits")).toBeHidden();
+  await expect(page.locator(".membpitch")).toBeHidden();
   const viewport = page.viewportSize();
   const screenBox = await page.locator("#membScreen").boundingBox();
   const headBox = await page.locator(".membh").boundingBox();

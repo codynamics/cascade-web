@@ -126,10 +126,11 @@ test("CAS-1699 AC6/AC7: the sign-up screen has the compact benefits and offer bo
   await expect(scr.locator(".membh")).toHaveText("Become a member");
   await expect(scr.locator(".memboffer")).toContainText("you'll need a promo code");   // CAS-1774: web shows no price
   const text = await scr.innerText();
-  // CAS-1775 replaced CAS-1755's layout: compact benefits and the offer box, no poster fan, no list chips.
-  expect(await scr.locator(".oafdposters").count()).toBe(0);
+  // CAS-2066: one pitch line (no benefit rows), the offer box, the done step's fan + count, no list chips.
+  expect(await scr.locator(".oafdposters").count()).toBeLessThanOrEqual(1);
   expect(await scr.locator(".oafdmood").count()).toBe(0);
-  expect(await scr.locator(".membenefits .mbrow").count()).toBe(3);
+  expect(await scr.locator(".membbenefits, .membenefits .mbrow").count()).toBe(0);
+  await expect(scr.locator(".membpitch")).toContainText("Cinema and streaming in one place, scored on your taste.");
   expect(text).toContain("By becoming a member, you agree");
   expect(text).not.toContain("By continuing");
   expect(await scr.locator(".membtop").count()).toBe(0);

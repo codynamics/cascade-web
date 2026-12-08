@@ -22,14 +22,13 @@ async function openSignup(page, native){
   await expect(page.locator("#membScreen.open")).toBeVisible();
 }
 
-test("CAS-1775 AC1: web sign-up has three short benefit rows, the offer box, a promo link, no fan or chips, email and button in view", async ({ page }) => {
+test("CAS-1775 AC1: web sign-up has the one-line pitch, the offer box, a promo link, no fan or chips, email and button in view", async ({ page }) => {
   await openSignup(page, false);
   const scr = page.locator("#membScreen");
-  await expect(scr.locator(".membenefits .mbrow")).toHaveCount(3);
-  for(const row of await scr.locator(".membenefits .mbt").all()){
-    const lines = await row.evaluate(e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
-    expect(lines).toBeLessThanOrEqual(2);
-  }
+  // CAS-2066: the benefit rows are one pitch line; no draft here, so no fan and no count line.
+  await expect(scr.locator(".membpitch")).toContainText("Cinema and streaming in one place, scored on your taste.");
+  await expect(scr.locator(".membenefits")).toHaveCount(0);
+  await expect(scr.locator("#membFound")).toHaveCount(0);
   await expect(scr.locator(".memboffer")).toBeVisible();
   expect(await scr.locator(".oafdposters").count()).toBe(0);
   expect(await scr.locator(".oafdmood").count()).toBe(0);

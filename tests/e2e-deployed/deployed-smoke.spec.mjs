@@ -192,7 +192,7 @@ test("real user on the deployed site", async ({ page }) => {
       catch(e){ if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) throw e; }
     }
     const cta = page.locator("#oafCta");
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's get you set up.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
     await cta.click();
     await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
     await page.locator('.agetile[data-val="18plus"]').click();

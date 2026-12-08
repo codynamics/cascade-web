@@ -2113,6 +2113,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      you can watch it at home on top, the three ways to watch it at home below. */
   .splashloz{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:18px}
   .splashlozrow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .splashsub{font-family:var(--font-body);font-size:14px;line-height:1.4;color:var(--muted);text-align:center;margin:-8px 0 16px;max-width:300px}
   .splashpill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
     border-radius:999px;padding:7px 13px;font-size:13px;color:var(--dim);white-space:nowrap}
   .splashpill .splashdot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
@@ -2434,6 +2435,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-1775: compact benefits, the price box, the code link, then the small print group under the button. */
   #membScreen .membenefits.compact{gap:8px;margin:0 0 14px}
   #membScreen .membenefits.compact .mbt{font-size:13.5px;line-height:1.3}   /* CAS-1963: the CAS-1961 copy is longer; keep each row to two lines */
+  #membScreen .membpitch{margin:0 0 6px;font-size:18px;line-height:1.4;color:var(--ink)}
+  #membScreen .membpitch b{font-weight:500} #membScreen .membpitch b.wc{color:var(--amber)} #membScreen .membpitch b.ws{color:var(--green)}
+  #membScreen .membfound{margin:0 0 16px;text-align:center;font-size:15px;color:var(--dim)}
+  #membScreen .membfound b{color:var(--ink);font-weight:700}
   #membScreen .membcode{text-align:center;margin:14px 0 0}
   #membScreen .membcode .linkbtn,#membScreen .membcode #membPromoLink{font-weight:700;color:#cddcff;text-decoration:none}
   #membScreen .membcode .membpromo{text-align:center;margin:0}
@@ -3384,6 +3389,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   #oafScreen .oafdposter:nth-child(1){--r:-10deg;--y:8px} #oafScreen .oafdposter:nth-child(2){--r:-5deg;--y:2px}
   #oafScreen .oafdposter:nth-child(3){--r:0deg;--y:0px;z-index:1} #oafScreen .oafdposter:nth-child(4){--r:5deg;--y:2px}
   #oafScreen .oafdposter:nth-child(5){--r:10deg;--y:8px}
+  #oafScreen .oafwfan{margin:26px 0 22px;height:146px}
+  #oafScreen .oafwfan .oafdposter{width:84px;height:126px;margin-left:-19px;opacity:1;animation:none}
+  #oafScreen .oafwfan .oafdposter:first-child{margin-left:0}
+  #oafScreen .oafwlead b.wc{color:var(--amber)} #oafScreen .oafwlead b.wr{color:var(--blue)} #oafScreen .oafwlead b.ws{color:var(--green)}
+  #oafScreen .oafwtaps{text-align:center;font-weight:600;color:var(--ink);font-size:16px;line-height:1.4;margin:0 0 6px}
+  #oafScreen .oafwlater{text-align:center;color:var(--dim);font-size:14.5px;margin:0}
   #oafScreen .oafdmore{margin-left:10px;font-size:12px;font-weight:700;color:var(--dim);opacity:0;
     animation:oafwIn .5s ease 1.6s forwards}
   /* Lee, 13 Nov: the moods the answers created, dealt in after the posters. */
@@ -5643,24 +5654,21 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
       <div class="splashword">CASCADE</div>
       <!-- CAS-257: the tagline. Directly under the wordmark, so the first thing after the name says what
            the thing IS — the bullets below say what it does. -->
-      <div class="splashtag">Your movie-watching agent</div>
+      <div class="splashtag">Your movie search engine</div>
+      <div class="splashsub">Cinema, rentals and your streaming services, in one place.</div>
       <!-- CAS-258: all five windows Cascade follows, not four — Purchase was missing, which made the strip
            quietly untrue about what the app tracks. Split 2 / 3: before it is home, then home. -->
       <div class="splashloz">
         <div class="splashlozrow">
-          <span class="splashpill"><span class="splashdot" style="background:var(--upcoming)"></span>Upcoming</span>
-          <span class="splashpill"><span class="splashdot" style="background:var(--amber)"></span>Now showing</span>
-        </div>
-        <div class="splashlozrow">
-          <span class="splashpill"><span class="splashdot" style="background:var(--purple)"></span>Premium</span>
-          <span class="splashpill"><span class="splashdot" style="background:var(--blue)"></span>Rental</span>
+          <span class="splashpill"><span class="splashdot" style="background:var(--amber)"></span>In cinemas</span>
+          <span class="splashpill"><span class="splashdot" style="background:var(--blue)"></span>To rent</span>
           <span class="splashpill"><span class="splashdot" style="background:var(--green)"></span>Streaming</span>
         </div>
       </div>
       <div class="splashbullets">
-        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Never miss a must-see: in cinemas, to rent or to stream</span></div>
-        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Always know what to watch next</span></div>
-        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Get an agent that learns your taste</span></div>
+        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Know what to watch next, in cinemas, to rent or streaming</span></div>
+        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>All your streaming services in one place</span></div>
+        <div class="splashb"><svg class="splashtick" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Films scored on your taste, not everyone else's</span></div>
       </div>
     </div>
     <!-- CAS-186: two doors, not one. New here → the setup flow. Been here → straight to your own
@@ -23405,26 +23413,29 @@ function oneAgentCommit(draft){
 // ================= CAS-1347/CAS-1368: the first run's own screen bodies — welcome/where/services share
 // oafState with the rest of the flow above; today's old first run (v2_about … v2_done) is not touched by
 // this ticket and must never be able to see this flow running. ===========================================
+// CAS-2066: the 5 most popular films with a poster that are in cinemas now or streaming in Australia, most
+// popular in the centre of the fan.
+function oafWelcomePosters(){
+  let top=[];
+  try{
+    top = MOVIES.filter(m=>m.poster && (m.status||[]).some(w=>w==="in_cinema"||w==="opening_week"||w==="included_streaming"))
+      .sort(byPopularity).slice(0,5);
+  }catch(e){ top=[]; }
+  return top.length===5 ? [top[3],top[1],top[0],top[2],top[4]] : top;
+}
 function oafWelcomeHTML(){
   if(oafMode==="migrate") return `<h2 class="osh">We've simplified your agents</h2>
     <p class="obintrotext">Cascade now has one agent that learns your taste, and smart lists of the films you like to browse. A few quick questions and you're set.</p>`;
   // Lee, 13 Nov (pm): the same message, broken into three illustrated beats that rise in one after another —
   // a film travelling the cascade (cinema → rent → stream), your alerts and moods, and the agent that learns.
-  return `<h2 class="osh">Let's get you set up.</h2>
-    <p class="oafwlede">Cascade is your movie-watching engine.</p>
-    <div class="oafwbeat" style="--d:.15s">
-      <div class="oafwart oafwflow" aria-hidden="true"><i class="c"></i><b></b><i class="r"></i><b></b><i class="s"></i><span class="oafwfilm"></span></div>
-      <p class="obintrotext">Always know what to watch next across <b class="wc">cinema</b>, <b class="wr">rental</b> and <b class="ws">streaming</b>, with movie tracking and <b>alerts</b>.</p>
-    </div>
-    <div class="oafwbeat" style="--d:.55s">
-      <div class="oafwart oafwico services" aria-hidden="true">${OAF_WELCOME_SERVICES_ICON}</div>
-      <p class="obintrotext"><b>Navigate and organise your streaming services</b>, and get more from the subscriptions you already pay for.</p>
-    </div>
-    <div class="oafwbeat" style="--d:.95s">
-      <div class="oafwart oafwico agent" aria-hidden="true">${OAF_DONE_ICONS.agent}</div>
-      <p class="obintrotext"><b>Tuned to your taste.</b> Rate what you watch and your <b>agent</b> gets better and better at finding films for you.</p>
-    </div>
-    <p class="obintrotext oafwclose" style="--d:1.35s">Answer a few quick questions to set up your membership and get your agent started.</p>`;
+  // CAS-2066: one name everywhere ("movie search engine"); a fan of the five most popular films showing now
+  // (cinema, or streaming in Australia) instead of the three illustrated benefit rows.
+  const fan = oafWelcomePosters().map((m,i)=>`<div class="oafdposter" style="--i:${i};background-image:url(https://image.tmdb.org/t/p/w185${m.poster})"></div>`).join("");
+  return `<h2 class="osh">Let's find your films.</h2>
+    <p class="obintrotext oafwlead">Cascade brings <b class="wc">cinema</b>, <b class="wr">rentals</b> and your <b class="ws">streaming services</b> together, and scores every film on your taste.</p>
+    ${fan ? `<div class="oafdposters oafwfan" aria-hidden="true">${fan}</div>` : ""}
+    <p class="oafwtaps">A few quick taps and your first films are ready.</p>
+    <p class="oafwlater">You can change anything later.</p>`;
 }
 // Same lists, primary-first ordering, "+ n more" and prefs.store/prefs.sub writes as v2_services — see
 // oafWireServices below, a direct copy of that step's own draw() closures against these ids instead.
@@ -23674,10 +23685,17 @@ function oafDoneSecHTML(kind, title, body){
 // Lee, 13 Nov (pm): the done screen is not an explainer. Its one job is to make the person want what's on
 // the other side of sign-up: their agent comes alive, counts up what it has already found for them, plays
 // back what they told it (the time they've put in), and teases the first posters — then "See what X found".
+// CAS-2066: only films that match the genres AND have a streaming or rental offer on a service the person
+// picked in onboarding. Cinema-only films carry no offer, so they drop out. (matchesCriteriaOneAgent's own
+// myServices scope would not do it: matchesServices waves every in-cinema/upcoming film through.)
+function oafOnMyServices(m){
+  if(m._fixture) return true;
+  return (m.offers||[]).length>0 && matchesServices(m);
+}
 function oafDraftMatches(draft){
   const c = {v:2, styles:draft.styles, combo:{}, myServices:false, excludeWatched:false};
   try{
-    return MOVIES.filter(m => { try{ return matchesCriteriaOneAgent(m, c, true); }catch(e){ return false; } })
+    return MOVIES.filter(m => { try{ return oafOnMyServices(m) && matchesCriteriaOneAgent(m, c, true); }catch(e){ return false; } })
       .map(m => ({m, sc: (()=>{ try{ return oneScoreFor(m, c); }catch(e){ return 0; } })()}))
       .sort((a,b) => b.sc - a.sc).map(x => x.m);
   }catch(e){ return []; }
@@ -25835,21 +25853,23 @@ function openOnbMembership(){
   const needsEmail = membNeedsEmail();
   const agents = onbFlow.workingAgents || [];
   const posters = onbMembershipFilms(agents).slice(0, MEMB_POSTERS).map(rvPosterHTML).join("");
+  // CAS-2066: the done step's own fan and count, from the same draft; no draft (e.g. a sign-in that reopens
+  // this screen) means no fan and no count line.
+  const oafFound = oafPendingDraft ? oafDraftMatches(oafPendingDraft) : null;
+  const oafFan = oafFound ? oafFound.filter(m=>m.poster).slice(0,5)
+    .map((m,i)=>`<div class="oafdposter" style="--i:${i};background-image:url(https://image.tmdb.org/t/p/w185${m.poster})"></div>`).join("") : "";
+  const oafPitch = `<p class="membpitch"><b class="wc">Cinema</b> and <b class="ws">streaming</b> in one place, scored on your taste.</p>` +
+    (oafFound ? `${oafFan ? `<div class="oafdposters" aria-hidden="true">${oafFan}<span class="oafdmore">+ more</span></div>` : ""}
+    <p class="membfound" id="membFound"><b>${oafFound.length.toLocaleString("en-US")} films</b> already found for you</p>` : "");
   // CAS-1775 (replaces CAS-1755's layout): email variant = compact benefits + the price box, then the email field and
   // button high on the screen, the code link (web: promo code; iOS: Apple offer code), the legal line, Restore (native).
   membPromoMode="signup";   // CAS-1774
   $("membBody").innerHTML = `
     <span class="cascpill" id="membPill">CASCADE</span>
     <h2 class="membh${needsEmail?" one":""}" id="membHead">${needsEmail?"Become a member":"Become a Cascade member"}</h2>
-    ${needsEmail ? `<div class="membenefits compact">
-      ${OB_MEMB_BENEFITS.map(b=>`<div class="mbrow">${b.art}
-        <span class="mbtx"><span class="mbt">${b.short}</span></span></div>`).join("")}
-    </div>
+    ${needsEmail ? `${oafPitch}
     ${membOfferHTML()}` : `<p class="membsub" id="membSub">Join to start watching. Your first month is free.</p>
-    <div class="membenefits">
-      ${OB_MEMB_BENEFITS.map(b=>`<div class="mbrow">${b.art}
-        <span class="mbtx"><span class="mbt">${b.html}</span></span></div>`).join("")}
-    </div>
+    ${oafPitch}
     ${membOfferHTML()}
     <p class="memfine" id="membFine"${membFineText()?"":" hidden"}>${esc(membFineText())}</p>`}
     ${needsEmail ? `
@@ -26024,7 +26044,7 @@ function membSetStateAVisible(visible){
   const d = visible ? "" : "none";
   // Lee, 14 Nov: the privacy consent line shows once, with the email it applies to, not again on the code step.
   // Lee, 16 Nov: the First month free box is the email step's only; the code step just asks for the code.
-  [$("membPill"), $("membOffer"), $("membFree"), $("membWait"), $("membLists"), $("membCodeLinkWrap"), body.querySelector(".oafdposters"), body.querySelector(".membhaul"), body.querySelector(".membenefits"),
+  [$("membPill"), $("membOffer"), $("membFree"), $("membWait"), $("membLists"), $("membCodeLinkWrap"), body.querySelector(".oafdposters"), body.querySelector(".membhaul"), body.querySelector(".membenefits"), body.querySelector(".membpitch"), $("membFound"),
    body.querySelector(".memfine"), $("membEmailField"), $("membPromo"), $("membPosterGrid"),
    // The privacy line specifically — the first .pnote is #membCodeMsg, which holds Change email (CAS-1445).
    body.querySelector('.pnote button[onclick^="openPrivacy"]')?.closest(".pnote")]
