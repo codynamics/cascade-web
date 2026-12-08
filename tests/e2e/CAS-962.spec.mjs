@@ -68,6 +68,8 @@ test("CAS-962 AC3: ?dl=cinema on a device that has never onboarded still runs fi
   expect(await page.evaluate(() => location.search)).toBe("");
   await expect(page.locator("#splash")).toHaveClass(/open/);   // dl does not skip or shortcut onboarding
   await walkOnboarding(page);
+  // CAS-2066: the done count only includes films on a service the person picked, so pick them all first.
+  await page.evaluate(() => { prefs.sub = new Set(SUB_SERVICES); prefs.store = new Set(STORE_SERVICES); });
   const reveal = await finishFlow(page);
   expect(reveal).toBeGreaterThan(0);
   await toListing(page);
