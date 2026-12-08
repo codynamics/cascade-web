@@ -82,21 +82,51 @@ async function graphToken(){
   return (await r.json()).access_token;
 }
 
-/** Wait up to 2 minutes for the sign-in email to QA_EMAIL received after `since`. Reads nothing else; logs only the subject. */
+// CAS-2068: where the time went. Each Received header is one mail hop ("from A by B ...; <date>"); the topmost is the
+// last hop (the mailbox's own side). Listed oldest first, each with the seconds since the previous hop, so the summary
+// shows whether the delay sat before SES handed it on or inside Microsoft 365's inbound path.
+function hopSummary(msg){
+  const hdrs = (msg.internetMessageHeaders || []).filter(h => /^received$/i.test(h.name));
+  const hops = hdrs.map(h => {
+    const v = String(h.value || "").replace(/\s+/g, " ");
+    const t = Date.parse(v.slice(v.lastIndexOf(";") + 1).trim());
+    const by = /\bby ([^\s;]+)/i.exec(v);
+    const from = /\bfrom ([^\s;]+)/i.exec(v);
+    return { from: from ? from[1] : "?", by: by ? by[1] : "?", t };
+  }).filter(h => !Number.isNaN(h.t)).reverse();
+  if(!hops.length) return "hop times unavailable (no Received headers with a date)";
+  return hops.map((h, i) => `${h.from} -> ${h.by} ${new Date(h.t).toISOString().slice(11, 19)}Z${i ? ` (+${Math.round((h.t - hops[i - 1].t) / 1000)}s)` : ""}`).join("; ");
+}
+
+/**
+ * Wait up to 2 minutes for the sign-in email to QA_EMAIL received after `since`. Reads nothing else; logs only the subject.
+ * The 2-minute limit is the check. CAS-2068: when it passes, keep looking for up to 6 more minutes only to say why it
+ * failed - LATE (arrived after Ns, with the hop times) or NOT DELIVERED (never arrived). Both still fail the test.
+ */
 async function readSignInEmail(since){
   const token = await graphToken();
-  const deadline = Date.now() + 2 * 60_000;
+  const limitAt = Date.now() + 2 * 60_000;
+  const deadline = limitAt + 6 * 60_000;
   const sinceIso = new Date(since - 5_000).toISOString();
   while(Date.now() < deadline){
-    const q = `$filter=receivedDateTime ge ${sinceIso}&$orderby=receivedDateTime desc&$top=25&$select=subject,from,toRecipients,receivedDateTime,body`;
+    const q = `$filter=receivedDateTime ge ${sinceIso}&$orderby=receivedDateTime desc&$top=25&$select=subject,from,toRecipients,receivedDateTime,body,internetMessageHeaders`;
     const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(MAILBOX)}/messages?${q}`,
       { headers: { Authorization: `Bearer ${token}`, Prefer: 'outlook.body-content-type="text"' } });
     if(!r.ok) throw new Error(`Microsoft Graph mailbox read failed (${r.status}) - check the Mail.Read permission and the application access policy`);
     const msg = (await r.json()).value.find(m => (m.toRecipients || []).some(t => (t.emailAddress.address || "").toLowerCase() === QA_EMAIL.toLowerCase()));
-    if(msg) return msg;
+    if(msg){
+      const hops = hopSummary(msg);
+      const arrivedAfter = Math.round((Date.parse(msg.receivedDateTime) - since) / 1000);
+      results.emailArrivedAfterSeconds = arrivedAfter;
+      results.emailHops = hops;
+      console.log(`[smoke] email arrived ${arrivedAfter}s after the code request; hops: ${hops}`);
+      if(Date.now() > limitAt){ results.emailChecks = "Fail: LATE"; throw new Error(`EMAIL: sign-in email to ${QA_EMAIL} was LATE (arrived after ${arrivedAfter}s, limit 120s) - ${noEmailCause().replace(/^NOT DELIVERED/, "accepted by Supabase")}. Hops: ${hops} (code requests this run: ${otpSummary()})`); }
+      return msg;
+    }
     await new Promise(res => setTimeout(res, 5_000));
   }
-  throw new Error(`EMAIL: no sign-in email reached ${QA_EMAIL} within 2 minutes of asking for the code - ${noEmailCause()} (code requests this run: ${otpSummary()})`);
+  results.emailChecks = "Fail: NOT DELIVERED";
+  throw new Error(`EMAIL: no sign-in email reached ${QA_EMAIL} within 2 minutes of asking for the code, nor in the 6 minutes after - ${noEmailCause()} (code requests this run: ${otpSummary()})`);
 }
 
 function checkEmail(msg){
