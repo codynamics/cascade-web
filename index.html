@@ -27098,6 +27098,27 @@ document.addEventListener("visibilitychange", ()=>{
 function v2CardHTML(raw){
   return raw.split("¶").map(p=>esc(p.trim())).join("<br><br>");
 }
+// CAS-2062: puts away what the Alerts tour's film-panel and Notification Settings steps open. Safe as a no-op.
+function tutAlertsReset(){
+  closeWatchPanel();
+  if($("notifyScreen").classList.contains("open")) closeNotifyScreen();
+}
+// CAS-2062: Alerts tour step 2 — the first visible film card on Alerts (one with an alert button), else the first
+// visible Watch card (v2CaptureCard's pick); then opens its alert panel exactly as tapping the button does.
+// Nothing is ticked, so nothing is saved.
+function tutAlertsOpenPanel(){
+  tourCardEl=null; tourCardId=null;
+  openMovingScreen();
+  for(const el of document.querySelectorAll("#movingBody .card")){
+    if(tutFirstVisible(el, ".actions .ctl.notify")){ tourCardEl=el; break; }
+  }
+  if(tourCardEl){ const m=/card-(\d+)/.exec(tourCardEl.id); tourCardId = m ? Number(m[1]) : null; }
+  else { showAgentsHome(); v2CaptureCard(); }
+  if(!tourCardEl || tourCardId==null) return;
+  tutExpandCard(false);
+  const btn=tutFirstVisible(tourCardEl, ".actions .ctl.notify");
+  if(btn) openNotifyPanel(tourCardId, btn);
+}
 // Steps 6-11's one tour card: the first visible card on Releases whose score was raised (a .qone.up box),
 // else the first visible card — same shape as tutCaptureCard above, and reuses tutExpandCard as-is since
 // that only ever reads/writes the shared tourCardEl/tourCardId pair.
@@ -27220,14 +27241,28 @@ const TOURS = {
     {html:TUT_P("To make a new list, tap <b>+ List</b>. You can have up to 10."),
       before(){ closeWatchSheetQuiet(); showAgentsHome(); tutMoodRowTo("#moodAddBtn"); }, sel:["#moodAddBtn"], trail:TUT_W},
   ]},
+  // CAS-2062: four steps — the Alerts tab, one film's alert panel, Notification Settings, Period. Leaving a step
+  // never runs its after() (only endTutorial does), so each before() first calls tutAlertsReset() to put away
+  // the film panel / settings screen an earlier step opened.
   alerts:{ title:"Alerts tutorial", steps:[
-    {html:TUT_P("<b>Alerts</b>: films arriving where you watch, in the genres you asked to hear about, plus anything you added by hand. We email them to you too."),
-      before(){ closeSettings(); openMovingScreen(); }, after(){ showAgentsHome(); }, sel:["#movingBtn"]},
+    {html:TUT_P("<b>Alerts</b> lists every movie Cascade has sent you an alert for. You get alerts for any genre you've made a favourite, each time one of its movies moves on: into cinemas, then to rent, then to streaming."),
+      before(){ tutAlertsReset(); closeSettings(); openMovingScreen(); }, after(){ showAgentsHome(); }, sel:["#movingBtn"]},
+    {html:TUT_P("You can override the alert setting for any movie. Tap its alert button to choose when you're told.",
+      "For example, if you'll skip a movie at the cinema but want to watch it streaming, set it to <b>Streaming</b>: you won't get another alert until it arrives there."),
+      before(){ tutAlertsReset(); closeSettings(); tutAlertsOpenPanel(); },
+      after(){ closeWatchPanel(); }, scope:"card", sel:[".ctl.notify",".cpop.npop"], trail:["#movingBtn"]},
+    {get html(){
+        return tutFirstVisible(document, `#notifyBody .bigtoggle[onclick*="inApp"]`)
+          ? TUT_P("Choose how your alerts reach you: as notifications in the app, by email, or both. You can change this any time in <b>Notification Settings</b>.")
+          : TUT_P("Choose how your alerts reach you by email. You can change this any time in <b>Notification Settings</b>."); },
+      before(){ tutAlertsReset(); closeSettings(); openNotifyScreen(); },
+      after(){ tutAlertsReset(); },
+      sel:[`#notifyBody .bigtoggle[onclick*="inApp"]`, `#notifyBody .bigtoggle[onclick*="emailOn"]`], trail:["#movingBtn"]},
     // CAS-2027: the Period picker is the Alerts screen's one main control. It renders even with no alerts
     // (the empty state sits under it), so the step reads the same on an account with none.
     {html:TUT_P("<b>Period</b> chooses how far back Alerts looks: <b>Today</b>, <b>Week</b>, <b>2 weeks</b> or <b>Month</b>.",
       "It starts on Today, and the badge on Alerts counts today's alerts only."),
-      before(){ closeSettings(); openMovingScreen(); }, after(){ showAgentsHome(); }, sel:["#movingWindowBtn"], trail:["#movingBtn"]},
+      before(){ tutAlertsReset(); closeSettings(); openMovingScreen(); }, after(){ showAgentsHome(); }, sel:["#movingWindowBtn"], trail:["#movingBtn"]},
   ]},
   // Lee, 17 Nov: the Database tutorial — searches "Nolan" on the real Database screen (session-only search,
   // nothing saved), then points at the service chips, a result's "Where it lists" panel and Save as mood.
