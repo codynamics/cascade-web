@@ -27322,6 +27322,10 @@ const TOURS = {
     {html:TUT_P("Watching with someone? Open any film and tap <b>Invite a friend to watch this</b>."),
       before(){ closeSettings(); tutCloseInviteSheet(); tutMenuShow(false); showAgentsHome(); if(tourCardId==null) tutCaptureCard(); tutExpandCard(true); },
       after(){ tutExpandCard(false); }, scope:"card", sel:[".exsharebtn"], trail:TUT_W, trailCard:true, needsAccount:true},
+    // CAS-2063: orientation step. Spotlights the whole open sheet (no part dimmed); nothing is selected or sent.
+    {html:TUT_P("This is the invite screen. Pick who's coming, suggest a date, add a note, then tap <b>Invite</b>. The next steps take you through each part."),
+      before(){ tutMenuShow(false); tutOpenInviteSheet(); }, after(){ tutCloseInviteSheet(); },
+      sel:["#filmInvite"], needsAccount:true},
     {html:TUT_P("Pick who's coming from your friends, or add someone new with their email or mobile."),
       before(){ tutMenuShow(false); tutOpenInviteSheet(); }, after(){ tutCloseInviteSheet(); },
       sel:["#filmInvite .fnewbtn","#filmInvitePicker"], needsAccount:true},
