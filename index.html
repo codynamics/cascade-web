@@ -13701,7 +13701,9 @@ function tasteSeedApplied(c){
   // carries the flag in memory and persists it with its next real save, so a clean load writes nothing.
   return seeded;
 }
+let tutSampleRecs = null;   // CAS-2061: tutorial-only sample recommendation; while set, nothing below may save
 function tasteRecs(){
+  if(tutSampleRecs) return tutSampleRecs;
   const c = oneAgentCriteria();
   if(!c) return [];
   const P = oneAgentProfile();
@@ -13731,6 +13733,7 @@ function tasteAfterChange(){
   if(typeof renderAgentsScreen === "function") renderAgentsScreen();
 }
 function tasteApplyNoSave(style){
+  if(tutSampleRecs) return false;
   const c = oneAgentCriteria(); if(!c) return false;
   const rec = tasteRecs().find(r => r.style === style); if(!rec) return false;
   c.applied = c.applied || {};
@@ -13738,6 +13741,7 @@ function tasteApplyNoSave(style){
   return true;
 }
 function tasteSkipNoSave(style){
+  if(tutSampleRecs) return false;
   const c = oneAgentCriteria(); if(!c) return false;
   const rec = tasteRecs().find(r => r.style === style); if(!rec) return false;
   c.skipped = c.skipped || {};
@@ -26727,6 +26731,24 @@ function tasteTourOpenNow(){
   oaShowAllAdj=false; oaComboFilmsOpen.clear(); oaSuggestionOpen=false;
   renderAgentsScreen();
 }
+// CAS-2061: step 5 of the Taste tutorial. tutSampleRecs overrides tasteRecs() with one tutorial-only
+// recommendation so the real renderers show a badge, gold genre and proposals; it is never saved.
+function tasteSampleShow(){
+  const c=oneAgentCriteria(); if(!c) return;
+  const style=oaOpenStyle || tasteTourStyle(); if(!style) return;
+  const rows=oaComboStats(c, style).sort(oaComboSort).slice(0,2);
+  if(!rows.length) return;
+  const keys=rows.map((r,i)=>({key:r.key, other:r.other, from:r.points, to: i===0 ? Math.min(10, r.points+5) : Math.max(-20, r.points-5)}));
+  tutSampleRecs=[{style, keys}];
+  if(oaOpenStyle!==style) tasteTourOpenNow(); else if(typeof renderAgentsScreen==="function") renderAgentsScreen();
+  updateAgentNavDot();
+}
+function tasteSampleClear(){
+  if(!tutSampleRecs) return;
+  tutSampleRecs=null;
+  if(typeof renderAgentsScreen==="function") renderAgentsScreen();
+  updateAgentNavDot();
+}
 function tasteOpenSel(){
   return ["#oaList .oarow.oa-open .oarowleft","#oaList .oarow.oa-open .oaalerts","#oaAdjustSection .oasechdr"];
 }
@@ -27250,10 +27272,12 @@ const TOURS = {
     {html:TUT_P("<b>SCORE ADJUSTMENTS</b>: as you rate films, your agent adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
       "Each sub-genre has a row of steps, from <b>Never</b> to +10. Tap a step to set it yourself. <b>Never</b> hides that combination."),
       before(){ closeSettings(); openAgentsScreen(); tasteTourOpenNow(); }, sel:["#oaAdjustSection .oasechdr","#oaAdjustSection .oacsteps"], trail:["#agentsBtn"]},
-    // Lee, 21 Nov: the Agent recommendations card (CAS-1479/1480/1498); skipped when no card is showing.
-    {html:TUT_P("<b>Agent recommendations</b>: as you rate films, your agent suggests adjustments for each genre. Nothing changes until you apply them."),
-      before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
-      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:[".tkrec"], trail:["#agentsBtn"]},
+    // CAS-2061: shows a tutorial-only sample recommendation (never saved) in the real UI; replaces the old
+    // "Agent recommendations" (.tkrec) step.
+    {html:TUT_P("Your Cascade agent will begin to recommend adjustments as you watch and rate movies. A badge on <b>Taste</b> tells you when there are some.", "Open the genre to review them, then <b>Apply</b> or <b>Skip</b>."),
+      before(){ closeSettings(); openAgentsScreen(); tasteSampleShow(); },
+      after(){ tasteSampleClear(); oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
+      tasteSample:true, sel:[".oarow.oa-open .oaprop"], trail:["#agentsBtn"]},
     {html:TUT_P("That's it. Cascade checks the whole catalogue overnight and reports every morning."),
       before(){ oaOpenStyle=null; oaOrderSnapshot=null; closeSettings(); showAgentsHome(); }, center:true},
   ]},
@@ -27472,6 +27496,7 @@ function tutorialAdvance(dir){
     // CAS-1581: did before() expand/collapse (or swap) the film card? Then the card is still moving and the
     // tour card is held back until the settle pass has placed it.
     const sig0 = tourCardId+":"+(tourCardId!=null && expandedSet.has(tourCardId));
+    if(tutSampleRecs && !step.tasteSample) tasteSampleClear();   // CAS-2061: Back / Next leave no sample behind
     if(step.before) step.before();
     let resolved=tutResolveStep(step);
     // CAS-1720: a card-scoped anchor that doesn't resolve is retried once before it is skipped. A captured
