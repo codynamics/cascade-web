@@ -27578,5 +27578,13 @@
     "lost_window": "included_streaming",
     "label": "Included Streaming",
     "detected": "2026-12-07"
+  },
+  {
+    "tmdb_id": 1011985,
+    "title": "Kung Fu Panda 4",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-08"
   }
 ]
