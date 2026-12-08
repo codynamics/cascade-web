@@ -3390,7 +3390,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   #oafScreen .oafdposter:nth-child(3){--r:0deg;--y:0px;z-index:1} #oafScreen .oafdposter:nth-child(4){--r:5deg;--y:2px}
   #oafScreen .oafdposter:nth-child(5){--r:10deg;--y:8px}
   #oafScreen .oafwfan{margin:26px 0 22px;height:146px}
-  #oafScreen .oafwfan .oafdposter{width:84px;height:126px;margin-left:-19px;opacity:1;animation:none}
+  /* CAS-2070: the fan's fixed 344px span overflowed the stage at the larger Dynamic Type scale (stage 220px);
+     the posters now shrink (2:3) to fit, with side padding to absorb the outer posters' rotation. */
+  #oafScreen .oafwfan{box-sizing:border-box;padding:0 10px}
+  #oafScreen .oafwfan .oafdposter{flex:0 1 84px;min-width:0;width:84px;height:auto;aspect-ratio:2/3;margin-left:-19px;opacity:1;animation:none}
   #oafScreen .oafwfan .oafdposter:first-child{margin-left:0}
   #oafScreen .oafwlead b.wc{color:var(--amber)} #oafScreen .oafwlead b.wr{color:var(--blue)} #oafScreen .oafwlead b.ws{color:var(--green)}
   #oafScreen .oafwtaps{text-align:center;font-weight:600;color:var(--ink);font-size:16px;line-height:1.4;margin:0 0 6px}
