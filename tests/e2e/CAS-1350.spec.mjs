@@ -71,7 +71,7 @@ test("CAS-1350/CAS-1699: the first run completes end to end, welcome through Sta
   await expect(page.locator("#oafCta")).toHaveText("Proceed");
   // CAS-1368: the moods table follows the answers (partner+kids both on) — and the done screen shows it.
   await expect(page.locator("#oafInner .oafdmood"))
-    .toHaveText(["Cinema releases", "Me", "Partner", "Family"]);   // no Starred (Lee, 14 Nov)
+    .toHaveText(["Cinema releases", "Me", "Partner", "Family", "Netflix"]);   // no Starred (Lee, 14 Nov); CAS-2066: the chosen service adds its own row
   await page.locator("#oafCta").click();
 
   // CAS-1361 part 1: after Start watching, the setup header/nav must not float over Watch underneath.
