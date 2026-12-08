@@ -5902,6 +5902,17 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
 const BOOT_T = {};
 const bootMark = k => { if(BOOT_T[k]==null) BOOT_T[k] = Math.round(performance.now()); };
 bootMark("t_script");
+// CAS-2057: signin_timing (measurement) — ms from the verify response (the SIGNED_IN event) to each step of the
+// sign-in path. Only a real sign-in starts it (signinStart); a restored session never does, so boot_timing stays
+// the only event for that route. One event, sent at the first Watch card after sign-in, or after 30 s.
+const SIGNIN_T = { t0:null, m:{}, sent:false };
+const signinStart = () => {
+  SIGNIN_T.t0 = performance.now(); SIGNIN_T.m = {}; SIGNIN_T.sent = false;
+  const t = setTimeout(() => { if(window.__signinFlush) window.__signinFlush(); }, 30000);   // fallback if no card ever lands
+  if(t && t.unref) t.unref();
+};
+const signinMark = (k) => { if(SIGNIN_T.t0!=null && !SIGNIN_T.sent && SIGNIN_T.m[k]==null) SIGNIN_T.m[k] = Math.round(performance.now()-SIGNIN_T.t0); };
+window.__signinMark = signinMark;
 let BOOT_SIGNIN_DURING_LOAD = false;   // CAS-2023: set when a code is verified (a sign-in, not a restored session)
 // CAS-2018: the main script now starts after the catalogue arrives, usually after DOMContentLoaded — the
 // catalogueBoot loader in <head> recorded that moment, so read it back instead of listening for an event that has gone.
@@ -29316,6 +29327,22 @@ bootMark("t_shell");   // CAS-1985
   const tmBoot = setTimeout(send, 30000);
   if(tmBoot && tmBoot.unref) tmBoot.unref();   // node (engine tests) only; a browser timer id is a number
 }
+// CAS-2057: signin_timing — first Watch card after a real sign-in (see SIGNIN_T above). Observed, never polled.
+{
+  const sendSignin = () => {
+    if(SIGNIN_T.sent || SIGNIN_T.t0==null) return; SIGNIN_T.sent = true;
+    try{ sObs.disconnect(); }catch(e){}
+    logEvent("signin_timing", Object.assign({}, SIGNIN_T.m, {
+      plat: (typeof Capacitor!=="undefined" && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? "ios" : "web",
+      env: RUNTIME_ENV,   // the entitlement check on this path is the memberships read (memb_start/memb_end)
+      native: !!(typeof Capacitor!=="undefined" && Capacitor.isNativePlatform && Capacitor.isNativePlatform())
+    }));
+  };
+  const sObs = new MutationObserver(() => { if(SIGNIN_T.t0!=null && !SIGNIN_T.sent && SIGNIN_T.m.list_data!=null && document.querySelector("#groups .card")){ signinMark("list_render"); sendSignin(); } });
+  const sg = $("groups");
+  if(sg) sObs.observe(sg, {childList:true, subtree:true});
+  window.__signinFlush = () => { if(SIGNIN_T.t0!=null) sendSignin(); };
+}
 // CAS-940: first-touch acquisition capture. First touch wins — cascade_acq is written once and never
 // overwritten — but the utm_* params are stripped from the URL on every load that carries them, even a
 // later one that doesn't get to write anything, same reasoning as the inv strip below.
@@ -29870,6 +29897,7 @@ function acctFetchKeepalive(init){
   async function fireAccountFanout(label){
     const _t460fanout = performance.now();
     bootMark("t_fanout_start");   // CAS-2023
+    signinMark("fanout_start");   // CAS-2057
     console.log('[CAS-460] account fan-out start (' + label + ')', _t460fanout);
     // CAS-741: set before loadNotifyPrefs() is invoked (inside the array below) — loadNotifyPrefs itself
     // flips this true on its own success path only, never on a failed load.
@@ -29913,7 +29941,11 @@ function acctFetchKeepalive(init){
     const restLoads = Promise.allSettled([ loadNotifyPrefs(), loadRealAlerts(), loadInvites(), loadFriends() ]);
     // CAS-2041: the memberships read no longer waits for cascades to load (afterSignIn -> membGateCheck);
     // it starts now, alongside the rest, and membGateCheck consumes it once.
-    if(typeof membLoadEntitlement==="function") membPrefetch = membLoadEntitlement();
+    if(typeof membLoadEntitlement==="function"){
+      signinMark("memb_start");   // CAS-2057
+      membPrefetch = membLoadEntitlement();
+      membPrefetch.finally(()=>signinMark("memb_end"));
+    }
     const allLoads = Promise.all([listLoads, restLoads]);
     allLoads.then(()=>{
       const t1 = performance.now();
@@ -29921,6 +29953,7 @@ function acctFetchKeepalive(init){
       console.log('[CAS-460] account fan-out end (' + label + ')', t1, 'elapsed_ms', (t1-_t460fanout).toFixed(1));
     });
     await listLoads;
+    signinMark("list_data");   // CAS-2057
     bootMark("t_list_data");   // CAS-2041: every read the first list needs is in
     // CAS-1107: every load above must settle — success or failure — BEFORE this device's own queued-but-
     // unsent acctOp writes (if any survived from before this boot) get their retry. The old order let a
@@ -30079,6 +30112,7 @@ function acctFetchKeepalive(init){
         // once that RPC actually resolves.
         // CAS-1786: a fresh sign-in (not boot-restore) lands on Me › Streaming once the fan-out settles.
         watchLandingPending = true; watchLandingYield = false; watchMoodLanded = false;
+        signinStart(); signinMark("session_set");   // CAS-2057
         if(!onbMembershipInFlight) fireAccountFanout('auth-change');
         // CAS-1205: unconditional, ahead of applyPendingAnswer — swaps an already-open film page from the
         // visitor to the member version even when there's no pending answer to apply (rule 9). When there
@@ -30762,7 +30796,7 @@ function acctFetchKeepalive(init){
   // visible across a reload the same way it does for every other table.
   async function loadAgentFilms(){
     if(!accountActive()) return false;
-    const ok = await window.CascadeAccountStore.acctLoad([{ table:"agent_films", pk:"movie_id" }]);
+    const ok = await window.CascadeAccountStore.acctLoad([{ table:"agent_films", pk:"movie_id", spec:3 }]);
     if(!ok){ recordSyncOutcome("agent_films", false, { message:"load failed" }); return false; }
     recordSyncOutcome("agent_films", true);
     return applyAgentFilmRows(acctOpPendingOverlay("agent_films", window.CascadeAccountStore.acctStore.agent_films,
@@ -31599,13 +31633,26 @@ function acctFetchKeepalive(init){
   async function acctLoad(tables){
     const c = client();
     if(!c || !uid()) return false;
-    for(const { table, pk } of tables){
+    for(const { table, pk, spec } of tables){
       let rows = [], from = 0;
+      const sm = (k) => { try{ if(window.__signinMark) window.__signinMark("read_" + table + "_" + k); }catch(e){} };   // CAS-2057
+      sm("start");
+      // CAS-2057: `spec` extra pages are requested in the same instant as the first, not after it resolves. On
+      // a phone the first page's continuation can queue behind other reads' main-thread work (a 7 s gap between
+      // the first page and the rest on a fresh sign-in); the extra pages no longer wait for it. Pages past the
+      // real end come back empty and are dropped, so exactly the same rows are loaded.
+      const specPages = [];
+      for(let i=1; i<=(spec||0); i++){
+        const f = i*ACCT_STORE_PAGE;
+        specPages.push(Promise.resolve(c.from(table).select("*").order(pk, { ascending:true }).range(f, f+ACCT_STORE_PAGE-1))
+          .catch(err => ({ error: err, data: null })));
+      }
       // CAS-2041: the first page also asks for the row count; when more pages are known to follow they are
       // read in parallel instead of one round trip after another. No count (a client that does not return one)
       // falls back to the sequential loop below, unchanged.
       const first = await c.from(table).select("*", { count:"exact" })
         .order(pk, { ascending:true }).range(0, ACCT_STORE_PAGE-1);
+      sm("first");
       if(first.error){ console.warn("acctLoad", table, first.error); return false; }
       const firstPage = first.data || [];
       rows = firstPage;
@@ -31614,8 +31661,11 @@ function acctFetchKeepalive(init){
         if(typeof first.count === "number" && first.count > ACCT_STORE_PAGE){
           const starts = [];
           for(let f=ACCT_STORE_PAGE; f<first.count; f+=ACCT_STORE_PAGE) starts.push(f);
-          const pages = await Promise.all(starts.map(f => c.from(table).select("*")
-            .order(pk, { ascending:true }).range(f, f+ACCT_STORE_PAGE-1)));
+          const pages = await Promise.all(starts.map(f => {
+            const i = f/ACCT_STORE_PAGE - 1;
+            return i < specPages.length ? specPages[i] : c.from(table).select("*")
+              .order(pk, { ascending:true }).range(f, f+ACCT_STORE_PAGE-1);
+          }));
           for(const pg of pages){
             if(pg.error){ console.warn("acctLoad", table, pg.error); return false; }
             rows = rows.concat(pg.data || []);
@@ -31632,6 +31682,7 @@ function acctFetchKeepalive(init){
           }
         }
       }
+      sm("all");
       acctStore[table] = rows;
     }
     return true;
