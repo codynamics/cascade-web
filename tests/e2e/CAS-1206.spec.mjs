@@ -69,6 +69,11 @@ async function onboardedGuestDevice(page){
 }
 
 test("CAS-1206 AC1: a notification tap opens Alerts on Today, not the film page", async ({ page }) => {
+  // CAS-2056: the nightly failed here with "Test timeout of 90000ms exceeded" (both attempts, 1.6m), the
+  // not.toHaveClass line just being where the clock ran out: onboarding plus the one ~2,000-row guest Alerts
+  // render starve the browser on a slow CI runner, and the 60s toBeInViewport wait below alone can't fit in 90s.
+  // Same cause and same remedy as AC2's settleTimeout (CAS-1910): give the whole test more time; checks unchanged.
+  test.setTimeout(240_000);
   const filmId = await onboardedGuestDevice(page);
 
   await fireActionPerformed(page, filmId);
