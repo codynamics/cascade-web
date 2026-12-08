@@ -49,9 +49,7 @@ test("CAS-1475: Jump to lands flush, stays put after the user scrolls, and re-re
       }, { timeout: 6000 }).toBe(true);
     } catch(e) {
       const tr = await page.evaluate(() => window.__jumpTrace || []);
-      console.log(`CAS-2065 jump trace for "${g}" (flush=${await flush(page, g)}):
-` + tr.filter(x => x.k === g).map(x => JSON.stringify(x)).join("
-"));
+      console.log(`CAS-2065 jump trace for "${g}" (flush=${await flush(page, g)}):\n` + tr.filter(x => x.k === g).map(x => JSON.stringify(x)).join("\n"));
       throw e;
     }
   }
