@@ -28068,6 +28068,11 @@ async function membCompleteNewMembership(){
   notifyFields.in_app = true;
   notifyFields.email_on = true;
   notifyFields.email_address = ((auth.user && auth.user.email) || "").trim() || null;
+  // CAS-2076: belt and braces — if anything emptied the in-memory roster while the guest's draft is still held, put
+  // the draft's agent back so it is what complete_membership() sends (the guest's answers are never lost).
+  if(!cascades.length && oafPendingDraft){
+    try{ oneAgentCommit(oafPendingDraft); }catch(e){ console.warn("Cascade: restoring the onboarding draft failed", e); }
+  }
   const agents=cascades.map(c=>{
     const row=window.CascadeShape.cascadeToRow(c);
     return { id:row.id, name:row.name, criteria:row.criteria, alert_moments:row.alert_moments, active:row.active };
@@ -29387,6 +29392,9 @@ function afterSignIn(){
   // flag claims — the account itself is the authority here (CAS-186, above). Straight into the flow that
   // builds its first agents; membStartWork() commits the roster, lands on Watch, and applies any pending
   // deep link once onboarding genuinely finishes.
+  // CAS-2076: a brand-new member whose guest onboarding is still waiting to be saved (membStartWork's own
+  // complete_membership() call, which lands on Watch) is not an empty account — never restart onboarding on them.
+  if(oafPendingDraft || onbMembershipInFlight) return;
   logEvent("signin_empty_account");
   flowStart();
 }
@@ -30442,6 +30450,10 @@ function acctFetchKeepalive(init){
     // catalogue, so this runs unconditionally rather than behind the accountActive() gate.
     pollCatalogue();
     if(!accountActive()) return;
+    // CAS-2076: between a new member's code being confirmed and complete_membership() resolving, `cascades` holds
+    // the guest's onboarding draft and the account holds nothing yet — a return-to-tab pull here replaced the draft
+    // with the empty account (replaceCascades([])), so the RPC created an account with no agent and onboarding restarted.
+    if(onbMembershipInFlight) return;
     // CAS-1217: two devices each holding their own `cascades` UI array (not just the shared acctStore
     // mirror) only converged on a cold start or sign-in before that ticket — see reconcileCascadesOnReturn,
     // just below.

@@ -457,6 +457,9 @@ if(typeof window.CascadeAuth === "undefined"){
   // wholesale by oafOpen, so it is set through a setter; oneAgentBuildDraft/oneAgentCommit are the app's own.
   oneAgentBuildDraft, oneAgentCommit, ONE_AGENT_SETUP_STYLES, oamMigrateReleasesV5,
   setOafState(v){ oafState = v; },
+  // CAS-2076: the held guest draft, and the sign-in arrival that must not restart onboarding while it is held.
+  get oafPendingDraft(){ return oafPendingDraft; }, setOafPendingDraft(v){ oafPendingDraft = v; },
+  afterSignIn, get flowOn(){ return flowOn; }, oafIsOpen,
   cascadeToRow: c => window.CascadeShape.cascadeToRow(c),
   get onbFlow(){ return onbFlow; },
   get flowKind(){ return flowKind; },

@@ -155,6 +155,13 @@ test.describe.serial("real site: every app area", () => {
     await page.waitForFunction(() => window.CascadeAuth.status === "signed-in", null, { timeout: 60_000 });
     await page.waitForFunction(() => document.querySelectorAll("#groups .card, #groups .stub").length > 0, null, { timeout: 60_000 });
     listsAtStart = await page.evaluate(() => cascades.map(c => c.name).join("|"));
+    // CAS-2076: after sign-up the member LANDS in the app (onboarding is not restarted) and the guest's agent was SAVED to the account.
+    expect(await page.evaluate(() => !!document.querySelector("#oafScreen.open")), "SIGNUP: onboarding restarted after the code was accepted").toBe(false);
+    expect(listsAtStart.length, "SIGNUP: the new member landed with no lists").toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(async () => {
+      const r = await window.CascadeAuth.client.from("cascades").select("id", { count: "exact", head: true });
+      return r.error ? -1 : (r.count || 0);
+    }), { message: "SIGNUP: the account has no saved cascade 30s after sign-up", timeout: 30_000, intervals: [2_000] }).toBeGreaterThan(0);
   });
 
   test.afterAll(async () => {
