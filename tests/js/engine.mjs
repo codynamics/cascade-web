@@ -439,6 +439,8 @@ if(typeof window.CascadeAuth === "undefined"){
   // window-assigned (or plain) wire code alongside it; onbDraftModeOn is reassigned wholesale by flowStart/
   // flowStop/membCompleteNewMembership, so it's exposed through a getter/setter like flowKind elsewhere here.
   membCompleteNewMembership, membNeedsEmail,
+  // CAS-2075: a test shortens the bounded waits instead of sleeping for the real 15s / 30s.
+  setMembWaits(fanoutMs, rpcMs){ membFanoutWaitMs=fanoutMs; membRpcWaitMs=rpcMs; },
   get onbDraftModeOn(){ return onbDraftModeOn; },
   setOnbDraftModeOn(v){ onbDraftModeOn=!!v; },
   get onbMembershipInFlight(){ return onbMembershipInFlight; },

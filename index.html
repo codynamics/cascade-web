@@ -28045,6 +28045,14 @@ async function membStartWork(viaNewSignup){
 // signed-in save already pushes (cascadeToRow for an agent; userPrefsRow/prefsRow, minus user_id, for
 // prefs/notify) rather than re-deriving them. Returns 'created'/'account_exists' on success, 'error' (the
 // draft kept in memory, nothing sent) otherwise.
+// CAS-2075: resolves with `p`'s value, or with/rejects as `timeoutVal` after `ms` (rejects Error(timeoutVal) if a string).
+let membFanoutWaitMs=15000, membRpcWaitMs=30000;
+function membBounded(p, ms, timeoutVal){
+  return new Promise((resolve, reject)=>{
+    const t=setTimeout(()=>typeof timeoutVal==="string" ? reject(new Error(timeoutVal)) : resolve(timeoutVal), ms);
+    Promise.resolve(p).then(v=>{ clearTimeout(t); resolve(v); }, e=>{ clearTimeout(t); reject(e); });
+  });
+}
 async function membCompleteNewMembership(){
   const auth=window.CascadeAuth, client=auth && auth.client, CP=window.CascadePersistence;
   if(!client || !CP){
@@ -28066,10 +28074,11 @@ async function membCompleteNewMembership(){
   });
   let outcome="error", errMsg=null;
   try{
-    const { data, error } = await client.rpc("complete_membership", { p:{ agents, prefs:prefsFields, notify:notifyFields } });
+    // CAS-2075: bounded — a call that never answers must end in the retry error below, not an endless spinner.
+    const { data, error } = await membBounded(client.rpc("complete_membership", { p:{ agents, prefs:prefsFields, notify:notifyFields } }), membRpcWaitMs, "timeout");
     if(error) errMsg=error.message;
     else outcome=data;
-  }catch(e){ errMsg=(e&&e.message)||String(e); }
+  }catch(e){ errMsg=(e&&e.message)==="timeout" ? "Setting up your account is taking too long — check your connection and try again." : ((e&&e.message)||String(e)); }
   onbMembershipInFlight=false;
   if(outcome!=="created" && outcome!=="account_exists"){
     membEmailError(errMsg||"Could not save your account — check your connection and try again.");
@@ -28077,7 +28086,13 @@ async function membCompleteNewMembership(){
   }
   if(outcome==="account_exists") discardOnbDraft();   // AC: an existing account is never merged with a draft
   onbDraftModeOn=false;   // membership is settled either way — ordinary save/sync resumes from here
-  await CP.fireAccountFanout("membership-complete");
+  // CAS-2075: the account exists now; the fan-out only loads/flushes its data. It used to be awaited whole, and a
+  // new account whose agent admits every scored film (CAS-2074) queues thousands of agent_films rows flushed in
+  // serial batches, so the Membership screen sat on "Setting up your account…" for the whole flush. Wait a bounded
+  // time, then let the fan-out finish in the background (the boot path already lists before it settles).
+  const fanout=CP.fireAccountFanout("membership-complete");
+  fanout.catch(e=>console.warn("Cascade: membership fan-out failed", e));
+  await membBounded(fanout, membFanoutWaitMs, null).catch(()=>{});
   if(outcome==="account_exists") toast("You already have a Cascade account — you're signed in.");
   return outcome;
 }
