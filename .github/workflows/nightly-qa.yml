@@ -4,15 +4,17 @@ name: Nightly QA (CAS-1557)
 # Runs every suite against the `staging` branch once a night, in the `staging` GitHub environment (never the live one)
 # and raises one Jira ticket per failing item that has no open `Nightly QA:` ticket (qa/nightly_tickets.py).
 # Not part of the push gate. A green night: the run summary says so and nothing else happens. No email.
-# GitHub cron is UTC and best effort: 15:00 UTC is 02:00 Sydney during daylight saving (03:00 in winter).
+# GitHub cron is UTC and best effort: 15:17 UTC is 02:17 Sydney during daylight saving (03:17 in winter).
+# CAS-2078: minute 17, not 0 - GitHub delays or drops events on the hour (8-9 Dec runs started 10-13 h late).
+# The scheduler Worker backstop now dispatches at 02:30 Sydney, after this cron.
 # CAS-1790: GitHub dropped or delayed the cron (7-8 h late on 26-29 Nov, absent on 30 Nov). The Cloudflare scheduler
-# Worker (cloudflare/scheduler, the same one that dispatches uptime.yml) now also dispatches this workflow at 02:00
-# Sydney; the cron stays as a fallback. The `guard` job makes a second start the same UTC night a no-op: the
+# Worker (cloudflare/scheduler, the same one that dispatches uptime.yml) now also dispatches this workflow at 02:30
+# Sydney (CAS-2078); the cron stays as a fallback. The `guard` job makes a second start the same UTC night a no-op: the
 # earliest non-cancelled run of the night does the work, any later scheduled/scheduler run skips every job.
 
 on:
   schedule:
-    - cron: "0 15 * * *"
+    - cron: "17 15 * * *"
   workflow_dispatch:
     inputs:
       ref:

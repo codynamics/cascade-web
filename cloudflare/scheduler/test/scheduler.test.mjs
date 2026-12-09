@@ -74,10 +74,11 @@ for (const { name, date, offset } of SIDES) {
     assert.deepEqual(labels(at(0, 55)), []);
   });
 
-  test(`${name}: 02:00 dispatches nightly-qa.yml once (CAS-1790); 01:55 and 02:05 do not`, () => {
-    assert.deepEqual(labels(at(2, 0)), ["nightly-qa.yml"]);
-    assert.deepEqual(labels(at(2, 5)), []);
-    assert.deepEqual(labels(at(1, 55)), []);
+  test(`${name}: 02:30 dispatches nightly-qa.yml once (CAS-1790, CAS-2078); 02:25 and 02:35 do not`, () => {
+    assert.deepEqual(labels(at(2, 30)), ["nightly-qa.yml"]);
+    assert.deepEqual(labels(at(2, 35)), []);
+    assert.deepEqual(labels(at(2, 25)), []);
+    assert.deepEqual(labels(at(2, 0)), []);
   });
 
   test(`${name}: 03:00 dispatches alerts.yml phase=find once; 02:55 and 03:05 do not`, () => {
