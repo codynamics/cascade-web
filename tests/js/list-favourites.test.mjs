@@ -122,3 +122,25 @@ test("CAS-1690 AC1h: All on turns Off genres to Include and keeps Favourites; Al
   E.window.oamAllOff();
   assert.deepEqual({ ...E.oamDraft.picks }, {});
 }));
+
+test("CAS-2074: Cinema releases lists a below-Top-25% film on Include as on Favourite; Off still excludes it", () => {
+  const c = criteriaWith({ Drama:{ bar:E.oneBarForTopPct("Drama", 25), al:NO_AL } });
+  const m = filmScoring("Drama", 50);
+  const releases = moodWith({ id:"releases", styles:[], favs:[] });
+  assert.equal(E.oamFilmMeetsMoodRules(m, releases, c), true, "Include has no floor, whatever the agent's stored bar");
+  assert.equal(E.oamFilmMeetsMoodRules(m, { ...releases, favs:["Drama"] }, c), true);
+  c.styles.Drama.bar = null;
+  assert.equal(E.oamFilmMeetsMoodRules(m, releases, c), false, "Off lists nothing");
+});
+
+test("CAS-2074: switching Cinema releases from Favourite to Include drops the list's Favourite and adds no alerts", () => withV2Agent(c => {
+  const al = { cinema:false, rent:true, stream:false };
+  c.styles.Action = { bar:50, al:{ ...al }, fav:true };
+  E.window.openOamMoodSheetFor("releases");
+  E.oamDraft.picks.Action = "incl";
+  E.window.oamSaveMoodFromSheet();
+  const saved = E.oamMoodsListReal().find(m => m.id === "releases");
+  assert.equal(E.oamMoodGenreState(saved, c, "Action"), "incl");
+  assert.equal(c.styles.Action.bar, E.oneBarForTopPct("Action", 100));
+  assert.deepEqual({ ...c.styles.Action.al }, al, "alerts untouched");
+}));

@@ -52,17 +52,18 @@ test("ONBV2-C02: Me list mirrors onboarding (Off/Include/Favourite) at Best 80; 
   assert.equal(moodOf(none, "family"), undefined, "no Family list when kids are off");
 });
 
-test("ONBV2-C04 (CAS-2044): Cinema releases' genres are every genre Favourite, whatever onboarding chose", () => {
+test("ONBV2-C04 (CAS-2074): Cinema releases starts every genre Include; only onboarding Favourites are Favourite and carry alerts", () => {
   const E = loadEngine();
   const [g0, g1, g2] = E.ONE_AGENT_SETUP_STYLES;
   const d = draftFor(E, {favs: [g0], off: [g2]});
-  const anyAlert = s => Object.values(s.al).some(Boolean);
+  const r = moodOf(d, "releases"), c = {styles: d.styles};
   E.ONE_AGENT_SETUP_STYLES.forEach(g => {
-    assert.equal(d.styles[g].fav, true, g + " is Favourite");
-    assert.equal(d.styles[g].al.cinema && d.styles[g].al.rent && d.styles[g].al.stream, true, g + " alerts in every picked window");
+    assert.equal(E.oamMoodGenreState(r, c, g), g === g0 ? "fav" : "incl", g);
+    assert.equal(Object.values(d.styles[g].al).some(Boolean), g === g0, g + " alerts only when Favourite");
+    if(g !== g0) assert.equal(d.styles[g].bar, E.oneBarForTopPct(g, 100), g + " bar is every scored film");
   });
   const none = draftFor(E, {});
-  assert.equal(Object.values(none.styles).every(s => s.fav && anyAlert(s)), true, "no onboarding favourites: still every genre Favourite");
+  assert.equal(Object.values(none.styles).some(s => s.fav || Object.values(s.al).some(Boolean)), false, "no onboarding favourites: none Favourite, no alerts");
   const me = moodOf(d, "me");
   assert.equal(JSON.stringify(me.favs), JSON.stringify([g0]), "Me still mirrors onboarding exactly");
   assert.ok(!me.styles.includes(g2), "a genre Off in onboarding is still Off on Me");

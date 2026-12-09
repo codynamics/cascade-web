@@ -67,7 +67,7 @@ test("CAS-1593 (CAS-1690) AC1d: saving Latest and Best writes the agent — Incl
   E.window.openOamMoodSheetFor("releases");
   E.oamDraft.picks.Action = "incl";
   E.window.oamSaveMoodFromSheet();
-  assert.equal(c.styles.Action.bar, E.oneBarForTopPct("Action", 25));
+  assert.equal(c.styles.Action.bar, E.oneBarForTopPct("Action", 100));
   assert.deepEqual({ ...c.styles.Action.al }, NO_AL, "Include does not change the alerts");
 
   E.window.openOamMoodSheetFor("releases");
@@ -75,7 +75,7 @@ test("CAS-1593 (CAS-1690) AC1d: saving Latest and Best writes the agent — Incl
   delete E.oamDraft.picks.Action;
   E.window.oamSaveMoodFromSheet();
   assert.equal(c.styles.Action.bar, null);
-  assert.equal(c.styles.Action.lastBar, E.oneBarForTopPct("Action", 25));
+  assert.equal(c.styles.Action.lastBar, E.oneBarForTopPct("Action", 100));
 }));
 
 test("CAS-1593 (CAS-1690): Save writes levels:null and nothing reads a stored levels", () => withV2Agent(c => {

@@ -16466,7 +16466,7 @@ const HELP_ARTICLES = [
      + BADGE_FILTER_OPTS.map(opt=>`${TENT_BADGE[opt.key].ico} ${TENT_BADGE[opt.key].label} — ${opt.descriptor()}`).join("\n\n")},
   {slug:"setting-the-bar", title:"Setting the bar", refs:["#watchSheet","#wwScreen"],
    summary:"How a list decides which films are good enough, and the Best 20-80 cap.",
-   body:"There's no minimum-score dial to drag. A list sets its bar through its genres: open a list (tap the switch icon on the list chip) and each genre is Off, Include or Favourite. Include lists a genre's top 25% by Cascade score; Favourite lists every scored film in that genre, and nudges your favourites up the order a little.\n\nHow many and in what order caps each stage: choose All or Best 20, 40, 60 or 80, sorted by Score, Release date or A–Z. Best 40 by score keeps the 40 highest-scoring films in each stage (Upcoming, In cinema, Rental, Streaming). More filters narrows a list further — ages, which films, awards and how far back a film was released.\n\nChange any of these and the list is re-checked straight away — no refresh needed. A film that no longer qualifies drops out; one that now does appears. (A film you've set Watch On for yourself by hand is protected from this — see “Watch On and overrides”.) Which windows a list can reach at all is set account-wide in Status tracking."},
+   body:"There's no minimum-score dial to drag. A list sets its bar through its genres: open a list (tap the switch icon on the list chip) and each genre is Off, Include or Favourite. Include lists a genre's top 25% by Cascade score; Favourite lists every scored film in that genre, and nudges your favourites up the order a little. In Cinema releases, Include lists every film in the genre.\n\nHow many and in what order caps each stage: choose All or Best 20, 40, 60 or 80, sorted by Score, Release date or A–Z. Best 40 by score keeps the 40 highest-scoring films in each stage (Upcoming, In cinema, Rental, Streaming). More filters narrows a list further — ages, which films, awards and how far back a film was released.\n\nChange any of these and the list is re-checked straight away — no refresh needed. A film that no longer qualifies drops out; one that now does appears. (A film you've set Watch On for yourself by hand is protected from this — see “Watch On and overrides”.) Which windows a list can reach at all is set account-wide in Status tracking."},
   {slug:"the-cascade", title:"The cascade", refs:["#wwScreen"],
    summary:"Cinema to rent to stream, and how Status tracking decides which windows Cascade follows.",
    body:"A film moves through the same four windows in order: Cinema, Premium, Rent, then Stream. That order is the whole idea behind the name — a film cascades down through them over time, and Cascade follows it through whichever windows you've switched on.\n\nYou choose those windows once, for the whole account, in Status tracking: a window that's on is both listed and alerted. Turn one off and nothing is listed or alerted for it, whatever a list's own settings say. Once a film qualifies for a list, it stays there as it moves on from window to window — it doesn't have to clear a fresh bar each time."},
@@ -21978,6 +21978,7 @@ function oamMoodFavs(mood, c){
 }
 // CAS-1690: each genre in a list is "off", "incl" (Include: the genre's top 25%) or "fav" (Favourite: every scored
 // film of the genre, and +5 in list ordering). Latest and Best's on/off IS the agent's (oaBar != null).
+// CAS-2074: in Cinema releases (Latest and Best) Include lists every scored film of the genre too.
 const OAM_INCLUDE_PCT=25;
 const OAM_FAV_BOOST=5;
 function oamMoodGenreState(mood, c, g){
@@ -21994,11 +21995,12 @@ function oamMoodStyles(mood, c){
   return ALL_GENRES.filter(g=>oamMoodGenreState(mood, c, g)!=="off");
 }
 // The bar actually applied to a style inside this mood. Include = the genre's top 25% (oneBarForTopPct, so
-// admission and display can never disagree); Favourite = no floor (every scored film); Off = null.
+// admission and display can never disagree); Favourite, and Include in Cinema releases (CAS-2074) = no floor
+// (every scored film); Off = null.
 function oamMoodBarFor(mood, c, style){
   const st=oamMoodGenreState(mood, c, style);
   if(st==="off") return null;
-  if(st==="fav") return 0;
+  if(st==="fav" || oamMoodIsReleases(mood)) return 0;
   return oneBarForTopPct(style, OAM_INCLUDE_PCT);
 }
 function oamFilmAge(m){ return AGE_RATING_CANON[m.age_rating] || m.age_rating; }
@@ -22056,9 +22058,11 @@ function oamFilmMeetsMoodRules(m, mood, c){
   // score gate — the agent's bar must not still hold back a genre the override RAISES. Every other agent
   // gate (blocked, watched, services, combos marked never, unscored films) still applies.
   // CAS-1593: every list except Latest and Best owns its genres and levels, so the agent's own bar (and its
-  // genre on/off) no longer gates — build the gate with every genre's bar at 0. Latest and Best keeps the agent gate.
-  const gateC = oamMoodIsReleases(mood) ? admitC : {...admitC, styles:Object.fromEntries(ALL_GENRES.map(g=>{
+  // genre on/off) no longer gates — build the gate with every genre's bar at 0. Latest and Best keeps the agent's
+  // on/off, but CAS-2074: not its score bar — a genre that is on lists every scored film.
+  const gateC = {...admitC, styles:Object.fromEntries(ALL_GENRES.map(g=>{
     const s=(admitC.styles||{})[g];
+    if(oamMoodIsReleases(mood) && !(s && s.bar!=null)) return [g, s];
     return [g, {...(s||{al:{}}), bar:0}];
   }))};
   if(!matchesCriteriaOneAgent(m, oamMoodSkipsMyServices(mood) ? {...gateC, myServices:false} : gateC, false)) return false;
@@ -22485,7 +22489,9 @@ function renderOamMoodSheetBody(){
       <div class="oamprimbox">
       <div class="mpanel">
         <section class="mgenre">
-          <p class="oamgenreintro oamlvlintro">Favourites come first in this list and include more of their films. Off leaves a genre out.</p>
+          <p class="oamgenreintro oamlvlintro">${d.editingId==="releases"
+            ? "Favourites come first in this list. Off leaves a genre out. In Cinema releases, Include lists every film in the genre."
+            : "Favourites come first in this list and include more of their films. Off leaves a genre out."}</p>
           <div class="oamallbtns"><button type="button" onclick="oamAllOn()">All on</button><button type="button" onclick="oamAllOff()">All off</button></div>
           ${oafFavLegendHTML()}
           <div class="favgrid oamfavgrid" id="oamFavGrid">${oafFavGridCellsHTML(d.picks)}</div>
@@ -22596,8 +22602,8 @@ function oamMoodFromDraft(d){
 }
 // CAS-1690: Latest and Best's ticks and favourites ARE the agent's genre on/off and bars (alerts follow it), so
 // saving it writes the agent in the same save. Off: the switch-off oaToggleStyleOn does (lastBar/lastAl kept, bar
-// null). Include: bar = the genre's top 25%. Favourite: bar = every scored film, all three alerts on. Include and
-// Off leave st.al alone.
+// null). Include: bar = every scored film (CAS-2074). Favourite: bar = every scored film, all three alerts on.
+// Include and Off leave st.al alone.
 function oamWriteAgentFromMood(mood, d){
   const c=oneAgentCriteria(); if(!c) return;
   c.styles=c.styles||{};
@@ -22608,7 +22614,7 @@ function oamWriteAgentFromMood(mood, d){
       st.bar=oneBarForTopPct(g, 100);
       st.al={cinema:true, rent:true, stream:true};
     } else if(pick==="incl"){
-      st.bar=oneBarForTopPct(g, OAM_INCLUDE_PCT);
+      st.bar=oneBarForTopPct(g, 100);
     } else if(st.bar!=null){
       st.lastBar=st.bar; st.lastAl={...(st.al||{})}; st.bar=null;
     }
@@ -23354,14 +23360,13 @@ function oneAgentBuildDraft(){
   const windows = oafActiveWindows();
   const styles={};
   ONE_AGENT_SETUP_STYLES.forEach(s=>{
-    // CAS-2044 (supersedes CAS-1701 for Cinema releases): every genre is Favourite whatever the member chose.
-    const pick = "fav";
-    // CAS-1701: an unmarked genre is still ON for the agent (✓ bar 80, no alerts) — Cinema releases' ticks ARE the
-    // agent's, and onboarding Off has no effect on that list. Me's own Off comes from who.picks, not from here.
+    // CAS-2074 (supersedes CAS-2044): every genre starts on Include in Cinema releases (every scored film, no
+    // alerts); only the onboarding favourites are Favourite. Onboarding Off has no effect on that list — its ticks
+    // ARE the agent's. Me's own Off comes from who.picks, not from here.
+    const fav = oafState.favs[s]==="fav";
     const al={};
-    if(!pick){ ONE_AGENT_WINDOWS.forEach(w=>{ al[w.key]=false; }); styles[s]={bar:80, al}; return; }
-    ONE_AGENT_WINDOWS.forEach(w=>{ al[w.key] = windows.some(x=>x.key===w.key) && pick==="fav"; });
-    styles[s] = pick==="fav" ? {bar:60, al, fav:true} : {bar:80, al};
+    ONE_AGENT_WINDOWS.forEach(w=>{ al[w.key] = fav && windows.some(x=>x.key===w.key); });
+    styles[s] = fav ? {bar:60, al, fav:true} : {bar:oneBarForTopPct(s, 100), al};
   });
   // CAS-1368: a genre switched on for Date night/Family that isn't already on turns on, no alerts — ✓ at
   // bar 80, ♥ at bar 60 (Lee, 13 Nov: the same two levels as the favourites screen) — and never overrides a
