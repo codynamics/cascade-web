@@ -23335,6 +23335,9 @@ function oneAgentStarterMoods(who, ages){
     const me=list[1];
     me.show="80"; me.styles=picked; me.favs=picked.filter(g=>who.picks[g]==="fav");
     list[0].years=1;
+    // CAS-2077: Cinema releases is created sorted by Release date (newest first), through the list's own Sort
+    // setting (sortChosen makes moodSort honour the stored value), so the member can still change it.
+    list[0].sort="release"; list[0].sortChosen=true;
   }
   // Lee, 14 Nov: a mood for the streaming service they use most (named after it, default agent settings), and
   // one for each favourite actor/director (a keyword mood on their name). Ids are fixed so the Watch tutorial

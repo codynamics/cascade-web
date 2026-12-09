@@ -87,3 +87,14 @@ test("ONBV2-C03: existing accounts migrate - default Latest and Best becomes Cin
   const c = E.oamMigrateReleasesV5(b);
   assert.deepEqual(c, b, "a record already at 5 is left alone");
 });
+
+test("CAS-2077 AC1/AC3: new Cinema releases is stored sorted by Release date; Me's sort is unchanged", () => {
+  const E = loadEngine();
+  const d = draftFor(E, {favs: [E.ONE_AGENT_SETUP_STYLES[0]]});
+  const r = moodOf(d, "releases"), me = moodOf(d, "me");
+  assert.equal(r.sort, "release", "stored sort = release date");
+  assert.equal(r.sortChosen, true, "the list's own Sort setting is honoured");
+  assert.equal(E.moodSort(r), "release");
+  assert.notEqual(me.sort, "release", "Me keeps its sort");
+  assert.ok(!me.sortChosen);
+});
