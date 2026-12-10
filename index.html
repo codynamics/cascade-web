@@ -22126,19 +22126,28 @@ function oamOrderScore(m, c, mood){
 // Show cap — All/Best 20/40/60/80 by oamOrderScore, applied AFTER membership, once per stage.
 // Lee, 2026-11-20: Best N is a hard MAXIMUM of N films in each stage (Upcoming, In cinema, Rental,
 // Streaming) — `rows` is only ever one stage's pool (oamStagePool), so one cut here is one stage's cap.
-// Every film counts: watched films, Rental soon films and starred films all spend a slot (this retires
-// CAS-1369's "watched doesn't count", CAS-1375's "Rental soon on top" and the starred-on-top exemption).
+// Lee, 10 Dec 2026: unwatched films spend the slots; watched films never do (reinstates CAS-1369's rule).
+// Rental soon and starred films are not exempt: an unwatched starred film is pinned and still spends a slot.
 // Hand-added and starred films are explicit picks, so they are kept first; the remaining slots go to the
 // best of the rest by score. Only a film held open by an action in progress (heldThisTab) can briefly sit
 // above N, so a card never vanishes under the person's finger.
 function oamApplyShowCap(rows, mood, c, heldThisTab){
   const n = OAM_SHOW_N[mood.show] || null;
   if(n==null) return rows;
+  // Lee, 10 Dec 2026: Best N counts UNWATCHED films only — "I want 40 and I've seen 10, so give me 10 new ones".
+  // A watched film (taggedOut) never spends a slot; with Include watched on it keeps its place in the order
+  // when it scores at or above the last unwatched film kept, so the watched rows sit among the N, not after them.
+  // Hand-added and starred films are still kept first and, when unwatched, still spend a slot.
+  const byScore=(a,b)=>{ const d=oamOrderScore(b,c,mood)-oamOrderScore(a,c,mood); return d!==0 ? d : a.tmdb_id-b.tmdb_id; };
   const pinned=rows.filter(m=>oamShowCapPinned(m, mood));
-  const rest=rows.filter(m=>!oamShowCapPinned(m, mood))
-    .sort((a,b)=>{ const d=oamOrderScore(b,c,mood)-oamOrderScore(a,c,mood); return d!==0 ? d : a.tmdb_id-b.tmdb_id; });
-  const ranked=rest.slice(0, Math.max(0, n-pinned.length));
-  const keep=new Set([...pinned, ...ranked].map(m=>m.tmdb_id));
+  const rest=rows.filter(m=>!oamShowCapPinned(m, mood)).sort(byScore);
+  const unwatched=rest.filter(m=>!taggedOut(m));
+  const slots=Math.max(0, n-pinned.filter(m=>!taggedOut(m)).length);
+  const ranked=unwatched.slice(0, slots);
+  const cutAll=ranked.length>=unwatched.length;
+  const cut=ranked.length ? oamOrderScore(ranked[ranked.length-1], c, mood) : Infinity;
+  const watchedKept=rest.filter(m=>taggedOut(m) && (cutAll || oamOrderScore(m, c, mood)>=cut));
+  const keep=new Set([...pinned, ...ranked, ...watchedKept].map(m=>m.tmdb_id));
   rows.forEach(m=>{ if(heldThisTab.has(m.tmdb_id)) keep.add(m.tmdb_id); });
   return rows.filter(m=>keep.has(m.tmdb_id));
 }
@@ -22726,8 +22735,8 @@ function oamWilStageView(mood, stageKey, c){
     rank(id){
       if(!rankOf){
         rankOf=new Map();
-        const pinnedN=preSheetRows.filter(x=>oamShowCapPinned(x, mood)).length;
-        preSheetRows.filter(x=>!oamShowCapPinned(x, mood))
+        const pinnedN=preSheetRows.filter(x=>oamShowCapPinned(x, mood) && !taggedOut(x)).length;   // watched films never spend a slot
+        preSheetRows.filter(x=>!oamShowCapPinned(x, mood) && !taggedOut(x))
           .sort((a,b)=>{ const d=oamOrderScore(b,c,mood)-oamOrderScore(a,c,mood); return d!==0 ? d : a.tmdb_id-b.tmdb_id; })
           .forEach((x,i)=>rankOf.set(x.tmdb_id, pinnedN+i+1));
       }
@@ -22905,7 +22914,7 @@ function oamWilStageKeyFor(m){
 function oamWilRankInMood(m, mood, c, stageKey){
   const n=OAM_SHOW_N[mood.show]; if(n==null) return null;
   // Same order as oamApplyShowCap: hand-added and starred films take the first slots, then everything
-  // else — watched and Rental soon films included — by score.
+  // else by score; watched films never spend a slot (CAS-2082).
   const view=oamWilStageView(mood, stageKey, c); if(!view) return null;
   const rank=view.rank(m.tmdb_id);
   return rank==null ? null : {rank, n};

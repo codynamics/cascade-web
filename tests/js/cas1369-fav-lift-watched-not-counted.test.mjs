@@ -128,30 +128,55 @@ test("the Best-N cut is by the shown score: a ♥ film below every decoy is cut"
 
 // ---- 3. Watched films don't spend a Best-N slot ----------------------------------------------------------
 
-// Lee, 2026-11-20: Best N is a hard maximum per stage — watched films spend a slot like any other film.
-test("Best N is a hard maximum: a Best 40 mood with watched:true lists exactly 40, watched films included by score", () => {
+// Lee, 10 Dec 2026 (CAS-2082): Best N counts UNWATCHED films only; watched films never spend a slot.
+test("CAS-2082: Best 40 of 50 unwatched lists 40; top 10 watched + Include watched on -> 50 rows (40 unwatched + 10 watched)", () => {
   const c = oneAgent({ styles: { Action: styleOn(1, { fav:false }) } });
   const mood = moodWith({ show:"40", watched:true });
   const films = Array.from({ length:50 }, (_, i) => scoredFilm(["Action"], 99 - i));
+  withWatched([], () => {
+    assert.equal(E.oamApplyShowCap(films, mood, c, new Set()).length, 40, "all unwatched: 40");
+  });
   const watchedIds = films.slice(0, 10).map(m => m.tmdb_id);
   withWatched(watchedIds, () => {
     const kept = E.oamApplyShowCap(films, mood, c, new Set());
-    assert.equal(kept.length, 40, "never more than 40");
-    const keptIds = new Set(kept.map(m => m.tmdb_id));
-    films.slice(0, 40).forEach(m => assert.ok(keptIds.has(m.tmdb_id), "the 40 best by score, watched or not"));
+    assert.equal(kept.length, 50, "10 watched + 40 unwatched");
+    assert.equal(kept.filter(m => !watchedIds.includes(m.tmdb_id)).length, 40);
+    watchedIds.forEach(id => assert.ok(kept.some(m => m.tmdb_id === id), "watched film keeps its place"));
   });
 });
 
-test("Best N: oamWilRankInMood counts a watched film ahead of the target", () => {
+test("CAS-2082: Include watched off -> 40 rows, all unwatched (the watched filter removes watched rows before the cut)", () => {
+  const c = oneAgent({ styles: { Action: styleOn(1, { fav:false }) } });
+  const mood = moodWith({ show:"40", watched:false });
+  const films = Array.from({ length:50 }, (_, i) => scoredFilm(["Action"], 99 - i));
+  const watchedIds = films.slice(0, 10).map(m => m.tmdb_id);
+  const unwatchedPool = films.filter(m => !watchedIds.includes(m.tmdb_id));
+  withWatched(watchedIds, () => {
+    const kept = E.oamApplyShowCap(unwatchedPool, mood, c, new Set());
+    assert.equal(kept.length, 40);
+  });
+});
+
+test("CAS-2082: fewer unwatched films than N -> all of them plus every watched film", () => {
+  const c = oneAgent({ styles: { Action: styleOn(1, { fav:false }) } });
+  const mood = moodWith({ show:"40", watched:true });
+  const films = Array.from({ length:30 }, (_, i) => scoredFilm(["Action"], 99 - i));
+  const watchedIds = films.slice(0, 5).map(m => m.tmdb_id);
+  withWatched(watchedIds, () => {
+    assert.equal(E.oamApplyShowCap(films, mood, c, new Set()).length, 30);
+  });
+});
+
+test("CAS-2082: oamWilRankInMood does not count a watched film ahead of the target", () => {
   const decoys = Array.from({ length:39 }, (_, i) => scoredFilm(["Action"], 99 - i*2));
   const target = scoredFilm(["Action"], 20);
   const watchedAhead = scoredFilm(["Action"], 50);
   const c = oneAgent({ styles: { Action: styleOn(1, { fav:false }) } });
-  const mood = moodWith({ show:"40", watched:true, favs:["Action"] });   // CAS-1690: Favourite = every scored film (the retired "All")
+  const mood = moodWith({ show:"40", watched:true, favs:["Action"] });
   withMoviesAndMoods(c, [...decoys, target, watchedAhead], [mood], () => {
     withWatched([watchedAhead.tmdb_id], () => {
       assert.equal(E.filmInOneAgentMood(target, mood, c), true);
-      assert.match(E.oamWilCase(target, c).sentence, /ranks 41st, below its best 40/);
+      assert.doesNotMatch(E.oamWilCase(target, c).sentence, /below its best 40/, "target is the 40th unwatched film, so it is shown");
     });
   });
 });
