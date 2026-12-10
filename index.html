@@ -6042,7 +6042,7 @@ bootMark("t_movies");   // CAS-1985
 // focus triggers via pollCatalogue), never frozen at build. window_dates/cinema_date are plain AU release-
 // calendar dates, so this reads the browser's local date fields rather than toISOString()'s UTC one —
 // Sydney is UTC+10/+11, so for hours every AU morning a UTC "today" is still yesterday there.
-let BUILD_DATE = "2026-12-09";
+let BUILD_DATE = "2026-12-10";
 const localToday = () => { const d=new Date();
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 let TODAY = localToday();
