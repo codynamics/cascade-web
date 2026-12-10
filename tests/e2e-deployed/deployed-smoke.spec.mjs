@@ -58,12 +58,12 @@ function admin(){
 }
 
 /** Delete the QA account (and what it created) if it exists. Runs before and after the run. */
-async function cleanUp(){
+async function cleanUp(email = QA_EMAIL){
   const a = admin();
   for(let p = 1; p <= 20; p++){
     const { data, error } = await a.auth.admin.listUsers({ page: p, perPage: 200 });
     if(error) throw new Error(`clean-up: listUsers failed: ${error.message}`);
-    const u = data.users.find(x => (x.email || "").toLowerCase() === QA_EMAIL.toLowerCase());
+    const u = data.users.find(x => (x.email || "").toLowerCase() === email.toLowerCase());
     if(u){
       const del = await a.auth.admin.deleteUser(u.id);
       if(del.error) throw new Error(`clean-up: deleteUser failed: ${del.error.message}`);
@@ -103,7 +103,7 @@ function hopSummary(msg){
  * The 2-minute limit is the check. CAS-2068: when it passes, keep looking for up to 6 more minutes only to say why it
  * failed - LATE (arrived after Ns, with the hop times) or NOT DELIVERED (never arrived). Both still fail the test.
  */
-async function readSignInEmail(since){
+async function readSignInEmail(since, email = QA_EMAIL){
   const token = await graphToken();
   const limitAt = Date.now() + 2 * 60_000;
   const deadline = limitAt + 6 * 60_000;
@@ -113,7 +113,7 @@ async function readSignInEmail(since){
     const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(MAILBOX)}/messages?${q}`,
       { headers: { Authorization: `Bearer ${token}`, Prefer: 'outlook.body-content-type="text"' } });
     if(!r.ok) throw new Error(`Microsoft Graph mailbox read failed (${r.status}) - check the Mail.Read permission and the application access policy`);
-    const msg = (await r.json()).value.find(m => (m.toRecipients || []).some(t => (t.emailAddress.address || "").toLowerCase() === QA_EMAIL.toLowerCase()));
+    const msg = (await r.json()).value.find(m => (m.toRecipients || []).some(t => (t.emailAddress.address || "").toLowerCase() === email.toLowerCase()));
     if(msg){
       const hops = hopSummary(msg);
       const arrivedAfter = Math.round((Date.parse(msg.receivedDateTime) - since) / 1000);
@@ -147,10 +147,10 @@ function checkEmail(msg){
   return m[1];
 }
 
-async function fallbackCode(){
+async function fallbackCode(email = QA_EMAIL){
   // DEGRADED (mailbox secrets missing): the admin API mints a code, which skips the email system. Email checks are Blocked.
   const a = admin();
-  const { data, error } = await a.auth.admin.generateLink({ type: "magiclink", email: QA_EMAIL });
+  const { data, error } = await a.auth.admin.generateLink({ type: "magiclink", email });
   if(error) throw new Error(`fallback code failed: ${error.message}`);
   return data.properties.email_otp;
 }
@@ -366,6 +366,90 @@ test("real user on the deployed site", async ({ page }) => {
     // 7. clean up
     step("7 delete the test account");
     try{ await cleanUp(); }catch(e){ console.log(`[smoke] clean-up failed: ${e.message}`); results.cleanupError = e.message; }
+    finish();
+  }
+});
+
+// CAS-2081: the second sign-up path. A web guest confirms the sign-in code FIRST, lands on the invite-only screen, and only
+// then applies the promo code. Until complete_membership() has returned 'created' no account row may be written for the new
+// user (any notify_prefs/user_prefs row makes it answer 'account_exists' and drop the guest's whole onboarding draft, which
+// restarted Account setup). The first test above covers the promo-before-code path and must keep passing unchanged.
+const PROMO_AFTER_EMAIL = QA_EMAIL.replace("@", "-promoafter@");
+test("promo code applied after the sign-in code keeps the onboarding answers", async ({ page }) => {
+  step("P0 clean up any earlier promo-after-code account");
+  await cleanUp(PROMO_AFTER_EMAIL);
+  try{
+    await page.goto(URL_);
+    await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelector("#oafScreen.open") || document.querySelector("#splashCta"));
+    if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))){
+      try{ await page.locator("#splashCta").click({ timeout: 5000 }); }
+      catch(e){ if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) throw e; }
+    }
+    step("P1 first-run questions");
+    const cta = page.locator("#oafCta");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+    await cta.click();
+    await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
+    await page.locator('.agetile[data-val="18plus"]').click();
+    await cta.click();
+    await expect(page.locator("#oafSvcStores")).toBeVisible();
+    for(let i = 0; i < 20; i++){
+      if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) break;
+      const st = await page.evaluate(() => oafStep).catch(() => null);
+      if(st === "favourites" && await page.evaluate(() => oafFavCount() === 0)) await page.locator("#oafFavGrid .favcell .favtoggle").first().click();
+      else if(st === "topSvc") await page.locator("#oafTopSvcOpts .chip").first().click();
+      await cta.click();
+      await page.waitForTimeout(150);
+    }
+    await expect(page.locator("#membScreen.open")).toBeVisible();
+    // What the guest answered, as the app would save it. Compared with the database row below.
+    const draft = await page.evaluate(() => { const r = window.CascadePersistence.userPrefsRow(); return { sub: r.sub_services || [], store: r.store_services || [], agents: cascades.length }; });
+    expect(draft.agents, "DRAFT: the guest has no list before sign-up").toBeGreaterThan(0);
+
+    step("P2 sign up with email only (no promo code on this screen)");
+    await page.locator("#membEmail").fill(PROMO_AFTER_EMAIL);
+    const started = Date.now();
+    await page.locator(".membcta").click();
+    await expect(page.locator("#membCode"), "SIGNUP: no code box appeared - the site could not send a sign-in code").toBeVisible({ timeout: 60_000 });
+    const code = emailBlocked ? await fallbackCode(PROMO_AFTER_EMAIL) : checkEmail(await readSignInEmail(started, PROMO_AFTER_EMAIL));
+    await recordVerify(page);
+    await page.locator("#membCode").fill(code);
+    await page.locator(".membcta").click();
+
+    step("P3 invite-only screen, then apply the promo code");
+    await expect(page.locator("#membInviteMsg"), "INVITE: the invite-only screen did not appear after the code was confirmed").toBeVisible({ timeout: 60_000 });
+    await page.locator("#membPromoLink").click();
+    await page.locator("#membPromoCode").fill(PROMO);
+    await page.locator("#membPromoApply").click();
+    await expectMembershipClosed(page, "promo after code");
+    await expect(page.locator("#oafScreen.open"), "SIGNUP: Account setup restarted after the promo code was applied").toHaveCount(0);
+    await page.waitForFunction(() => document.querySelectorAll("#groups .card, #groups .stub").length > 0, null, { timeout: 60_000 });
+
+    step("P4 the account holds the onboarding answers");
+    const a = admin();
+    const { data: users } = await a.auth.admin.listUsers({ page: 1, perPage: 200 });
+    let uid = (users.users.find(u => (u.email || "").toLowerCase() === PROMO_AFTER_EMAIL.toLowerCase()) || {}).id;
+    expect(uid, "ACCOUNT: the test user was not found").toBeTruthy();
+    let prefs = null;
+    await expect.poll(async () => {
+      const r = await a.from("user_prefs").select("membership_completed_at, sub_services, store_services").eq("user_id", uid).maybeSingle();
+      prefs = r.data; return !!(prefs && prefs.membership_completed_at);
+    }, { message: "ACCOUNT: user_prefs.membership_completed_at was never set - complete_membership did not save the draft", timeout: 30_000 }).toBe(true);
+    expect(prefs.sub_services || [], "ACCOUNT: sub_services differ from what the guest answered").toEqual(draft.sub);
+    expect(prefs.store_services || [], "ACCOUNT: store_services differ from what the guest answered").toEqual(draft.store);
+    const { data: agents } = await a.from("cascades").select("id").eq("user_id", uid);
+    expect((agents || []).length, "ACCOUNT: the guest's list was not saved").toBeGreaterThan(0);
+
+    step("P5 a reload opens Watch, not Account setup");
+    await page.reload();
+    await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
+    await page.waitForFunction(() => window.CascadeAuth && window.CascadeAuth.status === "signed-in", null, { timeout: 60_000 });
+    await expect.poll(() => watchBusy(page), { timeout: 60_000 }).toBeGreaterThan(0);
+    await expect(page.locator("#oafScreen.open"), "RELOAD: Account setup opened after reload").toHaveCount(0);
+  } finally {
+    step("P6 delete the promo-after-code test account");
+    try{ await cleanUp(PROMO_AFTER_EMAIL); }catch(e){ console.log(`[smoke] clean-up failed: ${e.message}`); results.cleanupError = e.message; }
     finish();
   }
 });

@@ -30713,6 +30713,9 @@ function acctFetchKeepalive(init){
   // device's own in-memory values — CAS-1095's "never seed the server from a device" rule.
   async function loadNotifyPrefs(){
     const c=client(); if(!c||!accountActive()) return;
+    // CAS-2081: same hold as loadUserPrefs below. A missing row is bootstrap-inserted here, and ANY notify_prefs
+    // row makes complete_membership() answer 'account_exists' and discard the guest's whole onboarding draft.
+    if(onbMembershipInFlight) return;
     const ok = await window.CascadeAccountStore.acctLoad([{ table:"notify_prefs", pk:"user_id" }]);
     if(!ok){ recordSyncOutcome("notify_prefs", false, { message:"load failed" }); return; }
     recordSyncOutcome("notify_prefs", true);
@@ -32278,6 +32281,14 @@ function acctFetchKeepalive(init){
       return;
     }
     const c = client(); if(!c || !uid()) return;
+    // CAS-2081: no account row of any kind (notify_prefs, user_prefs, cascades, user_films, film_picks, film_watch)
+    // may reach the server between a new member's code being confirmed and complete_membership() returning —
+    // any row makes it answer 'account_exists' and drop the onboarding draft. Ops stay queued, in order, and
+    // send once the flag clears (the membership fan-out nudges the queue), same resolve-without-removing shape as the build gate.
+    if(typeof onbMembershipInFlight!=="undefined" && onbMembershipInFlight){
+      for(const op of queue){ if(op._resolve) op._resolve(); }
+      return;
+    }
     ensureQueueForCurrentUid();
     sending = true;
     try{
