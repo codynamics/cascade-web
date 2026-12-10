@@ -26462,7 +26462,11 @@ async function membRestore(){
 // guest build, already a member, unknown) passes straight through.
 // CAS-1531: on the web a signed-in account that is not on the approved list gets the invite-only screen
 // instead of an account being set up (no price box, no purchase — the web never sells it).
+// CAS-2080: the continuation (membStartWork) a held-back sign-up still owes. The invite-only screen drops out of
+// membEnsureMember without running it, so a promo code applied THERE must run it, or complete_membership() never saves the draft.
+let membInviteGo=null;
 async function membEnsureMember(go){
+  membInviteGo=null;
   if(!window.CascadeAuth || window.CascadeAuth.status!=="signed-in") return go();
   if(!membIsNativeApp()){
     // CAS-1565: a code applied on the sign-up screen is redeemed once, now that there is an account, before
@@ -26475,6 +26479,7 @@ async function membEnsureMember(go){
     }
     await membLoadEntitlement();
     if(membEnt.state!=="none") return go();
+    membInviteGo=go;
     membShowInviteOnly(promoErr);
     return;
   }
@@ -26607,7 +26612,13 @@ async function membPromoApply(){
   try{
     if(membPromoMode==="invite"){
       const r=await membRedeemPromo(code);
-      if(r.ok){ await membLoadEntitlement(); closeMembership(); membGateDone(); maybeStartTutorial(); }
+      if(r.ok){
+        await membLoadEntitlement();
+        const go=membInviteGo; membInviteGo=null;
+        membGateDone();
+        if(go){ await go(); return; }   // CAS-2080: finish the sign-up the invite screen interrupted (saves the guest's draft, lands on Watch)
+        closeMembership(); maybeStartTutorial();
+      }
       else membPromoErr(membPromoMsg(r.error), r.error!=="offline");
     } else {
       const st=await membPromoCheck(code);
@@ -26620,7 +26631,7 @@ async function membPromoApply(){
 window.membInviteSignOut=async()=>{
   const a=window.CascadeAuth;
   try{ if(a && a.client) await a.client.auth.signOut(); }catch(e){ console.warn(e); }
-  membGated=false;
+  membGated=false; membInviteGo=null;
   closeMembership();
 };
 window.membRestoreTap=async()=>{
