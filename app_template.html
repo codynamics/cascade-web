@@ -23338,6 +23338,9 @@ function oneAgentStarterMoods(who, ages){
     // CAS-2077: Cinema releases is created sorted by Release date (newest first), through the list's own Sort
     // setting (sortChosen makes moodSort honour the stored value), so the member can still change it.
     list[0].sort="release"; list[0].sortChosen=true;
+    // CAS-2079: Young kids chosen at who's-watching → Cinema releases also takes G and PG (all five ratings on).
+    // Only Cinema releases; Me, Partner and Family keep their own ages.
+    if(who.kids) list[0].ages = ["G","PG","M","MA 15+","R 18+"];
   }
   // Lee, 14 Nov: a mood for the streaming service they use most (named after it, default agent settings), and
   // one for each favourite actor/director (a keyword mood on their name). Ids are fixed so the Watch tutorial

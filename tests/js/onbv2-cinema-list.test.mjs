@@ -98,3 +98,15 @@ test("CAS-2077 AC1/AC3: new Cinema releases is stored sorted by Release date; Me
   assert.notEqual(me.sort, "release", "Me keeps its sort");
   assert.ok(!me.sortChosen);
 });
+
+test("CAS-2079: Young kids chosen gives Cinema releases all five ratings; otherwise M, MA 15+, R 18+; Family unchanged", () => {
+  const E = loadEngine();
+  const g0 = E.ONE_AGENT_SETUP_STYLES[0];
+  const kids = draftFor(E, {favs: [g0], children: "yes"});
+  assert.equal(JSON.stringify(moodOf(kids, "releases").ages), JSON.stringify(["G", "PG", "M", "MA 15+", "R 18+"]));
+  assert.equal(JSON.stringify(moodOf(kids, "family").ages), JSON.stringify(["G", "PG", "M"]), "Family unchanged");
+  assert.equal(JSON.stringify(moodOf(kids, "me").ages), JSON.stringify(["M", "MA 15+", "R 18+"]), "Me unchanged");
+  const none = draftFor(E, {favs: [g0]});
+  assert.equal(JSON.stringify(moodOf(none, "releases").ages), JSON.stringify(["M", "MA 15+", "R 18+"]));
+  assert.equal(moodOf(none, "family"), undefined);
+});
