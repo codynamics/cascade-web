@@ -21,7 +21,9 @@ const [bigA, bigB] = Object.values(byPair).sort((x, y) => y.length - x.length);
 const rowsFor = (a, b) => [
   ...bigA.slice(0, a).map(id => ({ movie_id: String(id), status: "wow" })),
   ...bigB.slice(0, b).map(id => ({ movie_id: String(id), status: "enjoyed" }))];
-const appSays = rows => { E.CascadePersistence.applyFilmRows(rows); return { n: E.rnudgeRatingsCount(), adj: E.rnudgeBestAdjustment() }; };
+const appSays = rows => { E.CascadePersistence.applyFilmRows(rows);
+  E.cascades.length = 0; E.cascades.push({ id: "shim", name: "Taste", v: 2, combo: {}, applied: {}, skipped: {}, appliedSeeded: true, seenAdj: {}, dismissed: [], styles: {} });
+  E.invalidateComputeCaches(); return { n: E.rnudgeRatingsCount(), adj: E.rnudgeBestAdjustment() }; };
 function find(total, pred){
   for(let a = 0; a <= total; a++){
     const rows = rowsFor(a, total - a), r = appSays(rows);

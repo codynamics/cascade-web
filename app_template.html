@@ -27065,8 +27065,10 @@ document.addEventListener("click", e=>{
 // ---- WATCH REMINDER / TASTE CARD (CAS-1566) ------------------------------------------------------------
 // One slot above the Watch list. Never a rating exercise: the reminder only says rating teaches the agent
 // and has no action button; the Taste card reports a real adjustment read off the taste model (youScore's
-// own pair arithmetic). Counts live per account in user_prefs.view.rnudge = {rem:<times shown>, taste:<retired>}.
-let rnudgeMap={rem:0, taste:false};
+// own pair arithmetic). Counts live per account in user_prefs.view.rnudge = {rem:<times shown>, taste:<signature
+// "<key>:<to>" of the recommendation last shown/retired; a legacy boolean true counts as none>}. CAS-2085: the
+// Taste card reads tasteRecs() only, so it never announces what the Taste screen will not show.
+let rnudgeMap={rem:0, taste:""};
 let rnudgeVisit=null, rnudgeVisitGone=false;   // the card this visit holds, and whether it was dismissed
 const RNUDGE_MAX_SHOWN=3, RNUDGE_MIN_PTS=5;
 // The decision, pure.  o: {signedIn, now, createdAt, ratings, adj:{pts,text}|null, seen:{rem,taste},
@@ -27075,8 +27077,9 @@ function rnudgeDecide(o){
   if(!o || !o.signedIn || o.blocked || o.tutorialShownThisVisit || o.cardShownThisVisit) return null;
   const seen=o.seen||{};
   if((o.ratings||0)>=10){
-    if(seen.taste) return null;
-    return (o.adj && Math.abs(o.adj.pts)>=RNUDGE_MIN_PTS) ? "taste" : null;
+    if(!o.adj || Math.abs(o.adj.pts)<RNUDGE_MIN_PTS) return null;
+    if(typeof seen.taste==="string" && seen.taste && seen.taste===o.adj.sig) return null;
+    return "taste";
   }
   if((o.ratings||0)>=5) return null;
   if(tutAccountAgeDays(o.createdAt, o.now)<2) return null;
@@ -27086,18 +27089,15 @@ function rnudgeDecide(o){
 function rnudgeRatingsCount(){
   let n=0; watched.forEach(id=>{ if(WATCH_STEPS.some(s=>s.key===opinionOf(id))) n++; }); return n;
 }
-// The strongest genre-pair adjustment, in points, as the You score applies it (youScore's own adj for a
-// film of just that pair). Null when none exists.
+// The adjustment the Taste card reports: the first recommendation tasteRecs() lists (already sorted by
+// magnitude) and its largest key. Null when Taste has no recommendation.
 function rnudgeBestAdjustment(){
-  const T=tasteProfile(); let best=null;
-  Object.values(T.pairs||{}).forEach(pr=>{
-    if(!(pr.n>0) || !(pr.primary<pr.other)) return;
-    const pts=Math.round(youScore({pub:50, pairs:[{sum:pr.sum, n:pr.n}], b:T.pairBaseline}).adj);
-    if(!best || Math.abs(pts)>Math.abs(best.pts)) best={pts, pr};
-  });
-  if(!best || !best.pts) return null;
+  const rec=tasteRecs()[0]; if(!rec || !rec.keys.length) return null;
+  const k=rec.keys.reduce((a,b)=>Math.abs(b.to-b.from)>Math.abs(a.to-a.from)?b:a);
+  const pts=Math.round(k.to-k.from); if(!pts) return null;
   const nm=g=>(typeof tasteShortName==="function" ? tasteShortName(g) : g);
-  return {pts:best.pts, text:`${nm(best.pr.primary)} with ${nm(best.pr.other)} is ${best.pts>0?"up":"down"} ${Math.abs(best.pts)} from your ratings`};
+  return {pts, style:rec.style, sig:`${k.key}:${k.to}`,
+    text:`${nm(rec.style)} with ${nm(k.other)} is ${pts>0?"up":"down"} ${Math.abs(pts)} from your ratings`};
 }
 function rnudgeCardHTML(kind, adjText){
   const rem=kind==="reminder";
@@ -27128,20 +27128,21 @@ function rnudgeSync(){
   const kind=rnudgeDecide({signedIn, now:Date.now(), createdAt:a.user.created_at, ratings, adj,
     seen:rnudgeMap, tutorialShownThisVisit:tutVisitShown, cardShownThisVisit:false, blocked});
   if(!kind) return;
-  rnudgeVisit={kind, text:adj?adj.text:""};
+  rnudgeVisit={kind, text:adj?adj.text:"", style:adj?adj.style:"", sig:adj?adj.sig:""};
   slot.innerHTML=rnudgeCardHTML(kind, rnudgeVisit.text).trim();
   if(kind==="reminder"){ rnudgeMap.rem=(rnudgeMap.rem||0)+1; pushViewField("rnudge", rnudgeMap); logEvent("taste_reminder_shown",{n:rnudgeMap.rem}); }
   else logEvent("taste_card_shown",{pts:adj.pts});
 }
 function rnudgeAdopt(v){
   if(!v || typeof v!=="object") return;
-  rnudgeMap={rem:Math.max(rnudgeMap.rem||0, +v.rem||0), taste:!!(rnudgeMap.taste||v.taste)};
+  rnudgeMap={rem:Math.max(rnudgeMap.rem||0, +v.rem||0), taste:(typeof rnudgeMap.taste==="string"&&rnudgeMap.taste)||(typeof v.taste==="string"?v.taste:"")};
 }
 document.addEventListener("click", e=>{
   const t=e.target && e.target.closest ? e.target.closest(".rnudge") : null; if(!t) return;
   const kind=t.dataset.k;
-  const retire=()=>{ if(kind==="taste"){ rnudgeMap.taste=true; pushViewField("rnudge", rnudgeMap); } rnudgeVisitGone=true; t.remove(); };
-  if(e.target.closest(".go")){ logEvent("taste_card_open",{}); retire(); window.openAgentsScreen(); }
+  const visit=rnudgeVisit;
+  const retire=()=>{ if(kind==="taste"){ rnudgeMap.taste=(visit&&visit.sig)||""; pushViewField("rnudge", rnudgeMap); } rnudgeVisitGone=true; t.remove(); };
+  if(e.target.closest(".go")){ logEvent("taste_card_open",{}); retire(); window.openAgentsScreen(); if(visit && visit.style && oaOpenStyle!==visit.style) window.oaToggleStyle(visit.style); }
   else if(e.target.closest(".x")){ logEvent(kind==="taste"?"taste_card_dismiss":"taste_reminder_dismiss",{}); retire(); }
 });
 document.addEventListener("visibilitychange", ()=>{
@@ -30360,7 +30361,7 @@ function acctFetchKeepalive(init){
     tourV2SeenFlag=false;
     starredIds.clear();   // Lee, 27 Nov 2026: the next account must not inherit this one's stars
     tutSeenMap={};   // CAS-1534
-    rnudgeMap={rem:0, taste:false}; rnudgeVisit=null; rnudgeVisitGone=false;   // CAS-1566
+    rnudgeMap={rem:0, taste:""}; rnudgeVisit=null; rnudgeVisitGone=false;   // CAS-1566
     reviewPromptSessionsCount=0; reviewSessionBumpPending=false; reviewSessionsPushPending=false; reviewPromptAskedVer=null;
     Object.assign(agentState, loadAgentState());
     Object.keys(admitDrift).forEach(k=>delete admitDrift[k]); admitDriftSaved=null;

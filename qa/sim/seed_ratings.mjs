@@ -23,6 +23,9 @@ export function pickRatings(count = 10, skew = true, E = loadEngine()){
   for(let a = 0; a <= count; a++){
     const rows = rowsFor(a, count - a);
     E.CascadePersistence.applyFilmRows(rows);
+    // CAS-2085: the card reads tasteRecs(), which needs the one v2 agent; a blank one makes every learned combo pending.
+    E.cascades.length = 0; E.cascades.push({ id: "seed", name: "Taste", v: 2, combo: {}, applied: {}, skipped: {}, appliedSeeded: true, seenAdj: {}, dismissed: [], styles: {} });
+    E.invalidateComputeCaches();
     const n = E.rnudgeRatingsCount();
     const adj = n >= 10 ? E.rnudgeBestAdjustment() : null;
     const strong = !!adj && Math.abs(adj.pts) >= 5;

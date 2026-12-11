@@ -22,12 +22,18 @@ async function main(){
   const E = loadEngine();
   E.CascadePersistence.accountActive = () => true;
   const out = {};
+  // CAS-2085: the Taste card now reads tasteRecs(), which needs the member's one agent. The request carries only
+  // verdicts (no applied/skipped values), so each member is read against a blank v2 agent: every learned combo
+  // counts as pending. Same over-announce as before for members who already applied it; fixing that needs the
+  // member's criteria in the request (follow-up).
   for(const user of (req.users || [])){
     E.CascadePersistence.applyFilmRows(user.filmStatuses || []);
+    E.cascades.length = 0; E.cascades.push({ id: "shim", name: "Taste", v: 2, combo: {}, applied: {}, skipped: {}, appliedSeeded: true, seenAdj: {}, dismissed: [], styles: {} });
+    E.invalidateComputeCaches();
     const ratings = E.rnudgeRatingsCount();
     const adj = ratings >= 10 ? E.rnudgeBestAdjustment() : null;
     const kind = E.rnudgeDecide({ signedIn: true, now: Date.now(), createdAt: null, ratings, adj,
-      seen: { rem: 0, taste: false }, tutorialShownThisVisit: false, cardShownThisVisit: false, blocked: false });
+      seen: { rem: 0, taste: "" }, tutorialShownThisVisit: false, cardShownThisVisit: false, blocked: false });
     out[user.userId] = { ratings, pts: adj ? adj.pts : null, text: kind === "taste" && adj ? adj.text : null };
   }
   process.stdout.write(JSON.stringify(out));

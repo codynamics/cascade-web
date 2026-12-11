@@ -7,7 +7,7 @@ const E = loadEngine();
 const CREATED = "2026-11-20T10:00:00Z";                       // 21:00 on the 20th, Sydney
 const DAY2 = Date.parse("2026-11-21T00:00:00Z");              // day 2 (11:00 on the 21st)
 const DAY3 = Date.parse("2026-11-22T00:00:00Z");              // day 3
-const ADJ = { pts: 6, text: "Sci-fi with Thriller is up 6 from your ratings" };
+const ADJ = { pts: 6, sig: "A|B:6", text: "Sci-fi with Thriller is up 6 from your ratings" };
 const base = (o = {}) => ({ signedIn: true, now: DAY3, createdAt: CREATED, ratings: 0, adj: null,
   seen: { rem: 0, taste: false }, tutorialShownThisVisit: false, cardShownThisVisit: false, blocked: false, ...o });
 
@@ -31,7 +31,8 @@ test("taste card: not with 9 ratings, shown with 10 and a 5+ adjustment", () => 
 test("taste card: not when no adjustment reaches 5, nor after dismissal", () => {
   assert.equal(E.rnudgeDecide(base({ ratings: 10, adj: { pts: 4, text: "x" } })), null);
   assert.equal(E.rnudgeDecide(base({ ratings: 10, adj: null })), null);
-  assert.equal(E.rnudgeDecide(base({ ratings: 12, adj: ADJ, seen: { taste: true } })), null);
+  assert.equal(E.rnudgeDecide(base({ ratings: 12, adj: ADJ, seen: { taste: "A|B:6" } })), null);   // CAS-2085: retired by signature
+  assert.equal(E.rnudgeDecide(base({ ratings: 12, adj: ADJ, seen: { taste: true } })), "taste");   // legacy boolean = none seen
   assert.equal(E.rnudgeDecide(base({ ratings: 10, adj: { pts: -6, text: "x" } })), "taste");
 });
 test("one card per visit, none on a visit that showed a tutorial banner, none signed out or blocked", () => {
