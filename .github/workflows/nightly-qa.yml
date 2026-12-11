@@ -286,7 +286,9 @@ jobs:
           exit "$WORST"
       - name: First ten days (send false)
         if: always() && steps.fixture.outcome == 'success'
-        timeout-minutes: 20
+        # CAS-2084: 11 simulated days (0-10) x ~2 min each (four accounts) is ~22 min, over the old flat 20. Allow 4 min
+        # per day (44 min, ~2x headroom); the log prints `TIME firstdays day=N elapsed=Ns` so an overrun shows.
+        timeout-minutes: 44
         run: |
           set -o pipefail
           python -u -m monitor.firstdays --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee nightly-logs/firstdays.log

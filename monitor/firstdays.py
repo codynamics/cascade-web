@@ -36,6 +36,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import types
 from pathlib import Path
 from unittest import mock
@@ -172,6 +173,7 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
         today_movies = load_catalogue_file(cat_path)
         with patch:
             for day in DAYS:
+                day_started = time.monotonic()
                 now = now_fn()
                 created = created_at_for_day(day, now)
                 for k, uid in accounts.items():
@@ -234,6 +236,8 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                         f"catchup={exp.get('catchup', 'none')} batches=+{obs['new_batches']} rows=+{obs['new_rows']} "
                         f"catchup_films={obs['catchup_rows']} push={obs['pushes']} email={obs['mails']} "
                         f"banner={obs['banner']}" + (" - " + "; ".join(problems) if problems else ""))
+                # CAS-2084: wall-clock per simulated day, so the next overrun is visible
+                print(f"TIME firstdays day={day} elapsed={time.monotonic() - day_started:.0f}s", flush=True)
         return 1 if fails else 0
     finally:
         for restore in restores:   # CAS-2002: the accounts' own ratings, whatever happened above
