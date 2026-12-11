@@ -1,23 +1,25 @@
 {
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "tmdb": {
-    "calls": 10193,
+    "calls": 10192,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 2098,
-    "remaining_monthly_credits": 402,
-    "calls": 74,
+    "quota_used": 2172,
+    "remaining_monthly_credits": 328,
+    "calls": 76,
     "errors": 0,
-    "mismatch": 0,
-    "mismatch_ids": [],
-    "quarantined": 36
+    "mismatch": 1,
+    "mismatch_ids": [
+      1866031
+    ],
+    "quarantined": 37
   },
   "oscarbase": {
-    "calls": 39,
+    "calls": 32,
     "errors": 1
   },
   "cinema_chains": {
@@ -59,9 +61,9 @@
           "Festive Fun With Peppa",
           "Andr\u00e9 Rieu's 2026 Christmas Concert - Let It Snow",
           "Sindure Jatra",
-          "Mayan Chapter 1 - Beyond the Shadows",
-          "Mr Bhaarath",
           "Love Actually",
+          "Mr Bhaarath",
+          "Mayan Chapter 1 - Beyond the Shadows",
           "The Holiday",
           "The Happiest Cell",
           "Dune - Double Feature",
@@ -79,13 +81,13 @@
           "The Devil Wears Prada",
           "Toy Story",
           "Twilight",
-          "Aakasamlo Oka Tara (Telugu)",
-          "Alias Rukmini",
           "Casino Royale",
           "Miss Congeniality",
-          "Annamalai",
+          "Aakasamlo Oka Tara (Telugu)",
+          "Alias Rukmini",
           "How The Grinch Stole Christmas",
           "3D Under the Sea",
+          "Annamalai",
           "Yeh Prem Mol Liya"
         ],
         "ignored": false

@@ -1,221 +1,39 @@
 [
   {
-    "tmdb_id": 1496696,
-    "title": "Breeder",
-    "kind": "arrived",
-    "new_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "services": [
-      "Apple TV Store",
-      "Amazon Video",
-      "Fetch TV"
-    ],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1496696,
-    "title": "Breeder",
-    "kind": "left",
-    "lost_window": "pvod",
-    "label": "Premium Buy/Rent (~$30)",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 791523,
-    "title": "Wildwood",
-    "kind": "arrived",
-    "new_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "services": [
-      "JustWatch TV Store",
-      "Amazon Video"
-    ],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 791523,
-    "title": "Wildwood",
-    "kind": "left",
-    "lost_window": "in_cinema",
-    "label": "In Cinema",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1195803,
-    "title": "Wicker",
-    "kind": "arrived",
-    "new_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "services": [
-      "JustWatch TV Store",
-      "Apple TV Store",
-      "Amazon Video"
-    ],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1195803,
-    "title": "Wicker",
-    "kind": "left",
-    "lost_window": "in_cinema",
-    "label": "In Cinema",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1168719,
-    "title": "Silent Friend",
-    "kind": "arrived",
-    "new_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "services": [
-      "Apple TV Store",
-      "Amazon Video",
-      "Fetch TV"
-    ],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1168719,
-    "title": "Silent Friend",
-    "kind": "left",
-    "lost_window": "released",
-    "label": "Released (no AU offer)",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1408207,
-    "title": "Zero A.D.: The Birth of Christ",
-    "kind": "arrived",
-    "new_window": "in_cinema",
-    "label": "In Cinema",
-    "services": [],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1408207,
-    "title": "Zero A.D.: The Birth of Christ",
-    "kind": "left",
-    "lost_window": "upcoming",
-    "label": "Upcoming",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 393519,
-    "title": "Raw",
-    "kind": "arrived",
-    "new_window": "included_streaming",
-    "label": "Included Streaming",
-    "services": [
-      "Amazon Prime Video",
-      "Amazon Prime Video with Ads"
-    ],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 393519,
-    "title": "Raw",
-    "kind": "left",
-    "lost_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1280015,
-    "title": "Sunny Dancer",
-    "kind": "arrived",
-    "new_window": "in_cinema",
-    "label": "In Cinema",
-    "services": [],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1280015,
-    "title": "Sunny Dancer",
-    "kind": "left",
-    "lost_window": "upcoming",
-    "label": "Upcoming",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1532997,
-    "title": "Dead Howling",
-    "kind": "arrived",
-    "new_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "services": [
-      "Apple TV Store",
-      "Amazon Video",
-      "Fetch TV"
-    ],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1532997,
-    "title": "Dead Howling",
-    "kind": "left",
-    "lost_window": "in_cinema",
-    "label": "In Cinema",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 318279,
-    "title": "Meru",
+    "tmdb_id": 1302904,
+    "title": "Practical Magic 2",
     "kind": "left",
     "lost_window": "included_streaming",
     "label": "Included Streaming",
-    "detected": "2026-12-10"
+    "detected": "2026-12-11"
   },
   {
-    "tmdb_id": 376869,
-    "title": "Neerja",
-    "kind": "arrived",
-    "new_window": "included_streaming",
-    "label": "Included Streaming",
-    "services": [
-      "Amazon Prime Video",
-      "Amazon Prime Video with Ads"
-    ],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 376869,
-    "title": "Neerja",
+    "tmdb_id": 1477104,
+    "title": "Shaun the Sheep: The Beast of Mossy Bottom",
     "kind": "left",
     "lost_window": "rental",
     "label": "Standard Rental (~$7)",
-    "detected": "2026-12-10"
+    "detected": "2026-12-11"
   },
   {
-    "tmdb_id": 957492,
-    "title": "Cypress Hill: Insane in the Brain",
-    "kind": "arrived",
-    "new_window": "included_streaming",
-    "label": "Included Streaming",
-    "services": [
-      "Amazon Prime Video",
-      "Amazon Prime Video with Ads"
-    ],
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 957492,
-    "title": "Cypress Hill: Insane in the Brain",
-    "kind": "left",
-    "lost_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "detected": "2026-12-10"
-  },
-  {
-    "tmdb_id": 1696131,
-    "title": "Parbati",
+    "tmdb_id": 1391021,
+    "title": "Once Upon a Time in the Middle East",
     "kind": "left",
     "lost_window": "in_cinema",
     "label": "In Cinema",
-    "detected": "2026-12-10"
+    "detected": "2026-12-11"
   },
   {
-    "tmdb_id": 548185,
-    "title": "Exes Baggage",
+    "tmdb_id": 445571,
+    "title": "Game Night",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-11"
+  },
+  {
+    "tmdb_id": 1031962,
+    "title": "What We Hide",
     "kind": "arrived",
     "new_window": "included_streaming",
     "label": "Included Streaming",
@@ -223,22 +41,41 @@
       "Amazon Prime Video",
       "Amazon Prime Video with Ads"
     ],
-    "detected": "2026-12-10"
+    "detected": "2026-12-11"
   },
   {
-    "tmdb_id": 548185,
-    "title": "Exes Baggage",
+    "tmdb_id": 1031962,
+    "title": "What We Hide",
     "kind": "left",
     "lost_window": "rental",
     "label": "Standard Rental (~$7)",
-    "detected": "2026-12-10"
+    "detected": "2026-12-11"
+  },
+  {
+    "tmdb_id": 1478821,
+    "title": "Leaving Mom",
+    "kind": "left",
+    "lost_window": "in_cinema",
+    "label": "In Cinema",
+    "detected": "2026-12-11"
+  },
+  {
+    "tmdb_id": 1002574,
+    "title": "Lovely Jackson",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Filmzie"
+    ],
+    "detected": "2026-12-11"
   },
   {
     "tmdb_id": 1002574,
     "title": "Lovely Jackson",
     "kind": "left",
-    "lost_window": "included_streaming",
-    "label": "Included Streaming",
-    "detected": "2026-12-10"
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-11"
   }
 ]
