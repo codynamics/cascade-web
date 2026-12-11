@@ -271,12 +271,16 @@ jobs:
           for f in qa/journeys/*.json; do
             N="$(basename "$f" .json)"
             START=$(date +%s)
+            # CAS-2083: each step costs ~110s (find + four accounts), so a 7-step journey (full-run) needs more than 12m.
+            # Cap = 4 min + 2.5 min per step in the journey file (full-run: 21m; the 3-4 step journeys stay near 12-14m).
+            STEPS=$(python -c "import json,sys; print(len(json.load(open(sys.argv[1]))['steps']))" "$f")
+            CAP=$(( 4 + (STEPS * 5 + 1) / 2 ))
             set +e
-            timeout 12m python -u -m monitor.journey --journey "$N" --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee -a nightly-logs/journeys.log
+            timeout "${CAP}m" python -u -m monitor.journey --journey "$N" --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee -a nightly-logs/journeys.log
             RC=${PIPESTATUS[0]}
             set -e
             echo "journey=$N finished rc=$RC in $(( $(date +%s) - START ))s" | tee -a nightly-logs/journeys.log
-            if [ "$RC" = 124 ]; then echo "FAIL journey=$N step=0 (timed out after 12 minutes) account=all" | tee -a nightly-logs/journeys.log; fi
+            if [ "$RC" = 124 ]; then echo "FAIL journey=$N step=0 (timed out after ${CAP} minutes) account=all" | tee -a nightly-logs/journeys.log; fi
             if [ "$RC" -gt "$WORST" ]; then WORST=$RC; fi
           done
           exit "$WORST"
