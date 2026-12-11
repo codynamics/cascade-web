@@ -2663,7 +2663,7 @@ test("CAS-1414: a starred film leads the mood list and survives a Best 20 cut", 
     watchMoods = [];
     watchMoodSel = "releases";
     watchTab = "stream";
-    starredIds.clear();
+    Object.keys(starredBy).forEach(k => delete starredBy[k]);
     render();
     const c = oneAgentCriteria();
     const mood = currentOamMood();
@@ -2671,7 +2671,7 @@ test("CAS-1414: a starred film leads the mood list and survives a Best 20 cut", 
     const all = oamVisibleRows().rows;
     if (all.length < 3) return { listed: all.length };
     const lowest = all.slice().sort((a, b) => oamOrderScore(a, c) - oamOrderScore(b, c) || b.tmdb_id - a.tmdb_id)[0].tmdb_id;
-    starredIds.add(lowest);
+    starSet(currentMood().id).add(lowest);
     saveStarred();
     render();
     // Starred films lead their own status section (not the whole list), so check the section holding the film.
@@ -2685,6 +2685,69 @@ test("CAS-1414: a starred film leads the mood list and survives a Best 20 cut", 
   expect(r.firstId).toBe("card-" + r.lowest);
   // Best 20 only has something to cut when more than 20 films are admitted; either way the starred film stays.
   expect(r.cappedHasLowest).toBe(true);
+});
+
+// CAS-2086: a star belongs to a list. Cards are rendered the way Watch renders them (inWatch:true) after the
+// list changes, and the pressed state is read from the DOM the card produces.
+test("CAS-2086: stars are per list, deleting a list drops its stars, outside Watch has no star", async ({ page }) => {
+  await toShortlist(page, "cinema");
+  await finishFlow(page);
+  await toListing(page);
+
+  const r = await page.evaluate(() => {
+    const F = MOVIES[0].tmdb_id, m = MOVIES[0];
+    const A = watchMoods[0].id, B = watchMoods[1].id;
+    Object.keys(starredBy).forEach(k => delete starredBy[k]);
+    const pressed = list => {
+      watchMoodSel = list;
+      const t = document.createElement("template");
+      t.innerHTML = cardHTML(m, false, { inWatch: true }).trim();
+      const b = t.content.querySelector(".starbtn");
+      return b ? b.getAttribute("aria-pressed") : null;
+    };
+    watchMoodSel = A; toggleStarred(F);
+    const bOff = pressed(B), aOn = pressed(A);
+    watchMoodSel = B; toggleStarred(F);          // star in both
+    watchMoodSel = A; toggleStarred(F);          // unstar in A
+    const out = { bOff, aOn, aAfter: pressed(A), bAfter: pressed(B) };
+    const dropped = starsDropList(A);
+    out.hasA = Object.prototype.hasOwnProperty.call(dropped.starredBy, A);
+    out.union = dropped.starred.includes(F);
+    // Outside Watch (Database / Alerts rows: cardHTML without inWatch) — no star button at all.
+    const t = document.createElement("template");
+    t.innerHTML = cardHTML(m, false).trim();
+    out.outside = t.content.querySelectorAll(".starbtn").length;
+    return out;
+  });
+  expect(r.bOff).toBe("false");
+  expect(r.aOn).toBe("true");
+  expect(r.aAfter).toBe("false");
+  expect(r.bAfter).toBe("true");
+  expect(r.hasA).toBe(false);
+  expect(r.union).toBe(true);
+  expect(r.outside).toBe(0);
+});
+
+test("CAS-2086: legacy view.starred upgrades into every list; Starred only becomes hand-picked", async ({ page }) => {
+  await toShortlist(page, "cinema");
+  await finishFlow(page);
+  await toListing(page);
+
+  const r = await page.evaluate(() => {
+    const F = MOVIES[0].tmdb_id;
+    Object.keys(starredBy).forEach(k => delete starredBy[k]);
+    watchMoods = moodDefaultsNow();
+    watchMoods[1] = { ...watchMoods[1], starredOnly: true };
+    const ids = watchMoods.map(m => m.id);
+    const changed = starsAdoptView({ starred: [F] });
+    const so = watchMoods.find(m => m.id === ids[1]);
+    return { changed, all: ids.every(id => isStarred(F, id)), handOnly: so.handOnly, has: so.in.includes(F), gone: !("starredOnly" in so) };
+  });
+  expect(r.changed).toBe(true);
+  expect(r.all).toBe(true);
+  expect(r.handOnly).toBe(true);
+  expect(r.has).toBe(true);
+  expect(r.gone).toBe(true);
 });
 
 // CAS-1442: the mood panel on a Watch card is one on/off toggle per mood, and only its own chip closes it —

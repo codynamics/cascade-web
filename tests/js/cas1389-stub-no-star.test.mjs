@@ -10,5 +10,7 @@ test("CAS-1389: stubHTML has no star, cardHTML still does, for the same film", (
   const m = E.MOVIES[0];
   assert.ok(m, "sanity: the catalogue must carry at least one film");
   assert.ok(!E.stubHTML(m).includes("data-star="), "stubHTML must not render the watch-next star");
-  assert.ok(E.cardHTML(m, false).includes("data-star="), "cardHTML must still render the watch-next star");
+  // CAS-2086: the star only means something inside a list, so only a Watch card (inWatch) carries it.
+  assert.ok(E.cardHTML(m, false, {inWatch:true}).includes("data-star="), "a Watch cardHTML must still render the star");
+  assert.ok(!E.cardHTML(m, false).includes("data-star="), "a card outside Watch (Database, Alerts) must not");
 });

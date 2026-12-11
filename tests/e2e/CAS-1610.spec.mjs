@@ -36,13 +36,13 @@ test("CAS-1610: sign-out clears stars, nothing is kept on the device, and the ne
   await page.reload();
   await page.waitForFunction(() => typeof toggleStarred === "function" && Array.isArray(MOVIES));
   expect(await page.evaluate(() => localStorage.getItem("cascade_starred"))).toBeNull();
-  expect(await page.evaluate(() => starredIds.size)).toBe(0);
+  expect(await page.evaluate(() => starredUnion().length)).toBe(0);
 
   // Account 1: A already starred (as loaded from view.starred), the user stars B.
   await signIn(page, "cas1610-one");
-  await page.evaluate(id => { starredIds.add(id); }, A);
+  await page.evaluate(id => { starSet(currentMood().id).add(id); }, A);
   await page.evaluate(id => toggleStarred(id), B);
-  expect(await page.evaluate(() => [...starredIds].sort())).toEqual([A, B].sort());
+  expect(await page.evaluate(() => starredUnion().sort())).toEqual([A, B].sort());
   expect(await page.evaluate(() => localStorage.getItem("cascade_starred"))).toBeNull();
 
   // Real sign-out path.
@@ -50,17 +50,17 @@ test("CAS-1610: sign-out clears stars, nothing is kept on the device, and the ne
     window.CascadeAuth.enabled = false; window.CascadeAuth.client = null; window.CascadeAuth.session = null;
     window.CascadePersistence.signOutReset();
   });
-  expect(await page.evaluate(() => starredIds.size)).toBe(0);
+  expect(await page.evaluate(() => starredUnion().length)).toBe(0);
 
   // Account 2 (no view.starred): record every view write from here on.
   await signIn(page, "cas1610-two");
   await page.evaluate(() => {
     window.__cas1610Writes = [];
-    const orig = window.CascadePersistence.pushViewField;
-    window.CascadePersistence.pushViewField = (k, v) => { window.__cas1610Writes.push([k, v]); return orig.call(window.CascadePersistence, k, v); };
+    const orig = window.CascadePersistence.pushViewFields;
+    window.CascadePersistence.pushViewFields = patch => { if(patch.starred) window.__cas1610Writes.push(["starred", patch.starred]); return orig.call(window.CascadePersistence, patch); };
   });
   await page.evaluate(() => window.CascadePersistence.loadAccount());
-  expect(await page.evaluate(() => starredIds.size)).toBe(0);
+  expect(await page.evaluate(() => starredUnion().length)).toBe(0);
   expect(await page.evaluate(() => MOVIES.some(m => isStarred(m.tmdb_id)))).toBe(false);
 
   // Any later starred write carries neither A nor B.

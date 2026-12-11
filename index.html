@@ -6789,20 +6789,53 @@ function saveMovingSeen(){}
 // A per-account set of tmdb_ids, independent of any one mood — "watch this next", not "this mood's pool".
 // Lives in view.starred (merge_user_prefs_view, with the other view fields) only (CAS-1610: no
 // device copy; localStorage cascade_starred is only ever removed).
-const starredIds = new Set();
-// Lee, 27 Nov 2026: stars are account data and live only in view.starred. The old device copy leaked one
-// account's stars into the next account made on the same device; drop any copy a device still holds.
+// CAS-2086: a star belongs to a LIST — view.starredBy = {<listId>:[tmdb_id,...]}. view.starred is still
+// written as the union of every list's stars so the previous App Store build keeps reading it (drop it in a
+// later release). Nothing is kept on the device.
+const starredBy = {};
+const starSet = listId => starredBy[listId] || (starredBy[listId]=new Set());
+// Lee, 27 Nov 2026: stars are account data. The old device copy leaked one account's stars into the next
+// account made on the same device; drop any copy a device still holds.
 try{ localStorage.removeItem("cascade_starred"); }catch(e){}
-const isStarred = id => starredIds.has(id);
+const isStarred = (id, listId) => { const s=starredBy[listId!=null ? listId : currentMood().id]; return !!s && s.has(id); };
+const starredByJSON = () => { const o={}; Object.keys(starredBy).forEach(k=>{ o[k]=[...starredBy[k]]; }); return o; };
+const starredUnion = () => { const u=new Set(); Object.keys(starredBy).forEach(k=>starredBy[k].forEach(id=>u.add(id))); return [...u]; };
+const starsPatch = () => ({ starredBy: starredByJSON(), starred: starredUnion() });
 function saveStarred(){
-  if(window.CascadePersistence && window.CascadePersistence.accountActive()) pushViewField("starred", [...starredIds]);
+  if(window.CascadePersistence && window.CascadePersistence.accountActive()) pushViewFields(starsPatch());
+}
+// Deleting a list deletes its stars; returns the patch so the caller writes it in the same save as "moods".
+function starsDropList(listId){ delete starredBy[listId]; return starsPatch(); }
+// CAS-2086: adopt a loaded view's stars. view.starredBy wins. An account with only the legacy view.starred is
+// upgraded once: every existing list gets the legacy ids, and a "Starred only" list becomes a hand-picked one
+// holding them (handOnly + in, starredOnly removed). Returns true when watchMoods/starredBy were upgraded and
+// the caller must queue them for the next real write.
+function starsAdoptView(v){
+  if(v.starredBy && typeof v.starredBy==="object" && !Array.isArray(v.starredBy)){
+    Object.keys(starredBy).forEach(k=>delete starredBy[k]);
+    Object.keys(v.starredBy).forEach(k=>{
+      if(Array.isArray(v.starredBy[k])) starredBy[k]=new Set(v.starredBy[k].filter(id=>typeof id==="number"));
+    });
+    return false;
+  }
+  if(!Array.isArray(v.starred)) return false;
+  const legacy=v.starred.filter(id=>typeof id==="number");
+  Object.keys(starredBy).forEach(k=>delete starredBy[k]);
+  watchMoods.forEach(m=>{ starredBy[m.id]=new Set(legacy); });
+  watchMoods = watchMoods.map(m=>{
+    if(!m.starredOnly) return m;
+    const {starredOnly, ...rest}=m;
+    return {...rest, handOnly:true, in:[...new Set([...(m.in||[]), ...legacy])]};
+  });
+  return true;
 }
 window.toggleStarred = id => {
-  starredIds.has(id) ? starredIds.delete(id) : starredIds.add(id);
+  const listId=currentMood().id, set=starSet(listId);
+  set.has(id) ? set.delete(id) : set.add(id);
   saveStarred();
-  logEvent("star_toggle", {on: starredIds.has(id)});
+  logEvent("star_toggle", {on: set.has(id), list: listId});
   [...document.querySelectorAll(`.starbtn[data-star="${id}"]`)].forEach(b=>{
-    const on=starredIds.has(id);
+    const on=set.has(id);
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on);
     b.title = on ? "Unstar" : "Star";
@@ -7073,6 +7106,7 @@ function filmWatchRowSig(id){ return window.CascadePersistence ? window.CascadeP
 // VIEW_DEBOUNCE_MS into ONE rpc naming every field that changed (item 4: the invite draft and the
 // admission-drift diagnostic, named there as sharing "the same debounced view write").
 function pushViewField(key, value){ if(window.CascadePersistence) window.CascadePersistence.pushViewField(key, value); }
+function pushViewFields(patch){ if(window.CascadePersistence) window.CascadePersistence.pushViewFields(patch); }
 function pushViewFieldDebounced(key, value){ if(window.CascadePersistence) window.CascadePersistence.pushViewFieldDebounced(key, value); }
 const prefs = loadPrefs();
 // CAS-1222: the per-device open counter CAS-273 already left with no reader (cascade_visits) is retired
@@ -8572,7 +8606,7 @@ function releaseDateOf(m){
   const wd=m.window_dates||{};
   return wd.pvod || wd.rental || wd.included_streaming || null;
 }
-function bandHTML(m, svcLine){
+function bandHTML(m, svcLine, showStar=false){
   const id=m.tmdb_id;
   const cur=curSlot(m);
   const cin=cinemaState(m);
@@ -8614,8 +8648,9 @@ function bandHTML(m, svcLine){
   // CAS-1302: the star moved off the poster to the right end of this row, under the score column — the
   // same position the collapsed stub (.stubstar) already uses. It's the row's last flex child, so the
   // window capsules/lines shrink to make room the same way they already do for one another.
-  const starOn = isStarred(id);
-  const starBtn = `<button type="button" class="starbtn bandstar${starOn?" on":""}" data-star="${id}" aria-pressed="${starOn}"
+  // CAS-2086: a star only means something inside a list — no button on Alerts, Database or the film page.
+  const starOn = showStar && isStarred(id);
+  const starBtn = !showStar ? "" : `<button type="button" class="starbtn bandstar${starOn?" on":""}" data-star="${id}" aria-pressed="${starOn}"
     onclick="event.stopPropagation();toggleStarred(${id})" title="${starOn?"Unstar":"Star"}"
     aria-label="${starOn?"Unstar":"Star"}">${starOn?"★":"☆"}</button>`;
   return `<div class="bandw"><div class="avail2${isEstimated(m)?" est":""}">${relHTML}${segs}${starBtn}</div></div>`;
@@ -10108,7 +10143,7 @@ function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false}={}){
     <div class="cbody" onclick="cardTap(event,${id})">
       ${cardTopHTML(m, inWatch)}
     </div>
-    ${bandHTML(m, svcLine)}
+    ${bandHTML(m, svcLine, inWatch)}
     <div class="cfoot">
       ${estimateHTML(m)}
       ${wtw}
@@ -12530,7 +12565,7 @@ window.handleMoodDeleteBtn = () => {
   watchMoods=watchMoods.filter(m=>m.id!==deletedId);
   const selectionChanged = watchMoodSel===deletedId;
   if(selectionChanged){ watchMoodSel=watchMoods[0].id; applyMoodToState(watchMoods[0]); }
-  pushViewField("moods", watchMoods.map(m=>({...m})));
+  pushViewFields({moods:watchMoods.map(m=>({...m})), ...starsDropList(deletedId)});   // CAS-2086: its stars go with it
   if(selectionChanged) pushViewField("mood", watchMoodSel);
   logEvent("watch_mood", {action:"delete"});
   closeWatchSheet();
@@ -12791,7 +12826,7 @@ function watchVisibleRows(){
   if(wsearch) rows=watchSearchRows(wsearch);
   // CAS-1295 Change 3: "Only starred films" narrows before Show top is applied, same spot in the pipeline
   // as every other mood-level narrowing above.
-  if(currentMood().starredOnly) rows=rows.filter(m=>starredIds.has(m.tmdb_id));
+  if(currentMood().starredOnly) rows=rows.filter(m=>isStarred(m.tmdb_id));
   rows=moodShowTopKeep(rows, heldThisTab);
   return {rows, preSheetRows, preMineOnlyRows, mineOnly};
 }
@@ -22111,7 +22146,7 @@ function filmInOneAgentMood(m, mood, c){
   const svc=oamMoodEffectiveSvc(mood);
   if(svc && !filmIncludedOnService(m, svc)) return false;
   if(mood.id==="releases") return oamFilmMeetsReleasesRules(m, mood, c);
-  if(mood.id==="starred" || mood.starredOnly) return starredIds.has(id);
+  if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
   return oamFilmMeetsMoodRules(m, mood, c);
 }
 // CAS-1690: the ordering score — the film's score, +5 when its MAIN genre is a Favourite in the list being shown.
@@ -22152,7 +22187,7 @@ function oamApplyShowCap(rows, mood, c, heldThisTab){
   return rows.filter(m=>keep.has(m.tmdb_id));
 }
 // A film the Best N cut always keeps: added to the list by hand, or starred.
-function oamShowCapPinned(m, mood){ return (mood.in||[]).includes(m.tmdb_id) || isStarred(m.tmdb_id); }
+function oamShowCapPinned(m, mood){ return (mood.in||[]).includes(m.tmdb_id) || isStarred(m.tmdb_id, mood.id); }
 // Every film standing in the CURRENT watchTab's own stage — the same scoping v1's catalogue-sourced moods use
 // (watchScopeRows' own "catalogue" branch), reused verbatim since a v2 account's one mood pool is always
 // catalogue-wide.
@@ -22683,7 +22718,7 @@ window.oamHandleMoodDeleteBtn=()=>{
   watchMoods = list.filter(m=>m.id!==deletedId);
   const selectionChanged = watchMoodSel===deletedId;
   if(selectionChanged){ watchMoodSel=watchMoods[0].id; applyMoodToState(watchMoods[0]); }
-  pushViewField("moods", watchMoods.map(m=>({...m})));
+  pushViewFields({moods:watchMoods.map(m=>({...m})), ...starsDropList(deletedId)});   // CAS-2086: its stars go with it
   if(selectionChanged) pushViewField("mood", watchMoodSel);
   logEvent("watch_mood", {action:"delete"});
   closeWatchSheet();
@@ -30359,7 +30394,7 @@ function acctFetchKeepalive(init){
     for(const k in watchMineOnly) watchMineOnly[k]=true;
     tutorialSeenFlag=false;
     tourV2SeenFlag=false;
-    starredIds.clear();   // Lee, 27 Nov 2026: the next account must not inherit this one's stars
+    Object.keys(starredBy).forEach(k=>delete starredBy[k]);   // Lee, 27 Nov 2026: the next account must not inherit this one's stars
     tutSeenMap={};   // CAS-1534
     rnudgeMap={rem:0, taste:""}; rnudgeVisit=null; rnudgeVisitGone=false;   // CAS-1566
     reviewPromptSessionsCount=0; reviewSessionBumpPending=false; reviewSessionsPushPending=false; reviewPromptAskedVer=null;
@@ -31405,6 +31440,13 @@ function acctFetchKeepalive(init){
     return window.CascadeAccountStore.acctOp({ table:"merge_user_prefs_view", kind:"rpc",
       fields:{ p_patch:riderReviewSessionsOnto(patch) }, onDone:(ok, err) => recordSyncOutcome("user_prefs", ok, err) });
   }
+  // CAS-2086: several fields in ONE rpc (a list's delete and its stars go in the same save).
+  function pushViewFields(patch){
+    if(!accountActive() || membershipHold()) return;
+    const owner=uid(); if(!owner) return;
+    return window.CascadeAccountStore.acctOp({ table:"merge_user_prefs_view", kind:"rpc",
+      fields:{ p_patch:riderReviewSessionsOnto({ ...patch }) }, onDone:(ok, err) => recordSyncOutcome("user_prefs", ok, err) });
+  }
   function pushViewFieldDebounced(key, value){
     if(!accountActive() || membershipHold()) return;
     pendingViewPatch[key] = value;
@@ -31633,10 +31675,9 @@ function acctFetchKeepalive(init){
       }
       // CAS-1295 Change 1: view.starred adopted with the other view fields — a genuinely absent (never
       // saved) array is left alone, same "no answer yet" rule as every other field here (CAS-775).
-      if(Array.isArray(v.starred)){
-        starredIds.clear();
-        v.starred.filter(id=>typeof id==="number").forEach(id=>starredIds.add(id));
-      }
+      // CAS-2086: stars are per list — see starsAdoptView. The legacy upgrade is in memory and rides the next real
+      // view write (a load must never write — CAS-1218/1243).
+      if(starsAdoptView(v)) moodsProvisionPending={...(moodsProvisionPending||{}), moods:watchMoods.map(m=>({...m})), ...starsPatch()};
       findSearchSaved = typeof v.findQ==="string" ? v.findQ : "";   // Lee, 2026-11-17: Database search, per login
       // CAS-1960: once the landing step has run, the saved view never moves the selection (only the person's own
       // tap, a deep link, a batch link or a push tap may); a list that no longer exists falls back to the first.
@@ -31776,7 +31817,7 @@ function acctFetchKeepalive(init){
                                 // queue/timer are exposed too (flushViewPatch, VIEW_DEBOUNCE_MS get/set) so a
                                 // test can force a flush rather than sleep for the real debounce delay, the
                                 // same shape SAVING_INDICATOR_DELAY_MS already uses above.
-                                pushViewField, pushViewFieldDebounced, flushViewPatch,
+                                pushViewField, pushViewFields, pushViewFieldDebounced, flushViewPatch,
                                 get VIEW_DEBOUNCE_MS(){ return VIEW_DEBOUNCE_MS; },
                                 set VIEW_DEBOUNCE_MS(v){ VIEW_DEBOUNCE_MS=v; },
                                 // CAS-740: read/write, same shape as filmWatchReady/agentFilmsReady above —
