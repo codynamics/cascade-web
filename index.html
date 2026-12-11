@@ -4102,16 +4102,23 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oamsechd.morebtn{margin:0;border:0;border-radius:0;background:none;justify-content:flex-start;font-size:inherit;
     font-weight:inherit;letter-spacing:normal;text-transform:none;padding:14px}
   .oamprimbox>.mpanel{border:0;background:none;margin:0}
-  .oamprimbox>.oamkwsec{margin:4px 12px 0;padding-top:12px;border-top:1px solid var(--line)}
-  .oamprimbox .oamkwhd{margin:0 0 8px}
-  .oamprimbox .oamkwsec .oamgenreintro{margin:8px 0 0}
-  /* Lee, 2026-11-22: the name box was the same colour as the box around it (both --panel2, --line border), so it
-     didn't read as a field. Darker well, brighter edge, accent ring when focused. */
-  .oamprimbox #oamKwInput{background:var(--bg);border:1px solid rgba(255,255,255,.28)}
-  .oamprimbox #oamKwInput:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
-  .oamprimbox #oamKwInput::placeholder{color:var(--dim)}
-  .oamgensec.off .oamoff{display:inline-block}
-  .oamgensec.off .mpanel{opacity:.32;filter:grayscale(1);pointer-events:none;transition:opacity .2s}
+  /* CAS-2087: "How this list finds films" — three radios; the chosen one's settings open under it, indented, with a
+     2px violet left rule; a hairline divides the three groups. */
+  .oamfindopt+.oamfindopt{border-top:1px solid var(--line)}
+  .oamfindrad{display:flex;align-items:flex-start;gap:10px;padding:12px 2px;cursor:pointer}
+  .oamfindrad input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  .oamfinddot{flex:none;width:16px;height:16px;margin-top:1px;border-radius:50%;border:1.5px solid var(--faint);box-sizing:border-box}
+  .oamfindopt.on .oamfinddot{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 9px var(--accent)}
+  .oamfindrad input:focus-visible+.oamfinddot{box-shadow:0 0 0 3px rgba(124,92,255,.35)}
+  .oamfindtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .oamfindtxt b{font-size:14px;font-weight:700;color:var(--ink)}
+  .oamfindtxt i{font-style:normal;font-size:12px;color:var(--dim)}
+  .oamfinddetail{margin:0 0 12px 7px;padding-left:12px;border-left:2px solid var(--accent)}
+  .oamfinddetail .mpanel{margin-bottom:0}
+  .oamfinddetail .oamgenreintro{margin:8px 0 0}
+  .oamfinddetail #oamKwInput{background:var(--bg);border:1px solid rgba(255,255,255,.28)}
+  .oamfinddetail #oamKwInput:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+  .oamfinddetail #oamKwInput::placeholder{color:var(--dim)}
   #oamKwInput{width:100%;box-sizing:border-box}
   .mfbox .mfsub{display:block;font-size:11px;color:var(--faint)}
   .mfbox .mfdesc{font-size:11.5px;color:var(--dim);line-height:1.45;margin:8px 4px 0;min-height:2.9em}
@@ -22068,12 +22075,20 @@ function oamFilmMatchesAwards(m, awards){
 // CAS-1400: a mood finds films EITHER by genre OR by keyword, never both. `mode` is "genre"|"keyword"; absent,
 // it defaults to keyword when a people filter is set, else genre. In genre mode the stored `people` text is
 // ignored for membership (it stays stored so switching back restores it).
-function oamMoodMode(mood){
-  if(mood && (mood.mode==="genre" || mood.mode==="keyword")) return mood.mode;
-  return ((mood && mood.people)||"").trim() ? "keyword" : "genre";
+// CAS-2087: `find` ("genre"|"phrase"|"empty") is the one switch for how a list finds films. Absent, it is derived:
+// handOnly -> "empty"; a non-empty `people` -> "phrase" (a stored mode:"genre" with leftover people stays genre, as
+// CAS-1400 had it); else "genre". handOnly/people/mode are still written so the previous App Store build copes.
+function oamMoodFind(mood){
+  if(mood && (mood.find==="genre" || mood.find==="phrase" || mood.find==="empty")) return mood.find;
+  if(mood && mood.handOnly) return "empty";
+  if(mood && mood.mode==="genre") return "genre";
+  return ((mood && mood.people)||"").trim() ? "phrase" : "genre";
 }
-function oamKeywordOn(mood){ return oamMoodMode(mood)==="keyword" && !!(mood.people||"").trim(); }
+function oamMoodMode(mood){ return oamMoodFind(mood)==="phrase" ? "keyword" : "genre"; }
+function oamKeywordOn(mood){ return oamMoodFind(mood)==="phrase" && !!(mood.people||"").trim(); }
 function oamFilmMeetsMoodRules(m, mood, c){
+  // CAS-2087: a "By search phrase" list with nothing entered finds nothing (genres are ignored in this mode).
+  if(oamMoodFind(mood)==="phrase" && !(mood.people||"").trim()) return false;
   // Lee, 2026-11-09: "Only films with a cinema release" — a real cinema release with a date (past or ahead).
   if(mood.cinemaOnly && !(m.cinema_release && m.cinema_date)) return false;
   const admitC = mood.watched ? {...c, excludeWatched:false} : c;
@@ -22250,7 +22265,9 @@ function oamMoodDraftFrom(mood){
   return {
     editingId: mood ? mood.id : null,
     name: mood ? moodDisplayName(mood) : "",
-    handOnly: mood ? !!mood.handOnly : false,
+    // CAS-2087: how this list finds films; handOnly follows it (empty list = hand-picked only).
+    find: mood ? oamMoodFind(mood) : "genre",
+    handOnly: mood ? oamMoodFind(mood)==="empty" : false,
     // CAS-1412: a brand-new mood starts with Include watched on; editing keeps the mood's own stored value.
     watched: mood ? !!mood.watched : true,
     cinemaOnly: mood ? !!mood.cinemaOnly : false,
@@ -22288,7 +22305,8 @@ function oamMoodDraftFrom(mood){
     anySvc: mood ? (!!mood.anySvc && !oamMoodEffectiveSvc(mood)) : false,
     // CAS-1390: title/actor/director text filter, same comma-AND matcher as Find (filmMatchesSearch).
     // Lee, 2026-11-20: the name box decides the mode, so a genre list never carries a leftover (ignored) keyword.
-    people: mood && oamMoodMode(mood)==="keyword" ? (mood.people||"") : "",
+    // CAS-2087: each mode keeps its own stored settings, so the phrase survives a switch to another mode and back.
+    people: mood ? (mood.people||"") : "",
   };
 }
 // CAS-1690: a genre is ticked (Include or Favourite) when the draft holds a pick for it.
@@ -22362,6 +22380,7 @@ window.openOamMoodSheetFromFind=()=>{
   closeFindScreen();
   oamDraft={...oamMoodDraftFrom(null), ...fields};
   oamDraft.mode = fields.people ? "keyword" : "genre";   // CAS-1400
+  oamDraft.find = fields.people ? "phrase" : "genre";    // CAS-2087
   oamDraft.fromFind={total, label:fields.name};
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
   oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOtherSvcsOpen=false;
@@ -22371,7 +22390,13 @@ window.openOamMoodSheetFromFind=()=>{
 window.toggleOamNotInMood=()=>{ oamNotInMoodOpen=!oamNotInMoodOpen; renderOamMoodSheetBody(); };
 window.toggleOamMoreFilters=()=>{ oamMoreFiltersOpen=!oamMoreFiltersOpen; renderOamMoodSheetBody(); };
 window.setOamDraftName=v=>{ if(oamDraft) oamDraft.name=v; };
-window.toggleOamDraftHandOnly=()=>{ if(!oamDraft) return; oamDraft.handOnly=!oamDraft.handOnly; renderOamMoodSheetBody(); };
+// CAS-2087: the three "How this list finds films" radios. Each mode's own settings (genre picks, phrase) stay stored.
+window.setOamDraftFind=v=>{
+  const d=oamDraft; if(!d || !(v==="genre"||v==="phrase"||v==="empty")) return;
+  d.find=v; d.handOnly=v==="empty"; d.mode=(v==="phrase" && (d.people||"").trim()) ? "keyword" : "genre";
+  oamSecOpen.add("primary");
+  renderOamMoodSheetBody();
+};
 window.toggleOamDraftCinemaOnly=()=>{ if(!oamDraft) return; oamDraft.cinemaOnly=!oamDraft.cinemaOnly; renderOamMoodSheetBody(); };
 window.toggleOamDraftWatched=()=>{ if(!oamDraft) return; oamDraft.watched=!oamDraft.watched; renderOamMoodSheetBody(); };
 // CAS-1690: the draft's per-genre picks are changed here (and by the grid's own wiring, which mutates d.picks
@@ -22393,27 +22418,13 @@ window.toggleOamOtherSvcs=()=>{ oamOtherSvcsOpen=!oamOtherSvcsOpen; renderOamMoo
 window.setOamDraftSvc=v=>{ if(!oamDraft) return; oamDraft.svc=v||null; oamDraft.anySvc=false; renderOamMoodSheetBody(); };
 window.setOamDraftAnySvc=()=>{ if(!oamDraft) return; oamDraft.svc=null; oamDraft.anySvc=true; renderOamMoodSheetBody(); };
 window.setOamDraftSort=v=>{ if(!oamDraft) return; oamDraft.sort=v; renderOamMoodSheetBody(); };
-// Lee, 2026-11-20: no Genre/Keyword switch. Genres come first; "Or find films by name" opens a name box under them.
-// Typing a name makes the list a keyword list and greys out (and disables) the Genres section; clearing it, or
-// "Use genres", brings Genres back. Nothing re-renders, so the box keeps focus while typing.
-window.setOamDraftPeople=v=>{ const d=oamDraft; if(!d) return; d.people=v; d.mode=v.trim() ? "keyword" : "genre"; oamApplyModeToDOM(); };
-// Kept for callers: "keyword" opens the name box; "genre" empties it.
-window.setOamDraftMode=mode=>{
-  const d=oamDraft; if(!d) return;
-  if(mode==="keyword") d.kwOpen=true;
-  else if(mode==="genre"){ d.people=""; d.mode="genre"; d.kwOpen=false; const i=$("oamKwInput"); if(i) i.value=""; }
-  oamApplyModeToDOM();
-};
-window.oamOpenKeyword=()=>{ setOamDraftMode("keyword"); const i=$("oamKwInput"); if(i) i.focus(); };
+// CAS-2087 (supersedes Lee's 2026-11-20 name box under the genres): "By search phrase" is one of three radios in
+// "How this list finds films". Typing in its input never re-renders, so the box keeps focus while typing.
+window.setOamDraftPeople=v=>{ const d=oamDraft; if(!d) return; d.people=v; d.mode=(d.find==="phrase" && v.trim()) ? "keyword" : "genre"; oamApplyModeToDOM(); };
 function oamSizeMoodPanel(){}   // the genre panel sizes itself now (no sliding track)
 function oamApplyModeToDOM(){
-  const d=oamDraft; const body=$("watchSheetBody"); if(!body || !d) return;
-  const kw=d.mode==="keyword";
-  const gen=$("oamGenreSec"), panel=gen && gen.querySelector(".mpanel");
-  if(gen) gen.classList.toggle("off", kw);
-  if(panel){ panel.inert=kw; panel.setAttribute("aria-disabled", kw); }
-  const kws=$("oamKwSec"); if(kws) kws.classList.toggle("open", kw || !!d.kwOpen);
-  oamRefreshSecSummaries();   // Lee, 2026-11-22: typing a name updates PRIMARY SEARCH's header line
+  if(!oamDraft || !$("watchSheetBody")) return;
+  oamRefreshSecSummaries();   // typing a phrase updates the section's header line
 }
 // Every other saved mood that would ALSO list this style — "also in <names>" under a style row.
 function oamStylesAlsoIn(style, excludeId){
@@ -22446,12 +22457,14 @@ window.oamToggleSec=key=>{
 // One line per section header saying what is set; `set` = changed from a new list's default (purple dot).
 function oamSecSummaries(d, c, posList, posIdx){
   const lbl=(opts,k)=>{ const o=opts.find(([kk])=>kk===k); return o?o[1]:String(k); };
-  const kw = d.mode==="keyword" && (d.people||"").trim();
   const nGen = ONE_AGENT_SETUP_STYLES.filter(g=>d.picks[g]).length;
   const nFav = ONE_AGENT_SETUP_STYLES.filter(g=>d.picks[g]==="fav").length;
-  const primary = kw
-    ? {text:`Finding by name: ${d.people.trim()}`, set:true}
-    : {text:`${nGen} on · ${nFav} favourite${nFav===1?"":"s"}`, set: nFav>0 || nGen<ONE_AGENT_SETUP_STYLES.length};
+  const phrase=(d.people||"").trim();
+  const primary = d.find==="phrase"
+    ? {text: phrase ? `By search phrase · "${phrase}"` : "By search phrase · nothing entered", set:true}
+    : d.find==="empty"
+    ? {text:`Empty list · ${d.in.length} film${d.in.length===1?"":"s"}`, set:true}
+    : {text:`By genre · ${nGen} on · ${nFav} favourite${nFav===1?"":"s"}`, set: nFav>0 || nGen<ONE_AGENT_SETUP_STYLES.length};
   const svc = d.svc ? {text:`${oamSvcChipLabel(d.svc)} only`, set:true}
     : d.anySvc ? {text:"Any service", set:true}
     : {text: prefs.on ? "My services" : "All services", set:false};
@@ -22461,7 +22474,6 @@ function oamSecSummaries(d, c, posList, posIdx){
   if(d.awards!=="any") parts.push(lbl(OAM_AWARDS_OPTS, d.awards));
   if(d.years) parts.push(`Last ${d.years} yr${d.years===1?"":"s"}`);
   if(d.cinemaOnly) parts.push("Cinema releases only");
-  if(d.handOnly) parts.push("Hand-picked only");
   if(d.watched) parts.push("Includes watched");
   const n=oamMoreFiltersCount(d);
   const more = {text: n ? `${n} set · ${parts.join(" · ")}` : "None set", set: n>0};
@@ -22482,7 +22494,6 @@ function oamRefreshSecSummaries(){
 }
 function oamMoreFiltersCount(d){
   let n=0;
-  if(d.handOnly) n++;
   if(d.watched) n++;
   if(d.cinemaOnly) n++;
   if(d.ages.size) n++;
@@ -22500,7 +22511,6 @@ function renderOamMoodSheetBody(){
   const posList = oamMoodsListReal().filter(m=>m.id!=="releases");
   const posIdx = d.editingId ? posList.findIndex(m=>m.id===d.editingId) : -1;
   const title=$("watchSheetTitle"); if(title) title.textContent = d.editingId ? "List" : "New list";
-  const kwMode = d.mode==="keyword";
   const seg=(opts, cur, setter, label)=>`<div class="mfseg" role="group" aria-label="${escA(label)}">
       ${opts.map(([k,l])=>{ const on=cur===k; return `<button type="button" aria-pressed="${on}" class="${on?"on":""}"
         onclick="${setter}(${typeof k==="number"?k:`'${k}'`})">${esc(l)}</button>`; }).join("")}
@@ -22529,9 +22539,14 @@ function renderOamMoodSheetBody(){
       <button type="button" class="donebtn" onclick="oamSaveMoodFromSheet()">Save</button>
     </div>
     ${d.fromFind ? `<p class="oamgenreintro fromfindline">${oamFromFindLineText(d, c)}</p>` : ""}
-    ${sec("primary", "oamGenreSec", "GENRES IN THIS LIST", `
-      <div class="oamprimbox">
-      <div class="mpanel">
+    ${sec("primary", "oamGenreSec", "HOW THIS LIST FINDS FILMS", `
+      <div class="oamfind" role="radiogroup" aria-label="How this list finds films">
+      ${[["genre","By genre","Pick genres and Cascade fills the list"],
+         ["phrase","By search phrase","A title, actor or director"],
+         ["empty","Empty list","Add films yourself from any card"]].map(([k,l,sub])=>{
+        const on=d.find===k;
+        const detail = !on ? "" : k==="genre" ? `<div class="oamfinddetail" id="oamFindGenre">
+        <div class="mpanel">
         <section class="mgenre">
           <p class="oamgenreintro oamlvlintro">${d.editingId==="releases"
             ? "Favourites come first in this list. Off leaves a genre out. In Cinema releases, Include lists every film in the genre."
@@ -22540,14 +22555,17 @@ function renderOamMoodSheetBody(){
           ${oafFavLegendHTML()}
           <div class="favgrid oamfavgrid" id="oamFavGrid">${oafFavGridCellsHTML(d.picks)}</div>
         </section>
-      </div>
-      <div class="oamkwsec open" id="oamKwSec">
-        <div class="subhd oamkwhd">Or find films by name</div>
-        <input id="oamKwInput" class="search" type="text" enterkeyhint="done" placeholder="Actor, director or title"
-          value="${escA(d.people)}" oninput="setOamDraftPeople(this.value)">
-        <p class="oamgenreintro">A name here switches genres off; clear it to use genres again. Commas combine — every part must match.</p>
-      </div>
-      </div>`, ` oamgensec oamprimary${kwMode?" off":""}`)}
+        </div></div>`
+          : k==="phrase" ? `<div class="oamfinddetail" id="oamFindPhrase">
+        <input id="oamKwInput" class="search" type="text" enterkeyhint="done" placeholder="e.g. Tom Cruise, Russo"
+          aria-label="Search phrase" value="${escA(d.people)}" oninput="setOamDraftPeople(this.value)">
+        <p class="oamgenreintro">Separate names with commas. Every name must match.</p></div>`
+          : `<div class="oamfinddetail" id="oamFindEmpty"><p class="oamgenreintro">Nothing is added automatically. Use the <b>Add to list</b> button on any film card to put it here.</p></div>`;
+        return `<div class="oamfindopt${on?" on":""}">
+          <label class="oamfindrad"><input type="radio" name="oamFind" value="${k}"${on?" checked":""} onchange="setOamDraftFind('${k}')">
+            <span class="oamfinddot" aria-hidden="true"></span>
+            <span class="oamfindtxt"><b>${l}</b><i>${sub}</i></span></label>${detail}</div>`; }).join("")}
+      </div>`, " oamgensec oamprimary")}
     ${(!d.handOnly && prefs.sub.size) ? sec("svc", "oamSvcSec", "STREAMING ON", `
       <div class="chips">
         ${prefs.on ? `<button type="button" class="chip${(d.svc||d.anySvc)?"":" on"}" aria-pressed="${!d.svc&&!d.anySvc}" onclick="setOamDraftSvc(null)">My services</button>
@@ -22577,10 +22595,6 @@ function renderOamMoodSheetBody(){
       </div>
       <div class="wsheetsec">
         <div class="wsheethd"><span>Which films</span></div>
-        <div class="mfrow"><span>Only films I've added to this list</span>
-          <button type="button" class="mftog${d.handOnly?" on":""}" role="switch" aria-checked="${!!d.handOnly}"
-            aria-label="Only films I've added to this list" onclick="toggleOamDraftHandOnly()"><i></i></button>
-        </div>
         ${d.handOnly ? "" : `<div class="mfrow"><span>Include films I've watched</span>
           <button type="button" class="mftog${d.watched?" on":""}" role="switch" aria-checked="${!!d.watched}"
             aria-label="Include films I've watched" onclick="toggleOamDraftWatched()"><i></i></button>
@@ -22606,8 +22620,8 @@ function renderOamMoodSheetBody(){
           <button type="button" ${posIdx<=0?"disabled":""} onclick="oamMoveMood(-1)">&lsaquo; Move left</button>
           <button type="button" ${posIdx>=posList.length-1?"disabled":""} onclick="oamMoveMood(1)">Move right &rsaquo;</button>
         </div>`) : ""}`;
-  oafWireFavGrid("oamFavGrid", d.picks, oamOnPicksChanged);
-  oamApplyModeToDOM();   // Lee, 2026-11-20: a keyword list opens with Genres greyed and the name box open
+  if($("oamFavGrid")) oafWireFavGrid("oamFavGrid", d.picks, oamOnPicksChanged);
+  oamApplyModeToDOM();
   const delBtn=$("moodDeleteBtn");
   if(delBtn){
     delBtn.style.display="";
@@ -22626,7 +22640,7 @@ function renderOamMoodSheetBody(){
 // the two can never drift apart on which draft fields matter to membership.
 function oamMoodFromDraft(d){
   return {
-    handOnly: !!d.handOnly,
+    handOnly: d.find==="empty",
     watched: !!d.watched,
     cinemaOnly: !!d.cinemaOnly,
     // CAS-1690: styles = the ticked (Include or Favourite) genres, [] meaning all; favs = the Favourite genres.
@@ -22641,7 +22655,9 @@ function oamMoodFromDraft(d){
     svc: d.svc || null,
     anySvc: !!d.anySvc && !d.svc,
     people: (d.people||"").trim(),
-    mode: (d.people||"").trim() ? "keyword" : "genre",   // Lee, 2026-11-20: a name in the box IS keyword mode
+    // CAS-2087: find is the switch; mode/handOnly are still written for the previous App Store build.
+    find: d.find,
+    mode: (d.find==="phrase" && (d.people||"").trim()) ? "keyword" : "genre",
   };
 }
 // CAS-1690: Latest and Best's ticks and favourites ARE the agent's genre on/off and bars (alerts follow it), so
@@ -27327,9 +27343,9 @@ const TOURS = {
     {html:TUT_P("You can quickly switch all genres on or off with these buttons."),
       before(){ tutListSheet(["primary"]); }, sel:["#watchSheet .oamallbtns"]},
     // The "during account setup" lines only appear when that setup mood exists (Lee, 16 Nov).
-    {get html(){ return TUT_P("<b>Or find films by name</b>: type an actor, director or title instead. A name here switches the genres off.",
+    {get html(){ return TUT_P("<b>By search phrase</b>: type an actor, director or title instead of picking genres. <b>Empty list</b> is a list you fill by hand.",
       ...(watchMoods.some(m=>m.id==="fav-person") ? ["During account setup, we set up a list with your favourite actor or director to show you how this is done."] : [])); },
-      before(){ tutListSheet(["primary"]); }, sel:["#watchSheet #oamKwSec"]},
+      before(){ tutListSheet(["primary"]); }, sel:["#watchSheet #oamGenreSec .oamfindopt:nth-child(2) .oamfindrad"]},
     {get html(){ return TUT_P("Show only films included on one of your services, so the whole list is ready to watch tonight.",
       ...(watchMoods.some(m=>m.id==="topsvc") ? ["During account setup, we created a list with your most-used streaming service to show you how this is done."] : [])); },
       before(){ tutListSheet([]); }, sel:["#oamSvcSec"]},
@@ -28536,7 +28552,7 @@ function watchNavKey(){
       const mood=currentOamMood();
       return [
         mood && [mood.styles, mood.favs, mood.show, mood.sort, mood.levels, mood.ages, mood.awards, mood.years,
-                 mood.watched, mood.handOnly, mood.starredOnly, mood.in, mood.out, mood.people, mood.cinemaOnly, mood.anySvc],
+                 mood.watched, mood.handOnly, mood.find, mood.starredOnly, mood.in, mood.out, mood.people, mood.cinemaOnly, mood.anySvc],
         ALL_GENRES.map(g=>oaBar(c,g)),
         c.combo,
       ];

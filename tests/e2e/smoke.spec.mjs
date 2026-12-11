@@ -2092,10 +2092,10 @@ test(`CAS-1296 AC3: "+ Mood" opens on the agent's genres with every style includ
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
 
   // Lee, 2026-11-21: a new list opens with Genres live (not greyed) and the name box always open and empty.
-  await expect(page.locator("#oamGenreSec")).not.toHaveClass(/off/);
   await page.evaluate(() => { if (!oamSecOpen.has("primary")) window.oamToggleSec("primary"); });   // Lee, 2026-11-22: sheet sections open closed
-  await expect(page.locator("#oamKwInput")).toBeVisible();
-  await expect(page.locator("#oamKwInput")).toHaveValue("");
+  // CAS-2087: a new list finds films By genre; the search-phrase input is only there under By search phrase.
+  await expect(page.locator("#oamFavGrid")).toBeVisible();
+  await expect(page.locator("#oamKwInput")).toHaveCount(0);
   // CAS-1690: a new list starts with Latest and Best's ticks — the genres the agent has on — so every genre is
   // ticked only when the agent has none off.
   const draft = await page.evaluate(() => ({ stylesAll: ALL_GENRES.every(g => oamDraft.picks[g]), mode: oamDraft.mode, watched: oamDraft.watched,
@@ -2103,6 +2103,46 @@ test(`CAS-1296 AC3: "+ Mood" opens on the agent's genres with every style includ
   expect(draft).toEqual({ stylesAll: draft.agentAllOn, mode: "genre", watched: true, agentAllOn: draft.agentAllOn });
   // CAS-1690: one row per genre in a fixed order — no "Not in this list" section any more.
   await expect(page.locator("#watchSheetBody .oalist .oamnotinhd")).toHaveCount(0);
+  await page.evaluate(() => window.closeWatchSheet());
+});
+
+// CAS-2087: "How this list finds films" — By genre / By search phrase / Empty list.
+test("CAS-2087: list sheet finds films By genre, By search phrase or as an Empty list", async ({ page }) => {
+  await toShortlist(page, "cinema");
+  await finishFlow(page);
+  await toListing(page);
+
+  await page.evaluate(() => window.openMoodSheetForNew());
+  await expect(page.locator("#watchSheet")).toHaveClass(/open/);
+  await page.evaluate(() => { if (!oamSecOpen.has("primary")) window.oamToggleSec("primary"); });
+  const sec = page.locator("#oamGenreSec");
+  await expect(sec.locator(".wsheethd")).toHaveText(/How this list finds films/i);
+  const radios = sec.locator('input[type="radio"]');
+  await expect(radios).toHaveCount(3);
+  expect(await radios.evaluateAll(els => els.map(e => e.value))).toEqual(["genre", "phrase", "empty"]);
+
+  // AC2: By genre — genre rows, no phrase input, no .oamkwsec.
+  await expect(page.locator("#oamFavGrid")).toBeVisible();
+  await expect(page.locator("#oamKwInput")).toHaveCount(0);
+  await expect(page.locator(".oamkwsec")).toHaveCount(0);
+  const picksBefore = await page.evaluate(() => JSON.stringify(oamDraft.picks));
+
+  // AC3: By search phrase — genre rows hidden, input visible; the draft saves find/people and the summary follows.
+  await sec.locator('input[value="phrase"]').check({ force: true });
+  await expect(page.locator("#oamFavGrid")).toHaveCount(0);
+  await page.locator("#oamKwInput").fill("Tom Cruise");
+  await expect(sec.locator(".oamsecsum")).toHaveText('By search phrase · "Tom Cruise"');
+  expect(await page.evaluate(() => { const m = oamMoodFromDraft(oamDraft); return [m.find, m.people, m.handOnly]; })).toEqual(["phrase", "Tom Cruise", false]);
+
+  // AC4: Empty list — handOnly written; only `in` films are listed.
+  await sec.locator('input[value="empty"]').check({ force: true });
+  expect(await page.evaluate(() => { const m = oamMoodFromDraft(oamDraft); return [m.find, m.handOnly]; })).toEqual(["empty", true]);
+  await expect(sec.locator(".oamsecsum")).toHaveText("Empty list · 0 films");
+
+  // AC5: back to By genre — the previous genre levels are unchanged.
+  await sec.locator('input[value="genre"]').check({ force: true });
+  await expect(page.locator("#oamFavGrid")).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(oamDraft.picks))).toBe(picksBefore);
   await page.evaluate(() => window.closeWatchSheet());
 });
 
@@ -2578,13 +2618,14 @@ test("CAS-1400: mood sheet Genre|Keyword tabs — one-line rows, aligned filter 
   expect(m.headingsInTrack).toBe(0);
 
   // AC3: a marker set on the body's own child survives the tap — the sheet is not re-rendered.
-  // Lee, 2026-11-20: "Or find films by name" opens the name box; typing a name greys out Genres and makes it a
-  // keyword list — still without re-rendering the sheet.
-  await page.evaluate(() => { document.querySelector("#watchSheetBody .mpanel").dataset.marker = "kept"; });
+  // CAS-2087: choosing By search phrase swaps the genre rows for the phrase input; typing a phrase makes it a
+  // keyword list without re-rendering the sheet.
+  await page.locator('#oamGenreSec input[name="oamFind"][value="phrase"]').check({ force: true });
+  await expect(page.locator("#oamFavGrid")).toHaveCount(0);
+  await page.evaluate(() => { document.querySelector("#oamKwInput").dataset.marker = "kept"; });
   await page.locator("#oamKwInput").fill("Tom Cruise");
-  await expect(page.locator("#oamGenreSec")).toHaveClass(/off/);
   const after = await page.evaluate(() => ({
-    marker: document.querySelector("#watchSheetBody .mpanel").dataset.marker,
+    marker: document.querySelector("#oamKwInput").dataset.marker,
     mode: oamDraft.mode,
   }));
   expect(after.marker).toBe("kept");

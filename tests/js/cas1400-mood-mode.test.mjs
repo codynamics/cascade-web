@@ -65,5 +65,8 @@ test("Lee 2026-11-20: Save's mode comes from the name box; a genre list's draft 
   assert.equal(cleared.people, "");
   const genreWithLeftover = E.oamMoodDraftFrom({ ...moodWith({ mode:"genre", people:"Adam Sandler" }) });
   assert.equal(genreWithLeftover.mode, "genre");
-  assert.equal(genreWithLeftover.people, "");
+  // CAS-2087: each find mode keeps its stored settings, so the phrase survives (ignored while the list is By genre).
+  assert.equal(genreWithLeftover.find, "genre");
+  assert.equal(genreWithLeftover.people, "Adam Sandler");
+  assert.equal(E.oamMoodFromDraft(genreWithLeftover).mode, "genre");
 });
