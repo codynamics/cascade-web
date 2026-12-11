@@ -108,7 +108,7 @@ for(const key of TOUR_KEYS){
     // The closing card: Done, no Skip, and Done ends the tour.
     await expect(page.locator("#tutNextBtn")).toHaveText("Done");
     await expect(page.locator("#tutSkipBtn")).toBeHidden();
-    if(key === "watch") await expect(page.locator("#tutText")).toContainText("That's Watch.");
+    if(key === "watch") await expect(page.locator("#tutText")).toContainText("That's the introduction.");
     await page.locator("#tutNextBtn").click();
     await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);
     expect(await page.evaluate(() => tutIdx)).toBe(-1);
@@ -123,7 +123,7 @@ test("CAS-1702 AC1: no automatic tour after first run; Watch shows its banner in
   await expect(page.locator("#moviesBtn")).toHaveClass(/active/);
   const ban = page.locator("#tutbanSlot .tutban");
   await expect(ban).toBeVisible();
-  await expect(ban.locator(".tutbant")).toHaveText("New to Cascade?");
+  await expect(ban.locator(".tutbant")).toHaveText("Introduction to Cascade");
   await expect(ban.locator(".tutbans")).toHaveText("Take the 1-minute tour");
   // CAS-1784: whole box in view below the sticky rail, same side margins as a section header, two lines tall.
   const g = await page.evaluate(() => {

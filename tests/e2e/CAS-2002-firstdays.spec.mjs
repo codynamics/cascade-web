@@ -34,7 +34,7 @@ test("FIRSTDAYS-003: day 0 - the first Watch visit offers the Watch tutorial (it
   // The first Watch visit: the tutorial is offered, and it has not started by itself.
   const ban = page.locator("#tutbanSlot .tutban");
   await expect(ban).toBeVisible();
-  await expect(ban.locator(".tutbant")).toHaveText("New to Cascade?");
+  await expect(ban.locator(".tutbant")).toHaveText("Introduction to Cascade");
   await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);
 
   // Alerts is empty: the plain empty copy, no film rows.

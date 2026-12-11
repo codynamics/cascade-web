@@ -1,0 +1,49 @@
+// CAS-2089: the Watch tutorial is now "Introduction to Cascade" - 20 steps, wording verbatim.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadEngine } from "./engine.mjs";
+
+const E = loadEngine();
+const plain = h => String(h).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+
+const NEW = [
+  "Here's a quick introduction to Cascade.",
+  "Watch is the main area, where every film Cascade has found for you lives.",
+  "Your Watch area is organised into lists. Lists help you organise your viewing for different occasions.",
+  null, null,
+  "You can make a list for anything: genres you love, films the family will enjoy, a favourite actor or director, nominated and award-winning films, a streaming service you have or one you don't, or an empty list you fill yourself, like 'Next watches'.",
+  "Edit any list: tap its filter icon. Create your own with + List. There's a full tutorial on lists in Menu › Tutorials.",
+  null, null,
+  "Every film has a Cascade score, blended from public and critics' opinion.",
+  "Tap ☆ to star a film in this list. Each list keeps its own stars.",
+  null, null,
+  "You can set an alert yourself on any single film.",
+  null,
+  "Seen it? Say what you thought. Every rating teaches Cascade your taste. The more films you rate, the better Cascade gets at picking films you'll love.",
+  "This is Taste. What Cascade has learned from your ratings lives here.",
+  "As you rate films, Cascade suggests adjusting public scores to suit you. You choose whether to apply or skip each one.",
+  "Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming.",
+  "That's the introduction. You can replay it any time from Tutorials in the menu.",
+];
+// Steps whose text must equal staging b2f7898's (1-based step numbers in the new tour).
+const UNCHANGED = {
+  4: "Cinema releases is your main list: the best films coming to and showing in cinemas, in the genres you've selected.",
+  5: "Some lists have been created from the questions you answered during account creation.",
+  8: "Each list lets you see its movies by viewing status.",
+  9: "This is a film card.",
+  12: "Expanded, a film card shows its trailers. Tap one to watch it.",
+  13: "Invite friends to watch a movie with you. They get a link with the film and a simple Yes / No, no app needed, so you can see who's in.",
+  15: "This shows which lists a movie appears in. Add or remove a movie from any list.",
+};
+
+test("CAS-2089: watch tour is titled Introduction to Cascade with 20 steps", () => {
+  assert.equal(E.TOURS.watch.title, "Introduction to Cascade");
+  assert.equal(E.TOURS.watch.steps.length, 20);
+});
+test("CAS-2089: every step's text matches the ticket wording", () => {
+  E.TOURS.watch.steps.forEach((st, i) => {
+    const want = NEW[i] ?? UNCHANGED[i + 1];
+    assert.ok(want, `step ${i + 1} has an expected string`);
+    assert.equal(plain(st.html), want, `step ${i + 1}`);
+  });
+});

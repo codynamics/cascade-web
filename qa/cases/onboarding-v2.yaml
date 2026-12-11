@@ -18,7 +18,7 @@
     - tut-banners
   expect:
     - "after sign-up the tour does not start and the user lands on Watch"
-    - "the banner reads New to Cascade? Take the tour, with 1 minute, a line about the screen, View tutorial and a close button"
+    - "the banner reads Introduction to Cascade, Take the tour, with 1 minute, a line about the screen, View tutorial and a close button"
   refs:
     - tests/e2e/CAS-1708-banners.spec.mjs
 - id: ONBV2-003

@@ -16568,7 +16568,7 @@ function helpIndexBody(){
     <div class="ucard" id="helpList">${helpListHTML()}</div>
     <div class="usec">Still stuck?</div>
     <div class="ucard">${acctRow("✉️","Send feedback", null, "openFeedback('help')")}
-      ${acctRow("🔁","Replay the Watch tutorial", null, "replayTutorial()")}</div>`;
+      ${acctRow("🔁","Replay the Introduction to Cascade", null, "replayTutorial()")}</div>`;
 }
 function helpArticleBody(a){
   const paras=a.body.split("\n\n").map(p=>`<p class="ossub" style="margin-bottom:12px">${esc(p)}</p>`).join("");
@@ -26992,7 +26992,7 @@ let tutVisitShown=false, tutHiddenAt=0;
 const TUT_BANNER_MAX_SHOWN=3, TUT_VISIT_GAP_MS=30*60*1000;
 let tutVisitState={};   // key -> "shown" | "dismissed", for this visit only
 const TUT_BANNERS={
-  watch:  {key:"watch",    title:"New to Cascade?",   sub:"Take the 1-minute tour"},
+  watch:  {key:"watch",    title:"Introduction to Cascade", sub:"Take the 1-minute tour"},
   agent:  {key:"agent",    title:"New to Taste?",     sub:"Take the 1-minute tour"},
   alerts: {key:"alerts",   title:"New to Alerts?",    sub:"Take the 1-minute tour"},
   find:   {key:"database", title:"New to Database?",  sub:"Take the 1-minute tour"},
@@ -27303,15 +27303,15 @@ const TUT_P = (...paras) => paras.join("<br><br>");
 const TUT_W = ["#moviesBtn"], TUT_WM = ["#moviesBtn", ".moodrow .moodchip.on"],
       TUT_WMS = ["#moviesBtn", ".moodrow .moodchip.on", ".stgroups .stagestop.on"];
 const TOURS = {
-  watch:{ title:"Watch tutorial", steps:[
-    {html:TUT_P("Here's a quick tour of <b>Watch</b>, the main area in Cascade, where your films live."), center:true},
+  watch:{ title:"Introduction to Cascade", steps:[
+    {html:TUT_P("Here's a quick introduction to Cascade."), center:true},
     // All four sections light, then Agent, Database and Alerts fade out one by one, leaving Watch.
-    {html:TUT_P("<b>Watch</b>: every film that Cascade has found for you."),
+    {html:TUT_P("<b>Watch</b> is the main area, where every film Cascade has found for you lives."),
       sel:["#moviesBtn","#movingBtn","#findBtn","#agentsBtn"], narrow:["#agentsBtn","#findBtn","#movingBtn"],
       before(){ showAgentsHome(); }},
     // Lee, 16 Nov: the moods run is split so each step points at what it talks about — the row, All Latest,
     // the moods made from the setup answers, then how to edit and add moods.
-    {html:TUT_P("Your Watch area is organised into <b>lists</b>.", "Lists are filtered collections of movies."),
+    {html:TUT_P("Your Watch area is organised into <b>lists</b>.", "Lists help you organise your viewing for different occasions."),
       before(){ setWatchMood("releases"); tutMoodRowTo(null); }, sel:[".moodrow"], trail:TUT_W},
     {html:TUT_P("<b>Cinema releases</b> is your main list: the best films coming to and showing in cinemas, in the genres you've selected."),
       before(){ tutMoodRowTo(null); }, sel:[`.moodrow .moodchip[data-mood="releases"]`], trail:TUT_W},
@@ -27321,35 +27321,46 @@ const TOURS = {
     // Lee, 14 Nov: point at the moods setup made from the first-run answers. Skipped (CAS-976 rule) when the
     // account has neither.
     // CAS-1785: generic copy (no list names); with neither a service nor a person list it points at + List.
-    {get html(){ return tutMadeMoodsHTML(); }, get sel(){ return tutMadeMoodsSel(); },
+    // CAS-2089: the Introduction's step 6 — what a list can be, in one sentence.
+    {html:TUT_P("You can make a list for anything: genres you love, films the family will enjoy, a favourite actor or director, nominated and award-winning films, a streaming service you have or one you don't, or an empty list you fill yourself, like 'Next watches'."),
+      get sel(){ return tutMadeMoodsSel(); },
       before(){ tutRevealMadeMoods(); }, trail:TUT_W},   // CAS-1785: also reveals + List when neither made list exists
-    {get html(){ return TUT_P(`You can edit any list: tap its <span class="tutico">${MOOD_EDIT_SVG}</span> filter icon.` +
-        (TOURS.moods ? " There's a detailed tutorial on lists in the main menu." : ""),
-      "You can also create your own lists with <b>+ List</b>."); },
+    {html:TUT_P(`Edit any list: tap its <span class="tutico">${MOOD_EDIT_SVG}</span> filter icon.`,
+      "Create your own with <b>+ List</b>.", "There's a full tutorial on lists in Menu › Tutorials."),
       before(){ tutMoodRowTo("#moodAddBtn"); }, sel:["#moodAddBtn"], trail:TUT_W},
     {html:TUT_P("Each list lets you see its movies by viewing status."), before(){ setWatchMood("releases"); }, sel:[".stgroups"], trail:TUT_WM},
     {html:TUT_P("This is a film card."),
       before(){ tutExpandCard(false); setWatchMood("releases"); v2CaptureCard(); }, wholeCard:true, trail:TUT_WMS},
-    {html:TUT_P("The Cascade score blends public and critics' opinion.",
-      "As Cascade learns what you like, it adjusts scores up or down for the genres and sub-genres you enjoy most and least."),
+    {html:TUT_P("Every film has a Cascade score, blended from public and critics' opinion."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".qone",".title .qscore"], trail:TUT_WMS, trailCard:true, demo:"score"},
-    {html:TUT_P("Tap ☆ to star a movie. Starred movies appear at the top of your lists.",
-      "You can also make a list of just your starred movies."),
+    {html:TUT_P("Tap ☆ to star a film in this list.", "Each list keeps its own stars."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".starbtn"], trail:TUT_WMS, trailCard:true, demo:"star", tap:true},
     {html:TUT_P("Expanded, a film card shows its trailers. Tap one to watch it."),
       before(){ tutExpandCard(true); }, scope:"card", sel:[".trailers",".notrailer"], trail:TUT_WMS, trailCard:true},
     {html:TUT_P("Invite friends to watch a movie with you. They get a link with the film and a simple Yes / No, no app needed, so you can see who's in."),
       before(){ tutExpandCard(true); }, scope:"card", sel:[".exsharebtn"], trail:TUT_WMS, trailCard:true, needsAccount:true},
-    {html:TUT_P("For your favourite genres, Cascade automatically sets alerts so you never miss the most important movies when they arrive at the cinema, on rental and on streaming.",
-      "You can also set an alert yourself on any individual movie."),
+    {html:TUT_P("You can set an alert yourself on any single film."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.notify"], trail:TUT_WMS, trailCard:true},
     {html:TUT_P("This shows which lists a movie appears in.",
       "Add or remove a movie from any list."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.oamlist"], trail:TUT_WMS, trailCard:true},
-    {html:TUT_P("Seen it? Say what you thought. Every verdict teaches your agent your taste.",
-      "The more films you rate, the better your agent gets at picking films you'll love."),
-      before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.watch"], trail:TUT_WMS, trailCard:true},
-    {get html(){ return tutWatchFinaleHTML(true); }, before(){ tutExpandCard(false); }, sel:["#navMenuBtn"]},
+    {html:TUT_P("Seen it? Say what you thought. Every rating teaches Cascade your taste.",
+      "The more films you rate, the better Cascade gets at picking films you'll love."),
+      before(){ showAgentsHome(); tutExpandCard(false); }, scope:"card", sel:[".ctl.watch"], trail:TUT_WMS, trailCard:true},
+    // CAS-2089: steps 17-20 leave Watch for Taste. Step 17 notes that the member must be put back on the list and
+    // status they started on (tutWatchRestore, run when the tour ends); every after() returns to the Watch listing.
+    {html:TUT_P("This is Taste. What Cascade has learned from your ratings lives here."),
+      before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, center:true},
+    {html:TUT_P("As you rate films, Cascade suggests adjusting public scores to suit you. You choose whether to apply or skip each one."),
+      before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:[".tkrec"], trail:["#agentsBtn"]},
+    {html:TUT_P("Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming."),
+      before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#oaList .oarow .oarowalerts"], trail:["#agentsBtn"]},
+    {html:TUT_P("That's the introduction. You can replay it any time from Tutorials in the menu."),
+      before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, center:true},
   ]},
   // Lee, 16 Nov: the Moods tutorial — run on the Me mood's filter sheet (or the first mood that isn't All
   // Latest), closing it unsaved at the end.
@@ -27526,6 +27537,18 @@ function tutWatchFinaleHTML(finished){
   // was missing), so this points at the Tutorials screen instead of repeating its contents.
   return TUT_P((finished ? "That's Watch. " : "") + "You can replay this tutorial any time.",
     "There are other tutorials too, under <b>Tutorials</b> in the menu.");
+}
+// CAS-2089: the Introduction (watch) tour's Taste steps move the member off Watch; the list and status they were
+// on when it started are noted by startTour and put back (tutWatchRestore) when it ends or is skipped.
+let tutWatchStart=null, tutWatchStartArmed=false;
+function tutWatchRestoreArm(){ tutWatchStartArmed=true; }
+function tutWatchRestore(){
+  const st=tutWatchStart, armed=tutWatchStartArmed;
+  tutWatchStart=null; tutWatchStartArmed=false;
+  if(!st || !armed) return;
+  showAgentsHome();
+  if(st.mood && st.mood!==watchMoodSel && watchMoods.some(m=>m.id===st.mood)) setWatchMood(st.mood);
+  if(st.stage && st.stage!==watchStageKeyNow() && watchSetStageKey(st.stage)){ watchRememberStage(); render(); }
 }
 function tutMadeMoodsHTML(){
   return TUT_P("You can also set up lists for specific streaming services, including ones you're not signed up to, so you can see what you're missing.",
@@ -27709,6 +27732,7 @@ function startTour(key){
   const signedIn = !!(a && a.enabled && a.status==="signed-in");
   tutSteps = t.steps.filter(st => !st.needsAccount || signedIn);
   tutV2Active = key==="watch"; tutTitle=t.title; tutKey=key;
+  tutWatchStart = key==="watch" ? {mood:watchMoodSel, stage:watchStageKeyNow()} : null; tutWatchStartArmed=false;
   tutOpen();
 }
 function startTutorialV2(){ startTour("watch"); }
@@ -28028,6 +28052,7 @@ function tutorialSkip(){
     // Undo whatever earlier steps opened before showing the box over the plain listing.
     tutSteps.forEach(st=>{ if(st.after) st.after(); });
     tutExpandCard(false);
+    tutWatchRestore();
     tutFinale=true; tutFinaleSkipped=true;
     tutSteps=[{html:tutWatchFinaleHTML(false), sel:["#navMenuBtn"]}];
     tutIdx=-1;
@@ -28047,6 +28072,7 @@ function endTutorial(markSeen){
   // so after() is written to be a safe no-op when there's nothing left for it to undo; running them all
   // unconditionally is simpler than tracking exactly which one is still "outstanding".
   tutSteps.forEach(step=>{ if(step.after) step.after(); });
+  tutWatchRestore();
   if(markSeen){ if(tutKey==="watch") markTourV2Seen(); else if(!tutKey) markTutorialSeen(); }
   tutIdx=-1; tutCurrent=null; tourCardEl=null; tourCardId=null; tutKey=null;
 }
@@ -28059,7 +28085,7 @@ function endTutorial(markSeen){
 // Bypasses tutorialSeen()/tourV2Seen() on purpose, same as any other explicit "show me that again" control.
 // CAS-1349: plays the v2 script on a v2 account, the CAS-1317 script on every other account.
 const TUTORIAL_ROWS = [
-  {key:"watch", icon:"watch", name:"Watch", sub:"Lists, viewing status and the film card."},
+  {key:"watch", icon:"watch", name:"Introduction to Cascade", sub:"Lists, the film card, ratings and Taste."},
   {key:"moods", icon:"watch", name:"Lists", sub:"The powerful filters behind every list."},
   {key:"alerts", icon:"alerts", name:"Alerts", sub:"What Cascade tells you about, and when."},
   {key:"database", icon:"find", name:"Database", sub:"Finding any film in Cascade."},

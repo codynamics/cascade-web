@@ -37,7 +37,7 @@
     - firstdays
     - watch-tut
   expect:
-    - "a new account's first Watch visit offers the Watch tutorial (the New to Cascade? banner); it starts on a tap, not by itself (CAS-1702)"
+    - "a new account's first Watch visit offers the Watch tutorial (the Introduction to Cascade banner); it starts on a tap, not by itself (CAS-1702)"
     - "Alerts is empty: it says \"No alerts today.\" and \"Nothing new yet. You'll see it here first.\", with no film rows"
     - "tapping the banner starts the Watch tutorial"
   refs:

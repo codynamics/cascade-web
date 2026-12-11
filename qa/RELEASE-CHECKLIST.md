@@ -169,7 +169,7 @@
   - mentions read your agent / Your agent; no control names or renames the agent
 - [ ] **ONBV2-002** Tutorial banners from day one with the right copy; the tour does not start after sign-up (CAS-1708 E) _(browser, auto)_
   - after sign-up the tour does not start and the user lands on Watch
-  - the banner reads New to Cascade? Take the tour, with 1 minute, a line about the screen, View tutorial and a close button
+  - the banner reads Introduction to Cascade, Take the tour, with 1 minute, a line about the screen, View tutorial and a close button
 - [ ] **ONBV2-003** Tutorial banner placement on Watch, Taste, Alerts and Database (CAS-1708 E) _(browser, auto)_
   - Watch: under the status boxes, above the first section; Taste: under Built from your N verdicts; Alerts: above Period; Database: under the heading, above search
 - [ ] **ONBV2-004** Tutorial banner glow stops with reduced motion (CAS-1708 E) _(browser, auto)_
@@ -330,7 +330,7 @@
 - [ ] **FIRSTDAYS-002** Catch-up alert is sent once for a new account, then daily alerts follow _(unit, auto)_
   - the catch-up digest uses kind catchup_alert and is not repeated the next day
 - [ ] **FIRSTDAYS-003** Day 0: the first Watch visit offers the Watch tutorial; Alerts is empty _(browser, auto)_
-  - a new account's first Watch visit offers the Watch tutorial (the New to Cascade? banner); it starts on a tap, not by itself (CAS-1702)
+  - a new account's first Watch visit offers the Watch tutorial (the Introduction to Cascade banner); it starts on a tap, not by itself (CAS-1702)
   - Alerts is empty: it says "No alerts today." and "Nothing new yet. You'll see it here first.", with no film rows
   - tapping the banner starts the Watch tutorial
 - [ ] **FIRSTDAYS-004** Day +1 catch-up: top 3 in cinemas, 5 coming, 10 streaming on the member's services _(firstdays, auto)_

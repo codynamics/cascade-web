@@ -2910,3 +2910,40 @@ test("CAS-2088: Taste groups genres switched off in every list, collapsed until 
   await page.locator("#agentsBtn").click();
   await expect(page.locator('#oaList .oarow[data-style="Horror"]')).toHaveCount(1);
 });
+
+// CAS-2089: the Watch tutorial is "Introduction to Cascade": first row of Menu > Tutorials, Taste at step 17,
+// and finishing returns to Watch on the list the member started on.
+test("CAS-2089: Introduction to Cascade runs to Taste and returns to the starting list", async ({ page }) => {
+  await toShortlist(page, "cinema");
+  await finishFlow(page);
+  await toListing(page);
+
+  const before = await page.evaluate(() => watchMoodSel);
+  await page.locator("#navMenuBtn").click();
+  await page.locator("#navMenu .navitem", { hasText: "Tutorials" }).click();
+  await expect(page.locator("#tutorialsScreen")).toHaveClass(/open/);
+  await expect(page.locator("#tutorialsScreen .tutrow").first().locator("b")).toHaveText("Introduction to Cascade");
+  await page.locator("#tutorialsScreen .tutrow").first().click();
+  await expect(page.locator("#tutScrim")).toHaveClass(/open/);
+  await expect(page.locator("#tutTitle")).toHaveText("Introduction to Cascade");
+
+  await expect.poll(() => page.evaluate(() => tutIdx)).toBe(0);
+  for(let i = 0; i < 16; i++){
+    await page.locator("#tutNextBtn").click();
+    await expect.poll(() => page.evaluate(() => tutIdx)).toBeGreaterThan(i);
+  }
+  const at = await page.evaluate(() => tutIdx);
+  expect(at).toBeGreaterThanOrEqual(16);
+  await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
+
+  for(let i = 0; i < 40 && await page.evaluate(() => tutIdx) >= 0; i++){
+    const done = (await page.locator("#tutNextBtn").textContent()).trim() === "Done";
+    await page.locator("#tutNextBtn").click();
+    if(done) break;
+  }
+  await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);
+  await expect(page.locator("#agentsScreen")).not.toHaveClass(/open/);
+  await expect(page.locator("#moviesBtn")).toHaveClass(/active/);
+  expect(await page.evaluate(() => watchMoodSel)).toBe(before);
+  await expect(page.locator(`.moodrow .moodchip[data-mood="${before}"]`)).toHaveClass(/on/);
+});
