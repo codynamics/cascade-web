@@ -3679,6 +3679,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--faint)}
   .oacolhdr span:last-child{grid-column:2 / span 3;text-align:right}
   .oalist{display:flex;flex-direction:column}
+  .oaunused{margin:14px 0 6px;border:1px dashed rgba(255,255,255,.22);border-radius:14px;padding:0 12px}
+  .oaunused .oaunusedhd{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;background:none;border:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+  .oaunusedt{flex:1;display:flex;flex-direction:column;gap:3px}
+  .oaunusedt b{font-size:14px;font-weight:600}
+  .oaunusedt i{font-style:normal;font-size:12px;opacity:.7}
+  .oaunused.open .oachev::before{transform:translateY(2px) rotate(-135deg)}
   .oarow{border-bottom:1px solid var(--line)}
   .oarow.oa-changed:not(.oa-open){background:rgba(255,213,74,.09);box-shadow:inset 3px 0 0 var(--gold)}
   .oarow.oa-open.oa-changed .oarowwrap,.oarow.oa-open.oa-changed .oatop{background:rgba(255,213,74,.11)}
@@ -21401,6 +21407,17 @@ function oaVerdictCounts(){
 // Lee, 2026-11-22: rows never reorder while Taste is open — the order is frozen when the screen opens
 // (oaScreenOrder) and recomputed on the next visit. An open style's own snapshot still wins while it is open.
 let oaScreenOrder=null, oaListingDirty=false;
+// CAS-2088: genres in use = Include or Favourite in at least one list (oamMoodGenreState, the list sheet's own reader).
+// A list that finds by search phrase or is Empty contributes none. Frozen with the row order when Taste opens.
+let oaScreenUnused=null, oaUnusedOpen=false;
+function oaComputeUnused(c){
+  const used=new Set();
+  oamMoodsListReal().forEach(m=>{
+    if(oamMoodFind(m)!=="genre") return;
+    ALL_GENRES.forEach(g=>{ if(oamMoodGenreState(m, c, g)!=="off") used.add(g); });
+  });
+  return new Set(ALL_GENRES.filter(g=>!used.has(g)));
+}
 function oaOrder(c){
   if(oaOpenStyle && oaOrderSnapshot) return oaOrderSnapshot;
   if(oaScreenOrder) return oaScreenOrder;
@@ -21528,7 +21545,17 @@ function renderOneAgentScreen(c){
   const order=oaOrder(c);
   const n=tasteProfile().n;
   const changedMain=new Set(tasteRecs().map(r=>r.style));
-  const rows=order.map(style=>oaRowHTML(c, style, counts[style]||0, changedMain.has(style))).join("");
+  const unused=oaScreenUnused||oaComputeUnused(c);
+  const rowOf=style=>oaRowHTML(c, style, counts[style]||0, changedMain.has(style));
+  const rows=order.filter(g=>!unused.has(g)).map(rowOf).join("");
+  const unusedOrder=order.filter(g=>unused.has(g));
+  const unusedHTML=!unusedOrder.length ? "" : `<div class="oaunused${oaUnusedOpen?" open":""}" id="oaUnused">
+      <button type="button" class="oaunusedhd" onclick="oaToggleUnused()" aria-expanded="${oaUnusedOpen}">
+        <span class="oaunusedt"><b>Not in any of your lists · ${unusedOrder.length} genre${unusedOrder.length===1?"":"s"}</b><i>Switched off in every list. Turn one on in a list and it moves up here.</i></span>
+        <span class="oachev" aria-hidden="true"></span>
+      </button>
+      ${oaUnusedOpen?`<div class="oalist" role="list" aria-label="Genres not in any of your lists">${unusedOrder.map(rowOf).join("")}</div>`:""}
+    </div>`;
   const title = "Your taste";   // CAS-1480: the screen heading (was the agent's own name, CAS-1352)
   $("agentsBody").innerHTML=`
     <div class="agshdr"><h2 class="osh">${esc(title)}</h2></div>
@@ -21536,14 +21563,16 @@ function renderOneAgentScreen(c){
     <div class="oaintro"><p>What your agent has learned from your verdicts, and the alerts you want for each genre.</p><p>How many films of each genre you see is set in each list.</p></div>
     ${tasteRecsCardHTML()}
     <div class="oacolhdr"><span>GENRE</span><span>ALERTS</span></div>
-    <div class="oalist" id="oaList" role="list" aria-label="Your agent's genres">${rows}</div>`;
+    <div class="oalist" id="oaList" role="list" aria-label="Your agent's genres">${rows}</div>
+    ${unusedHTML}`;
 }
+window.oaToggleUnused=()=>{ oaUnusedOpen=!oaUnusedOpen; renderAgentsScreen(); };
 // CAS-1461: open/close morph. The open genre's .oastripfull animates from/to the closed row's own bar
 // (Web Animations API, 800ms); the rest of the panel fades. All skipped under prefers-reduced-motion.
 const OA_DUR=800, OA_EASE="cubic-bezier(.4,0,.2,1)";
 let oaPendingClose=null;   // {timer, fin} while a close animation is in flight
 function oaReducedMotion(){ return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
-function oaRowEl(style){ return [...document.querySelectorAll("#oaList .oarow")].find(r=>r.dataset.style===style)||null; }
+function oaRowEl(style){ return [...document.querySelectorAll("#oaList .oarow, #oaUnused .oarow")].find(r=>r.dataset.style===style)||null; }
 function oaFinishPendingClose(){ if(oaPendingClose){ const p=oaPendingClose; oaPendingClose=null; clearTimeout(p.timer); p.fin(); } }
 function oaResetOpenState(){
   // CAS-1340: section 3's own "Show all"/open-film-chips state is per open style, not per account — start
@@ -24580,6 +24609,7 @@ window.openAgentsScreen=()=>{
       // nothing changed must write nothing.
       if(oaChangedGenres(oc, oaVisitCutoff).size){ oc.agentSeenAt=Date.now(); saveCascades(); updateAgentNavDot(); } } }
   { const oc=oneAgentCriteria(); oaScreenOrder = oc ? oaComputeOrder(oc) : null; }   // Lee, 2026-11-22
+  { const oc=oneAgentCriteria(); oaScreenUnused = oc ? oaComputeUnused(oc) : null; oaUnusedOpen=false; }   // CAS-2088
   renderAgentsScreen();
   $("agentsScreen").scrollTop=0;
   $("agentsScreen").classList.add("open"); lockBodyScroll(true);
@@ -24589,6 +24619,7 @@ window.openAgentsScreen=()=>{
   tutBannerAfter("agent", $("agentsBody"), ".ossub");   // CAS-1534
 };
 window.closeAgentsScreen=()=>{
+  oaScreenUnused=null;   // CAS-2088
   oaScreenOrder=null;    // Lee, 2026-11-22: rows re-sort on the next visit, never mid-visit
   if(oaListingDirty){ oaListingDirty=false; watchSettledNavKey=null; if(typeof render==="function") render(); }
   $("agentsScreen").classList.remove("open"); lockBodyScroll(false);
@@ -26812,7 +26843,7 @@ function tasteStep1HTML(){
   return TUT_P(first, "Cascade's <b>Taste</b> area analyses the movies you watch, to find the main genres and sub-genres you enjoy most.");
 }
 function tasteRowSel(){
-  const rows=[...document.querySelectorAll("#oaList .oarow")];
+  const rows=[...document.querySelectorAll("#oaList .oarow, #oaUnused .oarow")];
   const g=((tasteTourFilm()||{}).genres||[])[0];
   const row=(g&&rows.find(r=>r.dataset.style===g)) || rows.find(r=>r.dataset.style==="Action") || rows[0];
   if(!row) return ["#oaList .oarow"];
@@ -26822,7 +26853,7 @@ function tasteRowSel(){
 }
 // CAS-2060: the one main genre the Taste tutorial's steps 2-4 are about (same pick as tasteRowSel).
 function tasteTourStyle(){
-  const rows=[...document.querySelectorAll("#oaList .oarow")];
+  const rows=[...document.querySelectorAll("#oaList .oarow, #oaUnused .oarow")];
   const g=((tasteTourFilm()||{}).genres||[])[0];
   const row=(g&&rows.find(r=>r.dataset.style===g)) || rows.find(r=>r.dataset.style==="Action") || rows[0];
   return row ? row.dataset.style : null;

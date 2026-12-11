@@ -35,7 +35,9 @@ test("CAS-1594 (a): the rendered Taste screen has no level slider, row tick or m
 });
 
 test("CAS-1594 (b): every ALL_GENRES entry has exactly one .oarow", () => {
-  withCascades([oneAgent()], () => {
+  // CAS-2088: genres off in every list sit in the collapsed group, so switch every genre on in Cinema releases.
+  const allOn = {}; E.ALL_GENRES.forEach(g => { allOn[g] = { bar:0, al:al() }; });
+  withCascades([oneAgent({ styles: allOn })], () => {
     const html = renderScreen(E.cascades[0]);
     const rows = html.match(/class="oarow[ "]/g) || [];
     assert.equal(rows.length, E.ALL_GENRES.length);
@@ -96,4 +98,20 @@ test("CAS-1594: the highlighted step is the nearest to a learned value that is n
   const html = E.oaComboValueHTML({ n:3, overridden:false, never:false, points:-30 });
   assert.ok(html.includes("−30") && html.includes("down"));
   assert.ok(E.oaComboValueHTML({ n:3, overridden:false, never:false, points:10 }).includes("up"));
+});
+
+test("CAS-2088: genres off in every list collapse into 'Not in any of your lists'; in-use genres stay in the main list", () => {
+  const styles = { Drama: { bar:0, al:al() } };   // only Drama is on (Cinema releases); Horror is off everywhere
+  withCascades([oneAgent({ styles })], () => {
+    const html = renderScreen(E.cascades[0]);
+    const main = html.split('id="oaUnused"')[0];
+    assert.ok(main.includes('data-style="Drama"'), "Drama stays among the main rows");
+    assert.ok(!main.includes('data-style="Horror"'), "Horror is not a main row");
+    assert.ok(html.includes("Not in any of your lists · " + (E.ALL_GENRES.length - 1) + " genres"), "group title with count");
+    assert.ok(!html.includes('data-style="Horror"'), "collapsed: no grouped rows in the DOM");
+  });
+  const allOn = {}; E.ALL_GENRES.forEach(g => { allOn[g] = { bar:0, al:al() }; });
+  withCascades([oneAgent({ styles: allOn })], () => {
+    assert.ok(!renderScreen(E.cascades[0]).includes("Not in any of your lists"), "N = 0: group not rendered");
+  });
 });

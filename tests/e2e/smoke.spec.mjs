@@ -2881,3 +2881,32 @@ test("opening a film fetches exactly one detail shard and renders its full synop
   await expect(page.locator("#filmPage .synopsis")).toBeVisible();
   expect(detailRequests.length).toBe(1);   // reused for the session
 });
+
+// CAS-2088: Taste moves genres that no list uses into one collapsed "Not in any of your lists" group.
+test("CAS-2088: Taste groups genres switched off in every list, collapsed until tapped", async ({ page }) => {
+  await toShortlist(page, "cinema");
+  await finishFlow(page);
+  await toListing(page);
+
+  // Horror off in every list (Cinema releases follows the agent's bar; other lists tick genres in mood.styles).
+  await page.evaluate(() => {
+    const c = oneAgentCriteria();
+    c.styles.Horror = { ...(c.styles.Horror || {}), bar: null };
+    watchMoods.forEach(m => { if(m && m.id !== "releases"){ m.favs = (m.favs || []).filter(g => g !== "Horror"); m.styles = ALL_GENRES.filter(g => g !== "Horror"); } });
+  });
+  await page.locator("#agentsBtn").click();
+  await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
+  await expect(page.locator('#oaList .oarow[data-style="Horror"]')).toHaveCount(0);
+  const grp = page.locator("#oaUnused");
+  await expect(grp).toContainText("Not in any of your lists");
+  await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(0);   // collapsed
+  await grp.locator(".oaunusedhd").click();
+  await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(1);
+  await grp.locator(".oaunusedhd").click();
+  await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(0);
+
+  // Horror back on in one list: reopening Taste lists it among the main rows.
+  await page.evaluate(() => { closeAgentsScreen(); const m = watchMoods.find(x => x && x.id !== "releases"); m.styles = [...ALL_GENRES]; });
+  await page.locator("#agentsBtn").click();
+  await expect(page.locator('#oaList .oarow[data-style="Horror"]')).toHaveCount(1);
+});
