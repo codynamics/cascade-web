@@ -320,7 +320,7 @@ test.describe.serial("real site: every app area", () => {
 
   // ---- tutorials (played from the Tutorials screen, stepping to the end) ----------------------------------------
   const TUTS = [["REAL-100", "tut-lists", "Lists"], ["REAL-101", "tut-alerts", "Alerts"], ["REAL-102", "tut-database", "Database"],
-                ["REAL-103", "tut-agent", "Taste"], ["REAL-104", "tut-invite", "Invite a friend"], ["REAL-105", "watch-tut", "Watch"]];
+                ["REAL-103", "tut-agent", "Taste"], ["REAL-104", "tut-invite", "Invite a friend"], ["REAL-105", "watch-tut", "Introduction to Cascade"]];
   for(const [id, area, name] of TUTS){
     test(`${id} Tutorial: ${name} plays to its last step (${area})`, async () => {
       test.setTimeout(TUTORIAL_TIMEOUT * 2);
