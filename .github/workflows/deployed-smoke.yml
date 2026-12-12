@@ -56,17 +56,31 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
-      - run: npx playwright install --with-deps webkit
+      # CAS-2091: bounded and retried like the nightly's install. If it still fails, the real-site checks are
+      # recorded Not run (infrastructure) and the job then fails with a clear message, not as a test failure.
+      - name: Install the browser (bounded, retried)
+        id: install
+        continue-on-error: true
+        timeout-minutes: 32
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 10m npx playwright install --with-deps webkit; then exit 0; fi
+            echo "playwright install attempt $attempt failed or timed out"
+            sleep 20
+          done
+          exit 1
 
       # The build stamp in a commit records its PARENT, so the site's stamp is whatever this commit's own
       # version.json says, not the commit's own sha.
       - name: Work out the commit the deployed site should serve
+        if: steps.install.outcome == 'success'
         run: |
           EXP=$(python -c "import json;print(json.load(open('version.json')).get('commit') or '')")
           echo "EXPECTED_COMMIT=${EXP:-${{ inputs.sha || github.sha }}}" >> "$GITHUB_ENV"
 
       - name: Real-user check on the deployed staging site
         id: smoke
+        if: steps.install.outcome == 'success'
         env:
           DEPLOYED_ENV: staging
           DEPLOYED_URL: https://cascade-web-3x1.pages.dev/
@@ -112,7 +126,15 @@ jobs:
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
           STATUS="${{ job.status }}"; EXTRA=""
+          # browser install failed: nothing was tested, so the cases are Not run, not Fail
+          if [ "${{ steps.install.outcome }}" = "failure" ]; then STATUS="skipped"; fi
           if [ "$STATUS" = "success" ] && [ -f smoke-result.json ] && grep -q '"emailBlocked": true' smoke-result.json; then
             STATUS="skipped"; EXTRA="--blocked"
           fi
           python ci/qa_report.py --workflow deployed-smoke --source-job deployed-smoke --job deployed-smoke=$STATUS --report deployed-smoke-report.json $EXTRA
+
+      - name: Fail - browser install failed (infrastructure, not a test failure)
+        if: always() && steps.install.outcome == 'failure'
+        run: |
+          echo "::error::Browser install failed after 3 attempts (playwright install webkit). The real-site checks did NOT run; this is an infrastructure failure, not an app failure."
+          exit 1
