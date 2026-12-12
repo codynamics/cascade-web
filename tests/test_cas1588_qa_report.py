@@ -246,6 +246,16 @@ class Cas1906RunCommit(unittest.TestCase):
                 os.environ.pop("QA_TESTED_COMMIT", None)
                 self.assertEqual(qa_report.build_info(d), (4410, "stamped0"))
 
+    def test_deployed_smoke_recorder_stamps_run_sha_even_when_commit_step_skipped(self):
+        """CAS-2092: the 'work out the commit' step is skipped when the browser install fails; the recorder must still stamp the run's sha."""
+        with open(os.path.join(ROOT, ".github", "workflows", "deployed-smoke.yml"), encoding="utf-8") as fh:
+            wf = fh.read()
+        rec = wf[wf.index("name: Record results in cascade-qa"):]
+        rec = rec[:rec.index("\n      - name:", 10)]
+        self.assertIn("QA_TESTED_COMMIT: ${{ inputs.sha || github.sha }}", rec)
+        # the skipped step only writes EXPECTED_COMMIT; the recorder must not depend on it
+        self.assertNotIn("EXPECTED_COMMIT", rec)
+
     def test_workflow_report_job_checks_out_the_pinned_sha(self):
         with open(os.path.join(ROOT, ".github", "workflows", "nightly-qa.yml"), encoding="utf-8") as fh:
             wf = fh.read()

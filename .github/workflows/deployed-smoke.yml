@@ -123,6 +123,9 @@ jobs:
         continue-on-error: true
         env:
           QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
+          # CAS-2092: always the commit this run is for, set here (not from an earlier step's GITHUB_ENV, which is
+          # skipped when the browser install fails) so the stamp can never fall back to an earlier commit
+          QA_TESTED_COMMIT: ${{ inputs.sha || github.sha }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
           STATUS="${{ job.status }}"; EXTRA=""
