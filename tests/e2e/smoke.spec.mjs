@@ -2128,19 +2128,19 @@ test("CAS-2087: list sheet finds films By genre, By search phrase or as an Empty
   const picksBefore = await page.evaluate(() => JSON.stringify(oamDraft.picks));
 
   // AC3: By search phrase — genre rows hidden, input visible; the draft saves find/people and the summary follows.
-  await sec.locator('input[value="phrase"]').check({ force: true });
+  await sec.locator('label.oamfindrad', { has: page.locator('input[value="phrase"]') }).click();
   await expect(page.locator("#oamFavGrid")).toHaveCount(0);
   await page.locator("#oamKwInput").fill("Tom Cruise");
   await expect(sec.locator(".oamsecsum")).toHaveText('By search phrase · "Tom Cruise"');
   expect(await page.evaluate(() => { const m = oamMoodFromDraft(oamDraft); return [m.find, m.people, m.handOnly]; })).toEqual(["phrase", "Tom Cruise", false]);
 
   // AC4: Empty list — handOnly written; only `in` films are listed.
-  await sec.locator('input[value="empty"]').check({ force: true });
+  await sec.locator('label.oamfindrad', { has: page.locator('input[value="empty"]') }).click();
   expect(await page.evaluate(() => { const m = oamMoodFromDraft(oamDraft); return [m.find, m.handOnly]; })).toEqual(["empty", true]);
   await expect(sec.locator(".oamsecsum")).toHaveText("Empty list · 0 films");
 
   // AC5: back to By genre — the previous genre levels are unchanged.
-  await sec.locator('input[value="genre"]').check({ force: true });
+  await sec.locator('label.oamfindrad', { has: page.locator('input[value="genre"]') }).click();
   await expect(page.locator("#oamFavGrid")).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(oamDraft.picks))).toBe(picksBefore);
   await page.evaluate(() => window.closeWatchSheet());
@@ -2620,7 +2620,7 @@ test("CAS-1400: mood sheet Genre|Keyword tabs — one-line rows, aligned filter 
   // AC3: a marker set on the body's own child survives the tap — the sheet is not re-rendered.
   // CAS-2087: choosing By search phrase swaps the genre rows for the phrase input; typing a phrase makes it a
   // keyword list without re-rendering the sheet.
-  await page.locator('#oamGenreSec input[name="oamFind"][value="phrase"]').check({ force: true });
+  await page.locator('#oamGenreSec label.oamfindrad', { has: page.locator('input[value="phrase"]') }).click();
   await expect(page.locator("#oamFavGrid")).toHaveCount(0);
   await page.evaluate(() => { document.querySelector("#oamKwInput").dataset.marker = "kept"; });
   await page.locator("#oamKwInput").fill("Tom Cruise");

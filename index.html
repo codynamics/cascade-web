@@ -4111,7 +4111,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-2087: "How this list finds films" — three radios; the chosen one's settings open under it, indented, with a
      2px violet left rule; a hairline divides the three groups. */
   .oamfindopt+.oamfindopt{border-top:1px solid var(--line)}
-  .oamfindrad{display:flex;align-items:flex-start;gap:10px;padding:12px 2px;cursor:pointer}
+  .oamfindrad{position:relative;display:flex;align-items:flex-start;gap:10px;padding:12px 2px;cursor:pointer}
   .oamfindrad input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
   .oamfinddot{flex:none;width:16px;height:16px;margin-top:1px;border-radius:50%;border:1.5px solid var(--faint);box-sizing:border-box}
   .oamfindopt.on .oamfinddot{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 9px var(--accent)}
