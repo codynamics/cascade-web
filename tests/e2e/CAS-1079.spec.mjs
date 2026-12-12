@@ -34,7 +34,7 @@ test("CAS-1079: replaying the tour from Moving (via Help) uncovers the listing f
   // Reference run: TOURS.watch started with the Watch listing already uncovered.
   await page.evaluate(() => startTour("watch"));
   const reference = await playTour(page);
-  expect(reference[0]).toContain("quick tour of");
+  expect(reference[0]).toContain("quick introduction to Cascade");   // CAS-2095: card 1 copy changed with CAS-2089's rename
   expect(reference.length).toBeGreaterThan(5);
 
   await page.locator("#movingBtn").click();
