@@ -5029,6 +5029,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card:not(.expanded):not(.densescores):has(.ctop.hasmatch .r-scores .oscmark){contain-intrinsic-size:auto 194px}
   .card:not(.expanded).densescores:has(.ctop.hasmatch){contain-intrinsic-size:auto 200px}
   .card.cinfo:not(.expanded):has(.ctop.hasmatch){contain-intrinsic-size:auto 200px}
+  /* CAS-2098: signed-in cinfo card whose row wraps to two lines (badge + Gross or inferred Budget): real 257px at 390x844 */
+  .card.cinfo:not(.expanded).densecinfo:has(.ctop.hasmatch){contain-intrinsic-size:auto 228px}
   /* with People and Critics gone, an awards mark and a badge share one line, so a badge no longer wraps */
   /* CAS-1878: wrap, not nowrap - at the largest text size (--ui-scale 1.6) the awards mark + badge + Public
      no longer fit one 117px line and the row (overflow:hidden) clipped them; at normal size they fit, so wrap changes nothing. */
@@ -10142,7 +10144,9 @@ function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false}={}){
   // #954/#955, CAS-1214). Gated on the film's own data (badge present AND a real worldwide_gross), not on
   // how wide that film's figures happen to render, so it always agrees with the CSS rule (.mrow.r-cinfo
   // .condbadge{flex-basis:100%} under .densecinfo) that forces the same wrap, deterministically, every time.
-  const denseCinfo = cinfoCard && !!badge && m.worldwide_gross>0;
+  // CAS-2098: an INFERRED budget ("Budget ≈ Blockbuster", budgetCell's button state) is as wide as a Gross figure,
+  // so badge + inferred Budget wraps the same way; it was never classed dense, so its placeholder came up ~31px short.
+  const denseCinfo = cinfoCard && !!badge && (m.worldwide_gross>0 || (!(m.budget>0) && !!inferredScale(m)));
   // What's new is a fact about the film — the day Cascade first picked it up — so it is stated ON the film,
   // and nowhere else (CAS-107). It no longer decides where the film sits in the list, and the header no longer
   // dresses the whole list up as news; the chip just tells you which of these you haven't seen before.
