@@ -1,25 +1,25 @@
 {
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "tmdb": {
-    "calls": 10192,
+    "calls": 10202,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 2172,
-    "remaining_monthly_credits": 328,
-    "calls": 76,
+    "quota_used": 0,
+    "remaining_monthly_credits": 2500,
+    "calls": 70,
     "errors": 0,
     "mismatch": 1,
     "mismatch_ids": [
-      1866031
+      1625106
     ],
-    "quarantined": 37
+    "quarantined": 39
   },
   "oscarbase": {
-    "calls": 32,
+    "calls": 37,
     "errors": 1
   },
   "cinema_chains": {
@@ -31,8 +31,8 @@
         "unmatched_titles": [
           "Disney's Hexed",
           "Spider-Man: (Brand New) Brand New Day",
-          "The Happiest Cell (Vietnamese, Eng Sub)",
           "Festive Fun with Peppa Cinema Experience",
+          "The Happiest Cell (Vietnamese, Eng Sub)",
           "Sindure Jatra (Nepali, Eng Sub)",
           "2 Aile Arasinda (Turkish, Eng Sub)",
           "Eetha (Hindi, Eng Sub)",
@@ -41,17 +41,17 @@
           "MAYAN (Malayalam, Eng Sub)",
           "Yeh Prem Mol Liya (Hindi, Eng Sub)",
           "Hadoota (Arabic, Eng Sub)",
-          "Idupu Kayitham (Telugu, Eng Sub)",
-          "Hail Mary (Malayalam, Eng sub)",
+          "Dune: Part Two - Re-issue",
           "Dune - Re-issue",
-          "Dune: Part Two - Re-issue"
+          "Hail Mary (Malayalam, Eng sub)",
+          "Idupu Kayitham (Telugu, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 61,
+        "fetched": 60,
         "matched": 25,
-        "unmatched": 36,
+        "unmatched": 35,
         "unmatched_titles": [
           "Disney's Hexed",
           "Spider-Man: (Brand New) Brand New Day",
@@ -60,21 +60,20 @@
           "Home Alone",
           "Festive Fun With Peppa",
           "Andr\u00e9 Rieu's 2026 Christmas Concert - Let It Snow",
-          "Sindure Jatra",
           "Love Actually",
+          "Sindure Jatra",
           "Mr Bhaarath",
-          "Mayan Chapter 1 - Beyond the Shadows",
           "The Holiday",
-          "The Happiest Cell",
+          "Mayan Chapter 1 - Beyond the Shadows",
           "Dune - Double Feature",
+          "The Happiest Cell",
           "Arivu",
           "Maatrubhumi: May War Rest in Peace",
           "Eetha",
           "Vrushakarma",
-          "Train",
           "Elf",
-          "Made in the West",
           "The Polar Express",
+          "Train",
           "Arthur Christmas",
           "Home Alone 2 - Lost In New York",
           "Mamma Mia",
@@ -82,12 +81,12 @@
           "Toy Story",
           "Twilight",
           "Casino Royale",
+          "Made in the West",
           "Miss Congeniality",
-          "Aakasamlo Oka Tara (Telugu)",
           "Alias Rukmini",
           "How The Grinch Stole Christmas",
+          "Aakasamlo Oka Tara (Telugu)",
           "3D Under the Sea",
-          "Annamalai",
           "Yeh Prem Mol Liya"
         ],
         "ignored": false
