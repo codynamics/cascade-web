@@ -272,5 +272,10 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   const live = await admin.from("cascades").select("criteria").eq("id", agent.id).single();
   expect(live.data.criteria.watchMarkers.stream, "the server row must be unchanged by the doctored local cache")
     .toBe(70);
-  expect(restWrites(requests), "still nothing non-GET once the fan-out has fully settled").toEqual([]);
+  // CAS-2097: CAS-2020's landing snapshot is a legitimate write AFTER the fan-out settles - the first rebuild of the
+  // landing list saves {list, stage counts, top 5 cards} to view.landing_snapshot through merge_user_prefs_view
+  // (debounced, so it lands inside this window only sometimes: Nightly QA saw it as a flaky POST). Allow exactly that
+  // one rpc here; any other write, and every write before the fan-out settled (asserted above), still fails.
+  expect(restWrites(requests).filter(r => r.table !== "rpc/merge_user_prefs_view"),
+    "still nothing non-GET once the fan-out has fully settled (bar the CAS-2020 landing snapshot)").toEqual([]);
 });
