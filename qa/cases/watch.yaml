@@ -24,6 +24,7 @@
     - Cinema/Home groups and moods replace the sort switch; the bar collapses to the one-row #wtMini on a tap, never on scroll
   refs:
     - tests/e2e/cas1247-watch-top-moods.spec.mjs
+    - tests/e2e/cas2094-list-chip-no-service-lozenge.spec.mjs
     - "#wtMini"
 - id: WATCH-003
   part: A

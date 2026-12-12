@@ -4740,9 +4740,6 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     align-items:center;justify-content:center}
   .moodchip.on .moodedit{display:flex}
   .moodchip .moodedit svg{width:12px;height:12px}
-  /* CAS-1384: the mood chip's own "on Netflix"-type tag, right after its name */
-  .oamsvctag{font:700 10px/1 var(--font-body);padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.14);
-    color:inherit;white-space:nowrap}
   .moodadd{flex:none;height:34px;padding:0 12px;border-radius:10px;border:1px dashed #4a5263;background:none;
     color:var(--dim);font:600 12.5px/1 var(--font-body);cursor:pointer;white-space:nowrap;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -11786,11 +11783,9 @@ function renderWatchTop(){
   const moods=watchMoodsList();
   const moodChipHTML=(m, pinned)=>{
     const on=m.id===watchMoodSel;
-    // CAS-1384: a mood with an effective service carries a small tag naming it, right after its name.
-    const svc=oamMoodEffectiveSvc(m);
-    const svcTag=svc ? `<span class="oamsvctag">${esc(oamSvcChipLabel(svc))}</span>` : "";
+    // CAS-2094: the chip shows the list name and edit icon only (no service lozenge).
     return `<button type="button" class="moodchip${on?" on":""}${pinned?" pinned":""}" data-mood="${escA(m.id)}" aria-pressed="${on}"
-        onclick="onMoodChipTap('${escA(m.id)}')">${esc(moodDisplayName(m))}${svcTag}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;
+        onclick="onMoodChipTap('${escA(m.id)}')">${esc(moodDisplayName(m))}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;
   };
   // CAS-1296 Change 4: Releases, if the account has one, always renders first — pinned outside the
   // draggable set, with a divider after it — the rest keep their saved order.
