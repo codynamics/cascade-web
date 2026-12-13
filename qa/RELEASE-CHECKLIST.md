@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-274 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+276 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -288,6 +288,10 @@
   - the deep-linked film or list is not overridden by the landing
 - [ ] **WATCH-LAND-D** Cold open with no Me list lands on the first list after Cinema releases _(browser, auto)_
   - the first list after Cinema releases is selected
+- [ ] **WATCH-LAND-E** Sign-out closes any screen layer left open (Taste, Alerts, Database, Account, Settings, Help, Invites) _(browser, auto)_
+  - after sign-out the Taste or Alerts screen is not open
+- [ ] **WATCH-LAND-F** A fresh sign-in lands on Watch › Me › Streaming with the first-run banner, whatever screen was open before _(browser, auto)_
+  - Taste or Alerts is closed, Me is selected, Streaming is the stage and the Watch tutorial banner shows
 - [ ] **WATCH-SNAP-A** Signed-in open paints the server landing snapshot (top 5 cards + stage counts) before the catalogue, keeping nothing on the device (CAS-2020) _(browser, auto)_
   - with the catalogue delayed 3 s the 5 snapshot cards and the stage counts are on screen first
   - the live list replaces them with a short cross-fade; localStorage, IndexedDB and Cache Storage hold no snapshot or account data

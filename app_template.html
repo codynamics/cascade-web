@@ -12418,10 +12418,24 @@ function watchCarryStageToList(){
 let watchLandingPending = false, watchLandingYield = false;
 // CAS-1960: true once this session's landing step has run; from then on loadUserPrefs never moves the list.
 let watchMoodLanded = false;
+// CAS-2099: every screen layer a signed-in session can leave open over home. Sign-out and a fresh sign-in
+// landing close them all, so the next account never arrives underneath the previous one's Taste/Alerts/etc.
+function closeAllScreenLayers(){
+  const pairs=[["agentsScreen","closeAgentsScreen"],["movingScreen","closeMovingScreen"],["findScreen","closeFindScreen"],
+    ["accountScreen","closeAccount"],["settingsScreen","closeSettings"],["helpScreen","closeHelp"],
+    ["invitesScreen","closeInvitesScreen"]];
+  screenResume=null;
+  for(const [id,fn] of pairs){
+    const el=document.getElementById(id);
+    if(el && el.classList.contains("open")){ try{ window[fn](); }catch(e){ el.classList.remove("open"); } }
+  }
+  if(typeof watchSheetOpen!=="undefined" && watchSheetOpen && typeof closeWatchSheet==="function") closeWatchSheet();
+}
 function applySignInLanding(){
   watchLandingPending=false;
   watchMoodLanded=true;
   if(watchLandingYield){ watchLandingYield=false; return false; }
+  closeAllScreenLayers();   // CAS-2099
   const list=watchMoodsList();
   const target=list.find(m=>m.id==="me") || list.find(m=>m.id!=="releases") || list.find(m=>m.id==="releases") || list[0];
   if(!target) return false;
@@ -30432,6 +30446,7 @@ function acctFetchKeepalive(init){
   // signing in next finds a genuinely clean device, not a leftover cache to avoid inheriting.
   function signOutReset(){
     watchMoodLanded = false;   // CAS-1960
+    closeAllScreenLayers();   // CAS-2099
     wipeAccountLocalState();
     replaceCascades([]);
     watched.clear(); disliked.clear(); blocked.clear(); indifferent.clear(); wowed.clear(); enjoyed.clear();
