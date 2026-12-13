@@ -1,32 +1,30 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-13",
   "tmdb": {
-    "calls": 10202,
+    "calls": 10203,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 0,
-    "remaining_monthly_credits": 2500,
+    "quota_used": 70,
+    "remaining_monthly_credits": 2430,
     "calls": 70,
     "errors": 0,
-    "mismatch": 1,
-    "mismatch_ids": [
-      1625106
-    ],
-    "quarantined": 39
+    "mismatch": 0,
+    "mismatch_ids": [],
+    "quarantined": 38
   },
   "oscarbase": {
-    "calls": 37,
+    "calls": 36,
     "errors": 1
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 44,
-        "matched": 28,
+        "fetched": 42,
+        "matched": 26,
         "unmatched": 16,
         "unmatched_titles": [
           "Disney's Hexed",
@@ -38,55 +36,55 @@
           "Eetha (Hindi, Eng Sub)",
           "Maatrubhumi: May War Rest in Peace (Hindi, Eng Sub)",
           "Vrushakarma (Telugu, Eng Sub)",
-          "MAYAN (Malayalam, Eng Sub)",
           "Yeh Prem Mol Liya (Hindi, Eng Sub)",
-          "Hadoota (Arabic, Eng Sub)",
+          "MAYAN (Malayalam, Eng Sub)",
           "Dune: Part Two - Re-issue",
           "Dune - Re-issue",
+          "Hadoota (Arabic, Eng Sub)",
           "Hail Mary (Malayalam, Eng sub)",
           "Idupu Kayitham (Telugu, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 60,
-        "matched": 25,
+        "fetched": 59,
+        "matched": 24,
         "unmatched": 35,
         "unmatched_titles": [
           "Disney's Hexed",
           "Spider-Man: (Brand New) Brand New Day",
           "Little Monsters 2",
           "Godzilla Minus Zero / Minus Color",
-          "Home Alone",
           "Festive Fun With Peppa",
-          "Andr\u00e9 Rieu's 2026 Christmas Concert - Let It Snow",
+          "Home Alone",
           "Love Actually",
-          "Sindure Jatra",
-          "Mr Bhaarath",
           "The Holiday",
+          "Sindure Jatra",
+          "Andr\u00e9 Rieu's 2026 Christmas Concert - Let It Snow",
+          "Mr Bhaarath",
           "Mayan Chapter 1 - Beyond the Shadows",
           "Dune - Double Feature",
           "The Happiest Cell",
           "Arivu",
           "Maatrubhumi: May War Rest in Peace",
           "Eetha",
-          "Vrushakarma",
           "Elf",
           "The Polar Express",
-          "Train",
           "Arthur Christmas",
           "Home Alone 2 - Lost In New York",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
           "Twilight",
+          "Vrushakarma",
           "Casino Royale",
-          "Made in the West",
           "Miss Congeniality",
+          "Train",
           "Alias Rukmini",
           "How The Grinch Stole Christmas",
-          "Aakasamlo Oka Tara (Telugu)",
+          "Made in the West",
           "3D Under the Sea",
+          "Aakasamlo Oka Tara (Telugu)",
           "Yeh Prem Mol Liya"
         ],
         "ignored": false

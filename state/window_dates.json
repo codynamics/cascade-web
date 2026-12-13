@@ -14388,7 +14388,7 @@
     "included_streaming": "2026-08-08"
   },
   "1128546": {
-    "rental": "2026-08-08"
+    "included_streaming": "2026-12-13"
   },
   "1308361": {
     "included_streaming": "2026-08-08"
@@ -32777,7 +32777,7 @@
     "included_streaming": "2026-10-21"
   },
   "274870": {
-    "included_streaming": "2026-10-21"
+    "rental": "2026-12-13"
   },
   "450465": {
     "included_streaming": "2026-10-21"
@@ -33443,5 +33443,17 @@
   },
   "1801852": {
     "included_streaming": "2026-12-12"
+  },
+  "1641520": {
+    "included_streaming": "2026-12-13"
+  },
+  "947502": {
+    "included_streaming": "2026-12-13"
+  },
+  "1081010": {
+    "included_streaming": "2026-12-13"
+  },
+  "1655020": {
+    "included_streaming": "2026-12-13"
   }
 }
