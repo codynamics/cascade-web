@@ -24,7 +24,7 @@ test("ONBV2-C01: Cinema releases is the pinned list: only-cinema-releases on, Ho
   const r = moodOf(d, "releases");
   assert.equal(r.name, "Cinema releases");
   assert.equal(r.cinemaOnly, true, "only-cinema-releases setting on");
-  assert.equal(r.years, 1, "How far back = 1 year");
+  assert.equal(r.years, 3, "How far back = 3 years");
   assert.equal(r.styles.length, 0, "no genre filter: every genre Include, none Off or Favourite on this list");
   assert.ok(!(r.favs && r.favs.length), "onboarding Favourites are not carried onto Cinema releases");
   // A genre Off in onboarding stays Include here (the list has no genre restriction).

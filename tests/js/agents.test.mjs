@@ -490,6 +490,6 @@ test("CAS-1701: onboarding picks drive Me (mirrored, Best 80) and Cinema release
   deq(me.styles, ["Action","Drama"]);
   deq(me.favs, ["Action"]);
   assert.equal(me.show, "80");
-  assert.equal(list[0].years, 1);
+  assert.equal(list[0].years, 3);
   assert.equal(E.oneAgentStarterMoods({}, ["M"])[0].years, 0, "repair path without picks is untouched");
 });
