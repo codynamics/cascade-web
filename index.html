@@ -23430,13 +23430,15 @@ function oneAgentStarterMoods(who, ages){
   const list = [pick("releases"),
     {...oamMoodDefaultFields(), id:"me", name:"Me", show:"40", ages, watched:true}];
   // CAS-1701 (new accounts, at onboarding commit): Me mirrors the favourites step exactly (Off/Include/Favourite) at
-  // Best 80; Cinema releases keeps every genre on (the agent's) with its How far back at 1 year. `styles` holds every
+  // Best 80; Cinema releases keeps every genre on (the agent's) with its How far back at 3 years, at Best 80. `styles` holds every
   // picked genre (♥ too) so a favourites-only Me never reads as the empty "every genre" list.
   if(who.picks){
     const picked=Object.keys(who.picks);
     const me=list[1];
     me.show="80"; me.styles=picked; me.favs=picked.filter(g=>who.picks[g]==="fav");
-    list[0].years=1;
+    // Lee, 14 Dec 2026: Cinema releases is created at Best 80 and How far back 3 years (was the builtin's 40 and 1 year).
+    list[0].years=3;
+    list[0].show="80";
     // CAS-2077: Cinema releases is created sorted by Release date (newest first), through the list's own Sort
     // setting (sortChosen makes moodSort honour the stored value), so the member can still change it.
     list[0].sort="release"; list[0].sortChosen=true;
