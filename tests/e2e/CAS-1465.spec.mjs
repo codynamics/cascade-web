@@ -15,6 +15,10 @@ async function pickPeriod(page, label){
 }
 
 test("CAS-1465: Alerts keeps the period the user chose for the rest of the session, then resets", async ({ page }) => {
+  // CAS-2114: the nightly CI run spends ~30s per heavy app load (recomputeFound), so the sign-in flow plus the
+  // post-reload open overran the 90s default; the final open waits on the Alerts ledger load. Triple the budget
+  // (the suite's own precedent: CAS-1787, tutorials); no assertion is weakened.
+  test.slow();
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
