@@ -108,7 +108,7 @@ test("CAS-1246 AC7: the tutorial's Agents step anchors to the Agents chip, not a
   const step = await page.evaluate(() => TOUR_STEPS.find(s => (s.sel || []).includes("#agentsBtn")));
   expect(step).toBeTruthy();
   expect(step.sel).toEqual(["#agentsBtn"]);
-  expect(step.text).toMatch(/^Agents/);
+  expect(step.text).toMatch(/^Lists/);   // CAS-2103 vocabulary pass renamed "Agents —" to "Lists —"
   expect(step.text).not.toMatch(/\bmenu\b/);
 });
 
