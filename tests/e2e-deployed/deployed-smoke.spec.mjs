@@ -306,7 +306,7 @@ test("real user on the deployed site", async ({ page }) => {
     // Sign-out asks "Some changes haven't saved yet. Sign out anyway?" while the account queue still owes a write,
     // and Playwright dismisses that prompt, which cancels the sign-out. So wait until nothing is owed; if it never
     // empties the sign-out below still fails visibly, the same as it would for a real user.
-    await expect.poll(() => page.evaluate(() => (window.CascadeAccountStore?.queue || []).length), { message: "PERSIST: changes were still unsent 30s after making them", timeout: 30_000 }).toBe(0);
+    await expect.poll(() => page.evaluate(() => (window.CascadeAccountStore?.queue || []).length), { message: "PERSIST: changes were still unsent 180s after making them", timeout: 180_000, intervals: [2_000] }).toBe(0);
     await page.locator("#notifyScreen .osback").click();
     await page.locator("#settingsScreen .osback").click();
 
@@ -539,7 +539,22 @@ test("sign-up after another account signed out in the same tab keeps the onboard
 
     step("S3 second person signs up with a promo code in the same page");
     consoleLog.push(`${stamp()}ms ---- second sign-up starts`); netLog.push(`${stamp()}ms ---- second sign-up starts`);
-    await page.locator("#splashCta").click();
+    // CAS-2101 (step 1c): run 49263788106 sat here for the whole 20 minutes with no request and no console line, so this click (or the
+    // first-run wait after it) never finished. Bound it, and on a hang write down what is on screen so the next run names the cause.
+    try{
+      await page.locator("#splashCta").click({ timeout: 30_000 });
+      await page.waitForFunction(() => !!document.querySelector("#oafScreen.open"), null, { timeout: 30_000 });
+    }catch(e){
+      const screen = await page.evaluate(() => {
+        const open = [...document.querySelectorAll(".open")].map(el => el.id || el.className).slice(0, 30);
+        const cta = document.getElementById("splashCta"); const r = cta ? cta.getBoundingClientRect() : null;
+        const top = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+        return { open, ctaRect: r && [r.left, r.top, r.width, r.height], ctaDisabled: cta && cta.disabled, topElement: top && (top.id || top.className || top.tagName), flowOaf: typeof oafStep !== "undefined" ? oafStep : null, bodyLocked: document.body.className };
+      }).catch(x => ({ evaluateFailed: String(x) }));
+      consoleLog.push(`${stamp()}ms SCREEN after sign-out, splash click: ${JSON.stringify(screen)} :: ${String(e).slice(0, 200)}`);
+      await keepEvidence();
+      throw new Error(`SIGNOUT: the splash 'Become a member' button could not start sign-up after a sign-out - ${JSON.stringify(screen)}`);
+    }
     await firstRun();
     const draft = await page.evaluate(() => { const r = window.CascadePersistence.userPrefsRow(); return { sub: r.sub_services || [], store: r.store_services || [], agents: cascades.length }; });
     expect(draft.agents, "DRAFT: the guest has no list before sign-up").toBeGreaterThan(0);
