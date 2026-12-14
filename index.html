@@ -22285,7 +22285,7 @@ function oaAdjustSectionHTML(c, style){
     ? `<button type="button" class="oacshowall" onclick="oaToggleShowAllAdj()">Show the others (${others.length})</button>` : "";
   // CAS-1349: wrapped in one #oaAdjustSection container (heading through rows) so the v2 guided tour can
   // spotlight the whole section as a single anchor, same as tutUnionRect does for a multi-element step.
-  return `<div class="oaadjust" id="oaAdjustSection"><div class="oasechdr">SCORE ADJUSTMENTS</div>
+  return `<div class="oaadjust" id="oaAdjustSection"><div class="oasechdr">TASTE ADJUSTMENTS</div>
     <p class="oaadjintro">Learned from your ratings. Points added to or taken off ${/^[AEIOU]/i.test(name)?"an":"a"} ${esc(name)} film's score when it also has this sub-genre. Tap a step to set it yourself.</p>
     ${oaProposalLegendHTML(c, style)}
     <div class="oaclist">${shown.map(r=>oaComboRowHTML(c, style, r, pend[r.key])).join("")}</div>
