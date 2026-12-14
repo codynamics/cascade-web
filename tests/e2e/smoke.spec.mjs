@@ -2808,7 +2808,9 @@ test("CAS-1442: mood panel toggles stay open; only the chip closes it", async ({
     cascades.push({ id: cascadeNewId(), name: "Agent", v: 2, styles: {}, combo: {}, seenAdj: {}, seenAdjAt: {}, dismissed: [] });
     saveCascades();
     setActive(cascades[0].id);
-    watchMoods = [];
+    // CAS-2107: the panel has no row for Cinema releases (a feed, no hand add/remove), so give it an own list.
+    watchMoods = [...oamMoodsListReal().map(m => ({ ...m })), { ...oamMoodDefaultFields(), id: "extra", name: "Extra" }];
+    watchMoodSel = "extra";
     render();
   });
   // CAS-1449: a v2 agent with styles {} admits no films, so no card renders — open its floor the CAS-1425 way.
