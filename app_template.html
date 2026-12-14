@@ -13900,11 +13900,58 @@ function tasteRecs(){
   out.sort((a,b) => mag(b) - mag(a));
   return out;
 }
-function tasteAfterChange(){
-  saveCascades();
-  if(typeof recomputeFound === "function") recomputeFound();
-  if(typeof render === "function") render();
-  if(typeof renderAgentsScreen === "function") renderAgentsScreen();
+// CAS-2143: Taste keeps your place. oaAnchorFor(el) records an element on the Taste screen (a genre row, or a
+// sub-genre row inside it) and where it sits in the viewport; oaKeepAnchor(a, fn) runs a re-render and then
+// scrolls #agentsScreen (the scroller) by however far that element moved, synchronously, so nothing visibly jumps.
+function oaAnchorFor(el){
+  if(!el) return null;
+  const crow = el.closest ? el.closest(".oacrow[data-key]") : null;
+  const grow = el.closest ? el.closest(".oarow[data-style]") : null;
+  if(!crow && !grow) return null;
+  const target = crow || grow;
+  return { style: grow ? grow.dataset.style : null, key: crow ? crow.dataset.key : null, top: target.getBoundingClientRect().top };
+}
+function oaAnchorEl(a){
+  if(!a) return null;
+  const row = a.style ? oaRowEl(a.style) : null;
+  if(!a.key) return row;
+  const scope = row || document.getElementById("agentsScreen");
+  return scope ? [...scope.querySelectorAll(".oacrow[data-key]")].find(r => r.dataset.key === a.key) || null : null;
+}
+function oaApplyAnchor(a){
+  const sc = document.getElementById("agentsScreen"), el = oaAnchorEl(a);
+  if(!sc || !el) return;
+  for(let i = 0; i < 6; i++){   // a few passes: layout below/above can settle after the first scroll
+    const d = el.getBoundingClientRect().top - a.top;
+    if(Math.abs(d) <= 0.5) break;
+    const was = sc.scrollTop;
+    sc.scrollTop = Math.max(0, was + d);
+    if(sc.scrollTop === was) break;
+  }
+}
+function oaKeepAnchor(a, fn){ fn(); oaApplyAnchor(a); }
+// The first sub-genre row at or below a tapped control inside an open genre.
+function oaAnchorBelow(style, ctrl){
+  const row = oaRowEl(style); if(!row) return null;
+  const y = ctrl ? ctrl.getBoundingClientRect().top - 1 : -Infinity;
+  const rows = [...row.querySelectorAll(".oacrow[data-key]")];
+  return oaAnchorFor(rows.find(r => r.getBoundingClientRect().top >= y) || rows[0] || null);
+}
+// The first genre row fully visible on screen (else the first one partly visible).
+function oaAnchorFirstVisible(){
+  const sc = document.getElementById("agentsScreen"); if(!sc) return null;
+  const box = sc.getBoundingClientRect();
+  const rows = [...document.querySelectorAll("#oaList .oarow")];
+  const full = rows.find(r => { const b = r.getBoundingClientRect(); return b.top >= box.top && b.bottom <= box.bottom; });
+  return oaAnchorFor(full || rows.find(r => r.getBoundingClientRect().bottom > box.top) || null);
+}
+function tasteAfterChange(anchor){
+  oaKeepAnchor(anchor || null, () => {
+    saveCascades();
+    if(typeof recomputeFound === "function") recomputeFound();
+    if(typeof render === "function") render();
+    if(typeof renderAgentsScreen === "function") renderAgentsScreen();
+  });
 }
 function tasteApplyNoSave(style){
   if(tutSampleRecs) return false;
@@ -13922,12 +13969,14 @@ function tasteSkipNoSave(style){
   rec.keys.forEach(k => { c.skipped[k.key] = k.to; });
   return true;
 }
-function tasteApply(style){ if(tasteApplyNoSave(style)) tasteAfterChange(); }
-function tasteSkip(style){ if(tasteSkipNoSave(style)) tasteAfterChange(); }
+function tasteLegendBtn(style){ const row = oaRowEl(style); return row ? row.querySelector(".oaprop") : null; }
+function tasteApply(style){ const a = oaAnchorBelow(style, tasteLegendBtn(style)); if(tasteApplyNoSave(style)) tasteAfterChange(a); }
+function tasteSkip(style){ const a = oaAnchorBelow(style, tasteLegendBtn(style)); if(tasteSkipNoSave(style)) tasteAfterChange(a); }
 function tasteApplyAll(){
+  const a = oaAnchorFirstVisible();
   let any = false;
   tasteRecs().forEach(r => { if(tasteApplyNoSave(r.style)) any = true; });
-  if(any) tasteAfterChange();
+  if(any) tasteAfterChange(a);
 }
 // oneTopPct(style, score): the share of this style's SCORED catalogue (Public ≥ 0) that clears `score` —
 // the "shows you the top N%" line barAdvice's own card reads alongside the raise/lower suggestion. Named
@@ -21909,7 +21958,7 @@ function oaFinishPendingClose(){ if(oaPendingClose){ const p=oaPendingClose; oaP
 function oaResetOpenState(){
   // CAS-1340: section 3's own "Show all"/open-film-chips state is per open style, not per account — start
   // fresh every time a style opens (or closes), the same way oaOrderSnapshot does.
-  oaShowAllAdj=false; oaComboFilmsClosed.clear(); oaLogShown=5; oaLogOpen=false;
+  oaShowAllAdj=false; oaComboFilmsClosed.clear(); oaLogShown=5; oaLogOpen=false; oaComboOrder=null;
   oaSuggestionOpen=false;   // CAS-1345 Part 5: the suggestion callout starts collapsed every time, too.
 }
 function oaOpenAnim(row, src){
@@ -21954,21 +22003,25 @@ window.oaToggleStyle=(style)=>{
   const reduced=oaReducedMotion();
   if(oaOpenStyle===style){
     const row=reduced?null:oaRowEl(style);
-    const fin=()=>{ oaOpenStyle=null; oaOrderSnapshot=null; oaResetOpenState(); renderAgentsScreen(); };
+    // CAS-2143: the closing genre's header must not move.
+    const fin=()=>{ const a=oaAnchorFor(oaRowEl(style)); oaOpenStyle=null; oaOrderSnapshot=null; oaResetOpenState(); oaKeepAnchor(a, renderAgentsScreen); };
     if(row && oaCloseAnim(row)){ oaPendingClose={fin, timer:setTimeout(()=>{ oaPendingClose=null; fin(); }, OA_DUR)}; return; }
     fin(); return;
   }
-  if(oaOpenStyle!=null){ oaOpenStyle=null; oaResetOpenState(); renderAgentsScreen(); }   // old genre closes without animation
-  else oaOrderSnapshot=oaComputeOrder(c);
+  // CAS-2143: measure the TAPPED genre's header (and the animation's start box) BEFORE the old genre closes, then put
+  // that header back exactly where it was once the new one is open.
+  const anchor=oaAnchorFor(oaRowEl(style));
   let src=null;
   if(!reduced){
     const row=oaRowEl(style), st=row&&row.querySelector(".oarowstrip"), bx=st&&st.querySelector(".oabox");
     if(st&&bx){ const r=st.getBoundingClientRect(); src={left:r.left,top:r.top,w:r.width,bh:bx.getBoundingClientRect().height}; }
   }
+  if(oaOpenStyle!=null){ oaOpenStyle=null; oaResetOpenState(); }   // old genre closes without animation (no render yet: one render below)
+  else oaOrderSnapshot=oaComputeOrder(c);
   oaOrderSnapshot=oaOrderSnapshot||oaComputeOrder(c);
   oaOpenStyle=style;
   oaResetOpenState();
-  renderAgentsScreen();
+  oaKeepAnchor(anchor, renderAgentsScreen);
   if(src){ const row=oaRowEl(style); if(row) oaOpenAnim(row, src); }
 };
 // Live drag feedback (oninput) — redraws the slider's own boxes/value/description text in place, without a
@@ -22086,6 +22139,7 @@ window.oaToggleFav=(style)=>{
 // logic of its own — matchesCriteriaOneAgent's own "never" gate (CAS-1337) already covers an override saved
 // here, and oneScorePartsFor's own override blend already covers a numeric one.
 let oaShowAllAdj = false;             // "Show all <n>" expansion — one open style at a time, reset on open/close
+let oaComboOrder = null;   // CAS-2143: {style, keys} — the open genre's sub-genre row order, frozen until it closes
 const oaComboFilmsClosed = new Set();   // CAS-2104: which combo rows (by key) the member folded; film chips start open
 // CAS-1345 Part 5: the AGENT SUGGESTION callout's collapsed/open state — one open style at a time, held in
 // memory only (never saved) and reset to collapsed every time a style opens, same as oaShowAllAdj above.
@@ -22280,7 +22334,17 @@ function oaAdjustSectionHTML(c, style){
   const tier = r => pend[r.key] ? 0 : (r.n>0 || r.overridden || r.never) ? 1 : 2;
   const listed = rows.filter(r=>tier(r)<2).sort((a,b)=>tier(a)-tier(b));
   const others = rows.filter(r=>tier(r)===2);
-  const shown = oaShowAllAdj ? [...listed, ...others] : listed;
+  let shown = oaShowAllAdj ? [...listed, ...others] : listed;
+  // CAS-2143: while this genre is open its sub-genre rows keep their order (Apply/Skip/a step tap change tiers and
+  // values, but nothing moves); a row seen before stays where it was, new ones follow. Reset on open/close.
+  const snap = (oaComboOrder && oaComboOrder.style===style) ? oaComboOrder.keys : null;
+  if(snap){
+    const inSnap = r => snap.includes(r.key);
+    const keep = rows.filter(r => inSnap(r)).sort((a,b)=>snap.indexOf(a.key)-snap.indexOf(b.key));
+    const rest = [...listed, ...(oaShowAllAdj ? others : [])].filter(r => !inSnap(r));
+    shown = [...keep, ...rest];
+  }
+  oaComboOrder = { style, keys: shown.map(r=>r.key) };
   const showAllHTML = (!oaShowAllAdj && others.length)
     ? `<button type="button" class="oacshowall" onclick="oaToggleShowAllAdj()">Show the others (${others.length})</button>` : "";
   // CAS-1349: wrapped in one #oaAdjustSection container (heading through rows) so the v2 guided tour can
@@ -22327,11 +22391,14 @@ window.oaUseLearned=(key)=>{
 window.oaComboStep=(btn)=>{
   const c=oneAgentCriteria(); if(!c) return;
   const key=btn.dataset.key, v=btn.dataset.step;
+  const anchor=oaAnchorFor(btn.closest ? btn.closest(".oacrow") : null);   // CAS-2143
   c.combo=c.combo||{};
   c.combo[key] = v==="never" ? "never" : parseInt(v,10);
   saveCascades();
-  if(typeof render==="function") render();
-  renderAgentsScreen();
+  oaKeepAnchor(anchor, ()=>{
+    if(typeof render==="function") render();
+    renderAgentsScreen();
+  });
 };
 
 // ================= CAS-1341: moods as lists (v2 accounts) ===================================================

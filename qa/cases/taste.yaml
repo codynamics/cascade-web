@@ -140,3 +140,14 @@
   refs:
     - tests/e2e/CAS-2110.spec.mjs
     - tests/js/CAS-2110-train-cascade.test.mjs
+- id: TASTE-CAS2143
+  part: A
+  title: "Taste keeps your place (CAS-2143): opening a genre, Apply, Skip or a step tap does not move what you tapped"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "with one genre open, scroll and tap another genre: the tapped genre's header stays where your finger was, the first genre closes and the new one opens"
+    - "inside an open genre, Apply, Skip or a step tap leaves the sub-genre rows where they are and in the same order"
+  refs:
+    - tests/e2e/CAS-2143.spec.mjs

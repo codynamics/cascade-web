@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-280 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+281 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -241,6 +241,9 @@
   - while 'How well Cascade knows you' is under 40%, a purple-outlined 'Train Cascade' chip ends the list chips; at 40%+ it is gone
   - it holds up to 20 unrated films (at most 3 per genre); every card shows '◎ Teaches Cascade: <Genre>' (or '<Genre> + <Sub-genre>' for a 30-39% genre)
   - rating a card removes it and the list refills; it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged
+- [ ] **TASTE-CAS2143** Taste keeps your place (CAS-2143): opening a genre, Apply, Skip or a step tap does not move what you tapped _(browser, auto)_
+  - with one genre open, scroll and tap another genre: the tapped genre's header stays where your finger was, the first genre closes and the new one opens
+  - inside an open genre, Apply, Skip or a step tap leaves the sub-genre rows where they are and in the same order
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_
