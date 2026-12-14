@@ -45,7 +45,7 @@ test("CAS-1708 E1: banners from day one carry '1 minute', a line about the scree
   await expect(page.locator("#tutScrim")).not.toHaveClass(/open/);   // the tour does not start itself
 });
 
-test("CAS-1708 E2: placements - Watch under the status boxes above the first section; Taste under 'Built from'; Alerts above Period; Database under the heading above search", async ({ page }) => {
+test("CAS-1708 E2: placements - Watch under the status boxes above the first section; Taste under the heading; Alerts above Period; Database under the heading above search", async ({ page }) => {
   await guestOnboarded(page);
   await fakeSignedIn(page, 0);
   await expect(page.locator("#tutbanSlot .tutban")).toBeVisible();
@@ -54,7 +54,7 @@ test("CAS-1708 E2: placements - Watch under the status boxes above the first sec
 
   await page.locator("#agentsBtn").click();
   await expect(page.locator("#agentsBody .tutban")).toBeVisible();
-  await expect(page.locator("#agentsBody .tutban").evaluate(e => e.previousElementSibling.textContent.trim())).resolves.toMatch(/^Built from your \d+ ratings?$/);
+  await expect(page.locator("#agentsBody .tutban").evaluate(e => e.previousElementSibling.matches(".agshdr"))).resolves.toBe(true);
   await page.evaluate(() => closeAgentsScreen());
 
   await page.locator("#movingBtn").click();

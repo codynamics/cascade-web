@@ -21916,7 +21916,6 @@ window.tasteApply=tasteApply; window.tasteSkip=tasteSkip; window.tasteApplyAll=t
 function renderOneAgentScreen(c){
   const counts=oaVerdictCounts();
   const order=oaOrder(c);
-  const n=tasteProfile().n;
   const changedMain=new Set(tasteRecs().map(r=>r.style));
   const unused=oaScreenUnused||oaComputeUnused(c);
   const rowOf=style=>oaRowHTML(c, style, counts[style]||0, changedMain.has(style));
@@ -21940,8 +21939,7 @@ function renderOneAgentScreen(c){
   const title = "Your taste";   // CAS-1480: the screen heading (was the agent's own name, CAS-1352)
   $("agentsBody").innerHTML=`
     <div class="agshdr"><h2 class="osh">${esc(title)}</h2></div>
-    <p class="ossub">Built from your ${n} rating${n===1?"":"s"}</p>
-    <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p><p>How many films of each genre you see is set in each list.</p></div>
+    <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p></div>
     ${knowsYouCardHTML()}
     ${tasteRecsCardHTML()}
     <div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>
@@ -25030,7 +25028,7 @@ window.openAgentsScreen=()=>{
   $("agentsBtn").classList.add("active"); $("agentsBtn").setAttribute("aria-pressed","true");
   syncWatchChip();
   logEvent("agents_screen_opened",{count:cascades.length});
-  tutBannerAfter("agent", $("agentsBody"), ".ossub");   // CAS-1534
+  tutBannerAfter("agent", $("agentsBody"), ".agshdr");   // CAS-1534
 };
 window.closeAgentsScreen=()=>{
   oaScreenUnused=null;   // CAS-2088
@@ -27540,7 +27538,7 @@ function tutWatchBannerSync(){
 }
 // Back to the foreground after a new visit began: draw whatever screen is showing.
 function tutResyncVisible(){
-  if($("agentsScreen").classList.contains("open")) tutBannerAfter("agent", $("agentsBody"), ".ossub");
+  if($("agentsScreen").classList.contains("open")) tutBannerAfter("agent", $("agentsBody"), ".agshdr");
   else if($("movingScreen").classList.contains("open")) tutBannerBefore("alerts", $("movingBody"), ".mvwindows");
   else if($("findScreen").classList.contains("open")) tutBannerAfter("find", $("findBody"), "h2.osh");
   else tutWatchBannerSync();
