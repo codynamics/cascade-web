@@ -30,6 +30,10 @@ test("CAS-1594 taste: tapping a score-adjustment step saves that value and saves
   const style = await row.getAttribute("data-style");
   await expect(row.locator(".tkdrag, .oarange, .oarowtick")).toHaveCount(0);
   await row.locator(".oarowleft").click();
+  // CAS-2125: CAS-2104 lists only rated or hand-set sub-genre rows; a fresh account has none, so the steps sit
+  // behind "Show the others".
+  const showAll = row.locator(".oacshowall");
+  if(await showAll.count()) await showAll.click();
   const step = row.locator('.oacstep[data-step="-10"]').first();
   await expect(step).toBeVisible();
   const key = await step.getAttribute("data-key");
