@@ -527,7 +527,7 @@ test("sign-up after another account signed out in the same tab keeps the onboard
       await page.locator("#tutSkipBtn").click();
       if(await page.locator("#tutScrim.open").count() > 0) await page.locator("#tutNextBtn").click();
     }
-    await expect.poll(() => page.evaluate(() => (window.CascadeAccountStore?.queue || []).length), { message: "PERSIST: changes were still unsent 30s after sign-up", timeout: 30_000 }).toBe(0);
+    await expect.poll(() => page.evaluate(() => (window.CascadeAccountStore?.queue || []).length), { message: "PERSIST: changes were still unsent 180s after the first sign-up", timeout: 180_000, intervals: [2_000] }).toBe(0);   // CAS-2101: the first account's ~6,300-row agent_films flush took ~50 s on the real site (run 49244237493); this wait only gets the first account quiet before it signs out
 
     step("S2 first account signs out in this tab");
     await page.locator("#navMenuBtn").click();
