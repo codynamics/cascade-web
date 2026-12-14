@@ -56,8 +56,13 @@ async function screenMatches(page){
     const domStages = [...document.querySelectorAll(".stagestop")].map(el => el.dataset.stage);
     const stateStages = watchStageStopsNow().map(s => s.key);
     const stagesMatch = JSON.stringify(domStages) === JSON.stringify(stateStages);
-    const domMoods = [...document.querySelectorAll(".moodchip")].map(el => el.childNodes[0].textContent.trim());
-    const stateMoods = watchMoodsList().map(m => m.name);
+    // CAS-2117: the chip row is Releases (pinned first, its first child is the .feedic ticket icon, not text),
+    // then the other lists, then the Train Cascade chip (a .moodchip.train, not a list) — compare list names only.
+    const chipName = el => { const c = el.cloneNode(true); c.querySelectorAll(".feedic,.moodedit").forEach(n => n.remove()); return c.textContent.trim(); };
+    const domMoods = [...document.querySelectorAll(".moodchip:not(.train)")].map(chipName);
+    const lists = watchMoodsList();
+    const stateMoods = [...lists.filter(m => m.id === "releases"), ...lists.filter(m => m.id !== "releases")]
+      .map(m => moodDisplayName(m));
     const moodsMatch = JSON.stringify(domMoods) === JSON.stringify(stateMoods);
     return idsMatch && stagesMatch && moodsMatch;
   });
