@@ -331,7 +331,8 @@ jobs:
     #
     # CAS-1129: the e2e step's own budget below grew from 20m to 30m (30m/25m = 55m), so this job timeout
     # grew by the same 10m to 65m to preserve that original setup headroom rather than erase it.
-    timeout-minutes: 65
+    # CAS-2141: e2e step 30m -> 36m (36m/25m = 61m) so the job grows 65m -> 75m to keep the same setup headroom.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -404,7 +405,7 @@ jobs:
       - name: End to end (smoke gate, signed in)
         id: e2e_run
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 36
         # CAS-1110: tells scripts/lib/local-supabase.mjs's withLocalSupabase() to leave the stack it starts
         # running for the integrity step below, instead of stopping it — the runner is destroyed right
         # after this job ends either way, so nothing is left running beyond this job's own lifetime.

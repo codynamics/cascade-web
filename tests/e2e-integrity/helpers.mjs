@@ -263,3 +263,18 @@ export async function emailHasAccount(email){
   if(error) throw new Error(`email_has_account(${email}) failed: ${error.message}`);
   return data;
 }
+
+// CAS-2141: CAS-2104 lists a genre row on Taste only when it is on in one of the member's OWN lists, and freezes that
+// listing when Taste opens. A seeded account has no stored own list (oamMoodsListReal() then returns fresh in-memory
+// copies of Cinema releases alone, which is not an own list), so mutating oaOwnLists() was a no-op and Drama stayed in
+// 'Genres in none of your lists'. Store one real own list with every genre on, BEFORE opening Taste.
+export async function giveAccountAnOwnListWithEveryGenre(page){
+  await page.evaluate(() => {
+    const own = { ...oamMoodDefaultFields(), id: "t-cas2141-all-genres", name: "Every genre", styles: [] };
+    watchMoods = [...oamMoodsListReal().map(m => ({ ...m })), own];
+    pushViewField("moods", watchMoods.map(m => ({ ...m })));
+    invalidateComputeCaches();
+  });
+  const n = await page.evaluate(() => oaOwnLists().length);
+  if(n < 1) throw new Error("giveAccountAnOwnListWithEveryGenre: no own list after storing one");
+}

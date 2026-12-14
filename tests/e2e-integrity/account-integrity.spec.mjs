@@ -25,7 +25,7 @@
 import { test, expect } from "@playwright/test";
 import {
   admin, createTestUser, seedCascades, liveCascades, liveCascadeCriteria, liveNotifyPrefs, liveUserPrefs, testEmail,
-  gotoIntegrityFresh, signInFromSplash, signOutFromAccount, signInDirect, fetchOtp, emailHasAccount,
+  gotoIntegrityFresh, giveAccountAnOwnListWithEveryGenre, signInFromSplash, signOutFromAccount, signInDirect, fetchOtp, emailHasAccount,
 } from "./helpers.mjs";
 import { settleListing, finishFlow, walkToServices, openAgentsScreenFromNav } from "../e2e/helpers.mjs";
 
@@ -157,7 +157,7 @@ test("S4 (first half): an edit on context A reaches context B on reload", async 
     // CAS-2136: CAS-2104 lists a genre row only when it is on in one of the member's own lists (onboarding leaves
     // it on Action alone), and freezes that listing (oaScreenOrder, oaScreenUnused) the moment Taste opens, so open
     // every own list to every genre BEFORE opening Taste or Drama sits in 'Genres in none of your lists'.
-    await pageA.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); invalidateComputeCaches(); });
+    await giveAccountAnOwnListWithEveryGenre(pageA);
     await openAgentsScreenFromNav(pageA);
     await expect(pageA.locator("#agentsScreen")).toHaveClass(/open/);
     const readCinema = (pg, id) => pg.evaluate((agentId) => { const c = cascades.find(x => x.id === agentId); return !!(c && c.styles && c.styles.Drama && c.styles.Drama.al && c.styles.Drama.al.cinema); }, id);
@@ -682,7 +682,7 @@ test("S15: a Taste score-adjustment step saves to the server and survives a relo
   await settleListing(page);
 
   // CAS-2136: Taste freezes its listing when it opens, so open every own list to every genre BEFORE opening it.
-  await page.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); invalidateComputeCaches(); });
+  await giveAccountAnOwnListWithEveryGenre(page);
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
   const row = page.locator('.oarow[data-style="Drama"]');

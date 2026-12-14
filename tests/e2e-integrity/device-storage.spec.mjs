@@ -7,7 +7,7 @@
 import { test, expect } from "@playwright/test";
 import {
   admin, createTestUser, seedCascades, liveCascades, testEmail,
-  gotoIntegrityFresh, signInFromSplash,
+  gotoIntegrityFresh, giveAccountAnOwnListWithEveryGenre, signInFromSplash,
 } from "./helpers.mjs";
 import { settleListing, openAgentsScreenFromNav } from "../e2e/helpers.mjs";
 
@@ -48,7 +48,7 @@ test("AC1: sign in, edit an agent, mark a film Watched, switch a service, open A
   // Edit the agent through the real Agent screen (CAS-1425: the rename flow went with the CAS-1344 one-agent
   // cutover) — CAS-1594: toggling a genre's Cinema alert chip is an edit that commits through saveCascades().
   // CAS-2136: Taste freezes its listing when it opens, so open every own list to every genre BEFORE opening it.
-  await page.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); invalidateComputeCaches(); });
+  await giveAccountAnOwnListWithEveryGenre(page);
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
   await page.locator('.oarow[data-style="Drama"] .oarowleft').click();

@@ -24,7 +24,10 @@ export default defineConfig({
   // CAS-2139: qa.yml kills the signed-in e2e step at 30 minutes, which discards the report and every test name with it
   // (several tests failing 3x90s each added up to that). Playwright ends the run itself at 25 minutes on CI, so the
   // json/html reports still upload and the failing tests are named. No per-test timeout is changed.
-  globalTimeout: process.env.CI ? 25 * 60_000 : 0,
+  // CAS-2141: 25 minutes was shorter than the suite itself — run 49263787716 passed 119 tests with nothing hung and
+  // was cut at 25.0m with 6 tests (tutorial geometry TUT-GEO/005/006 among them) never started. 33 minutes lets the
+  // whole suite finish; qa.yml's step kill is now 36 minutes so this still fires first.
+  globalTimeout: process.env.CI ? 33 * 60_000 : 0,
   expect: { timeout: 15_000 },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
