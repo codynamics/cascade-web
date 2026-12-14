@@ -80,9 +80,9 @@ function withMoviesAndMoods(c, movies, moods, fn){
 // ---- 1. oamOrderScore: the lift, and only the lift ------------------------------------------------------
 
 // Lee, 2026-11-15: the ♥ ordering lift is retired — a score-sorted mood follows the score the card shows.
-test("CAS-1369 (CAS-1690): the agent-level ♥ lift is retired — OAM_FAV_LIFT is gone; the +5 is the list's own Favourite", () => {
+test("CAS-1369 (CAS-1690): the agent-level ♥ lift is retired — OAM_FAV_LIFT is gone; the list's own Favourite has no lift (CAS-2109)", () => {
   assert.equal(E.OAM_FAV_LIFT, undefined);
-  assert.equal(E.OAM_FAV_BOOST, 5);
+  assert.equal(E.OAM_FAV_BOOST, 0);
 });
 
 test("oamOrderScore is the shown score, ♥ or not", () => {

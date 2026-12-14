@@ -64,11 +64,11 @@ test("CAS-1690 AC1c: an Off genre admits nothing", () => {
   assert.equal(E.oamMoodGenreState(mood, c, "Drama"), "off");
 });
 
-test("CAS-1690 AC1d: oamOrderScore is score+5 for a Favourite-genre film in that list, else the score; the shown score is unchanged", () => {
+test("CAS-1690 AC1d: CAS-2109: oamOrderScore is the plain score, Favourite or not (no +5 lift); the shown score is unchanged", () => {
   const c = criteriaWith({ Drama:{ bar:1, al:NO_AL }, Comedy:{ bar:1, al:NO_AL } });
   const mood = moodWith({ styles:["Drama","Comedy"], favs:["Drama"] });
   const dr = filmScoring("Drama", 70), co = filmScoring("Comedy", 70);
-  assert.equal(E.oamOrderScore(dr, c, mood), 75);
+  assert.equal(E.oamOrderScore(dr, c, mood), 70);
   assert.equal(E.oamOrderScore(co, c, mood), 70);
   assert.equal(E.oneScore(dr, c), 70, "the shown score is untouched");
   assert.equal(E.oamOrderScore(dr, c, moodWith({ styles:["Drama"] })), 70, "not a Favourite in a list that doesn't favour it");
@@ -83,7 +83,7 @@ test("CAS-1690 AC1e: in a Best 40 list, making a genre a Favourite never reduces
   const plain = moodWith({ show:"40", styles:["Drama","Comedy"] });
   const fav = moodWith({ show:"40", styles:["Drama","Comedy"], favs:["Drama"] });
   assert.ok(count(fav) >= count(plain));
-  assert.ok(count(fav) > count(plain), "with this fixture the +5 actually lifts Drama into the cut");
+  assert.equal(count(fav), count(plain), "CAS-2109: no lift, so Favourite does not change the cut");
 });
 
 test("CAS-1690 AC1f: saving Latest and Best with Action as Favourite writes bar=top 100% and all three alerts; as Off, bar null and lastAl kept", () => withV2Agent(c => {

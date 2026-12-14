@@ -16614,7 +16614,7 @@ const HELP_ARTICLES = [
      + BADGE_FILTER_OPTS.map(opt=>`${TENT_BADGE[opt.key].ico} ${TENT_BADGE[opt.key].label} — ${opt.descriptor()}`).join("\n\n")},
   {slug:"setting-the-bar", title:"Setting the bar", refs:["#watchSheet","#wwScreen"],
    summary:"How a list decides which films are good enough, and the Best 20-80 cap.",
-   body:"There's no minimum-score dial to drag. A list sets its bar through its genres: open a list (tap the switch icon on the list chip) and each genre is Off, Include or Favourite. Include lists a genre's top 25% by Cascade score; Favourite lists every scored film in that genre, and nudges your favourites up the order a little. In Cinema releases, Include lists every film in the genre.\n\nHow many and in what order caps each stage: choose All or Best 20, 40, 60 or 80, sorted by Score, Release date or A–Z. Best 40 by score keeps the 40 highest-scoring films in each stage (Upcoming, In cinema, Rental, Streaming). More filters narrows a list further — ages, which films, awards and how far back a film was released.\n\nChange any of these and the list is re-checked straight away — no refresh needed. A film that no longer qualifies drops out; one that now does appears. (A film you've set Watch On for yourself by hand is protected from this — see “Watch On and overrides”.) Which windows a list can reach at all is set account-wide in Status tracking."},
+   body:"There's no minimum-score dial to drag. A list sets its bar through its genres: open a list (tap the switch icon on the list chip) and each genre is Off, Include or Favourite. Include lists a genre's top 25% by Cascade score; Favourite lists every scored film in that genre. In Cinema releases, Include lists every film in the genre.\n\nHow many and in what order caps each stage: choose All or Best 20, 40, 60 or 80, sorted by Score, Release date or A–Z. Best 40 by score keeps the 40 highest-scoring films in each stage (Upcoming, In cinema, Rental, Streaming). More filters narrows a list further — ages, which films, awards and how far back a film was released.\n\nChange any of these and the list is re-checked straight away — no refresh needed. A film that no longer qualifies drops out; one that now does appears. (A film you've set Watch On for yourself by hand is protected from this — see “Watch On and overrides”.) Which windows a list can reach at all is set account-wide in Status tracking."},
   {slug:"the-cascade", title:"The cascade", refs:["#wwScreen"],
    summary:"Cinema to rent to stream, and how Status tracking decides which windows Cascade follows.",
    body:"A film moves through the same four windows in order: Cinema, Premium, Rent, then Stream. That order is the whole idea behind the name — a film cascades down through them over time, and Cascade follows it through whichever windows you've switched on.\n\nYou choose those windows once, for the whole account, in Status tracking: a window that's on is both listed and alerted. Turn one off and nothing is listed or alerted for it, whatever a list's own settings say. Once a film qualifies for a list, it stays there as it moves on from window to window — it doesn't have to clear a fresh bar each time."},
@@ -22275,10 +22275,10 @@ function oamMoodFavs(mood, c){
   return [];
 }
 // CAS-1690: each genre in a list is "off", "incl" (Include: the genre's top 25%) or "fav" (Favourite: every scored
-// film of the genre, and +5 in list ordering). Latest and Best's on/off IS the agent's (oaBar != null).
+// film of the genre; CAS-2109: no ranking lift). Latest and Best's on/off IS the agent's (oaBar != null).
 // CAS-2074: in Cinema releases (Latest and Best) Include lists every scored film of the genre too.
 const OAM_INCLUDE_PCT=25;
-const OAM_FAV_BOOST=5;
+const OAM_FAV_BOOST=0;   // Lee, 14 Dec 2026: Favourite no longer lifts ranking (was +5)
 function oamMoodGenreState(mood, c, g){
   const favs=oamMoodFavs(mood, c);
   if(oamMoodIsReleases(mood)){
@@ -22423,7 +22423,7 @@ function filmInOneAgentMood(m, mood, c){
   if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
   return oamFilmMeetsMoodRules(m, mood, c);
 }
-// CAS-1690: the ordering score — the film's score, +5 when its MAIN genre is a Favourite in the list being shown.
+// CAS-1690: the ordering score — the film's score (CAS-2109: OAM_FAV_BOOST is 0, so a Favourite no longer lifts it).
 // Ordering and the Best-N cut ONLY: the score box, "score N+" text, membership and alerts all read oneScoreFor
 // untouched. With no list given (mood undefined) it is the plain score.
 function oamOrderScore(m, c, mood){
