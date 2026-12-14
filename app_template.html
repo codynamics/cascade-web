@@ -4788,6 +4788,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-2107: Cinema releases is a feed, not a list — gold chip with a ticket icon, then a small "MY LISTS" label. */
   .moodchip.feed{border:1px solid #d9a63a;color:#ffd77a;background:#3a2a0c;padding-right:13px}
   .moodchip.feed.on{background:#4a3410;color:#ffd77a}
+  .moodchip.train{border:1.5px solid #7c5cff;color:#c9bcff;background:transparent}
+  .moodchip.train.on{background:rgba(124,92,255,.22);color:#fff}
+  .r-teach{font-size:12px;font-weight:600;color:#a9a4ff}
   .moodchip .feedic{display:flex}
   .moodchip .feedic svg{width:16px;height:16px}
   .mylistslbl{flex:none;font:700 10.5px/1 var(--font-body);letter-spacing:.8px;text-transform:uppercase;color:var(--dim)}
@@ -8368,11 +8371,13 @@ function signedInOne(){
   return !!(window.CascadePersistence && window.CascadePersistence.accountActive() && oneAgentCriteria());
 }
 function oneProvenanceHTML(m){
+  const tag = (watchMoodSel==="train" && typeof trainTagFor==="function") ? trainTagFor(m) : "";   // CAS-2110
+  const teach = tag ? `<div class="mrow r-teach">${esc(tag)}</div>` : "";
   const {value, public:pub} = oneScoreParts(m);
-  if(value === -1) return "";
+  if(value === -1) return teach;
   const adj = value - pub;
-  if(!adj) return "";
-  return `<div class="mrow r-prov ${adj>0?"up":"down"}">${adj>0?"▲":"▼"}${Math.abs(adj)} from your taste · public score ${pub}</div>`;
+  if(!adj) return teach;
+  return `<div class="mrow r-prov ${adj>0?"up":"down"}">${adj>0?"▲":"▼"}${Math.abs(adj)} from your taste · public score ${pub}</div>${teach}`;
 }
 // CAS-2105: the one-line role of the selected list, under the list chips on Watch.
 function oamListRoleHTML(id){
@@ -11863,6 +11868,14 @@ function renderWatchTop(){
   const cinemaStops=stops.filter(s=>s.tabKey==="in_cinema");
   const homeStops=stops.filter(s=>s.tabKey!=="in_cinema");
   const stageHTML=`<div class="stgroups">${groupHTML("Cinema", cinemaStops)}${groupHTML("Home", homeStops)}</div>`;
+  // CAS-2110: Train Cascade shows only while the knows-you score is under 40%; if it was selected and has now
+  // gone (the member crossed 40%), land on their first own list.
+  const trainOn=!!oneAgentCriteria() && trainAvailable();
+  if(watchMoodSel==="train" && !trainOn){
+    const own=oamMoodsListReal();
+    const back=own.find(m=>m.id==="me") || own.find(m=>m.id!=="releases") || own[0];
+    if(back){ watchMoodSel=back.id; applyMoodToState(back); }
+  }
   const moods=watchMoodsList();
   const moodChipHTML=(m, pinned)=>{
     const on=m.id===watchMoodSel;
@@ -11878,7 +11891,8 @@ function renderWatchTop(){
   const releasesMood=moods.find(m=>m.id==="releases");
   const restMoods=releasesMood ? moods.filter(m=>m.id!=="releases") : moods;
   const moodHTML = (releasesMood ? moodChipHTML(releasesMood, true)+`<div class="mooddivider" aria-hidden="true"></div><span class="mylistslbl">My lists</span>` : "")
-    + restMoods.map(m=>moodChipHTML(m, false)).join("");
+    + restMoods.map(m=>moodChipHTML(m, false)).join("")
+    + (trainOn ? `<button type="button" class="moodchip train${watchMoodSel==="train"?" on":""}" data-mood="train" aria-pressed="${watchMoodSel==="train"}" onclick="onMoodChipTap('train')">Train Cascade</button>` : "");
   const addHTML = moods.length>=MOOD_MAX ? "" : `<button type="button" class="moodadd" id="moodAddBtn" onclick="openMoodSheetForNew()">+ List</button>`;
   // CAS-1300: innerHTML always restarts a fresh .moodrow at scrollLeft 0, so the previous row's position has
   // to be captured before it's thrown away and reapplied (or adjusted) on the new one below.
@@ -11950,7 +11964,7 @@ function wireMoodRowDrag(row){
   };
   const beginLift=()=>{
     const chip=press.chip, pointerId=press.pointerId;
-    const chips=[...row.querySelectorAll(".moodchip:not(.pinned)")];
+    const chips=[...row.querySelectorAll(".moodchip:not(.pinned):not(.train)")];
     drag={
       chip, id:pointerId, chips, from:chips.indexOf(chip), to:chips.indexOf(chip),
       lefts:chips.map(c=>c.offsetLeft), widths:chips.map(c=>c.offsetWidth), gap:6,
@@ -11968,7 +11982,7 @@ function wireMoodRowDrag(row){
   // Every new press starts clean; a pan or lift inside this same gesture sets it again as before. Capture phase,
   // so it also covers the pinned Latest and Best chip, which has no pointerdown listener of its own.
   row.addEventListener("pointerdown", ()=>{ row._moodSuppressClick=false; }, true);
-  row.querySelectorAll(".moodchip:not(.pinned)").forEach(chip=>{
+  row.querySelectorAll(".moodchip:not(.pinned):not(.train)").forEach(chip=>{
     chip.addEventListener("pointerdown", e=>{
       if(e.pointerType==="mouse" && e.button!==0) return;
       clearPress();
@@ -12467,6 +12481,7 @@ function applyMoodToState(mood){
   const signedIn = !!(window.CascadePersistence && window.CascadePersistence.accountActive());
   const sort = moodSort(mood);
   filt.sort = sort==="release" ? "cinema" : sort==="title" ? "title" : (signedIn ? "you" : "cascade");
+  if(mood.id==="train") filt.sort="gross";   // CAS-2110: most recognisable (worldwide gross) first
   sortPicked = true;
 }
 applyMoodToState(currentMood());   // C3: applied at boot, from the in-memory defaults
@@ -12529,12 +12544,13 @@ function applySignInLanding(){
   return true;
 }
 window.setWatchMood = id => {
-  const mood=watchMoods.find(m=>m.id===id); if(!mood || id===watchMoodSel) return;
+  const isTrain = id==="train" && oneAgentCriteria() && trainAvailable();   // CAS-2110: a system list, not stored
+  const mood=isTrain ? trainMood() : watchMoods.find(m=>m.id===id); if(!mood || id===watchMoodSel) return;
   watchMoodSel=id;
   applyMoodToState(mood);
   watchCarryStageToList();   // CAS-1786
   oamEnsureStageNotDimmedForMood(mood);   // CAS-1384
-  pushViewField("mood", id);   // C4: selecting a different mood
+  if(!isTrain) pushViewField("mood", id);   // C4: selecting a different mood
   logEvent("watch_mood", {action:"select"});
   watchSkipRecomputeOnce = true;   // Lee, 2026-11-20: navigation only — see render()
   render();
@@ -12545,6 +12561,7 @@ window.setWatchMood = id => {
 // shape-agnostic for a v2 mood record (see their own comments). Only OPENING the sheet differs.
 window.onMoodChipTap = id => {
   if(id!==watchMoodSel){ setWatchMood(id); return; }
+  if(id==="train") return;   // CAS-2110: nothing to edit
   oneAgentCriteria() ? openOamMoodSheetFor(id) : openMoodSheetFor(id);
 };
 
@@ -21737,6 +21754,98 @@ function knowsYouStripHTML(listId){
   if(k.overall>=40) return "";
   return `<button type="button" class="kystrip" id="knowsYouStrip" onclick="knowsYouOpenTrain()"><span class="kylbl">Cascade knows you <b>${k.overall}%</b></span><span class="kymeter"><i style="width:${k.overall}%"></i></span><span class="kytrain">Train ›</span></button>`;
 }
+// CAS-2110: Train Cascade — a system list (not a member list: never in "Listed in", the list sheet, Taste or the own
+// lists) that Cascade rebuilds itself after every rating, to learn the member's taste. Shown only while the knows-you
+// score is under 40%. Pure selection first, then the thin app glue.
+const TRAIN_MAX=20, TRAIN_GENRE_MAX=3, TRAIN_GROSS_MIN=20000000, TRAIN_SHOWN_UNDER=40, TRAIN_SCATTER_UNDER=30;
+function trainGenreLabel(g){ return g==="Documentary" ? "Doco" : oneAgentShortName(g); }
+function trainEligible(m, ctx){
+  if(!m || !(m.genres&&m.genres.length)) return false;
+  if(m.genres.some(g=>ctx.never.has(g))) return false;
+  if(ctx.rated(m.tmdb_id) || ctx.inCinema(m)) return false;
+  if(!(parseInt(yearOf(m),10)<=ctx.maxYear)) return false;
+  return (m.worldwide_gross||0)>=TRAIN_GROSS_MIN;
+}
+// Slots per genre shared in proportion to (100 - genre %), at least 1 and at most 3, 20 in all.
+function trainSlots(genres){
+  const w=genres.map(x=>100-x.pct), sum=w.reduce((a,b)=>a+b,0)||1;
+  const slots=w.map(v=>Math.min(TRAIN_GENRE_MAX, Math.max(1, Math.round(TRAIN_MAX*v/sum))));
+  let total=slots.reduce((a,b)=>a+b,0);
+  while(total>TRAIN_MAX){
+    let at=-1;
+    slots.forEach((s,i)=>{ if(s>1 && (at<0 || w[i]<w[at])) at=i; });
+    if(at<0) break;
+    slots[at]--; total--;
+  }
+  return slots;
+}
+// films: [{tmdb_id, genres, worldwide_gross, ...}]; k: knowsYouCompute()'s result; ctx: {never:Set, maxYear, rated(id), inCinema(m)}.
+// Returns [{film, genre, tag}] by worldwide gross, at most 20, at most 3 per genre.
+function trainSelect(films, k, ctx){
+  const under=(k.genres||[]).filter(x=>x.pct<TRAIN_SHOWN_UNDER);
+  if(!under.length) return [];
+  const slots=trainSlots(under);
+  const byGross=(a,b)=>((b.worldwide_gross||0)-(a.worldwide_gross||0)) || (a.tmdb_id-b.tmdb_id);
+  const eligible=(films||[]).filter(m=>trainEligible(m, ctx)).sort(byGross);
+  const cands=under.map(x=>{
+    const label=trainGenreLabel(x.genre), out=[];
+    if(x.pct<TRAIN_SCATTER_UNDER){
+      const seen=new Set();
+      eligible.forEach(m=>{
+        const {main, keys}=mainOtherCombos(m); if(main!==x.genre) return;
+        const key=keys.length ? keys[0].key : main+"|";
+        if(seen.has(key)) return; seen.add(key);
+        out.push({film:m, genre:x.genre, tag:"◎ Teaches Cascade: "+label});
+      });
+    } else {
+      const gap=new Map(x.uncovered.map(e=>[e.key, e.other]));
+      eligible.forEach(m=>{
+        const {main, keys}=mainOtherCombos(m); if(main!==x.genre) return;
+        const hit=keys.find(e=>gap.has(e.key)); if(!hit) return;
+        out.push({film:m, genre:x.genre, tag:"◎ Teaches Cascade: "+label+" + "+trainGenreLabel(hit.other)});
+      });
+    }
+    return out;
+  });
+  const taken=cands.map(()=>0);
+  let total=0;
+  const take=(i, n)=>{ while(n>0 && taken[i]<TRAIN_GENRE_MAX && taken[i]<cands[i].length && total<TRAIN_MAX){ taken[i]++; total++; n--; } };
+  slots.forEach((s,i)=>take(i, s));
+  // A genre that ran out of films gives its unused slots to the genres still holding some (neediest first).
+  const order=under.map((x,i)=>i).sort((a,b)=>under[a].pct-under[b].pct || a-b);
+  let grew=true;
+  while(grew && total<TRAIN_MAX){ grew=false; order.forEach(i=>{ const before=taken[i]; take(i,1); if(taken[i]>before) grew=true; }); }
+  const out=[];
+  cands.forEach((list,i)=>list.slice(0, taken[i]).forEach(e=>out.push(e)));
+  return out.sort((a,b)=>byGross(a.film,b.film));
+}
+let _trainCache=null;
+function trainState(){
+  if(!oneAgentCriteria()) return {available:false, items:[], ids:new Map()};
+  const profile=oneAgentProfile();
+  const sig=[...genresNever].sort().join(",")+"|"+[...oaUsedGenres()].sort().join(",")+"|"+MOVIES.length+"|"+TODAY;
+  if(_trainCache && _trainCache.profile===profile && _trainCache.sig===sig) return _trainCache.state;
+  const k=knowsYou();
+  let state;
+  if(k.overall>=TRAIN_SHOWN_UNDER) state={available:false, items:[], ids:new Map()};
+  else {
+    const items=trainSelect(MOVIES, k, {never:genresNever, maxYear:parseInt(String(TODAY).slice(0,4),10)-1,
+      rated:id=>!!opinionOf(id), inCinema:m=>["upcoming","opening_week","in_cinema"].includes(primaryStatus(m))});
+    state={available:true, items, ids:new Map(items.map(e=>[e.film.tmdb_id, e.tag]))};
+  }
+  _trainCache={profile, sig, state};
+  return state;
+}
+function trainAvailable(){ return trainState().available; }
+function trainTagFor(m){ return trainState().ids.get(m.tmdb_id)||""; }
+function trainMood(){
+  return {...oamMoodDefaultFields(), id:"train", name:"Train Cascade", virtual:true, sort:"score"};
+}
+window.openTrainCascade=()=>{
+  if(!oneAgentCriteria() || !trainAvailable()) return;
+  closeAllScreenLayers();
+  if(watchMoodSel!=="train") setWatchMood("train");
+};
 // CAS-1480: the Agent recommendations card (from CAS-1479's tasteRecs). Open state survives re-renders.
 let tasteRecsOpen=false;
 function tasteRecsCardHTML(){
@@ -22259,6 +22368,7 @@ function oamMoodsListReal(){
   return stored.length ? stored : oamMoodDefaultsNow();
 }
 function currentOamMood(){
+  if(watchMoodSel==="train" && trainAvailable()) return trainMood();   // CAS-2110: a system list, never stored
   const list=oamMoodsListReal();
   return list.find(m=>m.id===watchMoodSel) || list[0];
 }
@@ -22409,6 +22519,7 @@ function oamFilmMeetsReleasesRules(m, mood, c){
 // behaviour — see each ticket line in CAS-1341's description for what that means for each.
 function filmInOneAgentMood(m, mood, c){
   const id=m.tmdb_id;
+  if(mood.id==="train") return trainState().ids.has(id);   // CAS-2110
   // CAS-2107: Cinema releases takes no hand add/remove — any old in/out entries on it are ignored.
   if(mood.id!=="releases"){
     if((mood.out||[]).includes(id)) return false;
@@ -22504,6 +22615,7 @@ function oamVisibleRows(){
 }
 function oamEmptyResultsHTML(){
   const mood=currentOamMood();
+  if(mood && mood.id==="train") return `<div class="empty"><div class="emoji">🔍</div><div class="eh">No Train Cascade films here right now.</div></div>`;   // CAS-2110
   return `<div class="empty">
     <div class="emoji">🔍</div>
     <div class="eh">No titles in ${esc(mood?moodDisplayName(mood):"this list")} here yet.</div>
