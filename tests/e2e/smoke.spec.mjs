@@ -2221,14 +2221,16 @@ test("CAS-1356 AC1/AC4: a v2 account's mood row can be reordered, and the order 
     cascades.push({ id: cascadeNewId(), name: "Agent", v: 2, styles: {}, combo: {}, seenAdj: {}, seenAdjAt: {}, dismissed: [] });
     saveCascades();
     setActive(cascades[0].id);
-    // CAS-1440 dropped Starred from the built-in moods, leaving only All Latest and Best of the best; a third
-    // (custom) mood gives the reorder a neighbour to move past.
-    watchMoods = [...oamMoodsListReal().map(m => ({ ...m })), { ...oamMoodDefaultFields(), id: "extra", name: "Extra" }];
+    // CAS-1491 left Cinema releases (pinned, never dragged) as the only built-in list; two custom lists give the
+    // reorder a neighbour to move past.
+    watchMoods = [...oamMoodsListReal().map(m => ({ ...m })), { ...oamMoodDefaultFields(), id: "extra", name: "Extra" }, { ...oamMoodDefaultFields(), id: "extra2", name: "Extra Two" }];
     watchMoodSel = "releases";
     render();
   });
 
-  const chipIdsBefore = await page.locator(".moodrow .moodchip").evaluateAll(els => els.map(el => el.dataset.mood));
+  // CAS-2110: a "Train Cascade" chip (a system list, never stored or draggable) can follow the member's lists.
+  const listChipIds = () => page.locator(".moodrow .moodchip").evaluateAll(els => els.map(el => el.dataset.mood).filter(id => id !== "train"));
+  const chipIdsBefore = await listChipIds();
   expect(chipIdsBefore.length).toBeGreaterThan(2);
   expect(chipIdsBefore[0]).toBe("releases");
 
@@ -2244,7 +2246,7 @@ test("CAS-1356 AC1/AC4: a v2 account's mood row can be reordered, and the order 
   await page.mouse.up();
   await page.waitForTimeout(150);
 
-  const chipIdsAfter = await page.locator(".moodrow .moodchip").evaluateAll(els => els.map(el => el.dataset.mood));
+  const chipIdsAfter = await listChipIds();
   expect(chipIdsAfter[0]).toBe("releases");
   expect(chipIdsAfter[1]).toBe(chipIdsBefore[2]);   // the dragged chip actually moved past its neighbour
 
@@ -2254,7 +2256,7 @@ test("CAS-1356 AC1/AC4: a v2 account's mood row can be reordered, and the order 
   const persisted = await page.evaluate(() => watchMoods.map(m => m.id));
   expect(persisted).toEqual(chipIdsAfter);
   await page.evaluate(() => render());
-  const chipIdsReloaded = await page.locator(".moodrow .moodchip").evaluateAll(els => els.map(el => el.dataset.mood));
+  const chipIdsReloaded = await listChipIds();
   expect(chipIdsReloaded).toEqual(chipIdsAfter);
 });
 

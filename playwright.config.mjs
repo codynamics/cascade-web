@@ -21,6 +21,10 @@ export default defineConfig({
   reporter: [...(process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]]),
     ...(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME ? [["json"]] : [])],
   timeout: 90_000,
+  // CAS-2139: qa.yml kills the signed-in e2e step at 30 minutes, which discards the report and every test name with it
+  // (several tests failing 3x90s each added up to that). Playwright ends the run itself at 25 minutes on CI, so the
+  // json/html reports still upload and the failing tests are named. No per-test timeout is changed.
+  globalTimeout: process.env.CI ? 25 * 60_000 : 0,
   expect: { timeout: 15_000 },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
