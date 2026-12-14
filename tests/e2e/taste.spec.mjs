@@ -56,9 +56,10 @@ test("CAS-1551 taste: a genre's alert can be turned off and on, and each state s
   const alertOn = () => page.evaluate(s => !!oneAgentCriteria().styles[s].al.cinema, style);
   const dots = () => page.evaluate(s => {
     const al = oneAgentCriteria().styles[s].al || {};
-    return { expected: ["cinema", "rent", "stream"].filter(k => al[k]).length,
+    // CAS-2104: a bell badge in the header whenever any window is on (the per-window dots are gone).
+    return { expected: ["cinema", "rent", "stream"].some(k => al[k]) ? 1 : 0,
              drawn: [...document.querySelectorAll("#oaList .oarow")].filter(r => r.dataset.style === s)
-               .reduce((n, r) => n + r.querySelectorAll(".oadot").length, 0) };
+               .reduce((n, r) => n + r.querySelectorAll(".oarowhead .oabell").length, 0) };
   }, style);
   const chip = () => rowOf().locator(".oachip", { hasText: "Cinema" });
   const openRow = async () => { await rowOf().locator(".oarowleft").click(); await expect(chip()).toBeVisible(); };

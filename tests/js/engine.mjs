@@ -336,7 +336,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // release/suggestion/alert) are window-assigned, wrapped the same way toggleFilmOpt elsewhere in this file
   // is, so a test can drive a real edit through the real function rather than poking criteria by hand.
   oneAgentShortName, oaBar, oaBoxPct, oaBoxesHTML, oaComputeOrder, oaOrder, oaFilmCounts,
-  oaAlertDotsHTML, oaSuggestionHTML, oaAlertsHTML, oaOpenBodyHTML, oaRowHTML, renderOneAgentScreen,
+  oaOwnLists, oaGenreLists, oaUsedGenres, oaComputeUnused, oaAlertDotsHTML, oaSuggestionHTML, oaAlertsHTML, oaOpenBodyHTML, oaRowHTML, renderOneAgentScreen,
   // CAS-1351: the share-based boxes (setup scores step/Agent rows/open slider) — exported alongside the
   // CAS-1339 raw-score ones above (still used, unchanged, by the CAS-1341 mood sheet) so a test can assert
   // the share fill/label rule directly.
@@ -369,7 +369,7 @@ if(typeof window.CascadeAuth === "undefined"){
   oaComboRowHTML, oaAdjustSectionHTML, updateAgentNavDot,
   verdictAt,
   get oaShowAllAdj(){ return oaShowAllAdj; },
-  get oaComboFilmsOpen(){ return oaComboFilmsOpen; },
+  get oaComboFilmsClosed(){ return oaComboFilmsClosed; },
   oaToggleComboFilms: (key) => window.oaToggleComboFilms(key),
   oaToggleShowAllAdj: () => window.oaToggleShowAllAdj(),
   oaUseLearned: (key) => window.oaUseLearned(key),
@@ -949,6 +949,11 @@ export function loadEngine({ htmlPath = path.join(ROOT, "index.html"), localStor
   const api = ctx.__ENGINE__;
   if(!api) throw new Error("engine loaded but exported nothing");
   for(const [k, v] of Object.entries(api)) if(v === undefined) throw new Error(`engine export "${k}" is undefined`);
+  // CAS-2104: Taste ignores genres that no OWN list uses (Cinema releases is a feed, never one of "your lists"), so
+  // a fixture account needs one list. Default: "Me", every genre Include, no Favourites. A test that wants other
+  // lists replaces api.watchMoods's contents.
+  api.watchMoods.push(...api.oamMoodsListReal(), { v2:true, id:"me", name:"Me", handOnly:false, watched:false, cinemaOnly:false,
+    styles:[], favs:[], topShare:null, ages:[], awards:"any", years:0, show:"all", sort:"score", in:[], out:[], svc:null, people:"" });
   return api;
 }
 

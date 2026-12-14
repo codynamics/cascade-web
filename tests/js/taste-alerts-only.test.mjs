@@ -30,7 +30,7 @@ test("CAS-1594 (a): the rendered Taste screen has no level slider, row tick or m
     const html = renderScreen(E.cascades[0]);
     assert.ok(html.includes("oaList"), "the screen rendered");
     ["tkdrag","oarange","oarowtick","MOVIE MINIMUM SCORE"].forEach(t => assert.ok(!html.includes(t), t + " must be gone"));
-    assert.ok(html.includes("GENRE") && html.includes("ALERTS"));
+    assert.ok(!html.includes("oacolhdr"), "CAS-2104: the GENRE/ALERTS column header is gone");
   });
 });
 
@@ -48,19 +48,18 @@ test("CAS-1594 (b): every ALL_GENRES entry has exactly one .oarow", () => {
   });
 });
 
-test("CAS-1594 (c): a genre with stream on renders 'Alerts on'; one with none renders 'No alerts'", () => {
+test("CAS-2104 (c): alerts on = a bell badge only; no 'Alerts on' / 'No alerts' text at all", () => {
   withCascades([oneAgent({ styles: { Drama: { bar:60, al:al({stream:true}) }, War: { bar:60, al:al() } } })], () => {
     const c = E.cascades[0];
     const on = E.oaRowHTML(c, "Drama", 3);
     const off = E.oaRowHTML(c, "War", 0);
-    assert.ok(on.includes("Alerts on") && !on.includes("No alerts"));
-    assert.ok(off.includes("No alerts") && !off.includes("Alerts on"));
+    assert.ok(on.includes("oabell") && !on.includes("No alerts"));
+    assert.ok(!off.includes("oabell") && !off.includes("No alerts") && !off.includes("Alerts on"));
     assert.ok(on.includes("3 ratings") && off.includes("0 ratings"));
-    assert.ok(E.oaRowHTML(c, "Drama", 1).includes("1 rating<"), "singular");
-    assert.ok(on.includes("oadot"), "alert dots show whenever an alert is on");
-    // Alert dots show even when the genre is off in Latest and Best (bar null).
+    assert.ok(/1 rating(?!s)/.test(E.oaRowHTML(c, "Drama", 1)), "singular");
+    // The bell shows even when the genre is off in Cinema releases (bar null).
     c.styles.War = { bar:null, al:al({cinema:true}) };
-    assert.ok(E.oaRowHTML(c, "War", 0).includes("oadot"));
+    assert.ok(E.oaRowHTML(c, "War", 0).includes("oabell"));
   });
 });
 
@@ -100,18 +99,24 @@ test("CAS-1594: the highlighted step is the nearest to a learned value that is n
   assert.ok(E.oaComboValueHTML({ n:3, overridden:false, never:false, points:10 }).includes("up"));
 });
 
-test("CAS-2088: genres off in every list collapse into 'Not in any of your lists'; in-use genres stay in the main list", () => {
-  const styles = { Drama: { bar:0, al:al() } };   // only Drama is on (Cinema releases); Horror is off everywhere
-  withCascades([oneAgent({ styles })], () => {
-    const html = renderScreen(E.cascades[0]);
-    const main = html.split('id="oaUnused"')[0];
-    assert.ok(main.includes('data-style="Drama"'), "Drama stays among the main rows");
-    assert.ok(!main.includes('data-style="Horror"'), "Horror is not a main row");
-    assert.ok(html.includes("Not in any of your lists · " + (E.ALL_GENRES.length - 1) + " genres"), "group title with count");
-    assert.ok(!html.includes('data-style="Horror"'), "collapsed: no grouped rows in the DOM");
-  });
-  const allOn = {}; E.ALL_GENRES.forEach(g => { allOn[g] = { bar:0, al:al() }; });
-  withCascades([oneAgent({ styles: allOn })], () => {
-    assert.ok(!renderScreen(E.cascades[0]).includes("Not in any of your lists"), "N = 0: group not rendered");
-  });
+test("CAS-2104: genres off in every OWN list collapse into 'Genres in none of your lists'; Cinema releases never counts", () => {
+  const saved = [...E.watchMoods];
+  const me = saved.find(m => m.id === "me");
+  const prevStyles = me.styles;
+  me.styles = ["Drama"];   // only Drama is on in the one own list
+  const allOn = {}; E.ALL_GENRES.forEach(g => { allOn[g] = { bar:0, al:al() }; });   // Cinema releases: every genre on
+  try{
+    withCascades([oneAgent({ styles: allOn })], () => {
+      const html = renderScreen(E.cascades[0]);
+      const main = html.split('id="oaUnused"')[0];
+      assert.ok(main.includes('data-style="Drama"'), "Drama stays among the main rows");
+      assert.ok(!main.includes('data-style="Horror"'), "Horror is not a main row, though Cinema releases has it on");
+      assert.ok(html.includes("Genres in none of your lists") && html.includes((E.ALL_GENRES.length - 1) + " genres"), "group title with count");
+      assert.ok(!html.includes('data-style="Horror"'), "collapsed: no grouped rows in the DOM");
+    });
+    me.styles = [];   // every genre on again
+    withCascades([oneAgent({ styles: {} })], () => {
+      assert.ok(!renderScreen(E.cascades[0]).includes("Genres in none of your lists"), "N = 0: group not rendered");
+    });
+  } finally { me.styles = prevStyles; }
 });

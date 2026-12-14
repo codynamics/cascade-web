@@ -193,13 +193,14 @@ test("CAS-1340 AC5: oaComboFilms returns every judged film behind a combo, split
     withCascades([oneAgent()], () => {
       const c = E.cascades[0];
       const row = E.oaComboStats(c, "Adventure").find(r => r.key === key);
-      const closedHTML = E.oaComboRowHTML(c, "Adventure", row);
-      assert.ok(closedHTML.includes("2 liked · 2 not"), closedHTML);
-      E.oaComboFilmsOpen.add(key);
       const openHTML = E.oaComboRowHTML(c, "Adventure", row);
-      assert.ok(openHTML.includes("oacchips"), "chips render once the row is toggled open");
+      assert.ok(openHTML.includes("2 liked · 2 not"), openHTML);
+      assert.ok(openHTML.includes("oacchips"), "CAS-2104: the film chips are open by default");
       ["Liked One","Liked Two","Not One","Not Two"].forEach(t => assert.ok(openHTML.includes(t), `${t} missing from ${openHTML}`));
-      E.oaComboFilmsOpen.delete(key);
+      E.oaComboFilmsClosed.add(key);
+      const closedHTML = E.oaComboRowHTML(c, "Adventure", row);
+      assert.ok(!closedHTML.includes("oacchips"), "chips fold away once the member taps the link");
+      E.oaComboFilmsClosed.delete(key);
     });
   });
 });

@@ -93,18 +93,16 @@ function closeAnyOpenStyle(){
 
 // ---- AC1: row order — on styles by bar ascending then name, then off styles A-Z ---------------------------
 
-test("CAS-1594 AC1: oaComputeOrder puts alerts-on genres first, then A-Z inside each group", () => {
+test("CAS-2104 AC1: oaComputeOrder ignores alerts; with equal ratings it is A-Z", () => {
   const c = oneAgent({ styles: {
     "Thriller": styleOn(75, {stream:true}), "Action": styleOn(65, {cinema:true}), "Adventure": styleOn(65, {rent:true}),
     "Drama": styleOn(null), "Comedy": styleOn(null),
   }});
-  const order = E.oaComputeOrder(c);
-  // [...order] normalises out of the engine's own VM realm before deepEqual — the array itself still works
-  // fine for indexOf/filter cross-realm, but deepStrictEqual also checks the constructor, which differs.
-  const onPart = [...order].filter(g => ["Action","Adventure","Thriller"].includes(g));
-  assert.deepEqual(onPart, ["Action","Adventure","Thriller"], "alerts-on genres A-Z");
-  assert.ok(order.indexOf("Comedy") < order.indexOf("Drama"), "no-alert genres are A-Z");
-  assert.ok(order.indexOf("Thriller") < order.indexOf("Comedy"), "every alerts-on genre sorts before every no-alert genre");
+  withTasteFixture([], () => {
+    const order = E.oaComputeOrder(c);
+    const part = [...order].filter(g => ["Thriller","Comedy","Drama","Action"].includes(g));
+    assert.deepEqual(part, ["Action","Comedy","Drama","Thriller"], "no ratings, no Favourites: A-Z whatever the alerts");
+  });
 });
 
 // ---- AC2: opening a style freezes the row order until it closes ---------------------------------------------
@@ -115,7 +113,6 @@ test("CAS-1594 AC2: opening Thriller freezes order; turning an alert on for anot
   }})], () => {
     const c = E.cascades[0];
     const before = E.oaComputeOrder(c);
-    assert.equal(before[0], "Action");
     assert.ok(E.oaAlertsOn(c, "Thriller") && !E.oaAlertsOn(c, "Crime"));
     E.oaToggleStyle("Thriller");
     assert.equal(E.oaOpenStyle, "Thriller");
@@ -126,19 +123,19 @@ test("CAS-1594 AC2: opening Thriller freezes order; turning an alert on for anot
     E.oaToggleStyle("Thriller");
     assert.equal(E.oaOpenStyle, null);
     const onStyles = [...E.oaOrder(c)].filter(g => ["Thriller","Action","Crime"].includes(g));
-    assert.deepEqual(onStyles, ["Action","Crime","Thriller"], "closing re-sorts; Crime now has alerts on and joins the A-Z alerts-on group");
+    assert.deepEqual(onStyles, ["Action","Crime","Thriller"], "closing recomputes the order (A-Z here: alerts no longer move rows)");
   });
   closeAnyOpenStyle();
 });
 
-test("CAS-1594 AC2: a closed row shows verdicts + Alerts state; the open row adds FILM ALERTS and no minimum-score section", () => {
+test("CAS-2104: a closed row shows ratings and no alert text; the open row adds Lists, Alerts and no minimum-score section", () => {
   withCascades([oneAgent({ styles: { "Mystery": styleOn(65) } })], () => {
     const c = E.cascades[0];
     const closedHTML = E.oaRowHTML(c, "Mystery", 10);
-    assert.ok(closedHTML.includes("10 ratings") && closedHTML.includes("No alerts"), closedHTML);
+    assert.ok(closedHTML.includes("10 ratings") && !closedHTML.includes("No alerts") && !closedHTML.includes("oabell"), closedHTML);
     E.oaToggleStyle("Mystery");
     const openHTML = E.oaRowHTML(c, "Mystery", 10);
-    assert.ok(openHTML.includes("FILM ALERTS") && openHTML.includes("SCORE ADJUSTMENTS"));
+    assert.ok(openHTML.includes("ALERTS") && openHTML.includes("SCORE ADJUSTMENTS") && !openHTML.includes("FILM ALERTS"));
     assert.ok(!openHTML.includes("MOVIE MINIMUM SCORE") && !openHTML.includes("CASCADE'S SUGGESTION"));
     E.oaToggleStyle("Mystery");
   });
@@ -183,15 +180,15 @@ test("CAS-1367 AC1: a style with no remembered bar turns on at score 80", () => 
   });
 });
 
-test("CAS-1594: a genre off in Latest and Best says so under the alert note; no range input", () => {
+test("CAS-2104: the open genre has no alert note and no range input", () => {
   withCascades([oneAgent({ styles: { "War": styleOn(50) } })], () => {
     const c = E.cascades[0];
     const onHtml = E.oaOpenBodyHTML(c, "War");
-    assert.ok(!onHtml.includes("Alerts follow Cinema releases"), "no note while the genre is on");
+    assert.ok(!onHtml.includes("oaalertnote"), "no explanatory paragraph");
     E.oaToggleStyleOn("War");
     const html = E.oaOpenBodyHTML(c, "War");
     assert.ok(!html.includes("oarange"), "no range input renders");
-    assert.ok(html.includes("Alerts follow Cinema releases, where War is off. Tick it there to get alerts."), html);
+    assert.ok(!html.includes("oaalertnote") && html.includes("oaalertsrow"), html);
   });
 });
 
@@ -253,7 +250,7 @@ test("CAS-1339 AC5: toggling Cinema on Sci-fi flips styles[s].al.cinema and aler
     assert.ok(E.CascadeShape.momentsOf(c).includes("hits_cinema"), "alert_moments gains hits_cinema");
     const html = E.oaAlertsHTML(c, "Science Fiction");
     assert.ok(html.includes('class="oachip on"'), "the Cinema chip carries the on modifier class");
-    assert.ok(html.includes("Cinema 🔔"), "an on chip shows the bell after its label");
+    assert.ok(html.includes("oachipbell"), "every switch carries a bell");
     // toggling back off removes it again.
     E.oaToggleAlert("Science Fiction", "cinema");
     assert.equal(c.styles["Science Fiction"].al.cinema, false);

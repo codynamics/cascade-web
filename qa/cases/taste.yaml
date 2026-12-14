@@ -47,7 +47,7 @@
     - taste
   expect:
     - "no level sliders and no MOVIE MINIMUM SCORE on Taste"
-    - "each genre has exactly one row showing Alerts on or No alerts plus a verdict count"
+    - "each genre has exactly one row showing a rating count and list names, and a bell badge only when alerts are on (no Alerts on / No alerts text)"
     - "sub-genre steps: -10 sets -10 and Never marks it never"
     - "applying a recommendation never changes a genre's level"
   refs:
@@ -84,3 +84,18 @@
   expect:
     - "on the iPhone each slider drags smoothly with a thumb and does not fight the page scroll"
     - "the screen scrolls to the last genre and nothing sits under the home indicator"
+- id: TASTE-CAS2104
+  part: A
+  title: "Taste redesign (CAS-2104): own-list genres only, Favourites first, one card style, Lists and Alerts rows, activity-ordered sub-genres"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "Taste lists exactly the genres on in the member's own lists (Cinema releases never adds one); a rated genre in no own list is only inside the collapsed Genres in none of your lists group"
+    - "Favourite genres come first, then by rating count, ties A-Z"
+    - "a genre with alerts off shows no bell and no alert text; with alerts on, the bell badge shows"
+    - "a collapsed and an opened genre header have the same background, radius and outline"
+    - "in an opened genre sub-genres run suggestion, rated, then behind Show the others (N)"
+  refs:
+    - tests/e2e/CAS-2104.spec.mjs
+    - tests/js/cas-2104-taste-redesign.test.mjs

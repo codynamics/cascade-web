@@ -3685,12 +3685,25 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oaunusedt b{font-size:14px;font-weight:600}
   .oaunusedt i{font-style:normal;font-size:12px;opacity:.7}
   .oaunused.open .oachev::before{transform:translateY(2px) rotate(-135deg)}
-  .oarow{border-bottom:1px solid var(--line)}
-  .oarow.oa-changed:not(.oa-open){background:rgba(255,213,74,.09);box-shadow:inset 3px 0 0 var(--gold)}
-  .oarow.oa-open.oa-changed .oarowwrap,.oarow.oa-open.oa-changed .oatop{background:rgba(255,213,74,.11)}
-  .oarow.oa-open{background:rgba(124,92,255,.08);border:0;border-radius:12px;margin:0;padding:0;box-shadow:inset 0 0 0 1px rgba(124,92,255,.45)}
+  /* CAS-2104: one card style for every genre row, open or closed — only the chevron flips. */
+  .oarow{background:rgba(124,92,255,.08);border:0;border-radius:12px;margin:0 0 8px;padding:0;box-shadow:inset 0 0 0 1px rgba(124,92,255,.45)}
+  .oarow .oarowwrap{border-radius:11px}
+  .oarow.oa-changed .oarowwrap{background:rgba(255,213,74,.11)}
   .oarow.oa-open .oarowwrap{border-radius:11px 11px 0 0}
-  .oarow.oa-open .oarowhead{border-bottom:0}
+  .oarow .oarowhead{border-bottom:0}
+  .oaheart{color:#ff8a3d;font-size:.9em}
+  .oasugtag{display:inline-block;margin-top:6px;padding:3px 10px;border:1px dashed var(--gold);border-radius:12px;font-size:12px;font-weight:700;color:var(--gold)}
+  .oabell{display:grid;place-items:center;flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:rgba(255,213,74,.18);font-size:14px}
+  .oalistsrow,.oaalertsrow{display:flex;align-items:flex-start;gap:10px;margin-top:10px}
+  .oalistsrow .oasechdr,.oaalertsrow .oasechdr{margin:3px 0 0;flex:0 0 52px}
+  .oalisttxt{flex:1;font-size:13px;line-height:1.5;color:var(--faint)}
+  .oalistname{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--ink);cursor:pointer}
+  .oalistname.fav{color:#ff8a3d}
+  .oaalertsrow .oaalerts{flex:1;flex-wrap:nowrap;gap:6px}
+  .oaalertsrow .oachip{flex:1;justify-content:center;padding:7px 6px;gap:5px}
+  .oaalertsrow .oachip .oachipbell{font-style:normal;font-size:12px;opacity:.55}
+  .oaalertsrow .oachip.on{border-color:#d9a63a;background:rgba(255,213,74,.16);color:#ffd77a}
+  .oaalertsrow .oachip.on .oachipbell{opacity:1}
   .oatop{margin:0 -10px;padding:2px 10px 12px;border-bottom:1px solid rgba(124,92,255,.3)}
   /* CAS-1367: the tick sits outside the row's own <button> (a checkbox can't legally nest inside one) in a
      thin flex wrapper, so the button keeps native keyboard/activation behaviour for the rest of the row. */
@@ -3703,11 +3716,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     padding:0;margin-right:2px;border:0;background:none;font-size:15px;line-height:1;color:var(--faint);cursor:pointer}
   .oarowfav.on{color:#e0567a}
   .oarow.off .oarowhead{opacity:.55}
-  .oarowhead{display:grid;grid-template-columns:1fr auto 28px;align-items:center;gap:8px;
+  .oarowhead{display:flex;align-items:center;gap:8px;
     padding:11px 4px;cursor:pointer;background:none;border:0;flex:1;min-width:0;text-align:left;font:inherit;color:inherit}
   .oarowhead:hover{background:rgba(255,255,255,.03)}
   .oarowhead button:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
-  .oarowleft{min-width:0;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .oarowleft{flex:1;min-width:0;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
   button.oachev{border:0;padding:0;margin:0;cursor:pointer;color:inherit}
   .oastyname{display:block;font-size:14px;font-weight:800;color:var(--ink);overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap}
@@ -13793,7 +13806,9 @@ function tasteRecs(){
     (byStyle[pr.primary] = byStyle[pr.primary] || []).push({key, other: pr.other, from, to: learned});
   });
   // CAS-1594: recommendations are for sub-genres only; a genre whose only advice was a bar change has none.
-  const out = Object.keys(byStyle).map(style => ({style, keys: byStyle[style]}));
+  // CAS-2104: suggestions in genres that are in none of the member's own lists are ignored everywhere.
+  const used = oaUsedGenres();
+  const out = Object.keys(byStyle).filter(style => used.has(style)).map(style => ({style, keys: byStyle[style]}));
   const mag = r => r.keys.reduce((a,k) => a + Math.abs(k.to - k.from), 0);
   out.sort((a,b) => mag(b) - mag(a));
   return out;
@@ -21395,13 +21410,19 @@ function oaAlertsOn(c, style){
   const al=((c.styles||{})[style]||{}).al || {};
   return !!(al.cinema || al.rent || al.stream);
 }
-// Row order (CAS-1594): genres with alerts on first, then A-Z inside each group.
+// Row order (CAS-2104): genres that are a Favourite in any own list first, then by number of ratings (desc),
+// ties A-Z. Genres in none of the member's lists follow, by the same rule (they sit in the collapsed group).
 function oaComputeOrder(c){
-  const on=[], off=[];
-  ALL_GENRES.forEach(g=>{ (oaAlertsOn(c,g) ? on : off).push(g); });
-  on.sort((a,b)=> a.localeCompare(b));
-  off.sort((a,b)=> a.localeCompare(b));
-  return [...on, ...off];
+  const counts=oaVerdictCounts();
+  const favG=new Set();
+  oaOwnLists().forEach(m=>{ ALL_GENRES.forEach(g=>{ if(oamMoodGenreState(m, c, g)==="fav") favG.add(g); }); });
+  const used=oaUsedGenres(c);
+  const key=g=>[used.has(g)?0:1, favG.has(g)?0:1, -(counts[g]||0)];
+  return [...ALL_GENRES].sort((x,y)=>{
+    const kx=key(x), ky=key(y);
+    for(let i=0;i<3;i++) if(kx[i]!==ky[i]) return kx[i]-ky[i];
+    return x.localeCompare(y);
+  });
 }
 // CAS-1594: the account's verdicts (films with an opinion in watched or blocked) per main genre.
 function oaVerdictCounts(){
@@ -21423,12 +21444,27 @@ let oaScreenOrder=null, oaListingDirty=false;
 // CAS-2088: genres in use = Include or Favourite in at least one list (oamMoodGenreState, the list sheet's own reader).
 // A list that finds by search phrase or is Empty contributes none. Frozen with the row order when Taste opens.
 let oaScreenUnused=null, oaUnusedOpen=false;
-function oaComputeUnused(c){
-  const used=new Set();
-  oamMoodsListReal().forEach(m=>{
-    if(oamMoodFind(m)!=="genre") return;
-    ALL_GENRES.forEach(g=>{ if(oamMoodGenreState(m, c, g)!=="off") used.add(g); });
+// CAS-2104: only the member's OWN lists count — Cinema releases is a feed, never one of "your lists".
+function oaOwnLists(){
+  return oamMoodsListReal().filter(m=>m && !oamMoodIsReleases(m) && oamMoodFind(m)==="genre");
+}
+// Per genre: the own lists with it as a Favourite, as Include, and how many own lists have it off.
+function oaGenreLists(c, g){
+  const fav=[], incl=[]; let off=0;
+  oaOwnLists().forEach(m=>{
+    const st=oamMoodGenreState(m, c, g);
+    if(st==="fav") fav.push(m); else if(st==="incl") incl.push(m); else off++;
   });
+  return {fav, incl, off};
+}
+function oaUsedGenres(c){
+  c = c || oneAgentCriteria();
+  const used=new Set();
+  oaOwnLists().forEach(m=>{ ALL_GENRES.forEach(g=>{ if(oamMoodGenreState(m, c, g)!=="off") used.add(g); }); });
+  return used;
+}
+function oaComputeUnused(c){
+  const used=oaUsedGenres(c);
   return new Set(ALL_GENRES.filter(g=>!used.has(g)));
 }
 function oaOrder(c){
@@ -21488,7 +21524,7 @@ function oaAlertsHTML(c, style){
     const on=!!al[w.key];
     return `<button type="button" class="oachip${on?" on":""}" style="--wc:${w.color}"
         onclick="oaToggleAlert('${escA(style)}','${w.key}')" aria-pressed="${on}">
-        <i class="oachipdot" aria-hidden="true"></i>${esc(w.label)}${on?" 🔔":""}
+        <i class="oachipbell" aria-hidden="true">🔔</i>${esc(w.label)}
       </button>`;
   }).join("")}</div>`;
 }
@@ -21502,34 +21538,43 @@ function oaAlertNoteHTML(c, style){
   const list = on.length===1 ? on[0] : on.slice(0,-1).join(", ")+" or "+on[on.length-1];
   return `<p class="oaalertnote">You'll be alerted when ${esc(name)} films ${list}.</p>`;
 }
-// CAS-1594: the open genre — FILM ALERTS (chips + note) then SCORE ADJUSTMENTS. The minimum-score slider and
-// the agent suggestion are gone: levels live in each list.
+// CAS-2104: the open genre — a Lists row (information only), an Alerts row (three switches), then the taste
+// adjustments. Levels live in each list; the minimum-score slider is gone.
+function oaListsRowHTML(c, style){
+  const L=oaGenreLists(c, style);
+  const name=(m,fav)=>`<button type="button" class="oalistname${fav?" fav":""}" onclick="openOamMoodSheetFor('${escA(m.id)}')">${fav?"♥ ":""}${esc(m.name||"List")}</button>`;
+  const parts=[...L.fav.map(m=>name(m,true)), ...L.incl.map(m=>name(m,false))];
+  if(!parts.length) return "";
+  return `<div class="oalistsrow"><span class="oasechdr">LISTS</span><span class="oalisttxt">In ${parts.join(", ")}${L.off?` <span class="oaoff">· off in ${L.off} ›</span>`:""}</span></div>`;
+}
 function oaOpenBodyHTML(c, style){
-  const name=oneAgentShortName(style);
-  const followNote = oaBar(c, style)==null
-    ? `<p class="oaalertnote">Alerts follow Cinema releases, where ${esc(name)} is off. Tick it there to get alerts.</p>` : "";
   return `<div class="oaopen">
-      <div class="oasechdr">FILM ALERTS</div>
-      ${oaAlertsHTML(c, style)}
-      ${oaAlertNoteHTML(c, style)}
-      ${followNote}
+      ${oaListsRowHTML(c, style)}
+      <div class="oaalertsrow"><span class="oasechdr">ALERTS</span>${oaAlertsHTML(c, style)}</div>
       ${oaAdjustSectionHTML(c, style)}
     </div>`;
 }
-// CAS-1594: every genre has a row; no on/off state here. Left: name, "<n> verdicts" + alert dots. Right: "Alerts on" /
-// "No alerts" + chevron. Genre levels are set in each list.
+// CAS-2104: every genre row is the same rounded card open or closed. Header: name + orange ♥ if a Favourite in any
+// own list; "N ratings · <list names>" ("· N lists" when more than two); a gold bell only when alerts are on; a
+// gold dashed tag when Cascade has suggestions to review.
 function oaRowHTML(c, style, verdictCount, changed){
   const open = oaOpenStyle===style;
   const alertsOn = oaAlertsOn(c, style);
   const name=oneAgentShortName(style);
+  const L=oaGenreLists(c, style);
+  const using=[...L.fav, ...L.incl];
+  const listPart = !using.length ? "" : using.length<=2 ? ` · ${using.map(m=>esc(m.name||"List")).join(", ")}` : ` · ${using.length} lists`;
+  const rec = changed ? tasteRecs().find(r=>r.style===style) : null;
+  const nRec = rec ? rec.keys.length : 0;
   const head=`
     <div class="oarowwrap">
       <div class="oarowhead">
         <button type="button" class="oarowleft" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}">
-          <span class="oastyname">${esc(name)}</span>
-          <span class="oarowfilms">${verdictCount} rating${verdictCount===1?"":"s"}${oaAlertDotsHTML(c, style)}</span>
+          <span class="oastyname">${esc(name)}${L.fav.length?` <span class="oaheart" aria-label="Favourite">♥</span>`:""}</span>
+          <span class="oarowfilms">${verdictCount} rating${verdictCount===1?"":"s"}${listPart}</span>
+          ${nRec?`<span class="oasugtag">✦ ${nRec} suggestion${nRec===1?"":"s"} to review</span>`:""}
         </button>
-        <span class="oarowval oarowalerts">${alertsOn?"Alerts on":"No alerts"}</span>
+        ${alertsOn?`<span class="oabell" role="img" aria-label="Alerts on">🔔</span>`:""}
         <button type="button" class="oachev" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}" aria-label="${open?"Close":"Open"} ${escA(name)}"></button>
       </div>
     </div>`;
@@ -21564,7 +21609,7 @@ function renderOneAgentScreen(c){
   const unusedOrder=order.filter(g=>unused.has(g));
   const unusedHTML=!unusedOrder.length ? "" : `<div class="oaunused${oaUnusedOpen?" open":""}" id="oaUnused">
       <button type="button" class="oaunusedhd" onclick="oaToggleUnused()" aria-expanded="${oaUnusedOpen}">
-        <span class="oaunusedt"><b>Not in any of your lists · ${unusedOrder.length} genre${unusedOrder.length===1?"":"s"}</b><i>Switched off in every list. Turn one on in a list and it moves up here.</i></span>
+        <span class="oaunusedt"><b>Genres in none of your lists</b><i>${unusedOrder.length} genre${unusedOrder.length===1?"":"s"}. Turn one on in a list and it moves up.</i></span>
         <span class="oachev" aria-hidden="true"></span>
       </button>
       ${oaUnusedOpen?`<div class="oalist" role="list" aria-label="Genres not in any of your lists">${unusedOrder.map(rowOf).join("")}</div>`:""}
@@ -21575,7 +21620,6 @@ function renderOneAgentScreen(c){
     <p class="ossub">Built from your ${n} rating${n===1?"":"s"}</p>
     <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p><p>How many films of each genre you see is set in each list.</p></div>
     ${tasteRecsCardHTML()}
-    <div class="oacolhdr"><span>GENRE</span><span>ALERTS</span></div>
     <div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>
     ${unusedHTML}`;
 }
@@ -21590,7 +21634,7 @@ function oaFinishPendingClose(){ if(oaPendingClose){ const p=oaPendingClose; oaP
 function oaResetOpenState(){
   // CAS-1340: section 3's own "Show all"/open-film-chips state is per open style, not per account — start
   // fresh every time a style opens (or closes), the same way oaOrderSnapshot does.
-  oaShowAllAdj=false; oaComboFilmsOpen.clear(); oaLogShown=5; oaLogOpen=false;
+  oaShowAllAdj=false; oaComboFilmsClosed.clear(); oaLogShown=5; oaLogOpen=false;
   oaSuggestionOpen=false;   // CAS-1345 Part 5: the suggestion callout starts collapsed every time, too.
 }
 function oaOpenAnim(row, src){
@@ -21767,7 +21811,7 @@ window.oaToggleFav=(style)=>{
 // logic of its own — matchesCriteriaOneAgent's own "never" gate (CAS-1337) already covers an override saved
 // here, and oneScorePartsFor's own override blend already covers a numeric one.
 let oaShowAllAdj = false;             // "Show all <n>" expansion — one open style at a time, reset on open/close
-const oaComboFilmsOpen = new Set();   // which combo rows (by key) have their liked/not film chips open
+const oaComboFilmsClosed = new Set();   // CAS-2104: which combo rows (by key) the member folded; film chips start open
 // CAS-1345 Part 5: the AGENT SUGGESTION callout's collapsed/open state — one open style at a time, held in
 // memory only (never saved) and reset to collapsed every time a style opens, same as oaShowAllAdj above.
 let oaSuggestionOpen = false;
@@ -21866,7 +21910,7 @@ function oaComboRowHTML(c, style, r, p){
     : (r.n===0 ? `<span class="oacleft oacnoverdict">no ratings yet</span>`
        : `<button type="button" class="oacleft oaclink" onclick="oaToggleComboFilms('${escA(r.key)}')">${liked} liked · ${notN} not <span aria-hidden="true">›</span></button>`);
   const rowEmpty = r.n===0 && !r.overridden && !r.never;
-  const chipsOpen = oaComboFilmsOpen.has(r.key);
+  const chipsOpen = films.length>0 && !oaComboFilmsClosed.has(r.key);   // CAS-2104: open by default
   const chipsHTML = chipsOpen ? `<div class="oacchips">${films.map(f=>
       `<span class="oacchip ${f.good?"up":"down"}">${esc(f.title)} · ${esc((OPINIONS.find(o=>o.key===f.kind)||{}).lbl||f.kind)}</span>`).join("")}</div>` : "";
   return `<div class="oacrow${rowEmpty?" oacrow-empty":""}" data-key="${escA(r.key)}">
@@ -21957,9 +22001,13 @@ function oaAdjustSectionHTML(c, style){
   const name = oneAgentShortName(style);
   const rows = oaComboStats(c, style).sort(oaComboSort);
   const pend = oaPendingFor(style);
-  const shown = oaShowAllAdj ? rows : rows.filter((r,i)=>i<8 || pend[r.key]);   // a proposed row is never hidden
-  const showAllHTML = (!oaShowAllAdj && rows.length>8)
-    ? `<button type="button" class="oacshowall" onclick="oaToggleShowAllAdj()">Show all ${rows.length}</button>` : "";
+  // CAS-2104: suggestion first, then anything rated (including ones at 0) or hand-set, the rest behind a link.
+  const tier = r => pend[r.key] ? 0 : (r.n>0 || r.overridden || r.never) ? 1 : 2;
+  const listed = rows.filter(r=>tier(r)<2).sort((a,b)=>tier(a)-tier(b));
+  const others = rows.filter(r=>tier(r)===2);
+  const shown = oaShowAllAdj ? [...listed, ...others] : listed;
+  const showAllHTML = (!oaShowAllAdj && others.length)
+    ? `<button type="button" class="oacshowall" onclick="oaToggleShowAllAdj()">Show the others (${others.length})</button>` : "";
   // CAS-1349: wrapped in one #oaAdjustSection container (heading through rows) so the v2 guided tour can
   // spotlight the whole section as a single anchor, same as tutUnionRect does for a multi-element step.
   return `<div class="oaadjust" id="oaAdjustSection"><div class="oasechdr">SCORE ADJUSTMENTS</div>
@@ -21986,7 +22034,7 @@ function updateAgentNavDot(){
   btn.title=label; btn.setAttribute("aria-label", label);
 }
 window.oaToggleComboFilms=(key)=>{
-  if(oaComboFilmsOpen.has(key)) oaComboFilmsOpen.delete(key); else oaComboFilmsOpen.add(key);
+  if(oaComboFilmsClosed.has(key)) oaComboFilmsClosed.delete(key); else oaComboFilmsClosed.add(key);   // holds the rows the member folded
   renderAgentsScreen();
 };
 window.oaToggleShowAllAdj=()=>{ oaShowAllAdj=true; renderAgentsScreen(); };
@@ -26879,7 +26927,7 @@ function tasteTourOpenNow(){
   const style=oaOpenStyle || tasteTourStyle(); if(!style) return;
   if(oaOpenStyle===style) return;
   oaOrderSnapshot=oaComputeOrder(c); oaOpenStyle=style;
-  oaShowAllAdj=false; oaComboFilmsOpen.clear(); oaSuggestionOpen=false;
+  oaShowAllAdj=false; oaComboFilmsClosed.clear(); oaSuggestionOpen=false;
   renderAgentsScreen();
 }
 // CAS-2061: step 5 of the Taste tutorial. tutSampleRecs overrides tasteRecs() with one tutorial-only
@@ -27301,7 +27349,7 @@ function v2OpenFirstOnStyle(){
   const style=order[0];   // CAS-1594: every genre has a row; open the first
   if(!style) return;
   oaOrderSnapshot=order; oaOpenStyle=style;
-  oaShowAllAdj=false; oaComboFilmsOpen.clear(); oaSuggestionOpen=false;
+  oaShowAllAdj=false; oaComboFilmsClosed.clear(); oaSuggestionOpen=false;
   renderAgentsScreen();
 }
 // ---- TOUR v3 (Lee, 14 Nov 2026) -------------------------------------------------------------------------

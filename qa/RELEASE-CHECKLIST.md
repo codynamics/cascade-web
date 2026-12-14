@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-276 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+277 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -219,9 +219,15 @@
   - there is one agent per account, one score box per film and a taste profile built from the answers
 - [ ] **TASTE-004** Taste is alerts and learning only (CAS-1594): no level sliders, one row per genre, stepped sub-genres _(unit, auto)_
   - no level sliders and no MOVIE MINIMUM SCORE on Taste
-  - each genre has exactly one row showing Alerts on or No alerts plus a verdict count
+  - each genre has exactly one row showing a rating count and list names, and a bell badge only when alerts are on (no Alerts on / No alerts text)
   - sub-genre steps: -10 sets -10 and Never marks it never
   - applying a recommendation never changes a genre's level
+- [ ] **TASTE-CAS2104** Taste redesign (CAS-2104): own-list genres only, Favourites first, one card style, Lists and Alerts rows, activity-ordered sub-genres _(browser, auto)_
+  - Taste lists exactly the genres on in the member's own lists (Cinema releases never adds one); a rated genre in no own list is only inside the collapsed Genres in none of your lists group
+  - Favourite genres come first, then by rating count, ties A-Z
+  - a genre with alerts off shows no bell and no alert text; with alerts on, the bell badge shows
+  - a collapsed and an opened genre header have the same background, radius and outline
+  - in an opened genre sub-genres run suggestion, rated, then behind Show the others (N)
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_

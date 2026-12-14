@@ -2513,7 +2513,7 @@ test("CAS-1274: the agent screen opens as plain genre rows, and a row's details 
   await expect(page.locator(".oaopen")).toHaveCount(1);
   await expect(page.locator(".oaopen .oasechdr", { hasText: "TASTE ADJUSTMENTS" })).toBeVisible();
   await expect(page.locator(".oaopen .oasechdr", { hasText: "MOVIE MINIMUM SCORE" })).toHaveCount(0);
-  await expect(page.locator(".oaopen .oasechdr", { hasText: "FILM ALERTS" })).toBeVisible();
+  await expect(page.locator(".oaopen .oaalertsrow .oasechdr", { hasText: "ALERTS" })).toBeVisible();   // CAS-2104
   await expect(page.locator(".oaopen .oachip")).toHaveCount(3);
 
   // Tapping the same row again folds it back to the plain list.
@@ -2898,7 +2898,7 @@ test("CAS-2088: Taste groups genres switched off in every list, collapsed until 
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
   await expect(page.locator('#oaList .oarow[data-style="Horror"]')).toHaveCount(0);
   const grp = page.locator("#oaUnused");
-  await expect(grp).toContainText("Not in any of your lists");
+  await expect(grp).toContainText("Genres in none of your lists");   // CAS-2104
   await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(0);   // collapsed
   await grp.locator(".oaunusedhd").click();
   await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(1);
