@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-282 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+283 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -247,6 +247,9 @@
 - [ ] **TASTE-CAS2147** Taste score adjustments (CAS-2147): tagline, Score adjustments box, 'Genre, Sub-genre' rows _(browser, auto)_
   - the Taste title has 'Personalised film ratings' beside it, and a Score adjustments box sits between the knows-you card and Cascade's suggestions
   - an opened genre shows SCORE ADJUSTMENTS and each sub-genre row reads like 'Action, Thriller'
+- [ ] **TASTE-CAS2148** Knows-you card (CAS-2148): Train Cascade pointer box replaces 'Most useful next' _(browser, auto)_
+  - under 40% the knows-you card ends with a box saying Cascade has built a list of films in your genres for you to rate, with an 'Open Train Cascade list ›' link that opens Train Cascade on Watch
+  - at 40% or more the box is not shown
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_

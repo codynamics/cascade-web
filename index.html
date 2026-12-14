@@ -4776,7 +4776,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .kymeter i{display:block;height:100%;border-radius:4px;background:#7c5cff}
   .kyrows{margin:12px 0 8px}.kyrow{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:14px}
   .kyname{flex:0 0 88px}.kyrow .kymeter{flex:1;height:6px}.kypct{flex:0 0 40px;text-align:right;opacity:.8}
-  .kynext{margin:10px 0 4px;font-size:14px;line-height:1.4}.kygo{background:none;border:0;padding:0;color:#a9a4ff;font:inherit;font-weight:700;cursor:pointer}
+  .kynext{margin:12px 0 4px;padding:12px 14px;border:1px solid #5b4fc7;border-radius:12px;background:#221d52;font-size:14px;line-height:1.4}.kynext .kygo{display:block;margin-top:8px}.kygo{background:none;border:0;padding:0;color:#a9a4ff;font:inherit;font-weight:700;cursor:pointer}
   .agstag{font-size:13px;font-weight:800;color:#c9b8ff;white-space:nowrap}
   .agshdr:has(.agstag){justify-content:flex-start;flex-wrap:wrap}
   .sabtitle{font-size:15px;font-weight:800;color:#fff;margin:6px 0 6px}.sabbody{margin:0 0 10px;font-size:14px;line-height:1.45}.sabbody b{color:#fff}
@@ -21798,7 +21798,7 @@ function scoreAdjustBoxHTML(){
 function knowsYouCardHTML(){
   const k=knowsYou();
   const bars=k.genres.map(x=>`<div class="kyrow"><span class="kyname">${esc(oneAgentShortName(x.genre))}</span><span class="kymeter"><i style="width:${x.pct}%"></i></span><span class="kypct">${x.pct}%</span></div>`).join("");
-  const nxt=k.next ? `<p class="kynext">Most useful next: a <b>${esc(oneAgentShortName(k.next.genre))}</b> film with <b>${esc(oneAgentShortName(k.next.other))}</b> you've seen. <button type="button" class="kygo" onclick="knowsYouOpenTrain()">Show me some ›</button></p>` : "";
+  const nxt=k.overall<40 ? `<div class="kynext" id="knowsYouTrainBox">Cascade has built a list of films in your genres that it would like you to rate, to improve its scoring.<button type="button" class="kygo" id="knowsYouTrainLink" onclick="knowsYouOpenTrain()">Open Train Cascade list ›</button></div>` : "";
   const nv=[...genresNever].sort().map(oneAgentShortName);
   const nvTxt=!nv.length ? "" : ` ${nv.length===1 ? nv[0]+" is" : nv.slice(0,-1).join(", ")+" and "+nv[nv.length-1]+" are"} set to Never, so ${nv.length===1?"it doesn't":"they don't"} count.`;
   return `<div class="kycard" id="knowsYouCard"><div class="kyhd">How well Cascade knows you</div>
