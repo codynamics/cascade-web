@@ -27730,8 +27730,9 @@ const TOURS = {
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:[".tkrec"], trail:["#agentsBtn"]},
     {html:TUT_P("Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming."),
-      before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
-      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#oaList .oarow .oarowalerts"], trail:["#agentsBtn"]},
+      // CAS-2128: CAS-2104 removed .oarowalerts; the alert chips only exist inside an open genre row, so open one.
+      before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); tasteTourOpenNow(); },
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#oaList .oarow.oa-open .oaalerts"], trail:["#agentsBtn"]},
     {html:TUT_P("That's the introduction. You can replay it any time from Tutorials in the menu."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, center:true},
