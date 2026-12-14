@@ -179,3 +179,26 @@ class SeparateFromTheNightsAlert(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Cas2111KnowsLine(unittest.TestCase):
+    """CAS-2111: the recap carries 'How well Cascade knows you: A% -> B%' from user_prefs.view.knows."""
+
+    def _html_text(self, view):
+        store = _store()
+        store._user_prefs = {"u1": {"view": view}}
+        from monitor import recap as recap_mod
+        from monitor.emailer import render_recap
+        recap, _ = recap_mod.prepare(store, "u1", CASCADES, {}, EMAIL_NOW, write=False)
+        return recap, render_recap(recap)
+
+    def test_line_has_both_values(self):
+        recap, out = self._html_text({"knows": {"d0": 4, "now": 37}})
+        self.assertEqual(recap["knows"], (4, 37))
+        self.assertIn("How well Cascade knows you: 4% → 37%", out["text"])
+        self.assertIn("How well Cascade knows you: 4% → 37%", out["html"])
+
+    def test_no_line_when_app_never_wrote_it(self):
+        recap, out = self._html_text({})
+        self.assertIsNone(recap["knows"])
+        self.assertNotIn("How well Cascade knows you", out["text"])

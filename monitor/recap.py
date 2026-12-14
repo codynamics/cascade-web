@@ -112,6 +112,23 @@ def snapshot(user_id, cascades, film_watches, today_by_id) -> dict:
     return {"genres": sorted(genres.items()), "films": films}
 
 
+def knows_progress(store, user_id):
+    """CAS-2111: (A, B) = the member's knows-you % at sign-up and now, as the app wrote them to
+    user_prefs.view.knows = {d0, now}. None when the app has not written both (never guessed)."""
+    fn = getattr(store, "fetch_user_prefs", None)
+    try:
+        row = (fn() or {}).get(str(user_id)) if callable(fn) else None
+    except Exception:   # noqa: BLE001 - a bonus line must never cost the member their recap
+        return None
+    k = ((row or {}).get("view") or {}).get("knows")
+    if not isinstance(k, dict):
+        return None
+    a, b = k.get("d0"), k.get("now")
+    if isinstance(a, bool) or isinstance(b, bool) or not isinstance(a, (int, float)) or not isinstance(b, (int, float)):
+        return None
+    return int(a), int(b)
+
+
 def prepare(store, user_id, cascades, today_by_id, now: _dt.datetime, write: bool = True):
     """Build everything the recap email needs for one member: (the recap dict for emailer.render_recap, the recap
     batch id). With write=False (dry run) nothing is written and the batch id is None. The recap batch is the
@@ -122,4 +139,4 @@ def prepare(store, user_id, cascades, today_by_id, now: _dt.datetime, write: boo
     if write:
         batch = ensure_batch(store, user_id, sydney_date(now), "recap", RECAP_HEADLINE)
         batch_id = str(batch["id"]) if batch else None
-    return {**snap, "batch_id": batch_id}, batch_id
+    return {**snap, "knows": knows_progress(store, user_id), "batch_id": batch_id}, batch_id

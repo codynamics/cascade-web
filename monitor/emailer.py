@@ -730,6 +730,11 @@ def render_recap(recap, site_url: str = None, taste_line=None) -> dict:
     label = "font-size:12px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#141A2A;"
     row = "padding:8px 0;border-top:1px solid #eceef3;font-size:15px;color:#141A2A;"
     sub = "font-size:13px;color:#6b7280;margin-top:2px;"
+    knows = recap.get("knows")   # CAS-2111: (day-0 %, now %) or None
+    if knows:
+        kline = f"How well Cascade knows you: {knows[0]}% \u2192 {knows[1]}%"
+        text += [kline, ""]
+        html += (f'<tr><td style="padding-top:12px;font-size:15px;font-weight:700;color:#141A2A;">{esc(kline)}</td></tr>')
     text.append("GENRES YOU ARE ALERTED ON")
     html += f'<tr><td style="padding-top:16px;"><div style="{label}">Genres you are alerted on</div>'
     if genres:

@@ -27513,6 +27513,7 @@ function rnudgeDecide(o){
   if((o.ratings||0)>=5) return null;
   if(tutAccountAgeDays(o.createdAt, o.now)<2) return null;
   if((seen.rem||0)>=RNUDGE_MAX_SHOWN) return null;
+  if(typeof o.knows==="number" && o.knows>=40) return null;   // CAS-2111: "Knows you well" - no reminder
   return "reminder";
 }
 function rnudgeRatingsCount(){
@@ -27528,11 +27529,11 @@ function rnudgeBestAdjustment(){
   return {pts, style:rec.style, sig:`${k.key}:${k.to}`,
     text:`${nm(rec.style)} with ${nm(k.other)} is ${pts>0?"up":"down"} ${Math.abs(pts)} from your ratings`};
 }
-function rnudgeCardHTML(kind, adjText){
+function rnudgeCardHTML(kind, adjText, knowsPct){
   const rem=kind==="reminder";
   return `<div class="rnudge" role="note" data-k="${kind}">
   <span class="ic" aria-hidden="true">${rem?"⭐":"🎯"}</span>
-  <div class="tx"><div class="t">${rem?`The more you rate, the better Cascade gets`:`Cascade has learned something`}</div><div class="s">${rem?"After you watch a film, tap <b>Watched</b> and say how you felt":esc(adjText)}</div></div>
+  <div class="tx"><div class="t">${rem?`Cascade knows you ${+knowsPct||0}% — rating films you've seen raises it.`:`Cascade has learned something`}</div>${rem?"":`<div class="s">${esc(adjText)}</div>`}</div>
   ${rem?"":'<button type="button" class="go">See Taste</button>'}
   <button type="button" class="x" aria-label="Dismiss">✕</button>
 </div>`;
@@ -27547,20 +27548,45 @@ function rnudgeSync(){
     // Same visit, same card: keep it drawn across re-renders (the slot sits outside the list), unless a
     // sheet/modal/tutorial now covers the screen.
     if(blocked){ slot.innerHTML=""; return; }
-    if(!slot.firstElementChild) slot.innerHTML=rnudgeCardHTML(rnudgeVisit.kind, rnudgeVisit.text).trim();
+    if(!slot.firstElementChild) slot.innerHTML=rnudgeCardHTML(rnudgeVisit.kind, rnudgeVisit.text, rnudgeVisit.knows).trim();
     return;
   }
   slot.innerHTML="";
   if(rnudgeVisitGone) return;
   const ratings=rnudgeRatingsCount();
   const adj=ratings>=10 ? rnudgeBestAdjustment() : null;
-  const kind=rnudgeDecide({signedIn, now:Date.now(), createdAt:a.user.created_at, ratings, adj,
+  const knows=knowsYouSync();
+  const kind=rnudgeDecide({signedIn, now:Date.now(), createdAt:a.user.created_at, ratings, adj, knows,
     seen:rnudgeMap, tutorialShownThisVisit:tutVisitShown, cardShownThisVisit:false, blocked});
   if(!kind) return;
-  rnudgeVisit={kind, text:adj?adj.text:"", style:adj?adj.style:"", sig:adj?adj.sig:""};
-  slot.innerHTML=rnudgeCardHTML(kind, rnudgeVisit.text).trim();
+  rnudgeVisit={kind, text:adj?adj.text:"", style:adj?adj.style:"", sig:adj?adj.sig:"", knows};
+  slot.innerHTML=rnudgeCardHTML(kind, rnudgeVisit.text, knows).trim();
   if(kind==="reminder"){ rnudgeMap.rem=(rnudgeMap.rem||0)+1; pushViewField("rnudge", rnudgeMap); logEvent("taste_reminder_shown",{n:rnudgeMap.rem}); }
   else logEvent("taste_card_shown",{pts:adj.pts});
+}
+// CAS-2111: the knows-you score lives on the account at user_prefs.view.knows = {d0, now} so the day-7 recap job
+// (monitor/recap.py) can read it server-side. d0 is written ONCE, the first time a signed-in app computes it
+// (a new account has ~no ratings, so that is the sign-up value); now follows the live score. Returns the live score.
+let knowsMap={d0:null, now:null};
+function knowsYouSync(){
+  let n=null;
+  try{ n=knowsYou().overall; }catch(e){ return null; }
+  if(typeof n!=="number" || !isFinite(n)) return null;
+  knowsMap={d0:(typeof knowsMap.d0==="number"?knowsMap.d0:n), now:n};
+  return n;
+}
+// Pushed only on this device's own page-hidden moment (CAS-1243: landing must never write to the account by itself).
+let knowsPushed="";
+function knowsPush(){
+  if(typeof knowsMap.d0!=="number" || typeof knowsMap.now!=="number") return;
+  const sig=knowsMap.d0+":"+knowsMap.now; if(sig===knowsPushed) return;
+  knowsPushed=sig; pushViewField("knows", {d0:knowsMap.d0, now:knowsMap.now});
+}
+function knowsAdopt(v){
+  if(!v || typeof v!=="object") return;
+  if(typeof v.d0==="number") knowsMap.d0=v.d0;
+  if(typeof v.now==="number" && knowsMap.now===null) knowsMap.now=v.now;
+  if(typeof v.d0==="number" && typeof v.now==="number") knowsPushed=v.d0+":"+v.now;
 }
 function rnudgeAdopt(v){
   if(!v || typeof v!=="object") return;
@@ -27571,11 +27597,12 @@ document.addEventListener("click", e=>{
   const kind=t.dataset.k;
   const visit=rnudgeVisit;
   const retire=()=>{ if(kind==="taste"){ rnudgeMap.taste=(visit&&visit.sig)||""; pushViewField("rnudge", rnudgeMap); } rnudgeVisitGone=true; t.remove(); };
-  if(e.target.closest(".go")){ logEvent("taste_card_open",{}); retire(); window.openAgentsScreen(); if(visit && visit.style && oaOpenStyle!==visit.style) window.oaToggleStyle(visit.style); }
+  if(kind==="reminder" && !e.target.closest(".x")){ logEvent("taste_reminder_open",{}); retire(); window.knowsYouOpenTrain(); }   // CAS-2111
+  else if(e.target.closest(".go")){ logEvent("taste_card_open",{}); retire(); window.openAgentsScreen(); if(visit && visit.style && oaOpenStyle!==visit.style) window.oaToggleStyle(visit.style); }
   else if(e.target.closest(".x")){ logEvent(kind==="taste"?"taste_card_dismiss":"taste_reminder_dismiss",{}); retire(); }
 });
 document.addEventListener("visibilitychange", ()=>{
-  if(document.visibilityState==="hidden"){ tutHiddenAt=Date.now(); return; }
+  if(document.visibilityState==="hidden"){ tutHiddenAt=Date.now(); try{ knowsYouSync(); knowsPush(); }catch(e){} return; }
   if(tutHiddenAt && Date.now()-tutHiddenAt>=TUT_VISIT_GAP_MS){ tutVisitShown=false; tutVisitState={}; rnudgeVisit=null; rnudgeVisitGone=false; tutHiddenAt=0; tutResyncVisible(); return; }
   tutHiddenAt=0;
 });
@@ -32114,6 +32141,7 @@ function acctFetchKeepalive(init){
       if(typeof v.tourV2Seen==="boolean") tourV2SeenFlag = v.tourV2Seen;
       tutAdoptSeen(v.tutSeen);   // CAS-1534
       rnudgeAdopt(v.rnudge);     // CAS-1566
+      knowsAdopt(v.knows);       // CAS-2111
       // CAS-1222: a bump queued before this load resolved is replayed ON TOP of the account's real count,
       // never trusting this session's bare local default — see bumpReviewPromptSessionCount's own comment.
       // CAS-1243 round 2: computed here, but the write itself rides piggyback on the next real view-field
