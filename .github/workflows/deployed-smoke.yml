@@ -108,6 +108,19 @@ jobs:
           mkdir -p qa-failures
           (grep -m1 -E 'Error:|DEPLOY:|ENV:|DATABASE:|SIGNUP:|EMAIL:|PERSIST:|ERRORS' smoke.log || tail -5 smoke.log) > qa-failures/deployed-smoke.txt
 
+      # CAS-2101: the sign-up-after-sign-out case keeps the app's [CAS-2101] console trace, the ordered request log and the
+      # Playwright trace when it fails, so the next run can be read instead of reproduced.
+      - name: Upload sign-up trace (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployed-smoke-signup-trace
+          path: |
+            signout-signup-trace.json
+            tests/e2e-deployed/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload failure detail
         if: failure()
         uses: actions/upload-artifact@v4

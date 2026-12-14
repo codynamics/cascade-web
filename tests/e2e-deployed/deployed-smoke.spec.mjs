@@ -453,3 +453,129 @@ test("promo code applied after the sign-in code keeps the onboarding answers", a
     finish();
   }
 });
+
+// CAS-2101: the third sign-up path. Another account signs out in this tab, then a new person signs up with a promo code in the SAME
+// page. On staging (a9f8a41) the new account kept its membership but lost every onboarding answer: notify_prefs was written 75 ms
+// before complete_membership(), which then answered 'account_exists' and dropped the draft. This case must fail on that build and
+// pass once the write is held. On any failure it keeps what the next run needs to read: the app's own "[CAS-2101]" console trace, every
+// request to the site and the database in order (notify_prefs and the membership calls included), and the Playwright trace.
+const SIGNOUT_A = QA_EMAIL.replace("@", "-signoutA@");
+const SIGNOUT_B = QA_EMAIL.replace("@", "-signoutB@");
+test("sign-up after another account signed out in the same tab keeps the onboarding answers", async ({ page }, testInfo) => {
+  const netLog = [], consoleLog = [];
+  const t0 = Date.now();
+  const stamp = () => String(Date.now() - t0).padStart(7, " ");
+  page.on("console", m => { const t = m.text(); if(/\[CAS-2101\]|\[CAS-460\]/.test(t) || m.type() === "error" || m.type() === "warning") consoleLog.push(`${stamp()}ms ${m.type()} ${t.slice(0, 400)}`); });
+  page.on("pageerror", e => consoleLog.push(`${stamp()}ms pageerror ${String(e).slice(0, 400)}`));
+  page.on("request", r => { const u = new URL(r.url()); if(/supabase\.co$/.test(u.host) || u.host === new URL(URL_).host) if(u.pathname !== "/" && !/\.(js|css|png|jpg|webp|svg|json|woff2?)$/.test(u.pathname)) netLog.push(`${stamp()}ms -> ${r.method()} ${u.pathname}`); });
+  page.on("response", r => { const u = new URL(r.url()); if(/supabase\.co$/.test(u.host)) netLog.push(`${stamp()}ms <- ${r.status()} ${r.request().method()} ${u.pathname}`); });
+  const keepEvidence = async () => {
+    const body = JSON.stringify({ consoleLog, netLog }, null, 1);
+    try{ writeFileSync("signout-signup-trace.json", body); }catch(e){}
+    try{ await testInfo.attach("signout-signup-trace", { body, contentType: "application/json" }); }catch(e){}
+  };
+
+  const firstRun = async () => {
+    await page.waitForFunction(() => document.querySelector("#oafScreen.open") || document.querySelector("#splashCta"));
+    if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))){
+      try{ await page.locator("#splashCta").click({ timeout: 5000 }); }
+      catch(e){ if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) throw e; }
+    }
+    const cta = page.locator("#oafCta");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+    await cta.click();
+    await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
+    await page.locator('.agetile[data-val="18plus"]').click();
+    await cta.click();
+    await expect(page.locator("#oafSvcStores")).toBeVisible();
+    for(let i = 0; i < 20; i++){
+      if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) break;
+      const st = await page.evaluate(() => oafStep).catch(() => null);
+      if(st === "favourites" && await page.evaluate(() => oafFavCount() === 0)) await page.locator("#oafFavGrid .favcell .favtoggle").first().click();
+      else if(st === "topSvc") await page.locator("#oafTopSvcOpts .chip").first().click();
+      await cta.click();
+      await page.waitForTimeout(150);
+    }
+    await expect(page.locator("#membScreen.open")).toBeVisible();
+  };
+  // promo code and email together on the sign-up screen, then the emailed code (the same path as the first test above)
+  const promoSignUp = async (email) => {
+    await page.locator("#membEmail").fill(email);
+    await page.locator("#membPromoLink").click();
+    await page.locator("#membPromoCode").fill(PROMO);
+    const started = Date.now();
+    await page.locator(".membcta").click();
+    await expect(page.locator("#membCode"), "SIGNUP: no code box appeared - the site could not send a sign-in code").toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("#membPromoErr"), "SIGNUP: the promo code was not accepted").toBeHidden();
+    const code = emailBlocked ? await fallbackCode(email) : checkEmail(await readSignInEmail(started, email));
+    await recordVerify(page);
+    await page.locator("#membCode").fill(code);
+    await page.locator(".membcta").click();
+    await expectMembershipClosed(page, emailBlocked ? "admin fallback" : "real email");
+  };
+
+  step("S0 clean up earlier sign-out test accounts");
+  await cleanUp(SIGNOUT_A); await cleanUp(SIGNOUT_B);
+  try{
+    await page.goto(URL_);
+    await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
+    step("S1 first account signs up");
+    await firstRun();
+    await promoSignUp(SIGNOUT_A);
+    await page.waitForFunction(() => document.querySelectorAll("#groups .card, #groups .stub").length > 0, null, { timeout: 60_000 });
+    if(await page.locator("#tutScrim.open").count() > 0){
+      await page.locator("#tutSkipBtn").click();
+      if(await page.locator("#tutScrim.open").count() > 0) await page.locator("#tutNextBtn").click();
+    }
+    await expect.poll(() => page.evaluate(() => (window.CascadeAccountStore?.queue || []).length), { message: "PERSIST: changes were still unsent 30s after sign-up", timeout: 30_000 }).toBe(0);
+
+    step("S2 first account signs out in this tab");
+    await page.locator("#navMenuBtn").click();
+    await page.locator("#navMenu .navitem", { hasText: "Account" }).click();
+    await page.locator(".urow", { has: page.locator(".ut", { hasText: "Signed in" }) }).click();
+    await expect(page.locator("#authModal")).toHaveClass(/open/);
+    await page.locator("#authSignOut").click();
+    await expect(page.locator("#splash")).toHaveClass(/open/);
+
+    step("S3 second person signs up with a promo code in the same page");
+    consoleLog.push(`${stamp()}ms ---- second sign-up starts`); netLog.push(`${stamp()}ms ---- second sign-up starts`);
+    await page.locator("#splashCta").click();
+    await firstRun();
+    const draft = await page.evaluate(() => { const r = window.CascadePersistence.userPrefsRow(); return { sub: r.sub_services || [], store: r.store_services || [], agents: cascades.length }; });
+    expect(draft.agents, "DRAFT: the guest has no list before sign-up").toBeGreaterThan(0);
+    await promoSignUp(SIGNOUT_B);
+    await expect(page.locator("#oafScreen.open"), "SIGNUP: Account setup restarted after the sign-in code was accepted").toHaveCount(0);
+    expect(await page.locator("text=You already have a Cascade account").count(), "SIGNUP: a brand-new account was told it already has an account").toBe(0);
+    await page.waitForFunction(() => document.querySelectorAll("#groups .card, #groups .stub").length > 0, null, { timeout: 60_000 });
+
+    step("S4 the second account holds the onboarding answers in the database");
+    const a = admin();
+    const { data: users } = await a.auth.admin.listUsers({ page: 1, perPage: 200 });
+    const uid = (users.users.find(u => (u.email || "").toLowerCase() === SIGNOUT_B.toLowerCase()) || {}).id;
+    expect(uid, "ACCOUNT: the second test user was not found").toBeTruthy();
+    let prefs = null;
+    await expect.poll(async () => {
+      const r = await a.from("user_prefs").select("membership_completed_at, sub_services, store_services").eq("user_id", uid).maybeSingle();
+      prefs = r.data; return !!(prefs && prefs.membership_completed_at);
+    }, { message: "ACCOUNT: user_prefs.membership_completed_at was never set - complete_membership did not save the draft", timeout: 30_000 }).toBe(true);
+    expect(prefs.sub_services || [], "ACCOUNT: sub_services differ from what the guest answered").toEqual(draft.sub);
+    expect(prefs.store_services || [], "ACCOUNT: store_services differ from what the guest answered").toEqual(draft.store);
+    const { data: agents } = await a.from("cascades").select("id").eq("user_id", uid);
+    expect((agents || []).length, "ACCOUNT: the guest's lists were not saved (cascades rows)").toBeGreaterThan(0);
+
+    step("S5 a reload opens Watch, not Account setup or the promo screen");
+    await page.reload();
+    await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
+    await page.waitForFunction(() => window.CascadeAuth && window.CascadeAuth.status === "signed-in", null, { timeout: 60_000 });
+    await expect.poll(() => watchBusy(page), { timeout: 60_000 }).toBeGreaterThan(0);
+    await expect(page.locator("#oafScreen.open"), "RELOAD: Account setup opened after reload").toHaveCount(0);
+    await expect(page.locator("#membInviteMsg"), "RELOAD: a member was shown the invite-only promo screen").toHaveCount(0);
+  } catch(e){
+    await keepEvidence();
+    throw e;
+  } finally {
+    step("S6 delete the sign-out test accounts");
+    try{ await cleanUp(SIGNOUT_A); await cleanUp(SIGNOUT_B); }catch(e){ console.log(`[smoke] clean-up failed: ${e.message}`); results.cleanupError = e.message; }
+    finish();
+  }
+});

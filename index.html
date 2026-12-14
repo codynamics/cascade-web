@@ -26390,6 +26390,16 @@ let membStarting=false;
 // resolving — read by the cascade-auth-change listener (the account-sync IIFE, further down) to stand down
 // its own automatic account fan-out (fireAccountFanout) for exactly that window. See that listener's own comment.
 let onbMembershipInFlight=false;
+// CAS-2101: staging-only console trace of the sign-up gate, so a regression is diagnosable from the browser (and from the
+// deployed-smoke run's console log): every change of onbMembershipInFlight and every account write the queue sends, each
+// with the flag's value at that moment. Prints nothing on production.
+function trace2101(what){
+  try{
+    if(!(window.CASCADE_CONFIG && window.CASCADE_CONFIG.ENV==="staging")) return;
+    const st=(new Error().stack||"").split("\n").slice(2,5).map(x=>x.trim().replace(/^at /,"").slice(0,90)).join(" < ");
+    console.log("[CAS-2101] "+new Date().toISOString().slice(11,23)+" flag="+onbMembershipInFlight+" "+what+" @ "+st);
+  }catch(e){}
+}
 // The email this device's membership screen was told already has an account, for the Sign in button under
 // the message to reopen Sign in pre-filled with it (membAcctExistsShow/Hide, membSignInFromAcctExists).
 let membAcctExistsEmail=null;
@@ -26536,7 +26546,7 @@ function membShowCodeState(email){
 // Also stands down onbMembershipInFlight: the code just abandoned can no longer land a session for this
 // screen to be in the middle of.
 window.membBackToEmail=()=>{
-  onbMembershipInFlight=false;
+  onbMembershipInFlight=false; trace2101("flag cleared (Change email)");
   membInCodeState=false;
   membCodeEmail=null;
   membStopResendTimer();
@@ -26668,9 +26678,9 @@ window.membStart=()=>{
     // CAS-1099: set before any network call below — the SIGNED_IN event a confirmed code produces can
     // otherwise race ahead of membStartWork()'s own complete_membership() call (see the cascade-auth-change
     // listener's own comment). Cleared by membCompleteNewMembership() once that RPC actually resolves.
-    onbMembershipInFlight=true;
+    onbMembershipInFlight=true; trace2101("flag set (membStart)");
     const client=window.CascadeAuth.client;
-    const fail=(msg)=>{ onbMembershipInFlight=false; membEmailError(msg); idle(); };
+    const fail=(msg)=>{ onbMembershipInFlight=false; trace2101("flag cleared (membStart fail)"); membEmailError(msg); idle(); };
     // CAS-1571 rule 5: email (above) first, then the code if one is typed, then the account check, then send
     // the email code. Only the first problem shows. An empty promo box is ignored entirely.
     (async()=>{
@@ -26680,7 +26690,7 @@ window.membStart=()=>{
         if(st==="valid"){ membPromoHeld=typed.toUpperCase(); membPromoPaint(); membPromoApplied(); }
         else{
           membPromoErr(st==="offline" ? MEMB_OFFLINE_MSG : "That code isn't valid.", st!=="offline");
-          onbMembershipInFlight=false; idle();
+          onbMembershipInFlight=false; trace2101("flag cleared (promo not valid)"); idle();
           return;
         }
       }
@@ -26696,7 +26706,7 @@ window.membStart=()=>{
         }
       }catch(e){ fail(MEMB_OFFLINE_MSG); return; }
       if(data===true){
-        onbMembershipInFlight=false;
+        onbMembershipInFlight=false; trace2101("flag cleared (email has account)");
         membAcctExistsShow(email);
         idle();
         return;
@@ -28566,7 +28576,7 @@ function membBounded(p, ms, timeoutVal){
 async function membCompleteNewMembership(){
   const auth=window.CascadeAuth, client=auth && auth.client, CP=window.CascadePersistence;
   if(!client || !CP){
-    onbMembershipInFlight=false;
+    onbMembershipInFlight=false; trace2101("flag cleared (no client)");
     membEmailError("Account sync is not available right now.");
     return "error";
   }
@@ -28590,11 +28600,12 @@ async function membCompleteNewMembership(){
   let outcome="error", errMsg=null;
   try{
     // CAS-2075: bounded — a call that never answers must end in the retry error below, not an endless spinner.
+    trace2101("complete_membership sent");
     const { data, error } = await membBounded(client.rpc("complete_membership", { p:{ agents, prefs:prefsFields, notify:notifyFields } }), membRpcWaitMs, "timeout");
     if(error) errMsg=error.message;
     else outcome=data;
   }catch(e){ errMsg=(e&&e.message)==="timeout" ? "Setting up your account is taking too long — check your connection and try again." : ((e&&e.message)||String(e)); }
-  onbMembershipInFlight=false;
+  onbMembershipInFlight=false; trace2101("flag cleared (complete_membership answered: "+(outcome||errMsg)+")");
   if(outcome!=="created" && outcome!=="account_exists"){
     membEmailError(errMsg||"Could not save your account — check your connection and try again.");
     return "error";
@@ -31201,13 +31212,15 @@ function acctFetchKeepalive(init){
     const c=client(); if(!c||!accountActive()) return;
     // CAS-2081: same hold as loadUserPrefs below. A missing row is bootstrap-inserted here, and ANY notify_prefs
     // row makes complete_membership() answer 'account_exists' and discard the guest's whole onboarding draft.
-    if(onbMembershipInFlight) return;
+    if(onbMembershipInFlight){ trace2101("loadNotifyPrefs held"); return; }
+    trace2101("loadNotifyPrefs running");   // CAS-2101
     const ok = await window.CascadeAccountStore.acctLoad([{ table:"notify_prefs", pk:"user_id" }]);
     if(!ok){ recordSyncOutcome("notify_prefs", false, { message:"load failed" }); return; }
     recordSyncOutcome("notify_prefs", true);
     const owner=uid();
     const row=(window.CascadeAccountStore.acctStore.notify_prefs||[])[0];
     if(!row){
+      trace2101("notify_prefs bootstrap insert queued");   // CAS-2101
       // CAS-1155/CAS-1176: a genuinely missing row starts both in-app and email alerts on, the latter sent
       // to the signed-in account's own email — not a device default, since a fixed default written at row
       // creation is not device state.
@@ -32626,6 +32639,7 @@ function acctFetchKeepalive(init){
   }
 
   async function sendOnce(c, op, signal){
+    if(typeof trace2101==="function") trace2101("account write "+op.table+" "+op.kind);   // CAS-2101
     if(op.kind === "insert"){
       // Client-generated uuid, upserted on id with ignoreDuplicates — a retry of the same op can never
       // duplicate the row.
