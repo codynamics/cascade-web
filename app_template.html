@@ -4772,6 +4772,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .mrow.r-prov.up{color:#5fd69a}
   .mrow.r-prov.down{color:#f0b24a}
   .mooddivider{flex:none;width:2px;height:26px;border-radius:1px;background:#5b6475}
+  /* CAS-2107: Cinema releases is a feed, not a list — gold chip with a ticket icon, then a small "MY LISTS" label. */
+  .moodchip.feed{border:1px solid #d9a63a;color:#ffd77a;background:#3a2a0c;padding-right:13px}
+  .moodchip.feed.on{background:#4a3410;color:#ffd77a}
+  .moodchip .feedic{display:flex}
+  .moodchip .feedic svg{width:16px;height:16px}
+  .mylistslbl{flex:none;font:700 10.5px/1 var(--font-body);letter-spacing:.8px;text-transform:uppercase;color:var(--dim)}
   /* the collapsed bar: one slim row in place of the stages and moods, toggled only by a tap (CAS-1283) */
   #wtMini{display:none}
   #cascbar.wtcollapsed #watchTop{display:none}
@@ -11848,14 +11854,17 @@ function renderWatchTop(){
   const moodChipHTML=(m, pinned)=>{
     const on=m.id===watchMoodSel;
     // CAS-2094: the chip shows the list name and edit icon only (no service lozenge).
-    return `<button type="button" class="moodchip${on?" on":""}${pinned?" pinned":""}" data-mood="${escA(m.id)}" aria-pressed="${on}"
-        onclick="onMoodChipTap('${escA(m.id)}')">${esc(moodDisplayName(m))}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;
+    // CAS-2107: Cinema releases is a feed — gold chip, ticket icon, no list-settings icon (tapping it while selected
+    // still opens its view settings).
+    const feed=m.id==="releases";
+    return `<button type="button" class="moodchip${on?" on":""}${pinned?" pinned":""}${feed?" feed":""}" data-mood="${escA(m.id)}" aria-pressed="${on}"
+        onclick="onMoodChipTap('${escA(m.id)}')">${feed?`<span class="feedic" aria-hidden="true">${MOOD_TICKET_SVG}</span>`:""}${esc(moodDisplayName(m))}${feed?"":`<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span>`}</button>`;
   };
   // CAS-1296 Change 4: Releases, if the account has one, always renders first — pinned outside the
   // draggable set, with a divider after it — the rest keep their saved order.
   const releasesMood=moods.find(m=>m.id==="releases");
   const restMoods=releasesMood ? moods.filter(m=>m.id!=="releases") : moods;
-  const moodHTML = (releasesMood ? moodChipHTML(releasesMood, true)+`<div class="mooddivider" aria-hidden="true"></div>` : "")
+  const moodHTML = (releasesMood ? moodChipHTML(releasesMood, true)+`<div class="mooddivider" aria-hidden="true"></div><span class="mylistslbl">My lists</span>` : "")
     + restMoods.map(m=>moodChipHTML(m, false)).join("");
   const addHTML = moods.length>=MOOD_MAX ? "" : `<button type="button" class="moodadd" id="moodAddBtn" onclick="openMoodSheetForNew()">+ List</button>`;
   // CAS-1300: innerHTML always restarts a fresh .moodrow at scrollLeft 0, so the previous row's position has
@@ -12406,7 +12415,8 @@ function currentMood(){
   if(oneAgentCriteria()) return currentOamMood();
   return watchMoods.find(m=>m.id===watchMoodSel) || watchMoods[0];
 }
-const MOOD_EDIT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>`;
+const MOOD_TICKET_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>`;
+const MOOD_EDIT_SVG =`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>`;
 // C3: copies one mood's values into the state the pipeline already reads — the only place any of that
 // state changes now. Applied at boot (below, from the in-memory defaults), again whenever loadUserPrefs()
 // adopts view.moods/view.mood, when a mood is selected, and when one is saved.
@@ -22314,9 +22324,12 @@ function oamFilmMeetsReleasesRules(m, mood, c){
 // behaviour — see each ticket line in CAS-1341's description for what that means for each.
 function filmInOneAgentMood(m, mood, c){
   const id=m.tmdb_id;
-  if((mood.out||[]).includes(id)) return false;
-  if((mood.in||[]).includes(id)) return true;
-  if(mood.handOnly) return false;
+  // CAS-2107: Cinema releases takes no hand add/remove — any old in/out entries on it are ignored.
+  if(mood.id!=="releases"){
+    if((mood.out||[]).includes(id)) return false;
+    if((mood.in||[]).includes(id)) return true;
+  }
+  if(mood.handOnly && mood.id!=="releases") return false;
   // CAS-1384: a mood's own optional streaming service — included (sub/free) offers only, applied to every
   // rule branch below (ordinary moods, Releases and Starred alike).
   const svc=oamMoodEffectiveSvc(mood);
@@ -22363,7 +22376,7 @@ function oamApplyShowCap(rows, mood, c, heldThisTab){
   return rows.filter(m=>keep.has(m.tmdb_id));
 }
 // A film the Best N cut always keeps: added to the list by hand, or starred.
-function oamShowCapPinned(m, mood){ return (mood.in||[]).includes(m.tmdb_id) || isStarred(m.tmdb_id, mood.id); }
+function oamShowCapPinned(m, mood){ return (mood.id!=="releases" && (mood.in||[]).includes(m.tmdb_id)) || isStarred(m.tmdb_id, mood.id); }
 // Every film standing in the CURRENT watchTab's own stage — the same scoping v1's catalogue-sourced moods use
 // (watchScopeRows' own "catalogue" branch), reused verbatim since a v2 account's one mood pool is always
 // catalogue-wide.
@@ -22666,6 +22679,7 @@ function renderOamMoodSheetBody(){
   const d=oamDraft; if(!d) return;
   const c=oneAgentCriteria(); if(!c){ closeWatchSheet(); return; }
   const isBuiltin = d.editingId==="releases" || d.editingId==="starred";
+  const isFeed = d.editingId==="releases";   // CAS-2107: Cinema releases' sheet keeps only view settings (no genres, no "how it finds films")
   // CAS-1371: a reliable fallback for press-and-hold reorder, which iOS Safari's own long-press/scroll
   // gesture arbitration can preempt — Releases is always pinned first in the row (CAS-1296) and never
   // part of this ordering, so it gets no Position row of its own.
@@ -22700,7 +22714,7 @@ function renderOamMoodSheetBody(){
       <button type="button" class="donebtn" onclick="oamSaveMoodFromSheet()">Save</button>
     </div>
     ${d.fromFind ? `<p class="oamgenreintro fromfindline">${oamFromFindLineText(d, c)}</p>` : ""}
-    ${sec("primary", "oamGenreSec", "HOW THIS LIST FINDS FILMS", `
+    ${isFeed ? "" : sec("primary", "oamGenreSec", "HOW THIS LIST FINDS FILMS", `
       <div class="oamfind" role="radiogroup" aria-label="How this list finds films">
       ${[["genre","By genre","Pick genres and Cascade fills the list"],
          ["phrase","By search phrase","A title, actor or director"],
@@ -22727,7 +22741,7 @@ function renderOamMoodSheetBody(){
             <span class="oamfinddot" aria-hidden="true"></span>
             <span class="oamfindtxt"><b>${l}</b><i>${sub}</i></span></label>${detail}</div>`; }).join("")}
       </div>`, " oamgensec oamprimary")}
-    ${(!d.handOnly && prefs.sub.size) ? sec("svc", "oamSvcSec", "STREAMING ON", `
+    ${(!isFeed && !d.handOnly && prefs.sub.size) ? sec("svc", "oamSvcSec", "STREAMING ON", `
       <div class="chips">
         ${prefs.on ? `<button type="button" class="chip${(d.svc||d.anySvc)?"":" on"}" aria-pressed="${!d.svc&&!d.anySvc}" onclick="setOamDraftSvc(null)">My services</button>
         <button type="button" class="chip${d.anySvc?" on":""}" aria-pressed="${!!d.anySvc}" onclick="setOamDraftAnySvc()">Any service</button>`
@@ -22754,7 +22768,7 @@ function renderOamMoodSheetBody(){
         <div class="chips">${OAM_AGE_OPTS.map(a=>{ const on=d.ages.has(a); return `<button type="button" class="chip${on?" on":""}"
           aria-pressed="${on}" onclick="toggleOamDraftAge('${escA(a)}')">${esc(a)}</button>`; }).join("")}</div>
       </div>
-      <div class="wsheetsec">
+      ${isFeed ? "" : `<div class="wsheetsec">
         <div class="wsheethd"><span>Which films</span></div>
         ${d.handOnly ? "" : `<div class="mfrow"><span>Include films I've watched</span>
           <button type="button" class="mftog${d.watched?" on":""}" role="switch" aria-checked="${!!d.watched}"
@@ -22769,7 +22783,7 @@ function renderOamMoodSheetBody(){
         <div class="wsheethd"><span>AWARDS</span></div>
         <div class="chips">${OAM_AWARDS_OPTS.map(([k,l])=>{ const on=d.awards===k; return `<button type="button" class="chip${on?" on":""}"
           aria-pressed="${on}" onclick="setOamDraftAwards('${k}')">${esc(l)}</button>`; }).join("")}</div>
-      </div>
+      </div>`}
       <div class="wsheetsec">
         <div class="wsheethd"><span>HOW FAR BACK</span></div>
         <div class="chips">${OAM_YEARS_OPTS.map(([k,l])=>{ const on=d.years===k; return `<button type="button" class="chip${on?" on":""}"
@@ -22908,7 +22922,8 @@ window.oamHandleMoodDeleteBtn=()=>{
 // .actions row, and its sheet (tap target: oamListChipHTML's own button). ----
 function oamMoodsForFilm(id, c){
   const m=MOVIES.find(x=>x.tmdb_id===id); if(!m) return [];
-  return oamMoodsListReal().filter(mood=>filmInOneAgentMood(m, mood, c));
+  // CAS-2107: Cinema releases is a feed, never one of "your lists" — it is not named in "Listed in" or the card chip.
+  return oamMoodsListReal().filter(mood=>!oamMoodIsReleases(mood) && filmInOneAgentMood(m, mood, c));
 }
 // Whether `m` is actually rendered in `mood`'s own Watch list right now — not just whether it passes the
 // mood's rules (oamMoodsForFilm), but whether it also survives the mood's own Best N cut, in the stage its
@@ -22966,7 +22981,7 @@ function oamFilmShownInMood(id, mood, c){
   return !!view && view.shown.has(id);
 }
 function oamFilmHandTouched(id){
-  return oamMoodsListReal().some(mood=>(mood.in||[]).includes(id) || (mood.out||[]).includes(id));
+  return oamMoodsListReal().some(mood=>!oamMoodIsReleases(mood) && ((mood.in||[]).includes(id) || (mood.out||[]).includes(id)));
 }
 function oamListChipHTML(id){
   const c=oneAgentCriteria(); if(!c) return "";
@@ -23010,7 +23025,7 @@ function oamFilmInMoodNow(m, mood, c){
 function oamListPanelRowsHTML(id){
   const m=MOVIES.find(x=>x.tmdb_id===id); if(!m) return "";
   const c=oneAgentCriteria(); if(!c) return "";
-  const rows=oamMoodsListReal().map(mood=>{
+  const rows=oamMoodsListReal().filter(mood=>!oamMoodIsReleases(mood)).map(mood=>{   // CAS-2107: no hand add/remove on Cinema releases
     const on=oamFilmInMoodNow(m, mood, c);
     // Lee, 2026-11-17: one mood per row, each row a plain button — pressed (lit, ✓) when the film is in that mood.
     return `<button type="button" class="oamtog${on?" on":""}" aria-pressed="${on}"

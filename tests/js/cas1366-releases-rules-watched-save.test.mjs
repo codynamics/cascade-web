@@ -80,10 +80,12 @@ test("CAS-1366: Releases' own \"Include films I've watched\" switch now applies 
   });
 });
 
-test("CAS-1366: a hand take-out still beats Releases' own rules", () => {
+test("CAS-2107: Cinema releases ignores hand in/out entries (it is a feed — no hand add or remove)", () => {
   const c = criteriaWith("Action", 1);
   const m = releaseFilm("Action");
-  assert.equal(E.filmInOneAgentMood(m, moodWith({ out:[m.tmdb_id] }), c), false);
+  assert.equal(E.filmInOneAgentMood(m, moodWith({ out:[m.tmdb_id] }), c), true, "an old `out` entry no longer removes the film");
+  const other = releaseFilm("Action", { cinema_release:false, cinema_date:null, status:["rental"] });
+  assert.equal(E.filmInOneAgentMood(other, moodWith({ in:[other.tmdb_id], cinemaOnly:true }), c), false, "an old `in` entry no longer adds a film");
 });
 
 test("CAS-1366 AC2: the built-in Releases mood defaults to release order, showing all", () => {
