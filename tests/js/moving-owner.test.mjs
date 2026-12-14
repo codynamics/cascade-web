@@ -434,7 +434,7 @@ test("CAS-861: the card's agent chip also cannot claim an owner for a film the l
     E.notify[film.tmdb_id] = { cascadeIds: [owner.id] };
     const chip = E.agentChipHTML(film.tmdb_id);
     assert.doesNotMatch(chip, new RegExp(owner.name), "the chip must not name an owner the listing would exclude");
-    assert.ok(chip.includes("No agent"), "the chip must fall back to No agent");
+    assert.ok(chip.includes("No list"), "the chip must fall back to No list");
   });
 })));
 

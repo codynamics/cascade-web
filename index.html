@@ -2162,7 +2162,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   @media (prefers-reduced-motion:reduce){ .splashinner{animation:none} }
 
   /* ---- agent cards (CAS-75, rebuilt CAS-112 / mock: 02-agent-select.html) ----
-     "Pick a Cascade Agent": tappable agent cards, each with a live "N films match now" count, one badged
+     "Pick a starting list": tappable agent cards, each with a live "N films match now" count, one badged
      RECOMMENDED. CAS-188 folded the screen they used to live on into the flow as its `pickagent` step, so
      the full-screen .shortlist overlay that wrapped them is gone; the cards themselves are unchanged. */
 
@@ -5720,13 +5720,13 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   </div>
   <div class="stepprog" role="progressbar" aria-label="Setup progress" id="stepProg"><i id="stepFill"></i></div>
 </div>
-<div class="sharpstep" id="onbStep" role="dialog" aria-modal="true" aria-label="Set up your agent">
+<div class="sharpstep" id="onbStep" role="dialog" aria-modal="true" aria-label="Set up Cascade">
   <div class="osstage" id="onbStepStage"><div class="osinner" id="onbStepInner"></div></div>
 </div>
 <!-- AGENTS (CAS-424): every agent in one place — type, a summary of its selections, its film count, and
      Edit. CAS-638: this is now a main nav destination, so it lost drag-to-reorder (c.order still sets deck
      order, it just isn't editable here any more) and its back control. Body rendered by renderAgentsScreen(). -->
-<div class="uscreen" id="agentsScreen" role="dialog" aria-modal="true" aria-label="Agents">
+<div class="uscreen" id="agentsScreen" role="dialog" aria-modal="true" aria-label="Lists">
   <div class="uwrap" id="agentsBody"></div>
 </div>
 
@@ -5888,7 +5888,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      model. Chrome only — the production card is untouched. -->
 <!-- AGENT INVITE → DYNAMIC LEARNING → DONE (CAS-78) — prototype mock only (visual toggles, no billing
      / account / push). Reached from the reveal's "Keep it running". Screens rendered by renderInvite(). -->
-<div class="invite" id="invite" role="dialog" aria-modal="true" aria-label="Turn your search into an agent">
+<div class="invite" id="invite" role="dialog" aria-modal="true" aria-label="Turn your search into a list">
   <div class="invcard" id="inviteBody"></div>
 </div>
 
@@ -8274,7 +8274,7 @@ function matchBadgeHTML(m){
   const side = t.value >= 50 ? "for" : "against";
   const pub = cascadeScore(m);
   const adj = t.value - pub;
-  const title = `You ${t.value} — Public ${pub}, adjusted ${adj>=0?"+":""}${adj} by your verdicts on films with these style combinations.`;
+  const title = `You ${t.value} — Public ${pub}, adjusted ${adj>=0?"+":""}${adj} by your ratings on films with these style combinations.`;
   return `<span class="qyou ${side} c${level}" title="${title}" aria-label="You ${t.value}"><b>${t.value}</b><small>You</small></span>`;
 }
 function publicLozengeHTML(m, extraClass=""){
@@ -8300,7 +8300,7 @@ function oneScoreBoxHTML(m){
   const band = value>=85 ? "hi" : value>=70 ? "mid" : "lo";
   const label = adj > 0 ? `▲${adj}` : adj < 0 ? `▼${-adj}` : "SCORE";
   const ghost = dir ? `<span class="qghost"></span>` : "";
-  const title = adj ? `Public ${pub}, ${adj>0?"+":""}${adj} from your verdicts` : `Public ${pub}`;
+  const title = adj ? `Public ${pub}, ${adj>0?"+":""}${adj} from your ratings` : `Public ${pub}`;
   return `<span class="qone ${dir}" title="${escA(title)}">${ghost}<span class="qpub ${band}"><b>${value}</b><small>${label}</small></span></span>`;
 }
 // CAS-1338 §7: the open card's companion to oneScoreBoxHTML — the box itself hides on expand, and this
@@ -8309,7 +8309,7 @@ function oneScoreBoxHTML(m){
 function oneScoreTextHTML(m){
   const {value, public:pub, parts} = oneScoreParts(m);
   if(value === -1) return `<span class="qonetext">Not enough agreement to score this yet</span>`;
-  if(!parts.length) return `<span class="qonetext">Score ${value} = Public; no verdicts on its combinations yet</span>`;
+  if(!parts.length) return `<span class="qonetext">Score ${value} = Public; no ratings on its combinations yet</span>`;
   const {main} = mainOtherCombos(m);
   const adj = value - pub;
   const sign = adj >= 0 ? "+" : "−";
@@ -8317,7 +8317,7 @@ function oneScoreTextHTML(m){
     const n = Math.round(p.points);
     return `${esc(main)} + ${esc(p.other)} (${n>=0?"+":"−"}${Math.abs(n)})`;
   }).join(", ");
-  return `<span class="qonetext">Score ${value} = Public ${pub} ${sign}${Math.abs(adj)} from your verdicts on ${bits}</span>`;
+  return `<span class="qonetext">Score ${value} = Public ${pub} ${sign}${Math.abs(adj)} from your ratings on ${bits}</span>`;
 }
 function sortMoviesBy(a,b,key){
   switch(key){
@@ -10563,16 +10563,16 @@ function rawCascadeIdOwner(id){
 }
 // CAS-1239: owner comes straight from filmOwnerCascade, the one owner-resolution function every surface
 // shares — a film held by an agent the account's my-services switch would hide from the listing reads
-// "No agent" here rather than crediting an owner the listing itself wouldn't show. Every real card renders
+// "No list" here rather than crediting an owner the listing itself wouldn't show. Every real card renders
 // from a catalogue film, so m is always found in production; the fallback below only ever matters for the
 // odd id with no MOVIES entry.
 function agentChipHTML(id){
   const m=MOVIES.find(x=>x.tmdb_id===id);
   const owner=m ? filmOwnerCascade(m) : rawCascadeIdOwner(id);
-  const lbl = owner ? owner.name : "No agent";
+  const lbl = owner ? owner.name : "No list";
   const title = owner
-    ? `Owned by ${owner.icon} ${owner.name}. Tap to move to a different agent.`
-    : "No agent owns this film. Tap to pin one.";
+    ? `Owned by ${owner.icon} ${owner.name}. Tap to move to a different list.`
+    : "No list owns this film. Tap to pin one.";
   const csrc=agentChipSource(id, owner);
   // DOM class stays `.ctl.casc` — see the CAS-427 comment above .actions for why this file keeps a control's
   // original class through a relabel rather than chasing every CSS selector each time the name changes.
@@ -10598,7 +10598,7 @@ function agentPanelRowsHTML(id){
       title="${escA(on?`Owned by ${c.name}`:`Move to ${c.name}`)}">
       <span class="wwb">✓</span><span class="cic" aria-hidden="true">${c.icon}</span><span class="nol">${esc(c.name)}</span></button>`;
   }).join("");
-  const none = cascades.length ? "" : `<div class="nopt nonone">You have no agents yet.</div>`;
+  const none = cascades.length ? "" : `<div class="nopt nonone">You have no lists yet.</div>`;
   return none + rows;
 }
 window.openAgentPanel=(id, btn)=>{
@@ -12048,7 +12048,7 @@ const watchBadgeSel = {in_cinema:new Set(), premium:new Set(), rent:new Set(), s
 const watchPickedBy = {in_cinema:"all", premium:"all", rent:"all", stream:"all"};
 const PICKED_BY_OPTS = [
   {key:"all",    label:"All"},
-  {key:"auto",   label:"Agent"},
+  {key:"auto",   label:"Cascade"},
   {key:"manual", label:"Me"},
 ];
 // CAS-871: a value not among PICKED_BY_OPTS (e.g. a still-open tab's in-memory state predating this
@@ -12692,7 +12692,7 @@ function renderMoodSheetBody(){
     const on=!d.stylesOff.has(g);
     return `<button type="button" class="chip${on?" on":""}" aria-pressed="${on}"
       onclick="toggleMoodDraftGenre('${escA(g)}')">${esc(g)}</button>`;
-  }).join("") : `<span style="color:var(--faint)">Select an agent to choose styles.</span>`;
+  }).join("") : `<span style="color:var(--faint)">Select a list to choose styles.</span>`;
   const body=$("watchSheetBody");
   // CAS-1296: section order is now Name → From → Show top (+ Only starred) → Styles → Agents / Picked by
   // → Availability → Watched. The Order section is gone — Order is derived (moodOrder), never edited here.
@@ -12706,7 +12706,7 @@ function renderMoodSheetBody(){
       <div class="wsheethd"><span>From</span></div>
       <div class="mfseg" role="group" aria-label="From">
         <button type="button" data-source="agents" aria-pressed="${!isCatalogue}" class="${!isCatalogue?"on":""}"
-          onclick="setMoodDraftSource('agents')">My agents</button>
+          onclick="setMoodDraftSource('agents')">My lists</button>
         <button type="button" data-source="catalogue" aria-pressed="${isCatalogue}" class="${isCatalogue?"on":""}"
           onclick="setMoodDraftSource('catalogue')">Everything</button>
       </div>
@@ -12743,9 +12743,9 @@ function renderMoodSheetBody(){
       <div class="chips">${stylesHTML}</div>
     </div>
     ${isCatalogue ? "" : `<div class="wsheetsec">
-      <div class="wsheethd"><span>Agents</span></div>
+      <div class="wsheethd"><span>Lists</span></div>
       <div class="chips">${agentsHTML}</div>
-      ${noAgentsSelected ? `<div style="color:var(--faint);font-size:12.5px;margin-top:8px">Pick at least one agent.</div>` : ""}
+      ${noAgentsSelected ? `<div style="color:var(--faint);font-size:12.5px;margin-top:8px">Pick at least one list.</div>` : ""}
     </div>`}
     ${isCatalogue ? "" : `<div class="wsheetsec">
       <div class="wsheethd"><span>Picked by</span></div>
@@ -13939,8 +13939,8 @@ function tasteCellHTML(primary, other, data, isAll){
   const sign = data.n >= 3 ? (data.lean >= 0.3 ? "+" : data.lean <= -0.3 ? "−" : "") : "";
   const sel = tasteSelPrimary === primary && tasteSelOther === (other || null);
   const label = isAll
-    ? `${primary}: ${data.n} verdict${data.n === 1 ? "" : "s"}`
-    : `${primary} with ${other}: ${data.n} verdict${data.n === 1 ? "" : "s"}`;
+    ? `${primary}: ${data.n} rating${data.n === 1 ? "" : "s"}`
+    : `${primary} with ${other}: ${data.n} rating${data.n === 1 ? "" : "s"}`;
   const otherArg = other ? `'${escA(other)}'` : "null";
   return `<button type="button" class="tcell${isAll ? " allc" : ""}${sel ? " sel" : ""}" style="background:${tasteColor(data)}"
     aria-label="${escA(label)}" onclick="tasteSel('${escA(primary)}',${otherArg})">${sign}</button>`;
@@ -13949,7 +13949,7 @@ function tasteCellHTML(primary, other, data, isAll){
 // detail) — the one place taste lean turns into words, so the two screens never describe the same number
 // two different ways.
 function tasteLeanWords(n, lean){
-  return n < 3 ? "too few verdicts to say yet"
+  return n < 3 ? "too few ratings to say yet"
     : lean >= 0.45 ? "you strongly go for these"
     : lean >= 0.15 ? "you lean towards these"
     : lean > -0.15 ? "no clear lean"
@@ -13973,7 +13973,7 @@ function tasteDetailHTML(primary, other, data){
   const more = data.films.length > 6 ? `<div class="advfoot" style="margin-top:6px">and ${data.films.length - 6} more</div>` : "";
   return `<div class="tdetail">
     <h4>${heading}</h4>
-    <div class="tlean">${n} verdict${n === 1 ? "" : "s"}: ${words}.<br>${tally}</div>
+    <div class="tlean">${n} rating${n === 1 ? "" : "s"}: ${words}.<br>${tally}</div>
     <ul>${filmsHTML}</ul>
     ${more}
   </div>`;
@@ -14002,7 +14002,7 @@ function renderStyleMapSection(T){
     <p class="tnote">Styles run A to Z, down the side and across the top. A square is the films you've judged that have both. Swipe the grid sideways for more, and tap a square to see its films.</p>
     <div class="tmap">
       <div class="tscroll"><div class="tgrid" style="grid-template-columns:92px repeat(${1 + cols.length},26px)">${headerHTML}${rowsHTML}</div></div>
-      <div class="tlegend"><span>avoid</span><span class="ramp"><i style="background:rgba(240,136,58,0.85)"></i><i style="background:rgba(240,136,58,0.46)"></i><i style="background:rgba(255,255,255,.08)"></i><i style="background:rgba(45,212,191,0.46)"></i><i style="background:rgba(45,212,191,0.85)"></i></span><span>go for</span><span class="sp">fainter = fewer verdicts</span></div>
+      <div class="tlegend"><span>avoid</span><span class="ramp"><i style="background:rgba(240,136,58,0.85)"></i><i style="background:rgba(240,136,58,0.46)"></i><i style="background:rgba(255,255,255,.08)"></i><i style="background:rgba(45,212,191,0.46)"></i><i style="background:rgba(45,212,191,0.85)"></i></span><span>go for</span><span class="sp">fainter = fewer ratings</span></div>
       ${data ? tasteDetailHTML(tasteSelPrimary, tasteSelOther, data) : ""}
     </div>`;
 }
@@ -14040,7 +14040,7 @@ function renderScoresSection(T){
     ? `<span class="band" style="left:${scorePct(T.range[0])}%;width:${scorePct(T.range[1]) - scorePct(T.range[0])}%"></span>` : "";
   const heading = T.range
     ? `Films you enjoy usually score <b>${T.range[0]}&ndash;${T.range[1]}</b> on Cascade.`
-    : `Not enough verdicts yet to see a range.`;
+    : `Not enough ratings yet to see a range.`;
   return `
     <div class="flabel">Scores you enjoy</div>
     <div class="tstrip">
@@ -14076,14 +14076,14 @@ function renderLatestSection(T){
       <span class="mv ${w > 0 ? "up" : "dn"}">${w > 0 ? "▲" : "▼"} ${esc(styles[0] || "")}${styles.length > 1 ? ` +${styles.length - 1}` : ""}</span></div>`;
   }).join("");
   return `
-    <div class="flabel">Latest verdicts, and what each one moved</div>
+    <div class="flabel">Latest ratings, and what each one moved</div>
     <div class="tfeed">${rows}</div>
-    <div class="advfoot" style="margin-top:10px">Worked out on this device from your own verdicts. Nothing here changes an agent unless you say so.</div>`;
+    <div class="advfoot" style="margin-top:10px">Worked out on this device from your own ratings. Nothing here changes Cascade's suggestions unless you say so.</div>`;
 }
 function tasteStatsHTML(T){
   if(T.n === 0){
     return `<div class="tstats">
-      <div class="tstat"><b>0</b><span>verdicts so far</span></div>
+      <div class="tstat"><b>0</b><span>ratings so far</span></div>
       <div class="tstat"><b>&ndash;</b><span>your strongest pairing</span></div>
       <div class="tstat"><b>&ndash;</b><span>what you avoid most</span></div>
     </div>`;
@@ -14099,7 +14099,7 @@ function tasteStatsHTML(T){
   });
   const avoidText = (worstStyle && worstStyle.lean < 0) ? worstName : "–";
   return `<div class="tstats">
-    <div class="tstat"><b>${T.n}</b><span>verdicts so far</span></div>
+    <div class="tstat"><b>${T.n}</b><span>ratings so far</span></div>
     <div class="tstat"><b>${esc(pairText)}</b><span>your strongest pairing</span></div>
     <div class="tstat"><b>${esc(avoidText)}</b><span>what you avoid most</span></div>
   </div>`;
@@ -14109,11 +14109,11 @@ function renderTasteScreen(){
   const T = tasteProfile();
   const head = `
     <div class="ostop"><button class="osback" type="button" onclick="closeTasteScreen()" aria-label="Back">←</button><h2 class="osh">Your taste</h2></div>
-    <p class="ossub">What your verdicts say you go for. Every Wow, Enjoyed, So-so, Disliked and Never moves it.</p>`;
+    <p class="ossub">What your ratings say you go for. Every Wow, Enjoyed, So-so, Disliked and Never moves it.</p>`;
   const stats = tasteStatsHTML(T);
   if(T.n === 0){
     el.innerHTML = `${head}${stats}
-      <p class="tnote">Give a verdict on a film you've watched, or say Never to one you wouldn't, and your map starts here.</p>`;
+      <p class="tnote">Give a rating on a film you've watched, or say Never to one you wouldn't, and your map starts here.</p>`;
     return;
   }
   el.innerHTML = `${head}${stats}
@@ -14133,8 +14133,8 @@ function tasteCardHTML(){
   const n = tasteProfile().n;
   const cells = TASTE_ICON_PATTERN.join("").split("").map(k => `<i style="background:${TASTE_ICON_FILL[k]}"></i>`);
   const line = n === 0
-    ? "No verdicts yet. Give a verdict on a film and your taste map starts here."
-    : `${n} verdict${n === 1 ? "" : "s"} so far. See what Cascade has learned about what you go for.`;
+    ? "No ratings yet. Give a rating on a film and your taste map starts here."
+    : `${n} rating${n === 1 ? "" : "s"} so far. See what Cascade has learned about what you go for.`;
   return `<button type="button" class="tastecard" onclick="openTasteScreen()">
     <span class="tcmini">${cells.join("")}</span>
     <span class="tct"><b>Your taste</b><span>${esc(line)}</span></span>
@@ -15306,7 +15306,7 @@ function scopeEmptyHTML(){
     <div class="emoji">🍿</div>
     <div class="eh">No qualifying content found.</div>
     <div class="ep">Either pat yourself on the back for being so discerning, or edit your preferences to see more!</div>
-    <div class="ebtns"><button class="ebtn" onclick="editCascade()"><span>Edit this agent's preferences</span></button></div>
+    <div class="ebtns"><button class="ebtn" onclick="editCascade()"><span>Edit this list's preferences</span></button></div>
   </div>`;
 }
 // CAS-1144: whether any of the Watch tab's OWN narrowings (as opposed to an agent's criteria, which this
@@ -15374,7 +15374,7 @@ function emptyResultsHTML(){
   if(cascades.length && agentOff.size && !acs.length){
     return `<div class="empty">
       <div class="emoji">🔍</div>
-      <div class="eh">This list has no agents selected.</div>
+      <div class="eh">This list has nothing selected.</div>
       <div class="ebtns"><button class="ebtn" onclick="openMoodSheetFor('${escA(watchMoodSel)}')"><span>Edit this list</span></button></div>
     </div>`;
   }
@@ -15383,7 +15383,7 @@ function emptyResultsHTML(){
       <div class="emoji">🔍</div>
       <div class="eh">None of your lists show ${tabLabel}.</div>
       <div class="ep">Turn on ${tabLabel} in a list's settings to see films here.</div>
-      <div class="ebtns"><button class="ebtn" onclick="openAgentsScreen()"><span>Open Agents</span></button></div>
+      <div class="ebtns"><button class="ebtn" onclick="openAgentsScreen()"><span>Open Lists</span></button></div>
     </div>`;
   }
   if(watchFiltersActive()){
@@ -16185,7 +16185,7 @@ function renderSvcAnalysis(){
     body = cascades.some(c=>!c.paused)
       ? `<div class="pnote">Every film your lists show is ruled out — nothing to
           measure your services against right now.</div>`
-      : `<div class="pnote">Create an agent and it starts finding films for you — then we'll work out which
+      : `<div class="pnote">Create a list and it starts finding films for you — then we'll work out which
           of your services cover them, and which one might be worth adding.</div>`;
   } else {
     // Biggest loss first, so the bottom of the list is always the cheapest service to drop.
@@ -16327,7 +16327,7 @@ function renderLanguages(){
   $("languagesBody").innerHTML=`
     <div class="ostop"><button class="osback" type="button" onclick="closeLanguages()" aria-label="Back">←</button>
       <h2 class="osh">Languages</h2></div>
-    <p class="ossub">Films in these languages are included across all agents.</p>
+    <p class="ossub">Films in these languages are included across all lists.</p>
     <div class="langsearchwrap">
       <input id="langSearch" class="search" type="search" inputmode="search" autocapitalize="off"
              autocorrect="off" spellcheck="false" placeholder="Search ${LANG_OPTS.length} languages"
@@ -16341,8 +16341,8 @@ function renderLanguages(){
       <button type="button" class="q" onclick="prefLangSetAll(true)">Select all</button>
       <button type="button" class="q" onclick="prefLangSetAll(false)">Clear</button>
     </div>
-    <p class="ucap" style="margin-top:14px">Genre, How far back and Age rating are set per agent, from Edit
-      Agent — not here. New cascades start from fixed system defaults: all genres, last 20 years, M and up.</p>`;
+    <p class="ucap" style="margin-top:14px">Genre, How far back and Age rating are set per list, from Edit
+      list — not here. New cascades start from fixed system defaults: all genres, last 20 years, M and up.</p>`;
   renderLangChips();
 }
 window.openLanguages=()=>{
@@ -16397,7 +16397,7 @@ function renderNotifyScreen(){
   $("notifyBody").innerHTML=`
     <div class="ostop"><button class="osback" type="button" onclick="closeNotifyScreen()" aria-label="Back">←</button>
       <h2 class="osh">Notification Settings</h2></div>
-    <p class="ossub">As new movies come along that meet your brief, this agent will ping you. How would you like to be notified?</p>
+    <p class="ossub">As new movies come along that meet your brief, Cascade will ping you. How would you like to be notified?</p>
     ${notifyControlsHTML()}`;
   wireNotifyControls();
 }
@@ -16462,13 +16462,13 @@ const PRIVACY_SECTIONS = [
    paras:["Cascade (cascademovies.com and the Cascade iPhone app) is operated by CoDynamics Pty Ltd, ABN 28 135 826 809, Australia. Questions about privacy go to hello@codynamics.com.au."]},
   {heading:"What we collect",
    paras:[
-    "Your account. Cascade needs an account. We collect your email address to create it and to send you a one-time sign-in code. We record app activity (for example, which screens are opened and which features are used) so we can see what works and fix what doesn't, and we strip anything that looks like an email address out of it before it is stored. We store your agents, the films you pin, rate or mark, your streaming services and viewing preferences, and your notification settings, so they follow you between devices.",
+    "Your account. Cascade needs an account. We collect your email address to create it and to send you a one-time sign-in code. We record app activity (for example, which screens are opened and which features are used) so we can see what works and fix what doesn't, and we strip anything that looks like an email address out of it before it is stored. We store Cascade, the films you pin, rate or mark, your streaming services and viewing preferences, and your notification settings, so they follow you between devices.",
     "Alerts. If you turn on alerts, we store where to send them: your email address, or, on iPhone, a push-notification token issued by Apple.",
     "Friends and invites. If you invite someone or share a film, we store the name and the email address or mobile number you give us for that person, and send them the invite you asked us to send. On iPhone you can choose a contact to fill this in; Cascade receives only the contact you pick, never your address book.",
     "Messages to us. If you contact us or send feedback from the app, we keep what you send, including any file you attach.",
    ]},
   {heading:"What we use it for",
-   paras:["To run Cascade: keep your agents, find films for you, send the alerts and invites you ask for, answer your messages, and understand how the app is used so we can improve it. We do not sell your information, show you third-party advertising, or use third-party analytics or advertising trackers."]},
+   paras:["To run Cascade: keep your lists, find films for you, send the alerts and invites you ask for, answer your messages, and understand how the app is used so we can improve it. We do not sell your information, show you third-party advertising, or use third-party analytics or advertising trackers."]},
   {heading:"Who helps us run it",
    paras:["We use a small number of service providers, who process information only to provide their service to us: Supabase (accounts and database), Resend and Amazon SES (sending email), Apple (push notifications on iPhone), Cloudflare and GitHub (hosting and scheduled jobs). Their servers may be outside Australia. Film information comes from The Movie Database (TMDB), Watchmode and other film data sources; we do not send them your personal information."]},
   {heading:"Your choices",
@@ -16515,9 +16515,9 @@ const MEMBERSHIP_ENABLED = true;   // CAS-971: the membership is real now — iO
 // in the iOS app with no second source of truth to keep in sync. Each body is written from the behaviour in
 // the code above, not from memory, and must stay true of the build it ships in.
 const HELP_ARTICLES = [
-  {slug:"what-is-an-agent", title:"What is an agent?", refs:[],
-   summary:"An agent is a standing search that keeps watching — not a watchlist you fill in.",
-   body:"An agent isn't a list you build up film by film. It's a standing search: you tell it what you're after — genres, how far back, an age rating, a minimum score — and it keeps watching the whole catalogue for anything that matches, for as long as it exists.\n\nA film doesn't need you to add it. The moment it qualifies — because it's just been released, its score just cleared your bar, or it just reached a window you're tracking — your agent finds it on its own. Edit an agent's settings and the same thing happens immediately: everything already found is re-checked against the new answer, so an agent's list is never something you have to maintain by hand."},
+  {slug:"what-is-an-agent", title:"What is a list?", refs:[],
+   summary:"A list is a standing search that keeps watching — not a watchlist you fill in.",
+   body:"A list isn't something you build up film by film. It's a standing search: you tell it what you're after — genres, how far back, an age rating, a minimum score — and it keeps watching the whole catalogue for anything that matches, for as long as it exists.\n\nA film doesn't need you to add it. The moment it qualifies — because it's just been released, its score just cleared your bar, or it just reached a window you're tracking — Cascade finds it on its own. Edit a list's settings and the same thing happens immediately: everything already found is re-checked against the new answer, so a list is never something you have to maintain by hand."},
   {slug:"the-score", title:"The score", refs:[],
    summary:"People and Critics, where each comes from, and that it is one figure on one scale.",
    body:"Every film in Cascade carries one Cascade score, from 0 to 100 — not two separate numbers you have to weigh against each other.\n\nOnce a film is released — including PVOD, rental and streaming — that score is built from two things: what people who watched it thought (People), and what critics thought (Critics). When both exist, the score blends them; when only one does, the score is that one alone.\n\nBefore a film opens in cinemas there's usually nothing to review yet, so its score is built from how much it's being talked about instead — its buzz. If it already carries a People or Critics score — say, from an overseas release — the score blends that in with buzz rather than running on buzz alone. Once it's in cinemas, the same rule carries on: if a People or Critics score exists, the score blends it in with buzz rather than switching over to it outright. Either way it lands on the same 0-100 scale, so a marker you set once means the same thing whether the film is still upcoming or already out."},
@@ -16536,16 +16536,16 @@ const HELP_ARTICLES = [
    body:"Watch On is the one answer, per film, for where you're actually going to watch it — Cinema, Premium, Rent or Stream. Cascade sets it for you automatically when a film is listed, based on the window it just qualified in and the windows you've switched on in Status tracking.\n\nIf you change Watch On yourself, that choice is a hand-made override: it's yours, not Cascade's, and it's protected. Editing a list afterwards — changing its genres, its Best cap or its filters — can update everything Cascade decided for itself, but it can never quietly undo a Watch On value you set by hand. Even if the film later leaves the list altogether, your own choice for it stays."},
   {slug:"your-services", title:"Your services", refs:[],
    summary:"Why membership ignores your services but no screen does, and the account-wide services-only switch.",
-   body:"Your services — the ones you've told Cascade you actually pay for — shape almost everything you see: what an agent lists when it's scoped to them, what a film's own “where to watch” line says, and what the notify and listing screens show you. They're the lens nearly every screen in the app looks through.\n\nAn agent can scope itself to your services window by window, but there's also one account-wide switch, “Only show films on my services” — turn that on and it governs every agent's listing regardless of what any single agent has scoped for itself.\n\nMembership is the one thing that doesn't look through it. What you pay for Cascade itself is flat, whether you've told it about one service or ten — your services describe what you can watch, never what Cascade charges you to help you find it."},
+   body:"Your services — the ones you've told Cascade you actually pay for — shape almost everything you see: what a list shows when it's scoped to them, what a film's own “where to watch” line says, and what the notify and listing screens show you. They're the lens nearly every screen in the app looks through.\n\nA list can scope itself to your services window by window, but there's also one account-wide switch, “Only show films on my services” — turn that on and it governs every list regardless of what any single list has scoped for itself.\n\nMembership is the one thing that doesn't look through it. What you pay for Cascade itself is flat, whether you've told it about one service or ten — your services describe what you can watch, never what Cascade charges you to help you find it."},
   {slug:"moving", title:"Alerts", refs:["#movingScreen"],
    summary:"New versus Changed, and the two-week window.",
-   body:"Alerts is where Cascade tells you what's happened lately, split into two kinds of row. New is a film's first appearance for a given agent — something it's never found before. Changed is everything else: a film the agent already had, that's now moved to a different window. A film is never counted as both at once.\n\nYou choose how far back to look — Today, Week, 2 weeks or Month — and Alerts shows only what falls inside that window, measured back from right now. Every row names the agent that actually owns the film today, so nothing is shown under an agent that no longer has it."},
+   body:"Alerts is where Cascade tells you what's happened lately, split into two kinds of row. New is a film's first appearance for a given list — something it's never found before. Changed is everything else: a film the list already had, that's now moved to a different window. A film is never counted as both at once.\n\nYou choose how far back to look — Today, Week, 2 weeks or Month — and Alerts shows only what falls inside that window, measured back from right now. Every row names the list that actually owns the film today, so nothing is shown under a list that no longer has it."},
   {slug:"notifications", title:"Notifications", refs:["#notifyScreen","#wwScreen"],
    summary:"Exactly what will reach you, by which channel, and when the daily report runs.",
-   body:"Cascade can tell you about a film two ways: as a push notification, and by email. Cascade checks overnight. New films are in Alerts by morning, with one push at about 7:30am. The 5pm email only lists the ones you haven't already seen in the app. Which of those exist for you at all is your account's own decision — an individual agent can only switch an available channel off for itself, never turn on one your account hasn't enabled.\n\nWhat actually triggers a notification is a window being switched on in Status tracking — Upcoming, In cinema, Premium, Rent, Stream: watch in a window and Cascade tells you when a film arrives there. Upcoming has two switches of its own, for a film that hasn't opened yet: When announced (the day it first reaches Cascade) and Opening next week (a week out from its published cinema date). Turn a window off there and nothing on it will alert you, however an agent tracking it is set up.\n\nEach agent also carries its own Alerts switch, on its Edit screen. It starts on for every agent — switch it off and that agent keeps watching quietly, with nothing sent about it, whatever your account's window switches say; switch it on and it follows them like any other agent.\n\nThe push and the email each gather whatever turned up overnight, rather than notifying you separately every time something is found."},
+   body:"Cascade can tell you about a film two ways: as a push notification, and by email. Cascade checks overnight. New films are in Alerts by morning, with one push at about 7:30am. The 5pm email only lists the ones you haven't already seen in the app. Which of those exist for you at all is your account's own decision — an individual list can only switch an available channel off for itself, never turn on one your account hasn't enabled.\n\nWhat actually triggers a notification is a window being switched on in Status tracking — Upcoming, In cinema, Premium, Rent, Stream: watch in a window and Cascade tells you when a film arrives there. Upcoming has two switches of its own, for a film that hasn't opened yet: When announced (the day it first reaches Cascade) and Opening next week (a week out from its published cinema date). Turn a window off there and nothing on it will alert you, however a list tracking it is set up.\n\nEach list also carries its own Alerts switch, on its Edit screen. It starts on for every list — switch it off and that list keeps watching quietly, with nothing sent about it, whatever your account's window switches say; switch it on and it follows them like any other list.\n\nThe push and the email each gather whatever turned up overnight, rather than notifying you separately every time something is found."},
   {slug:"your-account-and-data", title:"Your account and data", refs:["#accountScreen"],
    summary:"What is stored, where, and how to delete it.",
-   body:`Signed out, everything Cascade knows about you — your agents, what you've watched, your preferences — is stored only on this device, in this browser or app install. Nothing about it reaches anywhere else.\n\nSigned in, that same information is mirrored to your account so it's there again on another device you sign into. Signing out doesn't erase it — it's still on your account, waiting for you to sign back in.\n\nDeleting your account is on the Account screen itself: type DELETE to confirm, and it permanently removes your agents, everything they've found for you, what you've marked watched, your invites and friends, your notification history and your sign-in — there's nothing left to undo.${MEMBERSHIP_ENABLED ? " It doesn't cancel an active App Store subscription, which you'll need to manage separately." : ""}`},
+   body:`Signed out, everything Cascade knows about you — your lists, what you've watched, your preferences — is stored only on this device, in this browser or app install. Nothing about it reaches anywhere else.\n\nSigned in, that same information is mirrored to your account so it's there again on another device you sign into. Signing out doesn't erase it — it's still on your account, waiting for you to sign back in.\n\nDeleting your account is on the Account screen itself: type DELETE to confirm, and it permanently removes Cascade, everything they've found for you, what you've marked watched, your invites and friends, your notification history and your sign-in — there's nothing left to undo.${MEMBERSHIP_ENABLED ? " It doesn't cancel an active App Store subscription, which you'll need to manage separately." : ""}`},
 ];
 let helpView={mode:"index"}, helpQuery="";
 function helpArticlesFiltered(){
@@ -16673,7 +16673,7 @@ function setupItems(){
     // The services step is the "finish your agent" one now — it is no longer asked for on the way in (CAS-71),
     // so the meter names it for what it is: the last thing left, not a gate you failed to pass.
     {label:"📺 Finish it — your services", done:servicesPicked()},
-    {label:"🎯 Your agent", done:cascades.length>0},
+    {label:"🎯 Cascade", done:cascades.length>0},
     // Not "first film tracked" any more — tracking is no longer something you do. This step is done the moment
     // a Cascade of yours has actually found something, which is a real state and usually true one tap later.
     {label:"🔔 Films found for you", done:found.size>0},
@@ -17956,7 +17956,7 @@ const AGENT_WINDOWS = [
    // alert on an existing agent's behalf would be the app deciding to email someone who never asked.
    subs:[
      {key:"announced",  label:"When announced",
-      sub:"The day a new film that matches this agent first reaches Cascade — the earliest anyone can know.",
+      sub:"The day a new film that matches this list first reaches Cascade — the earliest anyone can know.",
       alerts:{announced:true}},
      {key:"opens_soon", label:"Opening next week",
       sub:`A week out from its published opening date${""}.`,
@@ -18222,7 +18222,7 @@ function drawNotifyBy(){
   const avail=accountChannels();
   if(!avail.length){
     // Nothing to tailor, and nothing pretending otherwise. The way out is the screen that actually owns it.
-    box.innerHTML=`<div class="wwnone"><p>You have no notification channels switched on, so this agent has
+    box.innerHTML=`<div class="wwnone"><p>You have no notification channels switched on, so this list has
       nothing to send through — it will still keep its list up to date.</p>
       <button type="button" class="oslink" onclick="openSettingsStep('notifysettings')">Turn one on in Settings →</button></div>`;
     return;
@@ -18233,7 +18233,7 @@ function drawNotifyBy(){
       onclick="wwToggleChannel('${ch.key}')"><span class="wwb">✓</span><span class="agwsubx">
       <b>${esc(ch.label)}</b><i>${esc(ch.sub)}</i></span></button>`;
   }).join("") + `<p class="wwchfoot">Switched on in your Account. Turning one off here affects
-    <b>this agent only</b>.</p>`;
+    <b>this list only</b>.</p>`;
 }
 window.wwToggleChannel=key=>{
   const d=onbFlow.draft; if(!d) return;
@@ -18916,7 +18916,7 @@ const joinOr = arr => arr.length<=1 ? arr.join("")
   : `${arr.slice(0,-1).join(", ")} or ${arr[arr.length-1]}`;
 function msnValueLine(c){
   const windows=msnOnWindows(c);
-  if(!windows.length) return "Off — this agent isn't tracking anything.";
+  if(!windows.length) return "Off — this list isn't tracking anything.";
   const n=c.watchMarkers[windows[0]];
   const windowsText=joinOr(windows.map(k=>MSN_WINDOW_LIST_PHRASE[k]));
   return `Lists films scoring ${n}+ ${windowsText} — and follows each one from window to window. Under ${n}, not listed.`;
@@ -19683,13 +19683,13 @@ function styleGridSuggestionsHTML(flags){
     const bArg = f.b ? `'${escA(f.b)}'` : "null";
     const applyLabel = `Apply: ${suggestWord} ${f.b ? `${f.a} + ${f.b}` : f.a}`;
     return `<div class="tsuggrow">
-      <div class="tsuggtext"><b>${label}: ${stateWord}</b><span>Your ${f.n} verdict${f.n===1?"":"s"}: ${words}. Suggested: ${suggestWord}.</span></div>
+      <div class="tsuggtext"><b>${label}: ${stateWord}</b><span>Your ${f.n} rating${f.n===1?"":"s"}: ${words}. Suggested: ${suggestWord}.</span></div>
       <button type="button" class="tsuggbtn" aria-label="${escA(applyLabel)}" onclick="styleGridApply('${escA(f.a)}',${bArg},'${f.want}')">Apply</button>
     </div>`;
   }).join("");
   const more = flags.length>3 ? `<div class="tsuggmore">and ${flags.length-3} more, marked ! on the grid</div>` : "";
   const applyAll = flags.length>=2 ? `<button type="button" class="tsuggbtn tsuggall" onclick="styleGridApplyAll()">Apply all</button>` : "";
-  return `<div class="tsugg"><div class="tsugghead"><h4>! Your verdicts suggest ${flags.length} update${flags.length===1?"":"s"} to this agent</h4>${applyAll}</div>${rows}${more}</div>`;
+  return `<div class="tsugg"><div class="tsugghead"><h4>! Your ratings suggest ${flags.length} update${flags.length===1?"":"s"} to this list</h4>${applyAll}</div>${rows}${more}</div>`;
 }
 function styleGridCellHTML(c,T,a,b,flagKeys){
   const isAll=!b;
@@ -19707,7 +19707,7 @@ function styleGridCellHTML(c,T,a,b,flagKeys){
     const data = isAll ? T.styles[a] : T.pairs[a+"|"+b];
     if(!data || !data.n){
       const label = isAll ? a : `${a} with ${b}`;
-      return `<span class="tcell none${isAll?" allc":""}" aria-label="${escA(label)}: no verdicts"></span>`;
+      return `<span class="tcell none${isAll?" allc":""}" aria-label="${escA(label)}: no ratings"></span>`;
     }
     bg = tasteColor(data);
     sign = data.n>=3 ? (data.lean>=0.3?"+":data.lean<=-0.3?"−":"") : "";
@@ -19733,13 +19733,13 @@ function styleGridDetailHTML(c,T,a,b,flagKeys){
   const flagged = flagKeys.has(isAll?`s:${a}`:`p:${stylePairKey(a,b)}`);
   let tasteLine;
   if(!data || !data.n){
-    tasteLine = `Your taste: no verdicts yet.`;
+    tasteLine = `Your taste: no ratings yet.`;
   } else {
     const words = tasteLeanWords(data.n, data.lean);
     const tally = REVIEW_STEPS.map(s=>{
       const n=data.films.filter(f=>f.verdict===s.key).length; return n?`${n} ${s.lbl}`:null;
     }).filter(Boolean).join(" · ");
-    tasteLine = `Your taste: ${data.n} verdict${data.n===1?"":"s"}, ${words}. ${tally}.`;
+    tasteLine = `Your taste: ${data.n} rating${data.n===1?"":"s"}, ${words}. ${tally}.`;
   }
   const tasteLineHTML = esc(tasteLine) + (flagged ? ` <span style="color:#ffd27a">Your taste suggests a change here.</span>` : "");
   const bArg = b ? `'${escA(b)}'` : "null";
@@ -19754,7 +19754,7 @@ function styleGridDetailHTML(c,T,a,b,flagKeys){
   }).join("");
   return `<div class="tdetail">
     <h4>${heading}</h4>
-    <div class="tlean">This agent: ${esc(stateWord)}${esc(becauseOfStyles)}. ${esc(whatLine)}</div>
+    <div class="tlean">This list: ${esc(stateWord)}${esc(becauseOfStyles)}. ${esc(whatLine)}</div>
     <div class="tlean">${tasteLineHTML}</div>
     <div class="tbq tbqmin" style="margin-top:9px">${btns}</div>
   </div>`;
@@ -19767,13 +19767,13 @@ function styleGridScreenHTML(){
   const rows=[...ONB_GENRES].sort((x,y)=>x.localeCompare(y));
   const switchHTML = `<div class="mfseg" role="group" aria-label="View">
     <button type="button" aria-pressed="${styleGridView==="agent"}" class="${styleGridView==="agent"?"on":""}"
-      onclick="styleGridSetView('agent')">This agent</button>
+      onclick="styleGridSetView('agent')">This list</button>
     <button type="button" aria-pressed="${styleGridView==="taste"}" class="${styleGridView==="taste"?"on":""}"
       onclick="styleGridSetView('taste')">Your taste</button>
   </div>`;
   const notesHTML = `<div class="tnotes">
-      <p class="tnote${styleGridView==="agent"?"":" off"}">Tap a style to turn it on or off — an agent finds films whose main style is on. Tap a square to set a combination (+ list, − skip, or follow the styles). A combination beats the styles.</p>
-      <p class="tnote${styleGridView==="taste"?"":" off"}">The same grid coloured by your verdicts, exactly as on Your taste. Switch back to compare.</p>
+      <p class="tnote${styleGridView==="agent"?"":" off"}">Tap a style to turn it on or off — Cascade finds films whose main style is on. Tap a square to set a combination (+ list, − skip, or follow the styles). A combination beats the styles.</p>
+      <p class="tnote${styleGridView==="taste"?"":" off"}">The same grid coloured by your ratings, exactly as on Your taste. Switch back to compare.</p>
     </div>`;
   const headerHTML = `<span class="tc0"></span><span class="th all">All</span>`
     + rows.map(g=>`<span class="th">${esc(tasteShortName(g))}</span>`).join("");
@@ -19794,7 +19794,7 @@ function styleGridScreenHTML(){
       </div>`
     : `<div class="tlegend"><span>avoid</span><span class="ramp"><i style="background:rgba(240,136,58,0.85)"></i><i style="background:rgba(240,136,58,0.46)"></i><i style="background:rgba(255,255,255,.08)"></i><i style="background:rgba(45,212,191,0.46)"></i><i style="background:rgba(45,212,191,0.85)"></i></span><span>go for</span></div>`;
   const detail = styleGridSel ? styleGridDetailHTML(c,T,styleGridSel.a,styleGridSel.b,flagKeys) : "";
-  return `<p class="ossub">What this agent lists, style by style and in combination.</p>
+  return `<p class="ossub">What this list shows, style by style and in combination.</p>
     ${styleGridSuggestionsHTML(flags)}
     ${switchHTML}
     ${notesHTML}
@@ -19913,7 +19913,7 @@ const SHARP_STEPS = {
       return `<p class="ossub">The world your lists search. Tap a row to change it — one opens at a time.</p>
         <p class="ossumline tbworld">${tbWorldHTML()}</p>
         <div class="tbrows" id="tbRows"></div>
-        <div class="tbfoot"><span class="dotg"></span>Set once — every agent inherits it</div>`;
+        <div class="tbfoot"><span class="dotg"></span>Set once — every list inherits it</div>`;
     },
     wire(){ drawTasteRows(); },
   },
@@ -19949,7 +19949,7 @@ const SHARP_STEPS = {
   // that order, each already showing its current value. Mission's own screen (SHARP_STEPS.selectivity) is
   // retired along with it: its cards live here now instead.
   briefing: {
-    title: "Edit Agent",
+    title: "Edit list",
     hub: true, noAgent: true,
     body(){
       const d=onbFlow.draft||{};
@@ -19971,7 +19971,7 @@ const SHARP_STEPS = {
         <button type="button" id="briefTabAdvanced" aria-pressed="${advanced}" class="${advanced?"on":""}"
           onclick="briefSetTab('advanced')">Advanced</button>
       </div>`;
-      return `<p class="ossub">Reconfigure this agent here.${nNew ? ` <b>${nNew}</b> newly added film${nNew===1?"":"s"} in its list right now.` : ""}</p>
+      return `<p class="ossub">Reconfigure this list here.${nNew ? ` <b>${nNew}</b> newly added film${nNew===1?"":"s"} in its list right now.` : ""}</p>
         ${tabsHTML}
         <div class="usec">WHAT IT LOOKS FOR</div>
         ${stylesListCardHTML(advanced)}
@@ -19985,7 +19985,7 @@ const SHARP_STEPS = {
           ${adv.cinema ? cinemaReleaseSwitchHTML() : ""}` : ""}
         ${advanced ? `<div class="usec">ADVANCED</div>
           <div class="switch mini" id="onbAlertsOn" role="switch">
-            <span>🔔 Alert me about this agent's films
+            <span>🔔 Alert me about this list's films
               <small style="color:var(--faint)">— by email, in the app and on your phone</small></span>
             <span class="knob"></span></div>
           ${budgetCardHTML()}
@@ -20002,7 +20002,7 @@ const SHARP_STEPS = {
              the button there would either do nothing or claim to have removed something that was never on
              the deck. There is no Save button any more (Back commits, see briefClose/briefCommit), so
              Delete is the only thing left in this footer, and only ever for an agent that's really there. -->
-        ${d.id ? `<div class="osfoot"><button class="osdel" type="button" onclick="briefDelete()">Delete agent</button></div>` : ""}`;
+        ${d.id ? `<div class="osfoot"><button class="osdel" type="button" onclick="briefDelete()">Delete list</button></div>` : ""}`;
     },
     refresh(){ paintMsnTrack(); },   // CAS-729: keeps the track's own DOM in step with onbRefresh()'s beat
     wire(){ wireMsnTrack(); wireReqCards(); wireCinemaReleaseToggle(); wireIncludeUnbudgetedToggle(); wireAlertsOnToggle(); },
@@ -20010,13 +20010,13 @@ const SHARP_STEPS = {
   // ---- CAS-188 #2: pick an agent --------------------------------------------------------------------
   // The same cards, the same live counts, in the flow's own frame rather than an overlay of their own.
   pickagent: {
-    title: "Pick a Cascade Agent",
+    title: "Pick a starting list",
     noAgent: true, hub: true,        // a card IS the answer (pickStarter walks on)
     body(){
       return `<!-- CAS-263: the explainer now names the CHOICE on this screen rather than describing the thing
              you are choosing. What an agent does is the previous screen's job; this one is "pick from these,
              or build your own", which is exactly what the last card offers. Copy is the ticket's, verbatim. -->
-        <p class="ossub">Choose a pre configured Agent or go totally custom.</p>
+        <p class="ossub">Choose a ready-made list or go totally custom.</p>
         <div class="scards">${starterCardsHTML()}</div>`;
     },
   },
@@ -20037,7 +20037,7 @@ const SHARP_STEPS = {
   // is Preferences-only now (tasteBase.langs). It was already unreachable (never listed in FLOWS, so
   // flowList() could never walk to it), so deleting it changes no behaviour.
   name: {
-    title: "Name your Agent",
+    title: "Name your list",
     progress: 100,
     noAgent: true,
     body(){
@@ -20046,7 +20046,7 @@ const SHARP_STEPS = {
           whenever you like.</p>
         <input class="osfield" id="onbStepName" type="text" maxlength="40" autocomplete="off"
                placeholder="${escA(dflt)}" value="${escA(stripChannelPrefix(onbFlow.name))}"
-               aria-label="Agent name">
+               aria-label="List name">
         <p class="osexplain" id="onbNameNote"></p>`;
     },
     wire(){
@@ -20100,7 +20100,7 @@ const SHARP_STEPS = {
       if(!k) return `No services named yet · ${flowCnt(n)}`;
       const total=onbCount();
       const mine=MOVIES.filter(m=>watchesFilm(m, onbApply()) && matchesServices(m)).length;
-      return `<b>${k} service${k===1?"":"s"}</b> · <span class="cnt">${mine}</span> of your agent's
+      return `<b>${k} service${k===1?"":"s"}</b> · <span class="cnt">${mine}</span> of your list's
         ${total} film${total===1?"":"s"} ${mine===1?"is":"are"} on ${k===1?"it":"them"} right now.`;
     },
     // CAS-911: this step is now reached ONLY via the top-menu's own bare spoke (openMenuServices sets
@@ -20108,7 +20108,7 @@ const SHARP_STEPS = {
     // (the v1 onboarding sequence's own S4) is retired along with the rest of FLOWS below, so the body
     // no longer branches on menuStepOn at all.
     body(){
-      return `<p class="ossub">Which do you already pay for? Your agent uses this to tell you what a film is
+      return `<p class="ossub">Which do you already pay for? Cascade uses this to tell you what a film is
           costing you — and, if you want, to leave out what you'd have to buy.</p>
         <div class="svcsec"><div class="svcsech">My Rental Services</div>
           <div class="chips" id="onbStepStores"></div></div>
@@ -20212,7 +20212,7 @@ const SHARP_STEPS = {
   // person can narrow themselves down to almost nothing, and the honest answer to a small number is not
   // "loosen up" — it is "an agent that never stops looking is exactly what a small number needs".
   keepfinding: {
-    title: "Cascade Agents keep finding",
+    title: "Cascade keeps finding",
     progress: 90,
     noAgent: true,
     noSkip: true,          // CAS-339: nothing here to skip — it's outside the counted flow now, own chrome
@@ -20243,12 +20243,12 @@ const SHARP_STEPS = {
   // wireNotifyControls below. This step stays defined for its own ?step=notifysettings preview, but is
   // no longer in FLOWS (see there).
   notifysettings: {
-    title: "Agent notifications",
+    title: "List notifications",
     progress: 100,
     noAgent: true,
     cta: "Continue",
     body(){
-      return `<p class="ossub">As new movies come along that meet your brief, this agent will ping you. How would you like to be notified?</p>
+      return `<p class="ossub">As new movies come along that meet your brief, Cascade will ping you. How would you like to be notified?</p>
         ${notifyControlsHTML()}`;
     },
     wire(){ wireNotifyControls(); },
@@ -20314,8 +20314,8 @@ const SHARP_STEPS = {
   <div class="splashfade" aria-hidden="true"></div>
   <div class="obwrap">
   <h2 class="obhd">Let's get you set up.</h2>
-  <p class="obintrotext">Your Cascade agents will hunt thousands of new and catalogue movies for you, and organise your viewing.</p>
-  <p class="obintrotext">Setting up your membership means answering a few questions about what you like — that is how we brief your agents so they serve you well.</p>
+  <p class="obintrotext">Cascade will hunt thousands of new and catalogue movies for you, and organise your viewing.</p>
+  <p class="obintrotext">Setting up your membership means answering a few questions about what you like — that is how we brief Cascade so it serves you well.</p>
   </div>
 </div>`;
     },
@@ -20326,7 +20326,7 @@ const SHARP_STEPS = {
     progress: 7,
     body(){
       return `<div class="obwrap">
-  <h2 class="obhd">First, we'll build your <span class="obhi">Cinema Releases</span> agent.</h2>
+  <h2 class="obhd">First, we'll build your <span class="obhi">Cinema Releases</span> list.</h2>
   <p class="obintrotext">It watches the year's biggest cinema releases — the ones with the highest Cascade scores — and tells you the moment one lands at the movies or on your preferred streaming services.</p>
 </div>`;
     },
@@ -20409,7 +20409,7 @@ const SHARP_STEPS = {
     progress: 40,
     body(){
       return `<div class="obwrap">
-  <h2 class="obhd">… next, an agent to find your <span class="obhi">personal favourite movies</span>.</h2>
+  <h2 class="obhd">… next, a list to find your <span class="obhi">personal favourite movies</span>.</h2>
   <p class="obintrotext">Three questions, and it goes to work.</p>
 </div>`;
     },
@@ -20516,7 +20516,7 @@ const SHARP_STEPS = {
         <div class="obopts" id="obKidsOpts">${obOptHTML([["yes","Yes"],["no","No"]], ans.kids)}</div>`;
       if(ans.kids==="yes"){
         html += `<p class="obq" style="margin-top:20px">Which age ratings are OK?</p>
-          <p class="oboptsub" style="margin:-4px 0 9px">This applies to the Family agent only.</p>
+          <p class="oboptsub" style="margin:-4px 0 9px">This applies to the Family list only.</p>
           <div class="chips" id="obKidAgesChips"></div>`;
       }
       return html;
@@ -20610,8 +20610,8 @@ const SHARP_STEPS = {
     progress: 33,
     body(){
       const c=buildOnbAgentsV2(onbFlow.answersV2).find(a=>a.template==="onb_massive");
-      return c ? onbAgentRevealHTML(c, 1, "Your first agent",
-        "This agent will find the landmark, must-see movies each year — the ones everyone will talk about.") : "";
+      return c ? onbAgentRevealHTML(c, 1, "Your first list",
+        "This list will find the landmark, must-see movies each year — the ones everyone will talk about.") : "";
     },
     // CAS-958: the grid now renders after the CTA (renderOnbStep's afterFoot hook), not inside body().
     afterFoot(){
@@ -20625,8 +20625,8 @@ const SHARP_STEPS = {
     progress: 60,
     body(){
       const c=buildOnbAgentsV2(onbFlow.answersV2).find(a=>a.template==="onb_favs");
-      return c ? onbAgentRevealHTML(c, 2, "Your second agent",
-        "This agent will find movies in the styles that you like, at a minimum score that still gives you choice.") : "";
+      return c ? onbAgentRevealHTML(c, 2, "Your second list",
+        "This list will find movies in the styles that you like, at a minimum score that still gives you choice.") : "";
     },
     afterFoot(){
       const c=buildOnbAgentsV2(onbFlow.answersV2).find(a=>a.template==="onb_favs");
@@ -20641,7 +20641,7 @@ const SHARP_STEPS = {
     body(){
       const c=buildOnbAgentsV2(onbFlow.answersV2).find(a=>a.template==="onb_date");
       return c ? onbAgentRevealHTML(c, 3, "One for the two of you",
-        "This agent finds movies you want to watch with your partner!") : "";
+        "This list finds movies you want to watch with your partner!") : "";
     },
     afterFoot(){
       const c=buildOnbAgentsV2(onbFlow.answersV2).find(a=>a.template==="onb_date");
@@ -20682,7 +20682,7 @@ const SHARP_STEPS = {
       // CAS-914 raised specifically to clear the fixed progress rail on a chromed step is dead weight here —
       // tightened so the first agent card clears without scrolling at 390x844.
       return `<div class="obwrap" style="padding:4px 0 8px">
-  <h2 class="obhd">${n} agent${n===1?"":"s"}, set to work.</h2>
+  <h2 class="obhd">${n} list${n===1?"":"s"}, set to work.</h2>
   <p class="obintrotext">Each one is watching the whole catalogue for you, every day.</p>
 </div>${agents.map((c,i)=>onbAgentRevealHTML(c, i+1, "")).join("")}`;
     },
@@ -21302,12 +21302,12 @@ function renderAgentsScreen(){
     </div>`;
   }).join("");
   $("agentsBody").innerHTML=`
-    <div class="agshdr"><h2 class="osh">Agents</h2><span class="agshdr-r"><span class="agscount">${n} agent${n===1?"":"s"}</span>
-      <button type="button" class="ag-add ca-btn" onclick="newCascade()" aria-label="Add agent" title="Add agent">+ Add</button></span></div>
-    <p class="ossub">Every agent you have, and what each one is set to look for.</p>
+    <div class="agshdr"><h2 class="osh">Lists</h2><span class="agshdr-r"><span class="agscount">${n} list${n===1?"":"s"}</span>
+      <button type="button" class="ag-add ca-btn" onclick="newCascade()" aria-label="Add list" title="Add list">+ Add</button></span></div>
+    <p class="ossub">Every list you have, and what each one is set to look for.</p>
     ${tasteCardHTML()}
-    <div class="aglist" id="agList" role="list" aria-label="Your agents, in deck order">
-      ${rows || `<p class="unone">No agents yet.</p>`}
+    <div class="aglist" id="agList" role="list" aria-label="Your lists, in deck order">
+      ${rows || `<p class="unone">No lists yet.</p>`}
     </div>`;
   wireAgentsDrag();
   console.log('[CAS-664] renderAgentsScreen took', (performance.now()-_t664).toFixed(1), 'ms for', n, 'agents');
@@ -21463,17 +21463,17 @@ function oaSuggestionHTML(style){
   if(!adv) return "";
   if(!oaSuggestionOpen){
     return `<div class="oasuggest">
-      <div class="oasuglbl" role="button" tabindex="0" onclick="oaToggleSuggestion()">AGENT SUGGESTION ›</div>
+      <div class="oasuglbl" role="button" tabindex="0" onclick="oaToggleSuggestion()">CASCADE'S SUGGESTION ›</div>
     </div>`;
   }
   // CAS-1351: the suggestion names the share, not the score — barAdvice's own from/to stay raw scores
   // (oaApplySuggestion still sets the bar to the exact score, no share round-trip), only the copy changes.
   const toPct = oneTopPct(style, adv.to), fromPct = oneTopPct(style, adv.from);
   const text = adv.dir==="up"
-    ? `Your verdicts suggest <b>Top ${toPct}%</b> would suit you better.`
-    : `Your verdicts suggest <b>Top ${toPct}%</b> would show you more of what you like.`;
+    ? `Your ratings suggest <b>Top ${toPct}%</b> would suit you better.`
+    : `Your ratings suggest <b>Top ${toPct}%</b> would show you more of what you like.`;
   return `<div class="oasuggest open">
-      <div class="oasuglbl" role="button" tabindex="0" onclick="oaToggleSuggestion()">AGENT SUGGESTION ⌄</div>
+      <div class="oasuglbl" role="button" tabindex="0" onclick="oaToggleSuggestion()">CASCADE'S SUGGESTION ⌄</div>
       <div class="oasugtext">${text}</div>
       <div class="oasugbtns">
         <button type="button" class="oasugchange" onclick="oaApplySuggestion('${escA(style)}',${adv.to})">Change to Top ${toPct}%</button>
@@ -21527,7 +21527,7 @@ function oaRowHTML(c, style, verdictCount, changed){
       <div class="oarowhead">
         <button type="button" class="oarowleft" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}">
           <span class="oastyname">${esc(name)}</span>
-          <span class="oarowfilms">${verdictCount} verdict${verdictCount===1?"":"s"}${oaAlertDotsHTML(c, style)}</span>
+          <span class="oarowfilms">${verdictCount} rating${verdictCount===1?"":"s"}${oaAlertDotsHTML(c, style)}</span>
         </button>
         <span class="oarowval oarowalerts">${alertsOn?"Alerts on":"No alerts"}</span>
         <button type="button" class="oachev" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}" aria-label="${open?"Close":"Open"} ${escA(name)}"></button>
@@ -21540,7 +21540,7 @@ let tasteRecsOpen=false;
 function tasteRecsCardHTML(){
   const recs=tasteRecs();
   if(!recs.length){
-    return `<div class="tkrec tkrec-empty"><div class="tkrechd"><div class="tkrecic">✦</div><div class="tkrect">Agent recommendations<i>None right now. Your agent will suggest tweaks as you rate more films.</i></div></div></div>`;
+    return `<div class="tkrec tkrec-empty"><div class="tkrechd"><div class="tkrecic">✦</div><div class="tkrect">Cascade's suggestions<i>None right now. Cascade will suggest tweaks as you rate more films.</i></div></div></div>`;
   }
   // Lee, 27 Nov 2026: the proposals themselves are reviewed inside each genre (oaProposalLegendHTML). This card is a
   // one-line summary naming the genres in the same order as the genre list below, plus Apply all.
@@ -21548,7 +21548,7 @@ function tasteRecsCardHTML(){
   const order=oaOrder(c), pos=s=>{ const i=order.indexOf(s); return i<0?order.length:i; };
   const names=recs.map(r=>r.style).sort((a,b)=>pos(a)-pos(b)).map(oneAgentShortName);
   const list=names.length<2 ? names[0] : names.slice(0,-1).join(", ")+" and "+names[names.length-1];
-  return `<div class="tkrec tkrec-sum"><div class="tkrechd"><div class="tkrecic">✦</div><div class="tkrect">Agent recommendations<i>Your agent has proposals in ${esc(list)}. Open a gold genre to review them.</i></div><button type="button" class="tkbtn" onclick="tasteApplyAll()">Apply all</button></div></div>`;
+  return `<div class="tkrec tkrec-sum"><div class="tkrechd"><div class="tkrecic">✦</div><div class="tkrect">Cascade's suggestions<i>Cascade has suggestions in ${esc(list)}. Open a gold genre to review them.</i></div><button type="button" class="tkbtn" onclick="tasteApplyAll()">Apply all</button></div></div>`;
 }
 window.tasteToggleRecs=()=>{ tasteRecsOpen=!tasteRecsOpen; renderAgentsScreen(); };
 window.tasteCloseRecs=()=>{ tasteRecsOpen=false; renderAgentsScreen(); };
@@ -21572,11 +21572,11 @@ function renderOneAgentScreen(c){
   const title = "Your taste";   // CAS-1480: the screen heading (was the agent's own name, CAS-1352)
   $("agentsBody").innerHTML=`
     <div class="agshdr"><h2 class="osh">${esc(title)}</h2></div>
-    <p class="ossub">Built from your ${n} verdict${n===1?"":"s"}</p>
-    <div class="oaintro"><p>What your agent has learned from your verdicts, and the alerts you want for each genre.</p><p>How many films of each genre you see is set in each list.</p></div>
+    <p class="ossub">Built from your ${n} rating${n===1?"":"s"}</p>
+    <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p><p>How many films of each genre you see is set in each list.</p></div>
     ${tasteRecsCardHTML()}
     <div class="oacolhdr"><span>GENRE</span><span>ALERTS</span></div>
-    <div class="oalist" id="oaList" role="list" aria-label="Your agent's genres">${rows}</div>
+    <div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>
     ${unusedHTML}`;
 }
 window.oaToggleUnused=()=>{ oaUnusedOpen=!oaUnusedOpen; renderAgentsScreen(); };
@@ -21842,7 +21842,7 @@ function oaComboStepsHTML(style, r, p){
   const cur = (r.n===0 && !r.overridden && !r.never) ? null : oaComboNearestStep(r);
   const prop = p ? oaComboNearestStep({points:p.to}) : null;   // Lee, 27 Nov: the proposal's step flashes gold
   const btn=(val,label)=>`<button type="button" class="oacstep${cur===val?" on":""}${prop===val?" prop":""}" data-style="${escA(style)}" data-key="${escA(r.key)}" data-step="${val}" onclick="oaComboStep(this)" aria-pressed="${cur===val}" aria-label="${escA(style)}, ${escA(r.other)}: ${val==="never"?"never list":val>0?"plus "+val:val<0?"minus "+(-val):"no change"}">${label}</button>`;
-  return `<span class="oacsteps" role="group" aria-label="${escA(style)}, ${escA(r.other)} score adjustment">${btn("never","Never")}${OA_COMBO_STEPS.map(v=>btn(v, v>0?"+"+v:v<0?"−"+(-v):"0")).join("")}</span>`;
+  return `<span class="oacsteps" role="group" aria-label="${escA(style)}, ${escA(r.other)} taste adjustment">${btn("never","Never")}${OA_COMBO_STEPS.map(v=>btn(v, v>0?"+"+v:v<0?"−"+(-v):"0")).join("")}</span>`;
 }
 function oaComboValueHTML(r, p){
   if(p) return `<span class="oacval prop">${oaFmtPoints(p.to)}</span>`;   // Lee, 27 Nov: the exact proposed value
@@ -21855,15 +21855,15 @@ function oaOverrideLeftHTML(r){
   const learnedText = oaFmtPoints(r.learned);
   const useLink = `<button type="button" class="oaclink oacuse" onclick="oaUseLearned('${escA(r.key)}')">use ${learnedText}</button>`;
   if(r.never || Math.abs(r.learned-r.override)>=5){
-    return `<span class="oacleft oacset">Set by you · your verdicts say ${learnedText} · ${useLink}</span>`;
+    return `<span class="oacleft oacset">Set by you · your ratings say ${learnedText} · ${useLink}</span>`;
   }
-  return `<span class="oacleft oacset">Set by you · <button type="button" class="oaclink oacuse" onclick="oaUseLearned('${escA(r.key)}')">let the agent decide</button></span>`;
+  return `<span class="oacleft oacset">Set by you · <button type="button" class="oaclink oacuse" onclick="oaUseLearned('${escA(r.key)}')">let Cascade decide</button></span>`;
 }
 function oaComboRowHTML(c, style, r, p){
   const films = (r.n>0 || r.overridden || r.never) ? oaComboFilms(r.key) : [];
   const liked = films.filter(f=>f.good).length, notN = films.length-liked;
   const leftHTML = (r.overridden || r.never) ? oaOverrideLeftHTML(r)
-    : (r.n===0 ? `<span class="oacleft oacnoverdict">no verdicts yet</span>`
+    : (r.n===0 ? `<span class="oacleft oacnoverdict">no ratings yet</span>`
        : `<button type="button" class="oacleft oaclink" onclick="oaToggleComboFilms('${escA(r.key)}')">${liked} liked · ${notN} not <span aria-hidden="true">›</span></button>`);
   const rowEmpty = r.n===0 && !r.overridden && !r.never;
   const chipsOpen = oaComboFilmsOpen.has(r.key);
@@ -21951,7 +21951,7 @@ function oaProposalLegendHTML(c, style){
   const rec = tasteRecs().find(r=>r.style===style);
   if(!rec) return "";
   const n = rec.keys.length;
-  return `<div class="oaprop"><div class="lg"><span><i class="cur" aria-hidden="true"></i>Current adjustment</span><span><i class="sw" aria-hidden="true"></i>Your agent's proposal (${n} sub-genre${n===1?"":"s"})</span></div><button type="button" class="sk" onclick="tasteSkip('${escA(style)}')">Skip</button><button type="button" class="ap" onclick="tasteApply('${escA(style)}')">Apply</button></div>`;
+  return `<div class="oaprop"><div class="lg"><span><i class="cur" aria-hidden="true"></i>Current adjustment</span><span><i class="sw" aria-hidden="true"></i>Cascade's suggestion (${n} sub-genre${n===1?"":"s"})</span></div><button type="button" class="sk" onclick="tasteSkip('${escA(style)}')">Skip</button><button type="button" class="ap" onclick="tasteApply('${escA(style)}')">Apply</button></div>`;
 }
 function oaAdjustSectionHTML(c, style){
   const name = oneAgentShortName(style);
@@ -21963,7 +21963,7 @@ function oaAdjustSectionHTML(c, style){
   // CAS-1349: wrapped in one #oaAdjustSection container (heading through rows) so the v2 guided tour can
   // spotlight the whole section as a single anchor, same as tutUnionRect does for a multi-element step.
   return `<div class="oaadjust" id="oaAdjustSection"><div class="oasechdr">SCORE ADJUSTMENTS</div>
-    <p class="oaadjintro">Learned from your verdicts. Points added to or taken off ${/^[AEIOU]/i.test(name)?"an":"a"} ${esc(name)} film's score when it also has this sub-genre. Tap a step to set it yourself.</p>
+    <p class="oaadjintro">Learned from your ratings. Points added to or taken off ${/^[AEIOU]/i.test(name)?"an":"a"} ${esc(name)} film's score when it also has this sub-genre. Tap a step to set it yourself.</p>
     ${oaProposalLegendHTML(c, style)}
     <div class="oaclist">${shown.map(r=>oaComboRowHTML(c, style, r, pend[r.key])).join("")}</div>
     ${showAllHTML}</div>`;
@@ -23081,7 +23081,7 @@ function oamWilCase(m, c){
   const neverPair=keys.find(({key})=>combo[key]==="never");
   if(neverPair){
     return {sentence:notListed(`${esc(name)} with ${esc(oneAgentShortName(neverPair.other))} is set to never.`),
-      buttons:[{label:"Let the agent decide", action:`oamWilLetAgentDecide(${id},'${escA(neverPair.key)}')`}]};
+      buttons:[{label:"Let Cascade decide", action:`oamWilLetAgentDecide(${id},'${escA(neverPair.key)}')`}]};
   }
   const score=oneScoreFor(m,c);
   if(score===-1){
@@ -23182,7 +23182,7 @@ window.oamWilLetAgentDecide=(id, key)=>{
   saveCascades();
   if(typeof render==="function") render();
   oamWilRepaint(id);
-  toast("Let the agent decide");
+  toast("Let Cascade decide");
 };
 window.oamWilWidenGenre=(id, style, score)=>{
   const c=oneAgentCriteria(); if(!c) return;
@@ -23542,8 +23542,8 @@ function oafWelcomePosters(){
   return top.length===5 ? [top[3],top[1],top[0],top[2],top[4]] : top;
 }
 function oafWelcomeHTML(){
-  if(oafMode==="migrate") return `<h2 class="osh">We've simplified your agents</h2>
-    <p class="obintrotext">Cascade now has one agent that learns your taste, and smart lists of the films you like to browse. A few quick questions and you're set.</p>`;
+  if(oafMode==="migrate") return `<h2 class="osh">We've simplified your lists</h2>
+    <p class="obintrotext">Cascade learns your taste, with smart lists of the films you like to browse. A few quick questions and you're set.</p>`;
   // Lee, 13 Nov (pm): the same message, broken into three illustrated beats that rise in one after another —
   // a film travelling the cascade (cinema → rent → stream), your alerts and moods, and the agent that learns.
   // CAS-2066: one name everywhere ("movie search engine"); a fan of the five most popular films showing now
@@ -24151,7 +24151,7 @@ const MOVING_EMPTY_COPY = {
 // CAS-829, restored by CAS-858: shown instead of MOVING_EMPTY_COPY when the selected window held ledger
 // entries but every one was dropped for having no current owning agent — that is a different truth than
 // "nothing moved" and should not be said as if it were.
-const MOVING_EMPTY_NO_OWNER_COPY = "Something moved, but no agent currently owns it, so there's nothing to show.";
+const MOVING_EMPTY_NO_OWNER_COPY = "Something moved, but no list currently owns it, so there's nothing to show.";
 let movingWindow="today";
 // CAS-1465: the period the user last picked this session (null = none yet). In memory only — never saved
 // anywhere; a reload or a sign-out (signOutReset) puts it back to null so the next open lands on Today.
@@ -24414,7 +24414,7 @@ const MOVING_REMINDER_CHIP = {opens_soon:"SOON", past_opening_weekend:"REMINDER"
 // literal word "undefined" before the name — icon only when there is one, the name alone otherwise.
 // CAS-1692: agents have no names — the heading is always "Your agent" (the stored name is kept, never shown).
 function agentHeadingHTML(c){
-  return (c.icon ? `${esc(c.icon)} ` : "") + "Your agent";
+  return (c.icon ? `${esc(c.icon)} ` : "") + "Cascade";
 }
 function movingChipLabel(row){
   return MOVING_REMINDER_CHIP[row.moment] || (row.tag==="new" ? "NEW" : "CHANGED");
@@ -25265,7 +25265,7 @@ function renderDeleteAcctForm(){
     ? `<a href="#" onclick="openManageSubscription();return false;">manage or cancel it yourself</a>`
     : `<a href="${MANAGE_SUB_URL}" target="_blank" rel="noopener">manage or cancel it yourself</a>`;
   $("deleteAcctBody").innerHTML=`
-    <p class="pnote">This deletes your agents, everything they've found for you, what you've marked watched,
+    <p class="pnote">This deletes your lists, everything Cascade has found for you, what you've marked watched,
       your invites and friends, your notification history, and your sign-in itself. It can't be undone.</p>
     ${MEMBERSHIP_ENABLED ? `<p class="pnote">Deleting your account does not cancel an active App Store
       subscription — you'll need to ${subLink}.</p>` : ""}
@@ -25605,7 +25605,7 @@ function renderOnbStep(key){
       <button class="osback" type="button" onclick="onbStepBack()" aria-label="Back">←</button>
       ${key==="briefing"
         ? `<h2 class="osh eahn">${escA(onbFlow.name || (onbFlow.draft||{}).name || "Unnamed")}</h2>
-           <button class="eapenc" type="button" onclick="briefGo('name')" aria-label="Rename agent">✏️</button>`
+           <button class="eapenc" type="button" onclick="briefGo('name')" aria-label="Rename list">✏️</button>`
         : title ? `<h2 class="osh${step.titleClass ? " "+step.titleClass : ""}">${escA(title)}</h2>` : ""}
       ${(last&&!spoke&&!flowOn)?`<span class="oslast">LAST ONE</span>`:""}
     </div>
@@ -25958,8 +25958,8 @@ const OB_MEMB_BENEFITS = [
    html:`<b>Navigate and organise your streaming services</b>, and get more from the subscriptions you already pay for.`,
    short:`<b>Organise your streaming services.</b> Get more from what you pay for.`},
   {art:`<span class="oafwart oafwico agent" aria-hidden="true">${OAF_DONE_ICONS.agent}</span>`,
-   html:`<b>Tuned to your taste.</b> Rate what you watch and your <b>agent</b> gets better and better at finding films for you.`,
-   short:`<b>Tuned to your taste.</b> Your agent learns as you rate.`},
+   html:`<b>Tuned to your taste.</b> Rate what you watch and <b>Cascade</b> gets better and better at finding films for you.`,
+   short:`<b>Tuned to your taste.</b> Cascade learns as you rate.`},
 ];
 // CAS-954: the honest set for a headline that counts every agent is the union of their real lists, not
 // any one agent's haul — MOVIES.filter already dedupes this by construction, since each film is admitted
@@ -26955,28 +26955,28 @@ const TOUR_STEPS = [
   {text:"Watch — the films in your lists, organised by where you can watch them: cinema, rental or streaming.", sel:["#moviesBtn"]},
   {text:"Alerts — films you're tracking that have just arrived somewhere you watch.", sel:["#movingBtn"]},
   {text:"Find — search any film in Cascade, whether it is in a list or not.", sel:["#findBtn"]},
-  {text:"Agents — each one hunts for a different kind of film for you, every day.", sel:["#agentsBtn"]},
+  {text:"Lists — each one hunts for a different kind of film for you, every day.", sel:["#agentsBtn"]},
   {text:"This is a film card. Tap any card to open it.",
     before(){ showAgentsHome(); tutCaptureCard(); }, wholeCard:true},
   {text:"Opened, it shows the full picture — the story, trailers, cast, and where to watch.",
     before(){ tutExpandCard(true); }, after(){ tutExpandCard(false); }, wholeCard:true},
   {text:"Want company? Invite friends to watch it with you.", scope:"card", sel:[".exsharebtn"]},
-  {text:"Three buttons tell your agents what you want.",
+  {text:"Three buttons tell Cascade what you want.",
     before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.notify",".ctl.casc",".ctl.watch"]},
-  {text:"When to watch. Your agent suggests the best time — cinema, rental or streaming — and you can change it any time. Listed for cinema but you'd rather wait? Tell it to wait for streaming. Not for you? Choose Never.",
+  {text:"When to watch. Cascade suggests the best time — cinema, rental or streaming — and you can change it any time. Listed for cinema but you'd rather wait? Tell it to wait for streaming. Not for you? Choose Never.",
     scope:"card", sel:[".ctl.notify"]},
   {text:"Which list it came from. You can hand a film to a different list — spot one the kids would love? Move it to your Family list.",
     scope:"card", sel:[".ctl.casc"]},
-  {text:"Seen it? Tell your agents, and what you thought. Every verdict teaches them what you like.",
+  {text:"Seen it? Tell Cascade, and what you thought. Every rating teaches it what you like.",
     scope:"card", sel:[".ctl.watch"]},
   {text:"Public — one score combining what audiences and critics thought.", scope:"card", sel:[".qpub.intitle"]},
-  {text:"You — how much you're likely to enjoy it. It appears once you've rated a few films. It starts from Public, then moves up or down depending on how you've rated films with a similar mix of styles, and gets sharper with every verdict.",
+  {text:"You — how much you're likely to enjoy it. It appears once you've rated a few films. It starts from Public, then moves up or down depending on how you've rated films with a similar mix of styles, and gets sharper with every rating.",
     before(){ tutInjectSampleYou(); }, after(){ tutRemoveSampleYou(); }, scope:"card", sel:[".qyou"]},
   {text:"As films you're tracking reach cinemas, rental or your streaming services, they're listed here. We'll email you the same alerts, so you won't miss one.",
     before(){ closeSettings(); openMovingScreen(); }, after(){ showAgentsHome(); }, sel:["#movingGroups"]},
   {text:"Search the whole catalogue and open any film.",
     before(){ closeSettings(); openFindScreen(); }, after(){ showAgentsHome(); }, sel:["#findSearchInput"]},
-  {text:"Agents are fully adjustable. Each one starts with sensible settings. As you rate films it learns your taste and suggests changes to its own settings, so it finds more of what you'll love.",
+  {text:"Lists are fully adjustable. Each one starts with sensible settings. As you rate films Cascade learns your taste and suggests changes to the settings, so it finds more of what you'll love.",
     before(){ closeSettings(); openAgentsScreen(); }, after(){ showAgentsHome(); }, sel:["#agList .agrow"]},
   {text:"Change your streaming services any time from this menu, under My Streaming Services — and see which services suit you best in Streaming Analysis.",
     before(){ closeSettings(); showAgentsHome(); }, sel:["#navMenuBtn"]},
@@ -27200,7 +27200,7 @@ function rnudgeCardHTML(kind, adjText){
   const rem=kind==="reminder";
   return `<div class="rnudge" role="note" data-k="${kind}">
   <span class="ic" aria-hidden="true">${rem?"⭐":"🎯"}</span>
-  <div class="tx"><div class="t">${rem?`The more you rate, the better your agent gets`:`Your agent has learned something`}</div><div class="s">${rem?"After you watch a film, tap <b>Watched</b> and say how you felt":esc(adjText)}</div></div>
+  <div class="tx"><div class="t">${rem?`The more you rate, the better Cascade gets`:`Cascade has learned something`}</div><div class="s">${rem?"After you watch a film, tap <b>Watched</b> and say how you felt":esc(adjText)}</div></div>
   ${rem?"":'<button type="button" class="go">See Taste</button>'}
   <button type="button" class="x" aria-label="Dismiss">✕</button>
 </div>`;
@@ -27482,17 +27482,17 @@ const TOURS = {
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, get sel(){ return tasteRowSel(); }, trail:["#agentsBtn"]},
     // CAS-2060: step 3 opens that row on screen after a beat (run), replacing the old "Tap a genre to open it" step.
-    {html:TUT_P("Open a main genre and it lists the alerts you've switched on for it, plus an analysis and score adjustments for its sub-genres."),
+    {html:TUT_P("Open a main genre and it lists the alerts you've switched on for it, plus an analysis and taste adjustments for its sub-genres."),
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); if(oaReducedMotion()) tasteTourOpenNow(); },
       run(){ tasteOpenBeat(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
       get sel(){ return oaOpenStyle ? tasteOpenSel() : tasteRowSel(); }, trail:["#agentsBtn"]},
-    {html:TUT_P("<b>SCORE ADJUSTMENTS</b>: as you rate films, your agent adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
+    {html:TUT_P("<b>TASTE ADJUSTMENTS</b>: as you rate films, Cascade adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
       "Each sub-genre has a row of steps, from <b>Never</b> to +10. Tap a step to set it yourself. <b>Never</b> hides that combination."),
       before(){ closeSettings(); openAgentsScreen(); tasteTourOpenNow(); }, sel:["#oaAdjustSection .oasechdr","#oaAdjustSection .oacsteps"], trail:["#agentsBtn"]},
     // CAS-2061: shows a tutorial-only sample recommendation (never saved) in the real UI; replaces the old
     // "Agent recommendations" (.tkrec) step.
-    {html:TUT_P("Your Cascade agent will begin to recommend adjustments as you watch and rate movies. A badge on <b>Taste</b> tells you when there are some.", "Open the genre to review them, then <b>Apply</b> or <b>Skip</b>."),
+    {html:TUT_P("Cascade will begin to recommend adjustments as you watch and rate movies. A badge on <b>Taste</b> tells you when there are some.", "Open the genre to review them, then <b>Apply</b> or <b>Skip</b>."),
       before(){ closeSettings(); openAgentsScreen(); tasteSampleShow(); },
       after(){ tasteSampleClear(); oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
       tasteSample:true, sel:[".oarow.oa-open .oaprop"], trail:["#agentsBtn"]},
@@ -28104,7 +28104,7 @@ const TUTORIAL_ROWS = [
   {key:"moods", icon:"watch", name:"Lists", sub:"The powerful filters behind every list."},
   {key:"alerts", icon:"alerts", name:"Alerts", sub:"What Cascade tells you about, and when."},
   {key:"database", icon:"find", name:"Database", sub:"Finding any film in Cascade."},
-  {key:"agent", icon:"agent", name:"Taste", sub:"How your agent tunes scores to your taste."},
+  {key:"agent", icon:"agent", name:"Taste", sub:"How Cascade tunes scores to your taste."},
   {key:"invite", icon:"invite", name:"Invite a friend", sub:"Asking someone to watch a film with you.", needsAccount:true},
 ];
 const TUT_FIND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`;
@@ -28328,7 +28328,7 @@ function renderInvite(){
   const b=$("inviteBody");
   if(inviteStep===0){
     b.innerHTML=`
-      <div class="invh">Turn your search into an agent.</div>
+      <div class="invh">Turn your search into a list.</div>
       <p class="invp">Right now it's watching for you. Keep it on and it never stops — it finds new films the
         moment they match, in every window, every day, so you don't have to look.</p>
       <p class="invnote">Turn these on to hear about films the moment they match.</p>
@@ -28350,9 +28350,9 @@ function renderInvite(){
         it <b>leans into indie drama</b>.</div></div>
       <div class="invlearn"><span class="il-ic">🍿</span><div class="il-txt">You keep the crowd-pleasers →
         it <b>brings you more of them</b>, sooner.</div></div>
-      <div class="invrow" style="margin-top:12px"><div class="ir-main"><div class="ir-name">🎯 Tune my agent to my ratings</div>
-        <div class="ir-sub">Adapts to your taste over time. You can turn it off any time.</div></div>${tglHTML("learning","Tune my agent to my ratings")}</div>
-      <button class="invnext" type="button" onclick="inviteGo(2)">Set my agent to work</button>
+      <div class="invrow" style="margin-top:12px"><div class="ir-main"><div class="ir-name">🎯 Tune Cascade to my ratings</div>
+        <div class="ir-sub">Adapts to your taste over time. You can turn it off any time.</div></div>${tglHTML("learning","Tune Cascade to my ratings")}</div>
+      <button class="invnext" type="button" onclick="inviteGo(2)">Set Cascade to work</button>
       <button class="invskip" type="button" onclick="inviteGo(0)">Back</button>`;
   } else {
     const row=(name,on)=>`<div class="st-row">${name}<span class="${on?"st-on":"st-off"}">${on?"On":"Off"}</span></div>`;
@@ -28415,7 +28415,7 @@ function fillListChunked(listEl, items, gen, freshFn, onDone){
 // CAS-1239: the ONE owner a film has everywhere — the lane heading, the agent chip, the agent-off rule,
 // Moving/Alerts attribution and the sort key (filmOwnerOrder, below) all resolve ownership through this
 // single function, so none of them can disagree with another about who owns a film. (The bug this fixed:
-// the chip read "No agent" for a film whose lane still credited an agent that had stopped actually
+// the chip read "No list" for a film whose lane still credited an agent that had stopped actually
 // listing it — two different owner definitions, below, now collapsed into one.)
 //   a. a hand-pin (notify[id].pinnedTo) always wins, whatever the criteria say (CAS-709) — the lowest
 //      .order among the pinned cascades, if pinned into more than one. A paused cascade is never a pin
@@ -28558,7 +28558,7 @@ function accountLoadingHTML(){
   return `<div class="acctloading">
     <div class="emoji">⏳</div>
     <div class="eh">Loading your account…</div>
-    <div class="ep">Hang on while we load your agents and films.</div>
+    <div class="ep">Hang on while we load your lists and films.</div>
   </div>`;
 }
 // CAS-1236 decision 3: "the settled list" — the Watch list keeps its films and their order until the
@@ -29393,8 +29393,8 @@ let realAlerts=[];            // [{id, movie_id, moment, title, cascade_name, fo
 const REAL_MOMENT_SAID = {
   hits_cinema:"reached a cinema", past_opening_weekend:"is past its opening weekend",
   hits_pvod:"is available to buy", hits_rent:"dropped to a rental price",
-  hits_stream:"landed on streaming", newly_qualifies:"now matches this agent",
-  new_to_agent:"is new to this agent",
+  hits_stream:"landed on streaming", newly_qualifies:"now matches this list",
+  new_to_agent:"is new to this list",
   // CAS-848: the other two moments the monitor can emit — previously missing here, so a row for either
   // printed its raw moment key instead of a said phrase.
   announced:"just reached Cascade", opens_soon:"opens in cinemas soon",
@@ -29902,7 +29902,7 @@ function acctFetchKeepalive(init){
   const ACCT_TABLE_SURFACE = { cascades:"agents" };
   // acctTableFail/acctTablePending stay scoped to cascades, the only table acctRead's retry-then-latch
   // logic covers — the ACCT_SURFACE_LABEL below only ever needs to name that one surface.
-  const ACCT_SURFACE_LABEL = { agents:"agents" };
+  const ACCT_SURFACE_LABEL = { agents:"lists" };
   const acctTableFail = { cascades:false };
   function setAcctTableFail(table, failed){
     if(acctTableFail[table]===failed) return;

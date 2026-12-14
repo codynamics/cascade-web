@@ -45,9 +45,9 @@ test("the reminder card has no button but the dismiss cross; the Taste card adds
   const rem = E.rnudgeCardHTML("reminder", "");
   assert.equal((rem.match(/<button/g) || []).length, 1);
   assert.match(rem, /class="x"/);
-  assert.match(rem, /The more you rate, the better your agent gets/);
+  assert.match(rem, /The more you rate, the better Cascade gets/);
   const t = E.rnudgeCardHTML("taste", ADJ.text);
   assert.equal((t.match(/<button/g) || []).length, 2);
   assert.match(t, /See Taste/);
-  assert.match(t, /Your agent has learned something/);
+  assert.match(t, /Cascade has learned something/);
 });

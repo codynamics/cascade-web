@@ -78,7 +78,7 @@ function oneAgent(overrides){
 }
 // ---- AC1: an overridden row's value/left text, and "use <learned>" clearing the override -------------------
 
-test("CAS-1340 AC1: an override >=5 from learned shows '±0' underlined and 'your verdicts say <learned> · use <learned>'; use clears it", () => {
+test("CAS-1340 AC1: an override >=5 from learned shows '±0' underlined and 'your ratings say <learned> · use <learned>'; use clears it", () => {
   // Same fixture tests/js/cas1337-one-agent.test.mjs's own AC1 uses (two disliked Sci-fi/Thriller verdicts),
   // which that ticket already proved makes oneComboAdj("Science Fiction|Thriller") round to -7 — reusing a
   // value an existing, passing test already pins means this test isn't quietly trusting its own arithmetic.
@@ -97,7 +97,7 @@ test("CAS-1340 AC1: an override >=5 from learned shows '±0' underlined and 'you
       const valueHTML = E.oaComboValueHTML(row);
       assert.ok(valueHTML.includes(">0<"), "override 0 renders as 0 (CAS-1594)");
       const leftHTML = E.oaOverrideLeftHTML(row);
-      assert.ok(leftHTML.includes("Set by you") && leftHTML.includes("your verdicts say −7")
+      assert.ok(leftHTML.includes("Set by you") && leftHTML.includes("your ratings say −7")
         && leftHTML.includes("use −7"), `left text: ${leftHTML}`);
       // CAS-1594: the step buttons replace the bar; the override 0 is the highlighted step.
       const stepsHTML = E.oaComboStepsHTML("Science Fiction", row);
@@ -109,12 +109,12 @@ test("CAS-1340 AC1: an override >=5 from learned shows '±0' underlined and 'you
   });
 });
 
-test("CAS-1340 AC1b: an override within 5 of learned shows 'let the agent decide' instead", () => {
+test("CAS-1340 AC1b: an override within 5 of learned shows 'let Cascade decide' instead", () => {
   const r = { key:"Drama|Comedy", other:"Comedy", learned:10, override:8, overridden:true, never:false,
     points:8, n:3, filmCount:3 };
   const leftHTML = E.oaOverrideLeftHTML(r);
-  assert.ok(leftHTML.includes("Set by you") && leftHTML.includes("let the agent decide"), leftHTML);
-  assert.ok(!leftHTML.includes("your verdicts say"), "the close-override branch skips the learned comparison clause");
+  assert.ok(leftHTML.includes("Set by you") && leftHTML.includes("let Cascade decide"), leftHTML);
+  assert.ok(!leftHTML.includes("your ratings say"), "the close-override branch skips the learned comparison clause");
 });
 
 // ---- AC2 (CAS-1351): dragging a combo to the far left saves "never" and the admission gate drops its films ---
@@ -206,7 +206,7 @@ test("CAS-1340 AC5: oaComboFilms returns every judged film behind a combo, split
 
 // ---- A zero-verdict combo renders greyed-out, not as a false "adjusted"/"overridden" row --------------------
 
-test("CAS-1340: a combo with no verdicts shows 'no verdicts yet' and an empty bar, never adjusted", () => {
+test("CAS-1340: a combo with no verdicts shows 'no ratings yet' and an empty bar, never adjusted", () => {
   withCascades([oneAgent()], () => {
     const c = E.cascades[0];
     const rows = E.oaComboStats(c, "Western");   // a style with essentially no fixture verdicts in this suite
@@ -214,7 +214,7 @@ test("CAS-1340: a combo with no verdicts shows 'no verdicts yet' and an empty ba
     const row = rows[0];
     assert.equal(row.n, 0);
     const html = E.oaComboRowHTML(c, "Western", row);
-    assert.ok(html.includes("no verdicts yet"), html);
+    assert.ok(html.includes("no ratings yet"), html);
     assert.ok(html.includes("oacrow-empty"), html);
   });
 });

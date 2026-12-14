@@ -72,7 +72,7 @@ test("FIRSTDAYS-007: 10 skewed ratings -> the Taste card names the strongest adj
   expect(adj && Math.abs(adj.pts)).toBeGreaterThanOrEqual(5);
   const card = page.locator("#rnudgeSlot .rnudge");
   await expect(card).toHaveAttribute("data-k", "taste");
-  await expect(card.locator(".t")).toHaveText("Your agent has learned something");
+  await expect(card.locator(".t")).toHaveText("Cascade has learned something");
   await expect(card.locator(".s")).toHaveText(adj.text);
   expect(await events(page, "taste_card_shown")).toBe(1);
 

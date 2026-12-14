@@ -135,11 +135,11 @@ test("CAS-1594 AC2: a closed row shows verdicts + Alerts state; the open row add
   withCascades([oneAgent({ styles: { "Mystery": styleOn(65) } })], () => {
     const c = E.cascades[0];
     const closedHTML = E.oaRowHTML(c, "Mystery", 10);
-    assert.ok(closedHTML.includes("10 verdicts") && closedHTML.includes("No alerts"), closedHTML);
+    assert.ok(closedHTML.includes("10 ratings") && closedHTML.includes("No alerts"), closedHTML);
     E.oaToggleStyle("Mystery");
     const openHTML = E.oaRowHTML(c, "Mystery", 10);
     assert.ok(openHTML.includes("FILM ALERTS") && openHTML.includes("SCORE ADJUSTMENTS"));
-    assert.ok(!openHTML.includes("MOVIE MINIMUM SCORE") && !openHTML.includes("AGENT SUGGESTION"));
+    assert.ok(!openHTML.includes("MOVIE MINIMUM SCORE") && !openHTML.includes("CASCADE'S SUGGESTION"));
     E.oaToggleStyle("Mystery");
   });
 });
@@ -215,7 +215,7 @@ test("CAS-1339 AC4: a fixture barAdvice({dir:up}) renders the suggestion text, a
       // CAS-1345 Part 5: collapsed by default — just the label row, no text or buttons yet.
       assert.equal(E.oaSuggestionOpen, false);
       const collapsed = E.oaSuggestionHTML(style);
-      assert.ok(collapsed.includes("AGENT SUGGESTION ›"));
+      assert.ok(collapsed.includes("CASCADE'S SUGGESTION ›"));
       assert.ok(!collapsed.includes("oasugtext") && !collapsed.includes("Change to"));
       // Tapping the row opens it: the short message, then the two buttons.
       E.oaToggleSuggestion();
@@ -223,8 +223,8 @@ test("CAS-1339 AC4: a fixture barAdvice({dir:up}) renders the suggestion text, a
       const html = E.oaSuggestionHTML(style);
       // CAS-1351: the suggestion names the share, not the score.
       const toPct = E.oneTopPct(style, 80), fromPct = E.oneTopPct(style, 65);
-      assert.ok(html.includes("AGENT SUGGESTION ⌄"));
-      assert.ok(html.includes(`Your verdicts suggest <b>Top ${toPct}%</b> would suit you better.`));
+      assert.ok(html.includes("CASCADE'S SUGGESTION ⌄"));
+      assert.ok(html.includes(`Your ratings suggest <b>Top ${toPct}%</b> would suit you better.`));
       assert.ok(html.includes(`Change to Top ${toPct}%`));
       assert.ok(html.includes(`Keep Top ${fromPct}%`));
       // "Change to <to>+" sets the bar.

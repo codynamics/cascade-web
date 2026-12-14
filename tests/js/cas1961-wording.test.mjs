@@ -20,5 +20,5 @@ test("CAS-1961 item 7: the three benefit rows are bold lead then plain follow-on
   const s = E.OB_MEMB_BENEFITS.map(b => b.short);
   assert.match(s[0], /^<b>Know what to watch\.<\/b> Across <b class="wc">cinemas<\/b>, <b class="wr">rental<\/b> and <b class="ws">streaming<\/b>\.$/);
   assert.equal(s[1], "<b>Organise your streaming services.</b> Get more from what you pay for.");
-  assert.equal(s[2], "<b>Tuned to your taste.</b> Your agent learns as you rate.");
+  assert.equal(s[2], "<b>Tuned to your taste.</b> Cascade learns as you rate.");
 });

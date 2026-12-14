@@ -68,7 +68,7 @@ function pickStreamingFilm(){
   return m;
 }
 
-test("CAS-1239 AC1: no-pin case — a stale membership owner that fails the score gate yields the agent that actually lists the film, never 'No agent'", () => withState(() => {
+test("CAS-1239 AC1: no-pin case — a stale membership owner that fails the score gate yields the agent that actually lists the film, never 'No list'", () => withState(() => {
   const a = broadCascade("cas1239-ac1-a", 0);   // the recorded (stale) membership owner
   a.watchMarkers = { in_cinema: 1000, premium: null, rent: 1000, stream: 1000 };   // score gate always fails
   const b = broadCascade("cas1239-ac1-b", 1);   // actually lists the film today
@@ -84,12 +84,12 @@ test("CAS-1239 AC1: no-pin case — a stale membership owner that fails the scor
   assert.equal(E.listedBy(film, b), true, "setup: b must actually list the film");
 
   const owner = E.filmOwnerCascade(film);
-  assert.ok(owner, "AC1: there must never be a lane for a with a chip saying No agent — the owner must resolve");
+  assert.ok(owner, "AC1: there must never be a lane for a with a chip saying No list — the owner must resolve");
   assert.equal(owner.id, b.id, "AC1: ownership falls through to the agent that actually lists the film");
 
   const chip = E.agentChipHTML(id);
   assert.ok(chip.includes(b.name), "AC1: the chip must name the same agent as the lane heading");
-  assert.ok(!chip.includes("No agent"), "AC1: the chip must not read No agent when b lists the film");
+  assert.ok(!chip.includes("No list"), "AC1: the chip must not read No list when b lists the film");
 }));
 
 test("CAS-1239 AC2: switching the fallback owner off drops the film; switching the stale membership owner off (with the lister on) keeps it", () => withState(() => withWatchPrefs(PLACEMENT_WATCH_PREFS, () => {
@@ -142,9 +142,9 @@ test("CAS-1239 AC3: over the catalogue, every row's lane-heading agent equals it
       const chip = E.agentChipHTML(m.tmdb_id);
       if (owner) {
         assert.ok(chip.includes(owner.name), `AC3: film ${m.tmdb_id}'s chip must name its lane's owner (${owner.name})`);
-        assert.ok(!chip.includes("No agent"), `AC3: film ${m.tmdb_id} has an owner, so its chip must not say No agent`);
+        assert.ok(!chip.includes("No list"), `AC3: film ${m.tmdb_id} has an owner, so its chip must not say No list`);
       } else {
-        assert.ok(chip.includes("No agent"), `AC3: film ${m.tmdb_id} has no owner, so its chip must say No agent`);
+        assert.ok(chip.includes("No list"), `AC3: film ${m.tmdb_id} has no owner, so its chip must say No list`);
       }
     });
   });

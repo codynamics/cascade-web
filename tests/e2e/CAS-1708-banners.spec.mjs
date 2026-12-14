@@ -54,7 +54,7 @@ test("CAS-1708 E2: placements - Watch under the status boxes above the first sec
 
   await page.locator("#agentsBtn").click();
   await expect(page.locator("#agentsBody .tutban")).toBeVisible();
-  await expect(page.locator("#agentsBody .tutban").evaluate(e => e.previousElementSibling.textContent.trim())).resolves.toMatch(/^Built from your \d+ verdicts?$/);
+  await expect(page.locator("#agentsBody .tutban").evaluate(e => e.previousElementSibling.textContent.trim())).resolves.toMatch(/^Built from your \d+ ratings?$/);
   await page.evaluate(() => closeAgentsScreen());
 
   await page.locator("#movingBtn").click();

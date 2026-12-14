@@ -55,8 +55,8 @@ test("CAS-1594 (c): a genre with stream on renders 'Alerts on'; one with none re
     const off = E.oaRowHTML(c, "War", 0);
     assert.ok(on.includes("Alerts on") && !on.includes("No alerts"));
     assert.ok(off.includes("No alerts") && !off.includes("Alerts on"));
-    assert.ok(on.includes("3 verdicts") && off.includes("0 verdicts"));
-    assert.ok(E.oaRowHTML(c, "Drama", 1).includes("1 verdict<"), "singular");
+    assert.ok(on.includes("3 ratings") && off.includes("0 ratings"));
+    assert.ok(E.oaRowHTML(c, "Drama", 1).includes("1 rating<"), "singular");
     assert.ok(on.includes("oadot"), "alert dots show whenever an alert is on");
     // Alert dots show even when the genre is off in Latest and Best (bar null).
     c.styles.War = { bar:null, al:al({cinema:true}) };

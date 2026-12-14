@@ -16,7 +16,7 @@ class NoAgentNames(unittest.TestCase):
         d = render_digest([hit], site_url="https://x.test/")
         for part in (d["subject"], d["html"], d["text"]):
             self.assertNotIn("Nova", part)
-        self.assertIn("your agent", d["html"].lower())
+        self.assertIn('margin-top:4px;">cascade</div>', d["html"].lower())
 
     def test_daily_push_says_your_agent(self):
         rows = [{"movie_id": 1, "title": "A"}, {"movie_id": 2, "title": "B"}]

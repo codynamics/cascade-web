@@ -189,7 +189,7 @@ class CardRenderTests(unittest.TestCase):
     def test_context_line_starts_with_your_agent_never_the_stored_name(self):   # CAS-1692
         hit = _hit("Film", "past_opening_weekend", cascade="Nova")
         d = render_digest([hit], site_url="https://x.test/")
-        self.assertIn("Your agent", d["html"])
+        self.assertIn('margin-top:4px;">Cascade</div>', d["html"])
         self.assertNotIn("Nova", d["html"])
         self.assertNotIn("Nova", d["text"])
 
@@ -311,7 +311,7 @@ class ContextLineAttributionTests(unittest.TestCase):
     def test_agent_caught_hit_renders_agent_name(self):
         hit = _hit("Film", "hits_cinema", cascade="Massive Movies", cascade_id="agent-1")
         d = render_digest([hit], site_url="https://x.test/")
-        self.assertIn("Your agent", d["html"])
+        self.assertIn('margin-top:4px;">Cascade</div>', d["html"])
 
     def test_hand_set_hit_renders_your_pick_not_agent(self):
         hit = _hit("Film", "hits_cinema", cascade="Your picks", cascade_id=None)
@@ -324,7 +324,7 @@ class ContextLineAttributionTests(unittest.TestCase):
                          movie_id="1")
         pick_hit = _hit("Pick Film", "hits_rent", cascade="Your picks", cascade_id=None, movie_id="2")
         d = render_digest([agent_hit, pick_hit], site_url="https://x.test/")
-        self.assertIn("Your agent", d["text"])
+        self.assertIn("\n  Cascade\n", d["text"])
         self.assertIn("Your pick", d["text"])
 
 

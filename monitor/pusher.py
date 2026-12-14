@@ -58,8 +58,8 @@ REAL_MOMENT_SAID = {
     "hits_pvod": "is available to buy",
     "hits_rent": "dropped to a rental price",
     "hits_stream": "landed on streaming",
-    "newly_qualifies": "now matches this agent",
-    "new_to_agent": "is new to this agent",
+    "newly_qualifies": "now matches this list",
+    "new_to_agent": "is new to this list",
     "catchup": "is on your Me list",   # CAS-1535
 }
 
@@ -69,8 +69,8 @@ def push_copy(hit) -> dict:
     t = hit.transition
     if t.moment == "announced":
         return {
-            "title": "New match for your agent",
-            "body": f"{t.title} just joined Cascade — matches your agent.",
+            "title": "New match from Cascade",
+            "body": f"{t.title} just joined Cascade — matches what Cascade is watching for you.",
         }
     said = REAL_MOMENT_SAID.get(t.moment, t.moment)
     return {"title": t.title, "body": f"{t.title} {said}."}

@@ -57,7 +57,7 @@ test("acctBannerText: names the failed surface and its consequence once retries 
   E.CascadePersistence.acctTableFail.cascades = false;
   await E.CascadePersistence.acctRead("cascades", async () => ({ data: null, error: { message: "down" } }));
   const text = E.CascadePersistence.acctBannerText();
-  assert.match(text, /agents/, "the surface list must still name what's affected");
+  assert.match(text, /lists/, "the surface list must still name what's affected");
   assert.doesNotMatch(text, /Account not connected/, "the copy must be softened, not the old blanket alarm");
   E.CascadePersistence.acctTableFail.cascades = false;   // leave clean for later tests
 });

@@ -92,7 +92,7 @@ test("AC3: msnValueLine names the ON windows at the shared score, and reads Off 
     "Lists films scoring 67+ at the cinema or streaming — and follows each one from window to window. Under 67, not listed.");
 
   const off = E.normCascade({ kind: "stream", status: [], watchMarkers: { in_cinema: null, rent: null, stream: null } });
-  assert.equal(E.msnValueLine(off), "Off — this agent isn't tracking anything.");
+  assert.equal(E.msnValueLine(off), "Off — this list isn't tracking anything.");
 });
 
 test("AC4: the slider/pill mutators — drag to Off nulls every marker, drag from Off arms every enabled window, unticking the last ON pill drops to Off", () => withWatchPrefs(WATCH_PREFS, () => {

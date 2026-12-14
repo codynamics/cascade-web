@@ -226,7 +226,7 @@ def _event_context(transition, movie, today):
 
 def _context_line(hit, today) -> str:
     phrase = _event_context(hit.transition, hit.transition.movie or {}, today)
-    who = "Your agent" if hit.cascade_id else "Your pick"   # CAS-1692: no agent names
+    who = "Cascade" if hit.cascade_id else "Your pick"   # CAS-1692: no agent names
     return f"{who} · {phrase}" if phrase else who
 
 
@@ -768,7 +768,7 @@ def render_recap(recap, site_url: str = None, taste_line=None) -> dict:
 def _taste_line_block(taste_line, site_url, esc):
     """(html row, text lines) for "<agent> has learned something" + the app's own adjustment text + "See Taste".
     One short block; no rating prompt of any kind (Lee, 25 Nov 2026)."""
-    heading = taste_line.get("heading") or "Your agent has learned something"   # CAS-2026: the recap says "Cascade"
+    heading = taste_line.get("heading") or "Cascade has learned something"   # CAS-2026: the recap says "Cascade"
     href = track_url(f"{site_url}?dl=taste", "taste_line", "see_taste")
     text = [heading, taste_line["text"], f"See Taste: {href}", ""]
     html = (

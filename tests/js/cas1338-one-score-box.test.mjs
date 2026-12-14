@@ -44,7 +44,7 @@ function oneAgent(overrides){
 test("CAS-1338 case 4 / AC1: Public 74, override -9, shows 65 and ▼9, box offset down with a ghost outline", () => {
   withCascades([oneAgent({ combo: { "Action|Horror": -9 } })], () => {
     const html = E.oneScoreBoxHTML(scoredFilm(["Action","Horror"], 74));
-    assert.match(html, /^<span class="qone down" title="Public 74, -9 from your verdicts">/);
+    assert.match(html, /^<span class="qone down" title="Public 74, -9 from your ratings">/);
     assert.ok(html.includes('<span class="qghost"></span>'), "a dashed outline marks the unadjusted position");
     assert.ok(html.includes('<span class="qpub lo"><b>65</b><small>▼9</small></span>'));
   });
@@ -55,7 +55,7 @@ test("CAS-1338 case 4 / AC1: Public 74, override -9, shows 65 and ▼9, box offs
 test("CAS-1338 case 3: Public 70, override +5, shows 75 and ▲5, box offset up with a ghost outline", () => {
   withCascades([oneAgent({ combo: { "Action|Horror": 5 } })], () => {
     const html = E.oneScoreBoxHTML(scoredFilm(["Action","Horror"], 70));
-    assert.match(html, /^<span class="qone up" title="Public 70, \+5 from your verdicts">/);
+    assert.match(html, /^<span class="qone up" title="Public 70, \+5 from your ratings">/);
     assert.ok(html.includes('<span class="qghost"></span>'));
     assert.ok(html.includes('<span class="qpub mid"><b>75</b><small>▲5</small></span>'));
   });
@@ -100,13 +100,13 @@ test("CAS-1338 §7: the expanded card's sentence lists the Action|Horror part be
   withCascades([oneAgent({ combo: { "Action|Horror": -9 } })], () => {
     const html = E.oneScoreTextHTML(scoredFilm(["Action","Horror"], 74));
     assert.equal(html,
-      '<span class="qonetext">Score 65 = Public 74 −9 from your verdicts on Action + Horror (−9)</span>');
+      '<span class="qonetext">Score 65 = Public 74 −9 from your ratings on Action + Horror (−9)</span>');
   });
 });
 
-test("CAS-1338 §7: a single-style film's sentence names no verdicts on its combinations yet", () => {
+test("CAS-1338 §7: a single-style film's sentence names no ratings on its combinations yet", () => {
   withCascades([oneAgent()], () => {
     const html = E.oneScoreTextHTML(scoredFilm(["Documentary"], 62));
-    assert.equal(html, '<span class="qonetext">Score 62 = Public; no verdicts on its combinations yet</span>');
+    assert.equal(html, '<span class="qonetext">Score 62 = Public; no ratings on its combinations yet</span>');
   });
 });

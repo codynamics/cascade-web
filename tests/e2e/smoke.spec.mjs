@@ -877,7 +877,7 @@ test("CAS-740 AC4: a signed-in user whose account already holds agents is never 
   // CAS-1344: a new account's first run is closed once the account is known; the account's one old agent has
   // no v2 agent, so it is switched on next — the migration screen, not a second roster built by the wizard.
   await expect(page.locator("#oafScreen")).toHaveClass(/open/);
-  await expect(page.locator("#oafInner .osh")).toContainText("We've simplified your agents");
+  await expect(page.locator("#oafInner .osh")).toContainText("We've simplified your lists");
   const state = await page.evaluate(() => ({ flowOn, names: cascades.map(c => c.name) }));
   expect(state.flowOn, "the old wizard must not be running").toBe(false);
   expect(state.names, "the account's own roster must be kept, not a second one built by the wizard")
@@ -2511,7 +2511,7 @@ test("CAS-1274: the agent screen opens as plain genre rows, and a row's details 
   // One tap on a row opens its details: the three alert windows and the adjustments (CAS-1594: levels live in lists).
   await page.locator('.oarow[data-style="Drama"] .oarowleft').click();
   await expect(page.locator(".oaopen")).toHaveCount(1);
-  await expect(page.locator(".oaopen .oasechdr", { hasText: "SCORE ADJUSTMENTS" })).toBeVisible();
+  await expect(page.locator(".oaopen .oasechdr", { hasText: "TASTE ADJUSTMENTS" })).toBeVisible();
   await expect(page.locator(".oaopen .oasechdr", { hasText: "MOVIE MINIMUM SCORE" })).toHaveCount(0);
   await expect(page.locator(".oaopen .oasechdr", { hasText: "FILM ALERTS" })).toBeVisible();
   await expect(page.locator(".oaopen .oachip")).toHaveCount(3);
