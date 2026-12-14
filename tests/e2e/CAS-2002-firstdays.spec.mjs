@@ -59,6 +59,11 @@ async function tasteCardDay(page, skew){
   expect(picked.ratings).toBe(10);
   const adj = await page.evaluate(rows => {
     window.CascadePersistence.applyFilmRows(rows);
+    // Like the Node picker (qa/sim/seed_ratings.mjs): the one v2 agent exists (CAS-2085) and the own list covers every genre.
+    // Onboarding leaves the list on Action only, and CAS-2104 ignores suggestions in genres that are in none of the member's lists.
+    cascades.length = 0; cascades.push({ id: "seed", name: "Taste", v: 2, combo: {}, applied: {}, skipped: {}, appliedSeeded: true, seenAdj: {}, dismissed: [], styles: {} });
+    oaOwnLists().forEach(m => { m.styles = []; });
+    invalidateComputeCaches();
     // The sign-in render above drew a reminder for 0 ratings and a visit keeps its card; start the visit afresh now the ratings are in.
     rnudgeMap = { rem: 0, taste: false }; rnudgeVisit = null; rnudgeVisitGone = false;
     rnudgeSync();
