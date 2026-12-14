@@ -469,7 +469,18 @@ test("sign-up after another account signed out in the same tab keeps the onboard
   page.on("pageerror", e => consoleLog.push(`${stamp()}ms pageerror ${String(e).slice(0, 400)}`));
   page.on("request", r => { const u = new URL(r.url()); if(/supabase\.co$/.test(u.host) || u.host === new URL(URL_).host) if(u.pathname !== "/" && !/\.(js|css|png|jpg|webp|svg|json|woff2?)$/.test(u.pathname)) netLog.push(`${stamp()}ms -> ${r.method()} ${u.pathname}`); });
   page.on("response", r => { const u = new URL(r.url()); if(/supabase\.co$/.test(u.host)) netLog.push(`${stamp()}ms <- ${r.status()} ${r.request().method()} ${u.pathname}`); });
+  // CAS-2101 (step 1d): run 49271961183 (at 64cea69) hung the full 20 minutes with the 30 s splash bound NOT firing, so the hang is in the
+  // second firstRun() or later, in an action with no timeout (playwright's default is none). Bound every action and wait in this case and,
+  // on any failure, record what is on screen, so the next run names the stuck step instead of a bare test timeout.
+  page.setDefaultTimeout(30_000);
+  const screenNow = async () => page.evaluate(() => {
+    const open = [...document.querySelectorAll(".open")].map(el => el.id || el.className).slice(0, 30);
+    const cta = document.getElementById("oafCta"); const r = cta ? cta.getBoundingClientRect() : null;
+    const top = r && r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+    return { open, oafStep: typeof oafStep !== "undefined" ? oafStep : null, oafCtaRect: r && [r.left, r.top, r.width, r.height], oafCtaDisabled: cta && cta.disabled, topElement: top && (top.id || top.className || top.tagName), osh: (document.querySelector("#oafInner .osh") || {}).textContent || null, auth: window.CascadeAuth && window.CascadeAuth.status };
+  }).catch(x => ({ evaluateFailed: String(x) }));
   const keepEvidence = async () => {
+    consoleLog.push(`${stamp()}ms SCREEN at failure: ${JSON.stringify(await screenNow())}`);
     const body = JSON.stringify({ consoleLog, netLog }, null, 1);
     try{ writeFileSync("signout-signup-trace.json", body); }catch(e){}
     try{ await testInfo.attach("signout-signup-trace", { body, contentType: "application/json" }); }catch(e){}
