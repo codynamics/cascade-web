@@ -154,11 +154,12 @@ test("S4 (first half): an edit on context A reaches context B on reload", async 
     // CAS-1425: the CAS-1344 one-agent cutover removed the rename flow (Agents-screen Edit -> hub pencil). The
     // edit is now made on the Taste screen. CAS-1594: Taste no longer has a row tick, so the edit is Drama's
     // Cinema alert chip (oaToggleAlert -> saveCascades()), which must reach the server and then context B.
+    // CAS-2136: CAS-2104 lists a genre row only when it is on in one of the member's own lists (onboarding leaves
+    // it on Action alone), and freezes that listing (oaScreenOrder, oaScreenUnused) the moment Taste opens, so open
+    // every own list to every genre BEFORE opening Taste or Drama sits in 'Genres in none of your lists'.
+    await pageA.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); invalidateComputeCaches(); });
     await openAgentsScreenFromNav(pageA);
     await expect(pageA.locator("#agentsScreen")).toHaveClass(/open/);
-    // CAS-2136: CAS-2104 lists a genre row only when it is on in one of the member's own lists (onboarding leaves
-    // it on Action alone), so open every own list to every genre first or Drama sits in 'Genres in none of your lists'.
-    await pageA.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); render(); });
     const readCinema = (pg, id) => pg.evaluate((agentId) => { const c = cascades.find(x => x.id === agentId); return !!(c && c.styles && c.styles.Drama && c.styles.Drama.al && c.styles.Drama.al.cinema); }, id);
     const before = await readCinema(pageA, seededAgent.id);
     const want = !before;
@@ -680,11 +681,10 @@ test("S15: a Taste score-adjustment step saves to the server and survives a relo
   await signInFromSplash(page, email);
   await settleListing(page);
 
+  // CAS-2136: Taste freezes its listing when it opens, so open every own list to every genre BEFORE opening it.
+  await page.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); invalidateComputeCaches(); });
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
-  // CAS-2136: CAS-2104 lists a genre row only when it is on in one of the member's own lists (onboarding leaves
-  // it on Action alone), so open every own list to every genre first or Drama sits in 'Genres in none of your lists'.
-  await page.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); render(); });
   const row = page.locator('.oarow[data-style="Drama"]');
   await row.locator(".oarowleft").click();
   // CAS-2125: only rated or hand-set sub-genre rows are listed; a fresh account's steps sit behind "Show the others".

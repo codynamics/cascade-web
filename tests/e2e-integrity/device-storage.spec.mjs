@@ -47,11 +47,10 @@ test("AC1: sign in, edit an agent, mark a film Watched, switch a service, open A
 
   // Edit the agent through the real Agent screen (CAS-1425: the rename flow went with the CAS-1344 one-agent
   // cutover) — CAS-1594: toggling a genre's Cinema alert chip is an edit that commits through saveCascades().
+  // CAS-2136: Taste freezes its listing when it opens, so open every own list to every genre BEFORE opening it.
+  await page.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); invalidateComputeCaches(); });
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
-  // CAS-2136: CAS-2104 lists a genre row only when it is on in one of the member's own lists (onboarding leaves
-  // it on Action alone), so open every own list to every genre first or Drama sits in 'Genres in none of your lists'.
-  await page.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); render(); });
   await page.locator('.oarow[data-style="Drama"] .oarowleft').click();
   await page.locator('.oarow[data-style="Drama"] .oachip', { hasText: "Cinema" }).click();
 
