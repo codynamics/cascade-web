@@ -2590,10 +2590,11 @@ test("CAS-1400: mood sheet Genre|Keyword tabs — one-line rows, aligned filter 
       styles: { Action:{ bar:60, al }, Drama:{ bar:65, al }, Comedy:{ bar:70, al } } });
     saveCascades();
     setActive(cascades[0].id);
-    watchMoods = [];
-    watchMoodSel = "releases";
+    // CAS-2107: Cinema releases is a feed whose sheet has no genre rows or "how it finds films", so open an own list.
+    watchMoods = [...oamMoodsListReal().map(m => ({ ...m })), { ...oamMoodDefaultFields(), id: "extra", name: "Extra" }];
+    watchMoodSel = "extra";
     render();
-    window.openOamMoodSheetFor("releases");
+    window.openOamMoodSheetFor("extra");
   });
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
 
