@@ -156,6 +156,9 @@ test("S4 (first half): an edit on context A reaches context B on reload", async 
     // Cinema alert chip (oaToggleAlert -> saveCascades()), which must reach the server and then context B.
     await openAgentsScreenFromNav(pageA);
     await expect(pageA.locator("#agentsScreen")).toHaveClass(/open/);
+    // CAS-2136: CAS-2104 lists a genre row only when it is on in one of the member's own lists (onboarding leaves
+    // it on Action alone), so open every own list to every genre first or Drama sits in 'Genres in none of your lists'.
+    await pageA.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); render(); });
     const readCinema = (pg, id) => pg.evaluate((agentId) => { const c = cascades.find(x => x.id === agentId); return !!(c && c.styles && c.styles.Drama && c.styles.Drama.al && c.styles.Drama.al.cinema); }, id);
     const before = await readCinema(pageA, seededAgent.id);
     const want = !before;
@@ -679,8 +682,14 @@ test("S15: a Taste score-adjustment step saves to the server and survives a relo
 
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
+  // CAS-2136: CAS-2104 lists a genre row only when it is on in one of the member's own lists (onboarding leaves
+  // it on Action alone), so open every own list to every genre first or Drama sits in 'Genres in none of your lists'.
+  await page.evaluate(() => { oaOwnLists().forEach(m => { m.styles = []; }); saveCascades(); render(); });
   const row = page.locator('.oarow[data-style="Drama"]');
   await row.locator(".oarowleft").click();
+  // CAS-2125: only rated or hand-set sub-genre rows are listed; a fresh account's steps sit behind "Show the others".
+  const showAll = row.locator(".oacshowall");
+  if(await showAll.count()) await showAll.click();
   const step = row.locator('.oacstep[data-step="-10"]').first();
   await expect(step).toBeVisible();
   const key = await step.getAttribute("data-key");
