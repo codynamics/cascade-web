@@ -329,7 +329,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // CAS-1338: oneScoreBoxHTML/oneScoreTextHTML are the v2 agent's single score box (collapsed card) and
   // its expanded-card sentence companion — exported so a test can assert their markup directly, the same
   // convention matchBadgeHTML/publicLozengeHTML above use.
-  oneScoreBoxHTML, oneScoreTextHTML,
+  oneScoreBoxHTML, oneScoreTextHTML, oneProvenanceHTML, oamListRoleHTML,
   // CAS-1339: the Agent screen's own pure building blocks — row order, per-style film counts, the score-
   // strip fill rule, and each section's render (row/open-body/suggestion/alerts) — exported so a test can
   // assert each directly, the same convention oneScoreBoxHTML above uses. The wire mutators (toggle/drag/

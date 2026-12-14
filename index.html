@@ -4759,6 +4759,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .moodchip:focus-visible,.moodadd:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* CAS-1296: the divider after the pinned Releases chip — .moodrow's own gap:6px already gives it the 6px
      margin on each side the spec calls for. */
+  .listrole{margin:6px 2px 8px;font-size:13px;line-height:1.4;color:#a9a4e0}
+  .listrole b{color:#f2f4fa;font-weight:700}
+  .mrow.r-prov{flex:0 0 100%;font-size:13px;font-weight:700;line-height:1.3}
+  .mrow.r-prov.up{color:#5fd69a}
+  .mrow.r-prov.down{color:#f0b24a}
   .mooddivider{flex:none;width:2px;height:26px;border-radius:1px;background:#5b6475}
   /* the collapsed bar: one slim row in place of the stages and moods, toggled only by a tap (CAS-1283) */
   #wtMini{display:none}
@@ -8311,10 +8316,29 @@ function oneScoreBoxHTML(m){
   const adj = value - pub;
   const dir = adj > 0 ? "up" : adj < 0 ? "down" : "";
   const band = value>=85 ? "hi" : value>=70 ? "mid" : "lo";
-  const label = adj > 0 ? `▲${adj}` : adj < 0 ? `▼${-adj}` : "SCORE";
+  // CAS-2105: the direction/amount now reads on the card's provenance line (oneProvenanceHTML); the box itself says SCORE.
+  const label = "SCORE";
   const ghost = dir ? `<span class="qghost"></span>` : "";
   const title = adj ? `Public ${pub}, ${adj>0?"+":""}${adj} from your ratings` : `Public ${pub}`;
   return `<span class="qone ${dir}" title="${escA(title)}">${ghost}<span class="qpub ${band}"><b>${value}</b><small>${label}</small></span></span>`;
+}
+// CAS-2105: "▲N from your taste · public score P" (green) / "▼N …" (amber) under the People/Critics row, only
+// when the shown score differs from the public one. value-pub is the rounded DISPLAYED difference, as in oneScoreBoxHTML.
+function signedInOne(){
+  return !!(window.CascadePersistence && window.CascadePersistence.accountActive() && oneAgentCriteria());
+}
+function oneProvenanceHTML(m){
+  const {value, public:pub} = oneScoreParts(m);
+  if(value === -1) return "";
+  const adj = value - pub;
+  if(!adj) return "";
+  return `<div class="mrow r-prov ${adj>0?"up":"down"}">${adj>0?"▲":"▼"}${Math.abs(adj)} from your taste · public score ${pub}</div>`;
+}
+// CAS-2105: the one-line role of the selected list, under the list chips on Watch.
+function oamListRoleHTML(id){
+  if(id==="releases") return `<b>Everything new in cinemas.</b>`;
+  if(id==="train") return `<b>Films Cascade would most like your rating on.</b> Seen one? Rate it — the list changes as Cascade learns.`;
+  return `<b>Your best unwatched films.</b> Rate one you've seen and the next takes its place.`;
 }
 // CAS-1338 §7: the open card's companion to oneScoreBoxHTML — the box itself hides on expand, and this
 // spells the same oneScoreParts(m) out as a sentence listing every style-combination part behind the
@@ -10081,7 +10105,7 @@ function cardTopHTML(m, inWatch=false){
       <div class="metaline">${(m.genres||[]).length ? `<span class="metagenres">${oamMetaGenresHTML(m, inWatch && oneAgentC)}</span>`+cult : cult.replace(/^ · /,"")}</div>
       ${syn}
       <div class="mrow r-money">${moneyRowHTML(m)}</div>
-      <div class="mrow r-scores">${scoresRowHTML(m)}${rowScore}${oscMarkHTML(m)}${condensedBadgeHTML(m)}${attributionHTML(m, inWatch)}</div>
+      <div class="mrow r-scores">${scoresRowHTML(m)}${rowScore}${oneAgentC ? oneProvenanceHTML(m) : ""}${oscMarkHTML(m)}${condensedBadgeHTML(m)}${attributionHTML(m, inWatch)}</div>
       <!-- CAS-686: condensed-card-only — shown instead of r-scores when this film gets the "cinfo" class
            on .card. Hidden everywhere else, including the expanded card and the invite/film page, by the
            base .r-cinfo{display:none}. -->
@@ -10150,7 +10174,9 @@ function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false}={}){
   // .mrow.r-cinfo, a different flex row (badge + Budget + Gross) — see denseCinfo just below for when THAT
   // row wraps and needs its own taller placeholder; the two classes are mutually exclusive since a card is
   // never both (cinfoCard is the gate on each).
-  const denseScores = !!badge && !cinfoCard;
+  // CAS-2105: the provenance line is a full-width item on the same row, so it wraps it like a badge does.
+  const hasProv = !!(signedInOne() && oneProvenanceHTML(m));
+  const denseScores = (!!badge || hasProv) && !cinfoCard;
   // CAS-1214: .mrow.r-cinfo wraps to two lines when it holds all three possible items — badge, Budget and
   // Gross (Budget alone is always there; see moneyRowHTML/budgetCell) — the combination CAS-1036's original
   // "r-cinfo never wraps" assumption missed (true for badge+Budget alone, false once Gross joins them: qa
@@ -11818,7 +11844,7 @@ function renderWatchTop(){
   // CAS-1413: a re-render that keeps the same selected mood (focus/visibility reconcile, prefs poll) must not
   // move the row — only a changed selection brings the selected chip into view.
   const prevSel=prevRow ? prevRow.dataset.sel : null;
-  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${stageHTML}`;
+  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? `<p class="listrole" id="listRole">${oamListRoleHTML(watchMoodSel)}</p>` : ""}${stageHTML}`;
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();
