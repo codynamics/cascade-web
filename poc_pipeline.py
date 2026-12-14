@@ -2137,6 +2137,18 @@ def revalidate_stale_upcoming(candidates: dict, today: datetime.date) -> int:
     Returns the number of candidates corrected."""
     fixed = 0
     for c in candidates.values():
+        # CAS-2112: the mirror case — a lone, estimated `in_cinema` with no offer, no confirmed on-screen
+        # sighting and NO cinema_date (TMDB withdrew/moved the AU opening after the window was stamped) has
+        # nothing left to stand on; test_a_cinema_window_stays_inside_its_run needs a dated run. Re-read it.
+        if (c.get("status") == ["in_cinema"] and not c.get("cinema_date") and not c.get("offers")
+                and not c.get("on_screen")):
+            window = _offerless_window(None, today, _record_year(c), c.get("release_dates"))
+            c["status"] = [window]
+            c["availability_confidence"] = "estimated"
+            c["availability_source"] = "tmdb_date"
+            c.pop("pending_downgrade", None)
+            fixed += 1
+            continue
         if c.get("status") != ["upcoming"]:
             continue
         window = _offerless_window(c.get("cinema_date"), today, _record_year(c), c.get("release_dates"))

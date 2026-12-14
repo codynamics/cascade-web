@@ -17582,7 +17582,7 @@
       "poll_tier": "active",
       "offers": [],
       "status": [
-        "in_cinema"
+        "upcoming"
       ],
       "availability_confidence": "estimated",
       "availability_source": "tmdb_providers",
