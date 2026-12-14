@@ -173,3 +173,13 @@
     - "at 40% or more the box is not shown"
   refs:
     - tests/e2e/CAS-2148.spec.mjs
+- id: TASTE-CAS2149
+  part: A
+  title: "Taste genres (CAS-2149): only By-genre lists with genres picked count"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "with Me{Action favourite} and a Stan service list with no genres, Taste lists only Action; Horror sits in 'Genres in none of your lists' and the knows-you card has no Horror bar"
+  refs:
+    - tests/e2e/CAS-2149.spec.mjs

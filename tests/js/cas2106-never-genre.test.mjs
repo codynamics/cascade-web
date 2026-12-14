@@ -35,11 +35,14 @@ test("CAS-2106: a Never genre switches off alerts for its films", () => {
 
 test("CAS-2106: genresNeverClearUsed drops a Never that an own list now switches on", () => {
   withAgent({ Horror: { bar: 0, al: {} } }, () => {
+    // CAS-2149: a genre counts as used only when a By-genre list explicitly picks it.
+    E.watchMoods.push({ v2:true, id:"cas2106l", name:"L", handOnly:false, watched:false, cinemaOnly:false, styles:["Horror"], favs:[], svc:null, people:"" });
     const used = E.oaUsedGenres();
     assert.ok(used.size > 0, "fixture: at least one genre is on in an own list");
     const g = [...used][0];
     E.genresNever.add(g);
     E.genresNeverClearUsed();
     assert.equal(E.genreIsNever(g), false);
+    E.watchMoods.pop();
   });
 });

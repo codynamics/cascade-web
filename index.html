@@ -21592,10 +21592,18 @@ function oaOwnLists(){
   return oamMoodsListReal().filter(m=>m && !oamMoodIsReleases(m) && oamMoodFind(m)==="genre");
 }
 // Per genre: the own lists with it as a Favourite, as Include, and how many own lists have it off.
+// CAS-2149: the one rule for "your lists use this genre": a By-genre member list (oaOwnLists) with the genre
+// explicitly picked (Include or Favourite). Empty styles means "every genre" for what the list SHOWS, but uses
+// no genre for taste.
+function oaListGenreState(m, c, g){
+  const st=oamMoodGenreState(m, c, g);
+  if(st==="incl" && !(m && m.styles && m.styles.length)) return "off";
+  return st;
+}
 function oaGenreLists(c, g){
   const fav=[], incl=[]; let off=0;
   oaOwnLists().forEach(m=>{
-    const st=oamMoodGenreState(m, c, g);
+    const st=oaListGenreState(m, c, g);
     if(st==="fav") fav.push(m); else if(st==="incl") incl.push(m); else off++;
   });
   return {fav, incl, off};
@@ -21603,7 +21611,7 @@ function oaGenreLists(c, g){
 function oaUsedGenres(c){
   c = c || oneAgentCriteria();
   const used=new Set();
-  oaOwnLists().forEach(m=>{ ALL_GENRES.forEach(g=>{ if(oamMoodGenreState(m, c, g)!=="off") used.add(g); }); });
+  oaOwnLists().forEach(m=>{ ALL_GENRES.forEach(g=>{ if(oaListGenreState(m, c, g)!=="off") used.add(g); }); });
   return used;
 }
 // CAS-2106: a genre switched on in any own list is no longer "never watch" — drop its Never (and sync it).

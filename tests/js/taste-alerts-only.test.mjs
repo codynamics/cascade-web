@@ -114,7 +114,7 @@ test("CAS-2104: genres off in every OWN list collapse into 'Genres in none of yo
       assert.ok(html.includes("Genres in none of your lists") && html.includes((E.ALL_GENRES.length - 1) + " genres"), "group title with count");
       assert.ok(!html.includes('data-style="Horror"'), "collapsed: no grouped rows in the DOM");
     });
-    me.styles = [];   // every genre on again
+    me.styles = [...E.ALL_GENRES];   // every genre on again (CAS-2149: explicitly)
     withCascades([oneAgent({ styles: {} })], () => {
       assert.ok(!renderScreen(E.cascades[0]).includes("Genres in none of your lists"), "N = 0: group not rendered");
     });

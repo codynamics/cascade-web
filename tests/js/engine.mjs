@@ -959,7 +959,7 @@ export function loadEngine({ htmlPath = path.join(ROOT, "index.html"), localStor
   // a fixture account needs one list. Default: "Me", every genre Include, no Favourites. A test that wants other
   // lists replaces api.watchMoods's contents.
   api.watchMoods.push(...api.oamMoodsListReal(), { v2:true, id:"me", name:"Me", handOnly:false, watched:false, cinemaOnly:false,
-    styles:[], favs:[], topShare:null, ages:[], awards:"any", years:0, show:"all", sort:"score", in:[], out:[], svc:null, people:"" });
+    styles:[...api.ALL_GENRES], favs:[], topShare:null, ages:[], awards:"any", years:0, show:"all", sort:"score", in:[], out:[], svc:null, people:"" });
   return api;
 }
 
