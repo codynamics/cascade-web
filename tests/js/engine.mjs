@@ -317,6 +317,8 @@ if(typeof window.CascadeAuth === "undefined"){
   // can drive each directly against a fixture criteria object, the same convention youScore above uses.
   // oneComboAdj (the per-combo learned number, with no override applied) is exported alongside them so a
   // CAS-1340 test can pin a fixture's learned value directly rather than only through oneScoreParts' blend.
+  // CAS-2106: Never genres.
+  genresNever, genreIsNever, filmHasNeverGenre, genresNeverClearUsed,
   oneScore, oneScoreParts, barAdvice, oneTopPct, oneAgentAlerts, oneComboAdj, mainOtherCombos,
   // CAS-1351: oneBarForTopPct is oneTopPct's own inverse (a share picked on the setup/Agent/slider screens
   // back to the score it stores) — exported alongside oneTopPct so a test can assert the round-trip directly.

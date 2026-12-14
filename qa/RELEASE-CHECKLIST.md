@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-277 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+278 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -228,6 +228,11 @@
   - a genre with alerts off shows no bell and no alert text; with alerts on, the bell badge shows
   - a collapsed and an opened genre header have the same background, radius and outline
   - in an opened genre sub-genres run suggestion, rated, then behind Show the others (N)
+- [ ] **TASTE-CAS2106** Never genres (CAS-2106): Maybe | Never in Genres in none of your lists, left out of Cinema releases, alerts and suggestions _(browser, auto)_
+  - each genre in Genres in none of your lists has a Maybe | Never switch, default Maybe, with the helper line about Cinema releases, alerts and how well Cascade knows you
+  - setting Horror to Never removes every film with Horror from Cinema releases; Database search still finds Horror films
+  - switching Horror on in a list clears its Never and it moves out of the group
+  - Never survives reload and a sign-in on a second device
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_

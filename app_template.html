@@ -3685,6 +3685,13 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oaunusedt b{font-size:14px;font-weight:600}
   .oaunusedt i{font-style:normal;font-size:12px;opacity:.7}
   .oaunused.open .oachev::before{transform:translateY(2px) rotate(-135deg)}
+  .oanevernote{margin:0 0 6px;font-size:13px;opacity:.75}
+  .oanever{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.1)}
+  .oanevername{font-size:16px}
+  .oaneverseg{display:inline-flex;border:1px solid rgba(255,255,255,.22);border-radius:999px;overflow:hidden}
+  .oaneverseg button{background:none;border:0;color:var(--faint);font:inherit;font-weight:600;padding:7px 14px;cursor:pointer}
+  .oaneverseg button.on{background:rgba(255,255,255,.12);color:#fff}
+  .oaneverseg button.oanvnever.on{background:rgba(240,80,80,.18);color:#ff8a8a}
   /* CAS-2104: one card style for every genre row, open or closed — only the chevron flips. */
   .oarow{background:rgba(124,92,255,.08);border:0;border-radius:12px;margin:0 0 8px;padding:0;box-shadow:inset 0 0 0 1px rgba(124,92,255,.45)}
   .oarow .oarowwrap{border-radius:11px}
@@ -6833,6 +6840,20 @@ const starredUnion = () => { const u=new Set(); Object.keys(starredBy).forEach(k
 const starsPatch = () => ({ starredBy: starredByJSON(), starred: starredUnion() });
 function saveStarred(){
   if(window.CascadePersistence && window.CascadePersistence.accountActive()) pushViewFields(starsPatch());
+}
+// CAS-2106: genres the member will never watch — account-wide, view.genresNever = [genre,...]. A film carrying
+// any of them is left out of Cinema releases, alerts, suggestions and the knows-you score; Database search still
+// finds it. Nothing is kept on the device.
+const genresNever = new Set();
+const genreIsNever = g => genresNever.has(g);
+const filmHasNeverGenre = m => !!m && genresNever.size>0 && (m.genres||[]).some(g=>genresNever.has(g));
+function saveGenresNever(){
+  if(window.CascadePersistence && window.CascadePersistence.accountActive()) pushViewField("genresNever", [...genresNever].sort());
+}
+function genresNeverAdoptView(v){
+  if(!Array.isArray(v.genresNever)) return;
+  genresNever.clear();
+  v.genresNever.forEach(g=>{ if(typeof g==="string") genresNever.add(g); });
 }
 // Deleting a list deletes its stars; returns the patch so the caller writes it in the same save as "moods".
 function starsDropList(listId){ delete starredBy[listId]; return starsPatch(); }
@@ -13834,7 +13855,7 @@ function tasteRecs(){
   // CAS-1594: recommendations are for sub-genres only; a genre whose only advice was a bar change has none.
   // CAS-2104: suggestions in genres that are in none of the member's own lists are ignored everywhere.
   const used = oaUsedGenres();
-  const out = Object.keys(byStyle).filter(style => used.has(style)).map(style => ({style, keys: byStyle[style]}));
+  const out = Object.keys(byStyle).filter(style => used.has(style) && !genreIsNever(style)).map(style => ({style, keys: byStyle[style]}));
   const mag = r => r.keys.reduce((a,k) => a + Math.abs(k.to - k.from), 0);
   out.sort((a,b) => mag(b) - mag(a));
   return out;
@@ -13915,6 +13936,7 @@ function oneBarForTopPctUncached(style, pct){
 function oneAgentAlerts(m, window){
   const c = oneAgentCriteria();
   if(!c) return false;
+  if(filmHasNeverGenre(m)) return false;   // CAS-2106
   // CAS-2016: ANY of the film's genres with the window switched on alerts — not just its first genre.
   const styles = c.styles||{};
   return (m.genres||[]).some(g => { const s = styles[g]; return !!(s && s.al && s.al[window]); });
@@ -13927,6 +13949,7 @@ function oneAgentAlerts(m, window){
 function matchesCriteriaOneAgent(m,c,ignoreBlocked){
   if(c.excludeBlocked!==false && !ignoreBlocked && blocked.has(m.tmdb_id)) return false;
   if(c.excludeWatched!==false && watched.has(m.tmdb_id)) return false;
+  if(filmHasNeverGenre(m)) return false;   // CAS-2106
   const ps=primaryStatus(m);
   if(c.myServices!==false && (prefs.on || scopeOf(c)[ps]) && !matchesServices(m, ps)) return false;
   const {main, keys} = mainOtherCombos(m);
@@ -21489,6 +21512,20 @@ function oaUsedGenres(c){
   oaOwnLists().forEach(m=>{ ALL_GENRES.forEach(g=>{ if(oamMoodGenreState(m, c, g)!=="off") used.add(g); }); });
   return used;
 }
+// CAS-2106: a genre switched on in any own list is no longer "never watch" — drop its Never (and sync it).
+function genresNeverClearUsed(){
+  if(!genresNever.size) return;
+  const used=oaUsedGenres();
+  let changed=false;
+  [...genresNever].forEach(g=>{ if(used.has(g)){ genresNever.delete(g); changed=true; } });
+  if(changed) saveGenresNever();
+}
+window.oaSetNever=(g,on)=>{
+  if(on) genresNever.add(g); else genresNever.delete(g);
+  saveGenresNever();
+  watchSettledNavKey=null;
+  renderAgentsScreen();
+};
 function oaComputeUnused(c){
   const used=oaUsedGenres(c);
   return new Set(ALL_GENRES.filter(g=>!used.has(g)));
@@ -21638,7 +21675,15 @@ function renderOneAgentScreen(c){
         <span class="oaunusedt"><b>Genres in none of your lists</b><i>${unusedOrder.length} genre${unusedOrder.length===1?"":"s"}. Turn one on in a list and it moves up.</i></span>
         <span class="oachev" aria-hidden="true"></span>
       </button>
-      ${oaUnusedOpen?`<div class="oalist" role="list" aria-label="Genres not in any of your lists">${unusedOrder.map(rowOf).join("")}</div>`:""}
+      ${oaUnusedOpen?`<p class="oanevernote">Set one to Never and Cascade leaves it out everywhere — Cinema releases, alerts and how well Cascade knows you.</p>
+        <div class="oalist" role="list" aria-label="Genres not in any of your lists">${unusedOrder.map(g=>{
+          const nv=genreIsNever(g), nm=oneAgentShortName(g);
+          return `<div role="listitem" class="oanever" data-style="${escA(g)}"><span class="oanevername">${esc(nm)}</span>
+            <span class="oaneverseg" role="group" aria-label="${escA(nm)}">
+              <button type="button" class="oanvmaybe${nv?"":" on"}" aria-pressed="${!nv}" onclick="oaSetNever('${escA(g)}',false)">Maybe</button>
+              <button type="button" class="oanvnever${nv?" on":""}" aria-pressed="${nv}" onclick="oaSetNever('${escA(g)}',true)">Never</button>
+            </span></div>`;
+        }).join("")}</div>`:""}
     </div>`;
   const title = "Your taste";   // CAS-1480: the screen heading (was the agent's own name, CAS-1352)
   $("agentsBody").innerHTML=`
@@ -22276,7 +22321,7 @@ function filmInOneAgentMood(m, mood, c){
   // rule branch below (ordinary moods, Releases and Starred alike).
   const svc=oamMoodEffectiveSvc(mood);
   if(svc && !filmIncludedOnService(m, svc)) return false;
-  if(mood.id==="releases") return oamFilmMeetsReleasesRules(m, mood, c);
+  if(mood.id==="releases") return !filmHasNeverGenre(m) && oamFilmMeetsReleasesRules(m, mood, c);   // CAS-2106
   if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
   return oamFilmMeetsMoodRules(m, mood, c);
 }
@@ -22817,6 +22862,7 @@ window.oamSaveMoodFromSheet=()=>{
   const list=oamMoodsListReal();
   const idx=list.findIndex(m=>m.id===mood.id);
   watchMoods = idx>=0 ? list.map((m,i)=>i===idx?mood:m) : [...list, mood];
+  genresNeverClearUsed();   // CAS-2106: switching a Never genre on in a list clears its Never
   const selectionChanged = watchMoodSel!==mood.id;
   watchMoodSel=mood.id;
   applyMoodToState(mood);
@@ -30557,6 +30603,7 @@ function acctFetchKeepalive(init){
     for(const k in watchMineOnly) watchMineOnly[k]=true;
     tutorialSeenFlag=false;
     tourV2SeenFlag=false;
+    genresNever.clear();   // CAS-2106
     Object.keys(starredBy).forEach(k=>delete starredBy[k]);   // Lee, 27 Nov 2026: the next account must not inherit this one's stars
     tutSeenMap={};   // CAS-1534
     rnudgeMap={rem:0, taste:""}; rnudgeVisit=null; rnudgeVisitGone=false;   // CAS-1566
@@ -31840,6 +31887,7 @@ function acctFetchKeepalive(init){
       // saved) array is left alone, same "no answer yet" rule as every other field here (CAS-775).
       // CAS-2086: stars are per list — see starsAdoptView. The legacy upgrade is in memory and rides the next real
       // view write (a load must never write — CAS-1218/1243).
+      genresNeverAdoptView(v);   // CAS-2106
       if(starsAdoptView(v)) moodsProvisionPending={...(moodsProvisionPending||{}), moods:watchMoods.map(m=>({...m})), ...starsPatch()};
       findSearchSaved = typeof v.findQ==="string" ? v.findQ : "";   // Lee, 2026-11-17: Database search, per login
       // CAS-1960: once the landing step has run, the saved view never moves the selection (only the person's own

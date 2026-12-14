@@ -99,3 +99,17 @@
   refs:
     - tests/e2e/CAS-2104.spec.mjs
     - tests/js/cas-2104-taste-redesign.test.mjs
+- id: TASTE-CAS2106
+  part: A
+  title: "Never genres (CAS-2106): Maybe | Never in Genres in none of your lists, left out of Cinema releases, alerts and suggestions"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "each genre in Genres in none of your lists has a Maybe | Never switch, default Maybe, with the helper line about Cinema releases, alerts and how well Cascade knows you"
+    - "setting Horror to Never removes every film with Horror from Cinema releases; Database search still finds Horror films"
+    - "switching Horror on in a list clears its Never and it moves out of the group"
+    - "Never survives reload and a sign-in on a second device"
+  refs:
+    - tests/e2e/CAS-2106.spec.mjs
+    - tests/js/cas2106-never-genre.test.mjs

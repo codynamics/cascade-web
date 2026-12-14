@@ -41,9 +41,9 @@ test("CAS-2104 AC1+AC2: only own-list genres are listed, Favourites first, then 
   await expect(page.locator('#oaList .oarow[data-style="Horror"]')).toHaveCount(0);
   const grp = page.locator("#oaUnused");
   await expect(grp).toContainText("Genres in none of your lists");
-  await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(0);   // collapsed
+  await expect(grp.locator('.oanever[data-style="Horror"]')).toHaveCount(0);   // collapsed
   await grp.locator(".oaunusedhd").click();
-  await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(1);
+  await expect(grp.locator('.oanever[data-style="Horror"]')).toHaveCount(1);   // CAS-2106: Maybe | Never rows
 });
 
 test("CAS-2104 AC3: no alert text anywhere; the bell exists only where alerts are on", async ({ page }) => {

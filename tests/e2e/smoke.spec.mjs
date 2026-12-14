@@ -2899,11 +2899,11 @@ test("CAS-2088: Taste groups genres switched off in every list, collapsed until 
   await expect(page.locator('#oaList .oarow[data-style="Horror"]')).toHaveCount(0);
   const grp = page.locator("#oaUnused");
   await expect(grp).toContainText("Genres in none of your lists");   // CAS-2104
-  await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(0);   // collapsed
+  await expect(grp.locator('.oanever[data-style="Horror"]')).toHaveCount(0);   // collapsed
   await grp.locator(".oaunusedhd").click();
-  await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(1);
+  await expect(grp.locator('.oanever[data-style="Horror"]')).toHaveCount(1);
   await grp.locator(".oaunusedhd").click();
-  await expect(grp.locator('.oarow[data-style="Horror"]')).toHaveCount(0);
+  await expect(grp.locator('.oanever[data-style="Horror"]')).toHaveCount(0);
 
   // Horror back on in one list: reopening Taste lists it among the main rows.
   await page.evaluate(() => { closeAgentsScreen(); const m = watchMoods.find(x => x && x.id !== "releases"); m.styles = [...ALL_GENRES]; });
