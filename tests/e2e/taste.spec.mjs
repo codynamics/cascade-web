@@ -102,6 +102,11 @@ test("CAS-1551 taste: a genre's alert can be turned off and on, and each state s
  * Returns the seeded combo, a probe film (same combo, no verdict) and its score before anything was seeded. */
 async function seedVerdicts(page){
   return page.evaluate(() => {
+    // CAS-2126: CAS-2104 ignores suggestions in genres that are in none of the member's own lists, and onboarding
+    // leaves the list on Action alone, so open every own list to every genre before seeding.
+    oaOwnLists().forEach(m => { m.styles = []; });
+    saveCascades();
+    invalidateComputeCaches();
     const byCombo = {};
     MOVIES.forEach(m => { mainOtherCombos(m).keys.forEach(k => { (byCombo[k.key] = byCombo[k.key] || []).push(m); }); });
     const free = list => list.filter(m => !opinionOf(m.tmdb_id) && cascadeScore(m) >= 0);
