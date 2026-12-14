@@ -53,6 +53,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIRSTDAYS_DIR = ROOT / "qa" / "firstdays"
 _SHIM = Path(__file__).resolve().parent / "firstdays_shim.mjs"
 DAYS = range(0, 11)
+DAY_LIMIT_S = 480   # CAS-2140: a day normally takes ~2-3 min (four accounts); past this it is stalled and fails by number
 NO_FILM = "0"   # purge_journey_state(movie_id=...) with a film id that exists nowhere: keeps Watched / Not for me rows
 
 
@@ -134,8 +135,33 @@ def _kinds(batches, kind):
     return [b for b in batches if b.get("kind") == kind]
 
 
+class DayStalled(Exception):
+    pass
+
+
+@contextlib.contextmanager
+def _day_watchdog(day: int, limit: int):
+    """CAS-2140: fail a stalled simulated day by its number instead of letting it eat the whole step. Uses SIGALRM
+    (CI is Linux); where it is missing (Windows) there is no watchdog and the step cap still applies."""
+    import signal
+    if not hasattr(signal, "SIGALRM") or limit <= 0:
+        yield
+        return
+
+    def _fire(signum, frame):
+        raise DayStalled(f"day {day} still running after {limit}s")
+    old = signal.signal(signal.SIGALRM, _fire)
+    signal.alarm(limit)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+
+
 def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: bool = False, out=print,
-                  clock=None, expectations_dir=FIRSTDAYS_DIR, banner_fn=app_banner, seed_ratings=None) -> int:
+                  clock=None, expectations_dir=FIRSTDAYS_DIR, banner_fn=app_banner, seed_ratings=None,
+                  day_limit=DAY_LIMIT_S) -> int:
     """Days 0..10 for each account. `set_created_at(uid, iso)` moves an account's creation time (the real one
     writes auth.users; tests pass the in-memory store's). Returns 0 (all PASS), 1 (any FAIL) or 2 (SETUP FAIL).
 
@@ -173,71 +199,77 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
         today_movies = load_catalogue_file(cat_path)
         with patch:
             for day in DAYS:
-                day_started = time.monotonic()
-                now = now_fn()
-                created = created_at_for_day(day, now)
-                for k, uid in accounts.items():
-                    set_created_at(uid, created.isoformat())
-                banners = banner_fn([{"key": specs[k].get("tutorial_banner_key", "moods"),
-                                      "createdAt": created.isoformat(),
-                                      "now": int((created + _dt.timedelta(days=day)).timestamp() * 1000)}
-                                     for k in accounts])
-                for (k, uid), banner in zip(accounts.items(), banners):
-                    exp = specs[k]["days"][str(day)]
-                    cfg = specs[k].get("seed_ratings")
-                    if cfg and day == cfg.get("by_day") and k not in owed:
-                        if seed_ratings is None:
-                            print(f"SKIP firstdays seed_ratings for {k} on day {day} (no fixture hook: the taste line is not checked)")
-                        else:
-                            restores.append(seed_ratings(k, uid, cfg))
-                            owed[k] = True
-                    seen = set(_ledger(store, uid))
-                    batches_before = store.fetch_alert_batches(uid)
-                    sends.reset()
-                    if exp.get("run", True):
-                        _run_engine_find(jstore, cat_path, cat_path, run_date, uid, held)
-                        stamp = now_fn()
-                        with contextlib.redirect_stdout(io.StringIO()):
-                            push_phase(jstore, stamp, target_user=uid, **({} if send else {"send": sends.push}))
-                            email_phase(jstore, today_movies, stamp, target_user=uid,
-                                        **({} if send else {"send": sends.mail}))
-                    new_rows = [r for i, r in _ledger(store, uid).items() if i not in seen]
-                    batches = store.fetch_alert_batches(uid)
-                    if send:
-                        pushes = sum(1 for r in new_rows if r.get("pushed_at"))
-                        mails = sum(1 for r in new_rows if r.get("emailed_at"))
-                    else:
-                        pushes = len([p for p in sends.pushes if p[0] == uid])
-                        mails = len([m for m in sends.mails if emails.get(m[0]) == uid])
-                    recap_due = exp.get("run", True) and (
-                        recap_mod._sydney_day(now) - recap_mod._sydney_day(created)).days == recap_mod.RECAP_DAY
-                    tip_due = exp.get("run", True) and (
-                        recap_mod._sydney_day(now) - recap_mod._sydney_day(created)).days in tips_mod.TIPS
-                    obs = {"banner": bool(banner), "send": send, "recap_due": bool(recap_due), "tip_due": bool(tip_due),
-                           "new_recap_batches": len(_kinds(batches, "recap")) - len(_kinds(batches_before, "recap")),
-                           "recap_rows": sum(1 for r in new_rows if r.get("moment") == recap_mod.RECAP_MOMENT),
-                           "new_rows": len(new_rows),
-                           "catchup_rows": sum(1 for r in new_rows if r.get("moment") == "catchup"),
-                           "new_batches": len(batches) - len(batches_before),
-                           "new_catchup_batches": len(_kinds(batches, "catchup")) - len(_kinds(batches_before, "catchup")),
-                           "total_catchup_batches": len(_kinds(batches, "catchup")),
-                           "pushes": pushes, "mails": mails,
-                           "taste_lines": None if send else len([e for e in sends.taste_lines if emails.get(e) == uid])}
-                    if k in owed and not send:
-                        # CAS-2002: the first email after seeding carries the line once; every later one does not
-                        # CAS-1756: a tip-only email (no alerts) never carries the taste line
-                        carrier = obs["mails"] and not obs["tip_due"]
-                        exp = dict(exp, taste_line=bool(owed[k] and carrier))
-                        if owed[k] and carrier:
-                            owed[k] = False
-                    problems = check_day(exp, obs)
-                    fails += bool(problems)
-                    out(f"{'FAIL' if problems else 'PASS'} firstdays account={k} day={day} "
-                        f"catchup={exp.get('catchup', 'none')} batches=+{obs['new_batches']} rows=+{obs['new_rows']} "
-                        f"catchup_films={obs['catchup_rows']} push={obs['pushes']} email={obs['mails']} "
-                        f"banner={obs['banner']}" + (" - " + "; ".join(problems) if problems else ""))
-                # CAS-2084: wall-clock per simulated day, so the next overrun is visible
-                print(f"TIME firstdays day={day} elapsed={time.monotonic() - day_started:.0f}s", flush=True)
+                try:
+                    with _day_watchdog(day, day_limit):
+                        day_started = time.monotonic()
+                        now = now_fn()
+                        created = created_at_for_day(day, now)
+                        for k, uid in accounts.items():
+                            set_created_at(uid, created.isoformat())
+                        banners = banner_fn([{"key": specs[k].get("tutorial_banner_key", "moods"),
+                                              "createdAt": created.isoformat(),
+                                              "now": int((created + _dt.timedelta(days=day)).timestamp() * 1000)}
+                                             for k in accounts])
+                        for (k, uid), banner in zip(accounts.items(), banners):
+                            exp = specs[k]["days"][str(day)]
+                            cfg = specs[k].get("seed_ratings")
+                            if cfg and day == cfg.get("by_day") and k not in owed:
+                                if seed_ratings is None:
+                                    print(f"SKIP firstdays seed_ratings for {k} on day {day} (no fixture hook: the taste line is not checked)")
+                                else:
+                                    restores.append(seed_ratings(k, uid, cfg))
+                                    owed[k] = True
+                            seen = set(_ledger(store, uid))
+                            batches_before = store.fetch_alert_batches(uid)
+                            sends.reset()
+                            if exp.get("run", True):
+                                _run_engine_find(jstore, cat_path, cat_path, run_date, uid, held)
+                                stamp = now_fn()
+                                with contextlib.redirect_stdout(io.StringIO()):
+                                    push_phase(jstore, stamp, target_user=uid, **({} if send else {"send": sends.push}))
+                                    email_phase(jstore, today_movies, stamp, target_user=uid,
+                                                **({} if send else {"send": sends.mail}))
+                            new_rows = [r for i, r in _ledger(store, uid).items() if i not in seen]
+                            batches = store.fetch_alert_batches(uid)
+                            if send:
+                                pushes = sum(1 for r in new_rows if r.get("pushed_at"))
+                                mails = sum(1 for r in new_rows if r.get("emailed_at"))
+                            else:
+                                pushes = len([p for p in sends.pushes if p[0] == uid])
+                                mails = len([m for m in sends.mails if emails.get(m[0]) == uid])
+                            recap_due = exp.get("run", True) and (
+                                recap_mod._sydney_day(now) - recap_mod._sydney_day(created)).days == recap_mod.RECAP_DAY
+                            tip_due = exp.get("run", True) and (
+                                recap_mod._sydney_day(now) - recap_mod._sydney_day(created)).days in tips_mod.TIPS
+                            obs = {"banner": bool(banner), "send": send, "recap_due": bool(recap_due), "tip_due": bool(tip_due),
+                                   "new_recap_batches": len(_kinds(batches, "recap")) - len(_kinds(batches_before, "recap")),
+                                   "recap_rows": sum(1 for r in new_rows if r.get("moment") == recap_mod.RECAP_MOMENT),
+                                   "new_rows": len(new_rows),
+                                   "catchup_rows": sum(1 for r in new_rows if r.get("moment") == "catchup"),
+                                   "new_batches": len(batches) - len(batches_before),
+                                   "new_catchup_batches": len(_kinds(batches, "catchup")) - len(_kinds(batches_before, "catchup")),
+                                   "total_catchup_batches": len(_kinds(batches, "catchup")),
+                                   "pushes": pushes, "mails": mails,
+                                   "taste_lines": None if send else len([e for e in sends.taste_lines if emails.get(e) == uid])}
+                            if k in owed and not send:
+                                # CAS-2002: the first email after seeding carries the line once; every later one does not
+                                # CAS-1756: a tip-only email (no alerts) never carries the taste line
+                                carrier = obs["mails"] and not obs["tip_due"]
+                                exp = dict(exp, taste_line=bool(owed[k] and carrier))
+                                if owed[k] and carrier:
+                                    owed[k] = False
+                            problems = check_day(exp, obs)
+                            fails += bool(problems)
+                            out(f"{'FAIL' if problems else 'PASS'} firstdays account={k} day={day} "
+                                f"catchup={exp.get('catchup', 'none')} batches=+{obs['new_batches']} rows=+{obs['new_rows']} "
+                                f"catchup_films={obs['catchup_rows']} push={obs['pushes']} email={obs['mails']} "
+                                f"banner={obs['banner']}" + (" - " + "; ".join(problems) if problems else ""))
+                        # CAS-2084: wall-clock per simulated day, so the next overrun is visible
+                        print(f"TIME firstdays day={day} elapsed={time.monotonic() - day_started:.0f}s", flush=True)
+                except DayStalled as err:
+                    out(f"FAIL firstdays day={day} account=all stalled: {err}")
+                    print(f"TIME firstdays day={day} elapsed={time.monotonic() - day_started:.0f}s STALLED", flush=True)
+                    return 1
         return 1 if fails else 0
     finally:
         for restore in restores:   # CAS-2002: the accounts' own ratings, whatever happened above

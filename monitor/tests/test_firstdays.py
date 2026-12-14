@@ -35,7 +35,7 @@ def stub_banner(cases):
     return [True for _ in cases]  # CAS-1702: banners show from day one, so every day is eligible
 
 
-def run(keys=("a",), expectations_dir=firstdays.FIRSTDAYS_DIR, set_hook=None, banner_fn=stub_banner, seed_ratings=None):
+def run(keys=("a",), expectations_dir=firstdays.FIRSTDAYS_DIR, set_hook=None, banner_fn=stub_banner, seed_ratings=None, day_limit=firstdays.DAY_LIMIT_S):
     store, accounts = build_store()
     accounts = {k: accounts[k] for k in keys}
     original = {uid: "2026-11-01T00:00:00+00:00" for uid in store.fetch_notify_prefs()}
@@ -53,7 +53,7 @@ def run(keys=("a",), expectations_dir=firstdays.FIRSTDAYS_DIR, set_hook=None, ba
          mock.patch("monitor.__main__.compute_scores", return_value={}):
         rc = firstdays.run_firstdays(store, accounts, CATALOGUE, set_created_at, out=lines.append,
                                      clock=lambda: NOW, expectations_dir=expectations_dir,
-                                     banner_fn=banner_fn, seed_ratings=seed_ratings)
+                                     banner_fn=banner_fn, seed_ratings=seed_ratings, day_limit=day_limit)
     return rc, lines, store, accounts, original, seen_set
 
 
@@ -259,3 +259,23 @@ class SeededRatingsRun(unittest.TestCase):
             rc, lines, *_ = run(("a",))
         self.assertEqual(rc, 0, chr(10).join(lines))
         self.assertIn("SKIP firstdays seed_ratings for a on day 6", buf.getvalue())
+
+
+@unittest.skipUnless(hasattr(__import__("signal"), "SIGALRM"), "needs SIGALRM (CI is Linux)")
+class StalledDay(unittest.TestCase):
+    """CAS-2140: a day that hangs fails by its day number and the accounts are still restored."""
+
+    def test_a_stalled_day_fails_with_its_number_and_restores_created_at(self):
+        import time
+
+        def banner(cases):
+            if cases and int(cases[0]["now"]) - int(__import__("datetime").datetime.fromisoformat(cases[0]["createdAt"]).timestamp() * 1000) == 3 * 86400000:
+                time.sleep(30)   # day 3 hangs
+            return [True for _ in cases]
+
+        rc, lines, store, accounts, original, _ = run(("a",), banner_fn=banner, day_limit=1)
+        text = chr(10).join(lines)
+        self.assertEqual(rc, 1, text)
+        self.assertIn("FAIL firstdays day=3 account=all stalled", text)
+        self.assertNotIn("day=4", text)
+        self.assertEqual(store.fetch_user_created_at()[accounts["a"]], original[accounts["a"]])
