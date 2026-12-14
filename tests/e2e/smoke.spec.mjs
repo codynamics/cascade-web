@@ -2654,13 +2654,14 @@ test("CAS-1403: Any service chip lists films beyond my services and clears when 
     setActive(cascades[0].id);
     prefs.sub = new Set([SUB_SERVICES[0]]);
     prefs.on = true;
-    watchMoods = [];
-    watchMoodSel = "releases";
+    // CAS-2107: Cinema releases is a feed whose sheet has no service section, so open an own list.
+    watchMoods = [...oamMoodsListReal().map(m => ({ ...m })), { ...oamMoodDefaultFields(), id: "extra", name: "Extra" }];
+    watchMoodSel = "extra";
     // The my-services gate only bites films with streaming offers, so count on the Stream tab; the default
     // Cinema tab's films carry no offers and read the same with or without Any service.
     watchTab = "stream";
     render();
-    window.openOamMoodSheetFor("releases");
+    window.openOamMoodSheetFor("extra");
   });
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
 
@@ -2682,7 +2683,7 @@ test("CAS-1403: Any service chip lists films beyond my services and clears when 
   const after = await countPool();
   expect(after).toBeGreaterThan(before);
 
-  await page.evaluate(() => window.openOamMoodSheetFor("releases"));
+  await page.evaluate(() => window.openOamMoodSheetFor("extra"));
   await page.evaluate(() => { if (!oamSecOpen.has("svc")) window.oamToggleSec("svc"); });   // Lee, 2026-11-22: sheet sections open closed
   await page.locator("#watchSheetBody .chip[onclick^=\"setOamDraftSvc('\"]").first().click();
   expect(await page.evaluate(() => oamDraft.anySvc)).toBe(false);
