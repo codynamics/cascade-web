@@ -113,3 +113,16 @@
   refs:
     - tests/e2e/CAS-2106.spec.mjs
     - tests/js/cas2106-never-genre.test.mjs
+- id: TASTE-CAS2108
+  part: A
+  title: "How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40%"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first"
+    - "a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre"
+    - "on Watch, under the Me list's subtitle, 'Cascade knows you N% / Train' shows only while the overall is under 40%"
+  refs:
+    - tests/e2e/CAS-2108.spec.mjs
+    - tests/js/CAS-2108-knows-you.test.mjs

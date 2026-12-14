@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-278 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+279 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -233,6 +233,10 @@
   - setting Horror to Never removes every film with Horror from Cinema releases; Database search still finds Horror films
   - switching Horror on in a list clears its Never and it moves out of the group
   - Never survives reload and a sign-in on a second device
+- [ ] **TASTE-CAS2108** How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40% _(browser, auto)_
+  - the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first
+  - a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre
+  - on Watch, under the Me list's subtitle, 'Cascade knows you N% / Train' shows only while the overall is under 40%
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_

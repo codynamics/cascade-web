@@ -317,6 +317,8 @@ if(typeof window.CascadeAuth === "undefined"){
   // can drive each directly against a fixture criteria object, the same convention youScore above uses.
   // oneComboAdj (the per-combo learned number, with no override applied) is exported alongside them so a
   // CAS-1340 test can pin a fixture's learned value directly rather than only through oneScoreParts' blend.
+  // CAS-2108: how well Cascade knows you.
+  knowsYouCompute, knowsYouLevel, knowsYouCommonPairs, knowsYou,
   // CAS-2106: Never genres.
   genresNever, genreIsNever, filmHasNeverGenre, genresNeverClearUsed,
   oneScore, oneScoreParts, barAdvice, oneTopPct, oneAgentAlerts, oneComboAdj, mainOtherCombos,

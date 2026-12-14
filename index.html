@@ -4767,6 +4767,19 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-1296: the divider after the pinned Releases chip — .moodrow's own gap:6px already gives it the 6px
      margin on each side the spec calls for. */
   .listrole{margin:6px 2px 8px;font-size:13px;line-height:1.4;color:#a9a4e0}
+  /* CAS-2108: how well Cascade knows you — Taste card + Me strip */
+  .kycard{border:1px solid rgba(124,92,255,.45);background:linear-gradient(180deg,rgba(124,92,255,.14),rgba(124,92,255,.05));border-radius:14px;margin:8px 0 14px;padding:14px}
+  .kyhd{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a9a4e0}
+  .kybig{display:flex;align-items:baseline;gap:12px;margin:6px 0 8px}.kybig b{font-size:40px;line-height:1}.kybig span{font-size:16px;font-weight:600}
+  .kymain,.kymeter{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+  .kymain i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#7c5cff,#2fd4a0)}
+  .kymeter i{display:block;height:100%;border-radius:4px;background:#7c5cff}
+  .kyrows{margin:12px 0 8px}.kyrow{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:14px}
+  .kyname{flex:0 0 88px}.kyrow .kymeter{flex:1;height:6px}.kypct{flex:0 0 40px;text-align:right;opacity:.8}
+  .kynext{margin:10px 0 4px;font-size:14px;line-height:1.4}.kygo{background:none;border:0;padding:0;color:#a9a4ff;font:inherit;font-weight:700;cursor:pointer}
+  .kyfoot{margin:6px 0 0;font-size:12.5px;opacity:.65}
+  .kystrip{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:10px 14px;border:1px solid rgba(124,92,255,.55);background:rgba(124,92,255,.12);border-radius:12px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+  .kystrip .kymeter{flex:1}.kystrip .kytrain{font-weight:700;color:#a9a4ff;white-space:nowrap}
   .listrole b{color:#f2f4fa;font-weight:700}
   .mrow.r-prov{flex:0 0 100%;font-size:13px;font-weight:700;line-height:1.3}
   .mrow.r-prov.up{color:#5fd69a}
@@ -11874,7 +11887,7 @@ function renderWatchTop(){
   // CAS-1413: a re-render that keeps the same selected mood (focus/visibility reconcile, prefs poll) must not
   // move the row — only a changed selection brings the selected chip into view.
   const prevSel=prevRow ? prevRow.dataset.sel : null;
-  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? `<p class="listrole" id="listRole">${oamListRoleHTML(watchMoodSel)}</p>` : ""}${stageHTML}`;
+  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? `<p class="listrole" id="listRole">${oamListRoleHTML(watchMoodSel)}</p>${knowsYouStripHTML(watchMoodSel)}` : ""}${stageHTML}`;
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();
@@ -21653,6 +21666,77 @@ function oaRowHTML(c, style, verdictCount, changed){
     </div>`;
   return `<div role="listitem" class="oarow${changed?" oa-changed":""}${open?" oa-open":""}" data-style="${escA(style)}">${head}${open?oaOpenBodyHTML(c, style):""}</div>`;
 }
+// CAS-2108: "How well Cascade knows you". Pure: films = [{genres}], ownGenres = Set of genres on in an own list,
+// never = Set, pairN = {"Main|Other": ratings in that pair}, favs = Set of Favourite genres.
+// Per counted genre: the "common" (main|other) pairs are the smallest frequency-sorted prefix covering 80% of the
+// genre's pair occurrences; a pair scores 1 with >=3 ratings, 0.4 with 1-2, 0 with none. Genre % = 100*sum/pairs.
+const KNOWS_COVER=0.8;
+function knowsYouLevel(pct){
+  return pct>=70 ? "Knows you deeply" : pct>=40 ? "Knows you well" : pct>=15 ? "Getting to know you" : "Just getting to know you";
+}
+function knowsYouCommonPairs(films){
+  const byGenre={};
+  (films||[]).forEach(m=>{
+    const {main, keys}=mainOtherCombos(m);
+    if(main===undefined) return;
+    const o=byGenre[main]||(byGenre[main]={});
+    keys.forEach(({other, key})=>{ const e=o[key]||(o[key]={key, other, n:0}); e.n++; });
+  });
+  const out={};
+  Object.keys(byGenre).forEach(g=>{
+    const list=Object.values(byGenre[g]).sort((a,b)=>b.n-a.n || (a.key<b.key?-1:1));
+    const total=list.reduce((s,e)=>s+e.n,0);
+    const need=total*KNOWS_COVER; let acc=0; const common=[];
+    for(const e of list){ if(acc>=need) break; common.push(e); acc+=e.n; }
+    out[g]=common;
+  });
+  return out;
+}
+function knowsYouCompute(films, ownGenres, never, pairN, favs){
+  const common=knowsYouCommonPairs(films), nOf=k=>(pairN&&pairN[k])||0;
+  const genres=[];
+  [...(ownGenres||[])].forEach(g=>{
+    if((never&&never.has(g)) || !(common[g]&&common[g].length)) return;
+    let sum=0; const uncovered=[];
+    common[g].forEach(e=>{ const n=nOf(e.key); sum+= n>=3 ? 1 : n>=1 ? 0.4 : 0; if(n===0) uncovered.push(e); });
+    genres.push({genre:g, pct:Math.round(100*sum/common[g].length), uncovered, fav:!!(favs&&favs.has(g))});
+  });
+  genres.sort((a,b)=>b.pct-a.pct || (a.genre<b.genre?-1:1));
+  const overall=genres.length ? Math.round(genres.reduce((s,x)=>s+x.pct,0)/genres.length) : 0;
+  const withGap=genres.filter(x=>x.uncovered.length);
+  const pool=withGap.filter(x=>x.fav).length ? withGap.filter(x=>x.fav) : withGap;
+  const next=pool.slice().sort((a,b)=>a.pct-b.pct || (a.genre<b.genre?-1:1))[0] || null;
+  return {overall, level:knowsYouLevel(overall), genres, next: next ? {genre:next.genre, other:next.uncovered[0].other} : null};
+}
+function knowsYou(){
+  const c=oneAgentCriteria();
+  const own=oaOwnLists(), used=oaUsedGenres(c), favs=new Set();
+  own.forEach(m=>{ used.forEach(g=>{ if(oamMoodGenreState(m, c, g)==="fav") favs.add(g); }); });
+  const pairs=oneAgentProfile().pairs, pairN={};
+  Object.keys(pairs).forEach(k=>{ pairN[k]=pairs[k].n; });
+  return knowsYouCompute(MOVIES, used, genresNever, pairN, favs);
+}
+window.knowsYouOpenTrain=()=>{ if(typeof window.openTrainCascade==="function") window.openTrainCascade(); };
+function knowsYouCardHTML(){
+  const k=knowsYou();
+  const bars=k.genres.map(x=>`<div class="kyrow"><span class="kyname">${esc(oneAgentShortName(x.genre))}</span><span class="kymeter"><i style="width:${x.pct}%"></i></span><span class="kypct">${x.pct}%</span></div>`).join("");
+  const nxt=k.next ? `<p class="kynext">Most useful next: a <b>${esc(oneAgentShortName(k.next.genre))}</b> film with <b>${esc(oneAgentShortName(k.next.other))}</b> you've seen. <button type="button" class="kygo" onclick="knowsYouOpenTrain()">Show me some ›</button></p>` : "";
+  const nv=[...genresNever].sort().map(oneAgentShortName);
+  const nvTxt=!nv.length ? "" : ` ${nv.length===1 ? nv[0]+" is" : nv.slice(0,-1).join(", ")+" and "+nv[nv.length-1]+" are"} set to Never, so ${nv.length===1?"it doesn't":"they don't"} count.`;
+  return `<div class="kycard" id="knowsYouCard"><div class="kyhd">How well Cascade knows you</div>
+    <div class="kybig"><b>${k.overall}%</b><span>${esc(k.level)}</span></div>
+    <div class="kymain"><i style="width:${k.overall}%"></i></div>
+    <div class="kyrows">${bars}</div>${nxt}
+    <p class="kyfoot">Based on the genres you watch.${esc(nvTxt)}</p></div>`;
+}
+// The strip under the Me list's subtitle on Watch — only while overall is under 40%.
+function knowsYouStripHTML(listId){
+  const own=oaOwnLists();
+  if(!own.length || own[0].id!==listId) return "";
+  const k=knowsYou();
+  if(k.overall>=40) return "";
+  return `<button type="button" class="kystrip" id="knowsYouStrip" onclick="knowsYouOpenTrain()"><span class="kylbl">Cascade knows you <b>${k.overall}%</b></span><span class="kymeter"><i style="width:${k.overall}%"></i></span><span class="kytrain">Train ›</span></button>`;
+}
 // CAS-1480: the Agent recommendations card (from CAS-1479's tasteRecs). Open state survives re-renders.
 let tasteRecsOpen=false;
 function tasteRecsCardHTML(){
@@ -21700,6 +21784,7 @@ function renderOneAgentScreen(c){
     <div class="agshdr"><h2 class="osh">${esc(title)}</h2></div>
     <p class="ossub">Built from your ${n} rating${n===1?"":"s"}</p>
     <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p><p>How many films of each genre you see is set in each list.</p></div>
+    ${knowsYouCardHTML()}
     ${tasteRecsCardHTML()}
     <div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>
     ${unusedHTML}`;
