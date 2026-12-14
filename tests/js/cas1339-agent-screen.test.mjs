@@ -135,7 +135,7 @@ test("CAS-2104: a closed row shows ratings and no alert text; the open row adds 
     assert.ok(closedHTML.includes("10 ratings") && !closedHTML.includes("No alerts") && !closedHTML.includes("oabell"), closedHTML);
     E.oaToggleStyle("Mystery");
     const openHTML = E.oaRowHTML(c, "Mystery", 10);
-    assert.ok(openHTML.includes("ALERTS") && openHTML.includes("TASTE ADJUSTMENTS") && !openHTML.includes("FILM ALERTS"));
+    assert.ok(openHTML.includes("ALERTS") && openHTML.includes("SCORE ADJUSTMENTS") && !openHTML.includes("FILM ALERTS"));
     assert.ok(!openHTML.includes("MOVIE MINIMUM SCORE") && !openHTML.includes("CASCADE'S SUGGESTION"));
     E.oaToggleStyle("Mystery");
   });

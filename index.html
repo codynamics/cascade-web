@@ -4777,6 +4777,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .kyrows{margin:12px 0 8px}.kyrow{display:flex;align-items:center;gap:10px;padding:4px 0;font-size:14px}
   .kyname{flex:0 0 88px}.kyrow .kymeter{flex:1;height:6px}.kypct{flex:0 0 40px;text-align:right;opacity:.8}
   .kynext{margin:10px 0 4px;font-size:14px;line-height:1.4}.kygo{background:none;border:0;padding:0;color:#a9a4ff;font:inherit;font-weight:700;cursor:pointer}
+  .agstag{font-size:13px;font-weight:800;color:#c9b8ff;white-space:nowrap}
+  .agshdr:has(.agstag){justify-content:flex-start;flex-wrap:wrap}
+  .sabtitle{font-size:15px;font-weight:800;color:#fff;margin:6px 0 6px}.sabbody{margin:0 0 10px;font-size:14px;line-height:1.45}.sabbody b{color:#fff}
+  .sabtags{display:flex;flex-wrap:wrap;gap:8px}.sabtag{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px}
+  .sabtag.up{background:rgba(47,212,160,.16);color:#5fd69a;border:1px solid rgba(47,212,160,.5)}.sabtag.down{background:rgba(240,178,74,.14);color:#f0b24a;border:1px solid rgba(240,178,74,.5)}
   .kyfoot{margin:6px 0 0;font-size:12.5px;opacity:.65}
   .kystrip{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:10px 14px;border:1px solid rgba(124,92,255,.55);background:rgba(124,92,255,.12);border-radius:12px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
   .kystrip .kymeter{flex:1}.kystrip .kytrain{font-weight:700;color:#a9a4ff;white-space:nowrap}
@@ -21783,6 +21788,13 @@ function knowsYou(){
   return knowsYouCompute(MOVIES, used, genresNever, pairN, favs);
 }
 window.knowsYouOpenTrain=()=>{ if(typeof window.openTrainCascade==="function") window.openTrainCascade(); };
+// CAS-2147: the "Score adjustments" explainer box between the knows-you card and Cascade's suggestions.
+function scoreAdjustBoxHTML(){
+  return `<div class="kycard" id="scoreAdjustBox"><div class="kyhd">Score adjustments</div>
+    <div class="sabtitle">Personalised film ratings</div>
+    <p class="sabbody">With films, the devil is in the detail. You may love <b>Action with Thriller</b> but not <b>Action with Fantasy</b>. Cascade studies the films you've rated, genre by genre and sub-genre by sub-genre, and adjusts film scores up or down to suit you.</p>
+    <div class="sabtags"><span class="sabtag up">Action, Thriller +6</span><span class="sabtag down">Action, Fantasy −5</span></div></div>`;
+}
 function knowsYouCardHTML(){
   const k=knowsYou();
   const bars=k.genres.map(x=>`<div class="kyrow"><span class="kyname">${esc(oneAgentShortName(x.genre))}</span><span class="kymeter"><i style="width:${x.pct}%"></i></span><span class="kypct">${x.pct}%</span></div>`).join("");
@@ -21938,9 +21950,10 @@ function renderOneAgentScreen(c){
     </div>`;
   const title = "Your taste";   // CAS-1480: the screen heading (was the agent's own name, CAS-1352)
   $("agentsBody").innerHTML=`
-    <div class="agshdr"><h2 class="osh">${esc(title)}</h2></div>
+    <div class="agshdr"><h2 class="osh">${esc(title)}</h2><span class="agstag">Personalised film ratings</span></div>
     <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p></div>
     ${knowsYouCardHTML()}
+    ${scoreAdjustBoxHTML()}
     ${tasteRecsCardHTML()}
     <div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>
     ${unusedHTML}`;
@@ -22213,7 +22226,7 @@ function oaComboStepsHTML(style, r, p){
   const cur = (r.n===0 && !r.overridden && !r.never) ? null : oaComboNearestStep(r);
   const prop = p ? oaComboNearestStep({points:p.to}) : null;   // Lee, 27 Nov: the proposal's step flashes gold
   const btn=(val,label)=>`<button type="button" class="oacstep${cur===val?" on":""}${prop===val?" prop":""}" data-style="${escA(style)}" data-key="${escA(r.key)}" data-step="${val}" onclick="oaComboStep(this)" aria-pressed="${cur===val}" aria-label="${escA(style)}, ${escA(r.other)}: ${val==="never"?"never list":val>0?"plus "+val:val<0?"minus "+(-val):"no change"}">${label}</button>`;
-  return `<span class="oacsteps" role="group" aria-label="${escA(style)}, ${escA(r.other)} taste adjustment">${btn("never","Never")}${OA_COMBO_STEPS.map(v=>btn(v, v>0?"+"+v:v<0?"−"+(-v):"0")).join("")}</span>`;
+  return `<span class="oacsteps" role="group" aria-label="${escA(style)}, ${escA(r.other)} score adjustment">${btn("never","Never")}${OA_COMBO_STEPS.map(v=>btn(v, v>0?"+"+v:v<0?"−"+(-v):"0")).join("")}</span>`;
 }
 function oaComboValueHTML(r, p){
   if(p) return `<span class="oacval prop">${oaFmtPoints(p.to)}</span>`;   // Lee, 27 Nov: the exact proposed value
@@ -22241,7 +22254,7 @@ function oaComboRowHTML(c, style, r, p){
   const chipsHTML = chipsOpen ? `<div class="oacchips">${films.map(f=>
       `<span class="oacchip ${f.good?"up":"down"}">${esc(f.title)} · ${esc((OPINIONS.find(o=>o.key===f.kind)||{}).lbl||f.kind)}</span>`).join("")}</div>` : "";
   return `<div class="oacrow${rowEmpty?" oacrow-empty":""}" data-key="${escA(r.key)}">
-      <div class="oactitle">With ${esc(r.other)}${leftHTML}</div>
+      <div class="oactitle">${esc(oneAgentShortName(style))}, ${esc(oneAgentShortName(r.other))}${leftHTML}</div>
       <div class="oacline2">
         <span class="oacright">${oaComboStepsHTML(style, r, p)}${oaComboValueHTML(r, p)}</span>
       </div>
@@ -22347,8 +22360,8 @@ function oaAdjustSectionHTML(c, style){
     ? `<button type="button" class="oacshowall" onclick="oaToggleShowAllAdj()">Show the others (${others.length})</button>` : "";
   // CAS-1349: wrapped in one #oaAdjustSection container (heading through rows) so the v2 guided tour can
   // spotlight the whole section as a single anchor, same as tutUnionRect does for a multi-element step.
-  return `<div class="oaadjust" id="oaAdjustSection"><div class="oasechdr">TASTE ADJUSTMENTS</div>
-    <p class="oaadjintro">Learned from your ratings. Points added to or taken off ${/^[AEIOU]/i.test(name)?"an":"a"} ${esc(name)} film's score when it also has this sub-genre. Tap a step to set it yourself.</p>
+  return `<div class="oaadjust" id="oaAdjustSection"><div class="oasechdr">SCORE ADJUSTMENTS</div>
+    <p class="oaadjintro">Cascade adjusts ${esc(oneAgentShortName(style))} film scores for you, up or down, depending on their sub-genres. Tap a step to set one yourself.</p>
     ${oaProposalLegendHTML(c, style)}
     <div class="oaclist">${shown.map(r=>oaComboRowHTML(c, style, r, pend[r.key])).join("")}</div>
     ${showAllHTML}</div>`;
@@ -27917,12 +27930,12 @@ const TOURS = {
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, get sel(){ return tasteRowSel(); }, trail:["#agentsBtn"]},
     // CAS-2060: step 3 opens that row on screen after a beat (run), replacing the old "Tap a genre to open it" step.
-    {html:TUT_P("Open a main genre and it lists the alerts you've switched on for it, plus an analysis and taste adjustments for its sub-genres."),
+    {html:TUT_P("Open a main genre and it lists the alerts you've switched on for it, plus an analysis and score adjustments for its sub-genres."),
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); if(oaReducedMotion()) tasteTourOpenNow(); },
       run(){ tasteOpenBeat(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
       get sel(){ return oaOpenStyle ? tasteOpenSel() : tasteRowSel(); }, trail:["#agentsBtn"]},
-    {html:TUT_P("<b>TASTE ADJUSTMENTS</b>: as you rate films, Cascade adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
+    {html:TUT_P("<b>SCORE ADJUSTMENTS</b>: as you rate films, Cascade adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
       "Each sub-genre has a row of steps, from <b>Never</b> to +10. Tap a step to set it yourself. <b>Never</b> hides that combination."),
       // CAS-2132: CAS-2104 lists only rated sub-genres until "Show the others" is tapped, so a fresh tour account
       // has no step rows to ring or name (<b>Never</b>); open the full list for this step.

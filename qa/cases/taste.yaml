@@ -151,3 +151,14 @@
     - "inside an open genre, Apply, Skip or a step tap leaves the sub-genre rows where they are and in the same order"
   refs:
     - tests/e2e/CAS-2143.spec.mjs
+- id: TASTE-CAS2147
+  part: A
+  title: "Taste score adjustments (CAS-2147): tagline, Score adjustments box, 'Genre, Sub-genre' rows"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "the Taste title has 'Personalised film ratings' beside it, and a Score adjustments box sits between the knows-you card and Cascade's suggestions"
+    - "an opened genre shows SCORE ADJUSTMENTS and each sub-genre row reads like 'Action, Thriller'"
+  refs:
+    - tests/e2e/CAS-2147.spec.mjs
