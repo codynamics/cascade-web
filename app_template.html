@@ -26206,7 +26206,7 @@ function openMembership(agentKey, nameOverride, cascade){
   // CAS-387: a configured, signed-out build needs an email to create the real account this button
   // starts — a signed-in return visit (or a guest/no-config build, per CascadeAuth.enabled) skips it.
   const needsEmail = membNeedsEmail();
-  membPromoMode="signup";   // CAS-1774: the promo link paints as a link here, not as the invite screen's primary button
+  membPromoMode="signup"; membPromoHeld=null; membPromoOpen=false;   // CAS-1774: the promo link paints as a link here, not as the invite screen's primary button. CAS-2142: clear the last sign-up's applied code BEFORE painting (membPromoReset runs after), or a sign-up after a sign-out paints the applied box with no #membPromoLink
   $("membBody").innerHTML = `
     <span class="cascpill" id="membPill">CASCADE</span>
     <h2 class="membh" id="membHead">Cascade Membership</h2>
@@ -26315,7 +26315,7 @@ function openOnbMembership(){
     <p class="membfound" id="membFound"><b>${oafFound.length.toLocaleString("en-US")} films</b> already found for you</p>` : "");
   // CAS-1775 (replaces CAS-1755's layout): email variant = compact benefits + the price box, then the email field and
   // button high on the screen, the code link (web: promo code; iOS: Apple offer code), the legal line, Restore (native).
-  membPromoMode="signup";   // CAS-1774
+  membPromoMode="signup"; membPromoHeld=null; membPromoOpen=false;   // CAS-1774. CAS-2142: stale applied code from an earlier sign-up must not paint
   $("membBody").innerHTML = `
     <span class="cascpill" id="membPill">CASCADE</span>
     <h2 class="membh${needsEmail?" one":""}" id="membHead">${needsEmail?"Become a member":"Become a Cascade member"}</h2>
