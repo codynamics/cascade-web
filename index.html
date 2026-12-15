@@ -27725,7 +27725,7 @@ function rnudgeCardHTML(kind, adjText, knowsPct){
   const rem=kind==="reminder";
   return `<div class="rnudge" role="note" data-k="${kind}">
   ${rem?`<span class="ic" aria-hidden="true">⭐</span>`:""}
-  <div class="tx"><div class="t">${rem?`Cascade knows you ${+knowsPct||0}% — rating films you've seen raises it.`:`Cascade has learned something`}</div>${rem?"":`<div class="s">${esc(adjText)}</div>`}</div>
+  <div class="tx"><div class="t">${rem?`Cascade knows you ${+knowsPct||0}% — rating films you've seen raises it.`:`Cascade learned something`}</div>${rem?"":`<div class="s">${esc(adjText)}</div>`}</div>
   ${rem?"":'<span class="go" aria-hidden="true">›</span>'}
   <button type="button" class="x" aria-label="Dismiss">✕</button>
 </div>`;
