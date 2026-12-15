@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-287 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+288 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -239,7 +239,7 @@
 - [ ] **TASTE-CAS2108** How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40%; the strip percentage and Train chip update live after a rating, without leaving the list (CAS-2160) _(browser, auto)_
   - the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first
   - a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre
-  - on Watch, under the Me list's subtitle, 'Cascade knows you N% / Train' shows only while the overall is under 40%
+  - on Watch, under the Me list's subtitle, the level name, a four-step level bar and 'Train ›' show only while the overall is under 40%, with no percentage (CAS-2174)
   - the strip is its own row: the gap between the list chips and the strip matches the gap between the strip and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)
 - [ ] **TASTE-CAS2110** Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40% _(browser, auto)_
   - while 'How well Cascade knows you' is under 40%, a purple-outlined 'Train Cascade' chip ends the list chips; at 40%+ it is gone
@@ -258,6 +258,10 @@
   - with Me{Action favourite} and a Stan service list with no genres, Taste lists only Action; Horror sits in 'Genres in none of your lists' and the knows-you card has no Horror bar
 - [ ] **TASTE-CAS2152** Gem for you (CAS-2152): no Gem tags for a member who has rated nothing _(browser, auto)_
   - with no ratings no card on any list or stage shows the Gem for you tag; after one rating the CAS-2102 rules apply again without a reload
+- [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, knows-you strip as level + coloured bar, two-line 'Cascade learned something' card _(browser, auto)_
+  - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider
+  - the knows-you strip shows the level name in the level colour and a bar with three dividers; no % anywhere
+  - the 'Cascade learned something' card is two lines, has no icon and no See Taste button; tapping it or the › opens Taste, the cross dismisses
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_

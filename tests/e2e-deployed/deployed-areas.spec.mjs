@@ -202,7 +202,7 @@ test.describe.serial("real site: every app area", () => {
   test("REAL-021 Cinema releases list and the Me list made by onboarding", async () => {
     await toWatch(page);
     // CAS-1874: the list chips are rendered in .moodrow (#listChrome is intentionally empty now); Cinema releases is pinned first.
-    await expect(page.locator('.moodrow .moodchip[data-mood="releases"]')).toContainText("Cinema releases");
+    await expect(page.locator('.moodrow .moodchip[data-mood="releases"]')).toContainText("Releases");
     expect(listsAtStart.length, "LISTS: the new account has no list").toBeGreaterThan(0);
   });
 

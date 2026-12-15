@@ -4785,12 +4785,16 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .sabtag.up{background:rgba(47,212,160,.16);color:#5fd69a;border:1px solid rgba(47,212,160,.5)}.sabtag.down{background:rgba(240,178,74,.14);color:#f0b24a;border:1px solid rgba(240,178,74,.5)}
   .kyfoot{margin:6px 0 0;font-size:12.5px;opacity:.65}
   .kystrip{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0;padding:10px 14px;border:1px solid rgba(94,208,190,.45);background:rgba(94,208,190,.08);border-radius:12px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
-  .kystrip .kymeter{flex:1}.kystrip .kymeter i{background:#5ed0be}.kystrip .kytrain{font-weight:700;color:#5ed0be;white-space:nowrap}
+  .kystrip{--kyc:#ff7a6b;border-color:var(--kyc);background:color-mix(in srgb,var(--kyc) 8%,transparent)}
+  .kystrip .kylbl{font-weight:700;color:var(--kyc);white-space:nowrap}.kystrip .kytrain{font-weight:700;color:#5ed0be;white-space:nowrap}
+  .kylvbar{position:relative;display:block;flex:1;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+  .kylvfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+  .kylvdiv{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.28)}
   .mrow.r-prov{flex:0 0 100%;font-size:13px;font-weight:700;line-height:1.3}
   .mrow.r-prov.up{color:#5fd69a}
   .mrow.r-prov.down{color:#f0b24a}
   .mooddivider{flex:none;width:2px;height:26px;border-radius:1px;background:#5b6475}
-  /* CAS-2107: Cinema releases is a feed, not a list — gold chip with a ticket icon, then a small "MY LISTS" label. */
+  /* CAS-2107: Cinema releases is a feed, not a list — gold chip with a ticket icon, then the divider (CAS-2174: no "MY LISTS" label). */
   .moodchip.feed{border:1px solid rgba(232,180,90,.45);color:#f0d6a4;background:rgba(232,180,90,.08);padding-right:13px}
   .moodchip.feed.on{background:rgba(232,180,90,.18);border-color:rgba(232,180,90,.8);color:#fff3dc}
   .moodchip.train{border:1px solid rgba(94,208,190,.45);color:#bfeee5;background:rgba(94,208,190,.08);gap:6px}
@@ -4804,7 +4808,6 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .gemtag{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.3;color:#7fe3ff;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.55)}
   .moodchip .feedic{display:flex}
   .moodchip .feedic svg{width:16px;height:16px}
-  .mylistslbl{flex:none;font:700 10.5px/1 var(--font-body);letter-spacing:.8px;text-transform:uppercase;color:var(--dim)}
   /* the collapsed bar: one slim row in place of the stages and moods, toggled only by a tap (CAS-1283) */
   #wtMini{display:none}
   #cascbar.wtcollapsed #watchTop{display:none}
@@ -5185,7 +5188,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .rnudge .tx{flex:1;min-width:0}
   .rnudge .t{font-size:14px;font-weight:800;color:#fff}
   .rnudge .s{font-size:12px;color:#aab3c5;margin-top:1px}
-  .rnudge .go{flex:none;background:#7C5CFF;color:#fff;border:0;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:800}
+  .rnudge[data-k="taste"] .t,.rnudge[data-k="taste"] .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rnudge[data-k="taste"]{cursor:pointer}
+  .rnudge .go{flex:none;color:#a99bff;font-size:30px;font-weight:700;line-height:1;padding:0 4px}
   .rnudge .x{flex:none;background:none;border:0;color:#8b95a5;font-size:18px}
 </style>
 </head>
@@ -11929,13 +11934,13 @@ function renderWatchTop(){
     // still opens its view settings).
     const feed=m.id==="releases";
     return `<button type="button" class="moodchip${on?" on":""}${pinned?" pinned":""}${feed?" feed":""}" data-mood="${escA(m.id)}" aria-pressed="${on}"
-        onclick="onMoodChipTap('${escA(m.id)}')">${feed?`<span class="feedic" aria-hidden="true">${MOOD_TICKET_SVG}</span>`:""}${esc(moodDisplayName(m))}${feed?"":`<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span>`}</button>`;
+        onclick="onMoodChipTap('${escA(m.id)}')">${feed?`<span class="feedic" aria-hidden="true">${MOOD_TICKET_SVG}</span>`:""}${esc(feed&&(m.v2||oneAgentCriteria()) ? "Releases" : moodDisplayName(m))}${feed?"":`<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span>`}</button>`;
   };
   // CAS-1296 Change 4: Releases, if the account has one, always renders first — pinned outside the
   // draggable set, with a divider after it — the rest keep their saved order.
   const releasesMood=moods.find(m=>m.id==="releases");
   const restMoods=releasesMood ? moods.filter(m=>m.id!=="releases") : moods;
-  const moodHTML = (releasesMood ? moodChipHTML(releasesMood, true)+`<div class="mooddivider" aria-hidden="true"></div><span class="mylistslbl">My lists</span>` : "")
+  const moodHTML = (releasesMood ? moodChipHTML(releasesMood, true)+`<div class="mooddivider" aria-hidden="true"></div>` : "")
     + restMoods.map(m=>moodChipHTML(m, false)).join("");
   const addHTML = (moods.length>=MOOD_MAX ? "" : `<button type="button" class="moodadd" id="moodAddBtn" onclick="openMoodSheetForNew()">+ List</button>`)
     + (trainOn ? `<div class="mooddivider" aria-hidden="true"></div><button type="button" class="moodchip train${watchMoodSel==="train"?" on":""}" data-mood="train" aria-pressed="${watchMoodSel==="train"}" onclick="onMoodChipTap('train')"><span aria-hidden="true">◎</span>Train Cascade</button>` : "");
@@ -21810,6 +21815,13 @@ const KNOWS_COVER=0.8;
 function knowsYouLevel(pct){
   return pct>=70 ? "Knows you deeply" : pct>=40 ? "Knows you well" : pct>=15 ? "Getting to know you" : "Just getting to know you";
 }
+// CAS-2174: the four-step level bar, shared with Taste. Track cut at 15 / 40 / 70 (the knowsYouLevel cut-offs), fill = overall %.
+const KNOWS_LEVEL_COLORS=["#ff7a6b","#f5b544","#5ed0be","#4fd77a"];
+function knowsYouLevelColor(pct){ return KNOWS_LEVEL_COLORS[pct>=70 ? 3 : pct>=40 ? 2 : pct>=15 ? 1 : 0]; }
+function knowsYouLevelBarHTML(overall, heightPx){
+  const pct=Math.max(0, Math.min(100, +overall||0)), col=knowsYouLevelColor(pct);
+  return `<span class="kylvbar" style="height:${+heightPx||6}px"><i class="kylvfill" style="width:${pct}%;background:linear-gradient(90deg,#ff7a6b,${col})"></i>${[15,40,70].map(c=>`<b class="kylvdiv" style="left:${c}%"></b>`).join("")}</span>`;
+}
 function knowsYouCommonPairs(films){
   const byGenre={};
   (films||[]).forEach(m=>{
@@ -21878,7 +21890,8 @@ function knowsYouStripHTML(listId){
   if(!own.length || own[0].id!==listId) return "";
   const k=knowsYou();
   if(k.overall>=40) return "";
-  return `<button type="button" class="kystrip" id="knowsYouStrip" onclick="knowsYouOpenTrain()"><span class="kylbl">Cascade knows you <b>${k.overall}%</b></span><span class="kymeter"><i style="width:${k.overall}%"></i></span><span class="kytrain">Train ›</span></button>`;
+  const col=knowsYouLevelColor(k.overall);
+  return `<button type="button" class="kystrip" id="knowsYouStrip" style="--kyc:${col}" onclick="knowsYouOpenTrain()"><span class="kylbl">${esc(k.level)}</span>${knowsYouLevelBarHTML(k.overall, 6)}<span class="kytrain">Train ›</span></button>`;
 }
 // CAS-2110: Train Cascade — a system list (not a member list: never in "Listed in", the list sheet, Taste or the own
 // lists) that Cascade rebuilds itself after every rating, to learn the member's taste. Shown only while the knows-you
@@ -27687,9 +27700,9 @@ function rnudgeBestAdjustment(){
 function rnudgeCardHTML(kind, adjText, knowsPct){
   const rem=kind==="reminder";
   return `<div class="rnudge" role="note" data-k="${kind}">
-  <span class="ic" aria-hidden="true">${rem?"⭐":"🎯"}</span>
+  ${rem?`<span class="ic" aria-hidden="true">⭐</span>`:""}
   <div class="tx"><div class="t">${rem?`Cascade knows you ${+knowsPct||0}% — rating films you've seen raises it.`:`Cascade has learned something`}</div>${rem?"":`<div class="s">${esc(adjText)}</div>`}</div>
-  ${rem?"":'<button type="button" class="go">See Taste</button>'}
+  ${rem?"":'<span class="go" aria-hidden="true">›</span>'}
   <button type="button" class="x" aria-label="Dismiss">✕</button>
 </div>`;
 }
@@ -27753,7 +27766,7 @@ document.addEventListener("click", e=>{
   const visit=rnudgeVisit;
   const retire=()=>{ if(kind==="taste"){ rnudgeMap.taste=(visit&&visit.sig)||""; pushViewField("rnudge", rnudgeMap); } rnudgeVisitGone=true; t.remove(); };
   if(kind==="reminder" && !e.target.closest(".x")){ logEvent("taste_reminder_open",{}); retire(); window.knowsYouOpenTrain(); }   // CAS-2111
-  else if(e.target.closest(".go")){ logEvent("taste_card_open",{}); retire(); window.openAgentsScreen(); if(visit && visit.style && oaOpenStyle!==visit.style) window.oaToggleStyle(visit.style); }
+  else if(kind==="taste" && !e.target.closest(".x")){ logEvent("taste_card_open",{}); retire(); window.openAgentsScreen(); if(visit && visit.style && oaOpenStyle!==visit.style) window.oaToggleStyle(visit.style); }
   else if(e.target.closest(".x")){ logEvent(kind==="taste"?"taste_card_dismiss":"taste_reminder_dismiss",{}); retire(); }
 });
 document.addEventListener("visibilitychange", ()=>{

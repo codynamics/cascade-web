@@ -122,11 +122,23 @@
   expect:
     - "the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first"
     - "a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre"
-    - "on Watch, under the Me list's subtitle, 'Cascade knows you N% / Train' shows only while the overall is under 40%"
+    - "on Watch, under the Me list's subtitle, the level name, a four-step level bar and 'Train ›' show only while the overall is under 40%, with no percentage (CAS-2174)"
     - "the strip is its own row: the gap between the list chips and the strip matches the gap between the strip and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)"
   refs:
     - tests/e2e/CAS-2108.spec.mjs
     - tests/js/CAS-2108-knows-you.test.mjs
+- id: WATCH-CAS2174
+  part: A
+  title: "Watch top (CAS-2174): Releases chip, no MY LISTS label, knows-you strip as level + coloured bar, two-line 'Cascade learned something' card"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider"
+    - "the knows-you strip shows the level name in the level colour and a bar with three dividers; no % anywhere"
+    - "the 'Cascade learned something' card is two lines, has no icon and no See Taste button; tapping it or the › opens Taste, the cross dismisses"
+  refs:
+    - tests/e2e/CAS-2174-watch-top.spec.mjs
 - id: TASTE-CAS2110
   part: A
   title: "Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40%"

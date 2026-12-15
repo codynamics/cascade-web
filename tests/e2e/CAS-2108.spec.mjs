@@ -1,4 +1,4 @@
-// CAS-2108: the Me strip "Cascade knows you N%" shows while overall < 40 and is gone at >= 40.
+// CAS-2108: the Me strip (level name + level bar, CAS-2174) shows while overall < 40 and is gone at >= 40.
 import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
 
@@ -28,7 +28,7 @@ test("CAS-2108 AC2: Me strip exists under 40%, gone once ratings take it to 40%+
     expect(Math.abs(gaps.above - gaps.below)).toBeLessThanOrEqual(2);
   }
   // CAS-2160: ratings below 40% move the strip's percentage live, without leaving the list.
-  const before = await page.evaluate(() => parseInt(document.querySelector("#knowsYouStrip b").textContent, 10));
+  const before = await page.evaluate(() => parseInt(document.querySelector("#knowsYouStrip .kylvfill").style.width, 10));
   const after = await page.evaluate(() => {
     let n = 0;
     for (const m of MOVIES) {
@@ -36,12 +36,12 @@ test("CAS-2108 AC2: Me strip exists under 40%, gone once ratings take it to 40%+
       watched.add(m.tmdb_id); setOpinion(m.tmdb_id, "enjoyed");
       _oneAgentProfileCache = null; _tasteProfileCache = null;
       render();
-      const el = document.querySelector("#knowsYouStrip b");
+      const el = document.querySelector("#knowsYouStrip .kylvfill");
       if (!el) break;
-      if (parseInt(el.textContent, 10) > 0 || ++n > 40) break;
+      if (parseInt(el.style.width, 10) > 0 || ++n > 40) break;
     }
-    const el = document.querySelector("#knowsYouStrip b");
-    return el ? parseInt(el.textContent, 10) : null;
+    const el = document.querySelector("#knowsYouStrip .kylvfill");
+    return el ? parseInt(el.style.width, 10) : null;
   });
   expect(after === null || after > before).toBe(true);
   // Rate enough Action films to cover every common Action pair with 3+ ratings.

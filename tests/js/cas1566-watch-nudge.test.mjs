@@ -41,13 +41,14 @@ test("one card per visit, none on a visit that showed a tutorial banner, none si
   assert.equal(E.rnudgeDecide(base({ signedIn: false })), null);
   assert.equal(E.rnudgeDecide(base({ blocked: true })), null);
 });
-test("the reminder card has no button but the dismiss cross; the Taste card adds See Taste", () => {
+test("the reminder card has no button but the dismiss cross; the Taste card (CAS-2174) has only the dismiss cross and a › ", () => {
   const rem = E.rnudgeCardHTML("reminder", "", 12);
   assert.equal((rem.match(/<button/g) || []).length, 1);
   assert.match(rem, /class="x"/);
   assert.match(rem, /Cascade knows you 12% — rating films you've seen raises it\./);
   const t = E.rnudgeCardHTML("taste", ADJ.text);
-  assert.equal((t.match(/<button/g) || []).length, 2);
-  assert.match(t, /See Taste/);
-  assert.match(t, /Cascade has learned something/);
+  assert.equal((t.match(/<button/g) || []).length, 1);
+  assert.doesNotMatch(t, /See Taste|🎯/);
+  assert.match(t, /class="go"[^>]*>›/);
+  assert.match(t, /Cascade learned something/);
 });
