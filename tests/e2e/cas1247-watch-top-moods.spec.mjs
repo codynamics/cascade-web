@@ -104,7 +104,8 @@ test("AC7/AC8: creating and deleting a mood", async ({ page }) => {
   await page.locator("#oamMoodName").fill("Friday");
   await page.locator("#watchSheetBody .oamhead .donebtn").click();
   await expect(page.locator(".moodchip")).toHaveCount(base + 1);
-  await expect(page.locator('.moodchip[data-mood]').last()).toHaveClass(/\bon\b/);
+  // CAS-2161: Train Cascade (CAS-2146) is a data-mood chip after the lists; pick the new list, not Train.
+  await expect(page.locator('.moodchip[data-mood]:not(.train)').last()).toHaveClass(/\bon\b/);
 
   // Delete it back off: first tap arms, second tap (within 4s) deletes.
   await page.locator('.moodchip.on').click();
