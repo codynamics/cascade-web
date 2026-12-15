@@ -236,3 +236,14 @@
     - the live list replaces them with a short cross-fade; localStorage, IndexedDB and Cache Storage hold no snapshot or account data
   refs:
     - tests/e2e/CAS-2020.spec.mjs
+- id: WATCH-CAS2146
+  part: A
+  title: "Watch list row (CAS-2146): Train Cascade chip last behind a divider, teal/amber chips, Train banner, no list subtitles"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "the chip row ends '+ List', a divider, then a teal Train Cascade chip; Cinema releases is a muted amber chip"
+    - "selecting Train Cascade shows a teal 'Built by Cascade, just for you' banner under the Cinema/Home selector with no dismiss button; no list shows a one-line subtitle"
+  refs:
+    - tests/e2e/CAS-2146.spec.mjs

@@ -28,7 +28,7 @@ test("CAS-2110 AC2: chip present under 40%, tagged cards, rating refills, chip g
   expect(info.n).toBeGreaterThan(0);
   expect(info.tags).toBe(true);
   await page.evaluate(() => setWatchMood("train"));
-  await expect(page.locator("#listRole")).toContainText("Films Cascade would most like your rating on");
+  await expect(page.locator("#trainBanner")).toContainText("Built by Cascade, just for you");
   // Rate one train film: it leaves the list and the list refills (to 20, or fewer if exhausted).
   const res = await page.evaluate(() => {
     const before = trainState().items;

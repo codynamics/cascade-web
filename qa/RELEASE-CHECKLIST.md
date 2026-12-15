@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-285 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+286 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -313,6 +313,9 @@
   - npm run test:engine exits 0
 - [ ] **WATCH-012** Accessibility scan of the five highest-traffic surfaces _(browser, auto)_
   - axe finds no violations on onboarding, Watch, Agents, Moving and the film card at 390x844
+- [ ] **WATCH-CAS2146** Watch list row (CAS-2146): Train Cascade chip last behind a divider, teal/amber chips, Train banner, no list subtitles _(browser, auto)_
+  - the chip row ends '+ List', a divider, then a teal Train Cascade chip; Cinema releases is a muted amber chip
+  - selecting Train Cascade shows a teal 'Built by Cascade, just for you' banner under the Cinema/Home selector with no dismiss button; no list shows a one-line subtitle
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_

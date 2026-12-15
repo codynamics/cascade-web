@@ -4766,7 +4766,6 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .moodchip:focus-visible,.moodadd:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* CAS-1296: the divider after the pinned Releases chip — .moodrow's own gap:6px already gives it the 6px
      margin on each side the spec calls for. */
-  .listrole{margin:6px 2px 8px;font-size:13px;line-height:1.4;color:#a9a4e0}
   /* CAS-2108: how well Cascade knows you — Taste card + Me strip */
   .kycard{border:1px solid rgba(124,92,255,.45);background:linear-gradient(180deg,rgba(124,92,255,.14),rgba(124,92,255,.05));border-radius:14px;margin:8px 0 14px;padding:14px}
   .kyhd{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a9a4e0}
@@ -4783,18 +4782,21 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .sabtags{display:flex;flex-wrap:wrap;gap:8px}.sabtag{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px}
   .sabtag.up{background:rgba(47,212,160,.16);color:#5fd69a;border:1px solid rgba(47,212,160,.5)}.sabtag.down{background:rgba(240,178,74,.14);color:#f0b24a;border:1px solid rgba(240,178,74,.5)}
   .kyfoot{margin:6px 0 0;font-size:12.5px;opacity:.65}
-  .kystrip{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:10px 14px;border:1px solid rgba(124,92,255,.55);background:rgba(124,92,255,.12);border-radius:12px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
-  .kystrip .kymeter{flex:1}.kystrip .kytrain{font-weight:700;color:#a9a4ff;white-space:nowrap}
-  .listrole b{color:#f2f4fa;font-weight:700}
+  .kystrip{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:10px 14px;border:1px solid rgba(94,208,190,.45);background:rgba(94,208,190,.08);border-radius:12px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+  .kystrip .kymeter{flex:1}.kystrip .kymeter i{background:#5ed0be}.kystrip .kytrain{font-weight:700;color:#5ed0be;white-space:nowrap}
   .mrow.r-prov{flex:0 0 100%;font-size:13px;font-weight:700;line-height:1.3}
   .mrow.r-prov.up{color:#5fd69a}
   .mrow.r-prov.down{color:#f0b24a}
   .mooddivider{flex:none;width:2px;height:26px;border-radius:1px;background:#5b6475}
   /* CAS-2107: Cinema releases is a feed, not a list — gold chip with a ticket icon, then a small "MY LISTS" label. */
-  .moodchip.feed{border:1px solid #d9a63a;color:#ffd77a;background:#3a2a0c;padding-right:13px}
-  .moodchip.feed.on{background:#4a3410;color:#ffd77a}
-  .moodchip.train{border:1.5px solid #7c5cff;color:#c9bcff;background:transparent}
-  .moodchip.train.on{background:rgba(124,92,255,.22);color:#fff}
+  .moodchip.feed{border:1px solid rgba(232,180,90,.45);color:#f0d6a4;background:rgba(232,180,90,.08);padding-right:13px}
+  .moodchip.feed.on{background:rgba(232,180,90,.18);border-color:rgba(232,180,90,.8);color:#fff3dc}
+  .moodchip.train{border:1px solid rgba(94,208,190,.45);color:#bfeee5;background:rgba(94,208,190,.08);gap:6px}
+  .moodchip.train.on{background:rgba(94,208,190,.18);border-color:rgba(94,208,190,.85);color:#effffb;padding-right:13px}
+  .trainbanner{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:12px 14px;border-radius:14px;background:rgba(94,208,190,.08);border:1px solid rgba(94,208,190,.5)}
+  .trainbanner .tbic{flex:none;width:34px;height:34px;border-radius:10px;background:rgba(94,208,190,.22);display:flex;align-items:center;justify-content:center;color:#bfeee5;font-size:18px}
+  .trainbanner .tbt{font-size:14.5px;font-weight:700;color:#fff;line-height:1.3}
+  .trainbanner .tbb{font-size:13px;line-height:1.4;margin-top:2px}
   .r-teach{font-size:12px;font-weight:600;color:#a9a4ff}
   .mrow.r-gem{flex:0 0 100%}
   .gemtag{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.3;color:#7fe3ff;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.55)}
@@ -8417,12 +8419,6 @@ function oneProvenanceHTML(m){
   if(!adj) return teach;
   return `<div class="mrow r-prov ${adj>0?"up":"down"}">${adj>0?"▲":"▼"}${Math.abs(adj)} from your taste · public score ${pub}</div>${teach}`;
 }
-// CAS-2105: the one-line role of the selected list, under the list chips on Watch.
-function oamListRoleHTML(id){
-  if(id==="releases") return `<b>Everything new in cinemas.</b>`;
-  if(id==="train") return `<b>Films Cascade would most like your rating on.</b> Seen one? Rate it — the list changes as Cascade learns.`;
-  return `<b>Your best unwatched films.</b> Rate one you've seen and the next takes its place.`;
-}
 // CAS-1338 §7: the open card's companion to oneScoreBoxHTML — the box itself hides on expand, and this
 // spells the same oneScoreParts(m) out as a sentence listing every style-combination part behind the
 // adjustment (mainOtherCombos' own (main, other) keying, same as oneScoreParts uses to build `parts`).
@@ -11929,9 +11925,9 @@ function renderWatchTop(){
   const releasesMood=moods.find(m=>m.id==="releases");
   const restMoods=releasesMood ? moods.filter(m=>m.id!=="releases") : moods;
   const moodHTML = (releasesMood ? moodChipHTML(releasesMood, true)+`<div class="mooddivider" aria-hidden="true"></div><span class="mylistslbl">My lists</span>` : "")
-    + restMoods.map(m=>moodChipHTML(m, false)).join("")
-    + (trainOn ? `<button type="button" class="moodchip train${watchMoodSel==="train"?" on":""}" data-mood="train" aria-pressed="${watchMoodSel==="train"}" onclick="onMoodChipTap('train')">Train Cascade</button>` : "");
-  const addHTML = moods.length>=MOOD_MAX ? "" : `<button type="button" class="moodadd" id="moodAddBtn" onclick="openMoodSheetForNew()">+ List</button>`;
+    + restMoods.map(m=>moodChipHTML(m, false)).join("");
+  const addHTML = (moods.length>=MOOD_MAX ? "" : `<button type="button" class="moodadd" id="moodAddBtn" onclick="openMoodSheetForNew()">+ List</button>`)
+    + (trainOn ? `<div class="mooddivider" aria-hidden="true"></div><button type="button" class="moodchip train${watchMoodSel==="train"?" on":""}" data-mood="train" aria-pressed="${watchMoodSel==="train"}" onclick="onMoodChipTap('train')"><span aria-hidden="true">◎</span>Train Cascade</button>` : "");
   // CAS-1300: innerHTML always restarts a fresh .moodrow at scrollLeft 0, so the previous row's position has
   // to be captured before it's thrown away and reapplied (or adjusted) on the new one below.
   const prevRow=el.querySelector(".moodrow");
@@ -11939,7 +11935,7 @@ function renderWatchTop(){
   // CAS-1413: a re-render that keeps the same selected mood (focus/visibility reconcile, prefs poll) must not
   // move the row — only a changed selection brings the selected chip into view.
   const prevSel=prevRow ? prevRow.dataset.sel : null;
-  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? `<p class="listrole" id="listRole">${oamListRoleHTML(watchMoodSel)}</p>${knowsYouStripHTML(watchMoodSel)}` : ""}${stageHTML}`;
+  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? knowsYouStripHTML(watchMoodSel) : ""}${stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? `<div class="trainbanner" id="trainBanner"><div class="tbic" aria-hidden="true">◎</div><div><div class="tbt">Built by Cascade, just for you</div><div class="tbb">It changes as you rate, to learn your taste. Rate any films you've seen.</div></div></div>` : ""}`;
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();

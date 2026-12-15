@@ -51,10 +51,3 @@ test("CAS-2105 AC1: no adjustment shows no line", () => {
     assert.equal(E.oneProvenanceHTML(scoredFilm(["Action","Horror"], 70)), "");
   });
 });
-test("CAS-2105 AC2: list role differs for Me, Cinema releases and Train Cascade", () => {
-  const me = E.oamListRoleHTML("m1"), rel = E.oamListRoleHTML("releases"), tr = E.oamListRoleHTML("train");
-  assert.ok(me.includes("Your best unwatched films."));
-  assert.ok(rel.includes("Everything new in cinemas."));
-  assert.ok(tr.includes("Films Cascade would most like your rating on."));
-  assert.equal(new Set([me, rel, tr]).size, 3);
-});
