@@ -268,9 +268,11 @@ export async function emailHasAccount(email){
 // listing when Taste opens. A seeded account has no stored own list (oamMoodsListReal() then returns fresh in-memory
 // copies of Cinema releases alone, which is not an own list), so mutating oaOwnLists() was a no-op and Drama stayed in
 // 'Genres in none of your lists'. Store one real own list with every genre on, BEFORE opening Taste.
+// CAS-2151: the genres are picked EXPLICITLY ([...ALL_GENRES]) because since CAS-2149 Taste counts only genres a list
+// explicitly picks; an empty styles array no longer means "every genre".
 export async function giveAccountAnOwnListWithEveryGenre(page){
   await page.evaluate(() => {
-    const own = { ...oamMoodDefaultFields(), id: "t-cas2141-all-genres", name: "Every genre", styles: [] };
+    const own = { ...oamMoodDefaultFields(), id: "t-cas2141-all-genres", name: "Every genre", styles: [...ALL_GENRES] };
     watchMoods = [...oamMoodsListReal().map(m => ({ ...m })), own];
     pushViewField("moods", watchMoods.map(m => ({ ...m })));
     invalidateComputeCaches();
