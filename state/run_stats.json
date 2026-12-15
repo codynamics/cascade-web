@@ -1,71 +1,61 @@
 {
-  "date": "2026-12-14",
+  "date": "2026-12-15",
   "tmdb": {
-    "calls": 10210,
+    "calls": 10207,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 140,
-    "remaining_monthly_credits": 2360,
+    "quota_used": 210,
+    "remaining_monthly_credits": 2290,
     "calls": 70,
     "errors": 0,
     "mismatch": 0,
     "mismatch_ids": [],
-    "quarantined": 36
+    "quarantined": 34
   },
   "oscarbase": {
-    "calls": 32,
+    "calls": 31,
     "errors": 1
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 41,
-        "matched": 26,
-        "unmatched": 15,
+        "fetched": 29,
+        "matched": 18,
+        "unmatched": 11,
         "unmatched_titles": [
           "Disney's Hexed",
-          "Spider-Man: (Brand New) Brand New Day",
           "Festive Fun with Peppa Cinema Experience",
+          "Spider-Man: (Brand New) Brand New Day",
           "The Happiest Cell (Vietnamese, Eng Sub)",
-          "Sindure Jatra (Nepali, Eng Sub)",
           "2 Aile Arasinda (Turkish, Eng Sub)",
-          "Maatrubhumi: May War Rest in Peace (Hindi, Eng Sub)",
-          "Eetha (Hindi, Eng Sub)",
+          "Sindure Jatra (Nepali, Eng Sub)",
           "Vrushakarma (Telugu, Eng Sub)",
-          "Dune: Part Two - Re-issue",
-          "Dune - Re-issue",
-          "Yeh Prem Mol Liya (Hindi, Eng Sub)",
+          "Maatrubhumi: May War Rest in Peace (Hindi, Eng Sub)",
           "MAYAN (Malayalam, Eng Sub)",
           "Hadoota (Arabic, Eng Sub)",
-          "Hail Mary (Malayalam, Eng sub)"
+          "Yeh Prem Mol Liya (Hindi, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 57,
-        "matched": 24,
-        "unmatched": 33,
+        "fetched": 47,
+        "matched": 22,
+        "unmatched": 25,
         "unmatched_titles": [
           "Disney's Hexed",
-          "Spider-Man: (Brand New) Brand New Day",
-          "Little Monsters 2",
           "Festive Fun With Peppa",
-          "Godzilla Minus Zero / Minus Color",
+          "Little Monsters 2",
+          "Spider-Man: (Brand New) Brand New Day",
           "Home Alone",
-          "Love Actually",
+          "Godzilla Minus Zero / Minus Color",
           "Mayan Chapter 1 - Beyond the Shadows",
-          "Dune - Double Feature",
-          "Sindure Jatra",
-          "Mr Bhaarath",
-          "Andr\u00e9 Rieu's 2026 Christmas Concert - Let It Snow",
+          "Love Actually",
           "The Happiest Cell",
           "Elf",
-          "The Polar Express",
-          "Arivu",
           "Arthur Christmas",
           "Home Alone 2 - Lost In New York",
           "Mamma Mia",
@@ -73,16 +63,14 @@
           "Toy Story",
           "Twilight",
           "Casino Royale",
-          "Maatrubhumi: May War Rest in Peace",
           "Miss Congeniality",
-          "Eetha",
+          "Sindure Jatra",
           "How The Grinch Stole Christmas",
           "Made in the West",
-          "Vrushakarma",
-          "The Holiday",
-          "Train",
-          "3D Under the Sea",
-          "Alias Rukmini"
+          "Mr Bhaarath",
+          "The Polar Express",
+          "Arivu",
+          "Train"
         ],
         "ignored": false
       }
