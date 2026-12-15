@@ -10,6 +10,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadEngine } from "./engine.mjs";
+import { stableFilm } from "./stable-film.mjs";
 
 // Covers both acctLoad's read chain (select().order().range()) and acctOp's rpc/upsert shapes — same
 // convention as user-prefs-signin.test.mjs's makeQueryBuilder, extended with the rpc tracking
@@ -270,7 +271,7 @@ test("CAS-1222: loadUserPrefs adopts every view field, leaving an unanswered fie
   // trackAdmitDrift (run by the render() at the end of loadUserPrefs) prunes any id not currently in
   // `found` — seeding this film directly into that Set (rather than constructing a real agent match) is
   // what lets the adopted entry below survive long enough for this test to see it.
-  const filmId = E.MOVIES[0].tmdb_id;
+  const filmId = stableFilm(E, -218201).tmdb_id;
   E.found.add(filmId);
   const row = {
     user_id: "cas1222-test-user",

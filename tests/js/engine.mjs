@@ -952,6 +952,9 @@ export function loadEngine({ htmlPath = path.join(ROOT, "index.html"), localStor
   // CAS-2018: what index.html used to inline — movies.json's own records — handed over as window.__CATALOGUE__,
   // so MOVIES is the same filled array, synchronously, that every test has always seen.
   ctx.__CATALOGUE__ = JSON.parse(fs.readFileSync(path.join(ROOT, "movies.json"), "utf8")).movies;
+  // CAS-2182: tests/js/fixed-clock.mjs may have replaced the host Date; the engine's own realm must share it, or
+  // the test file and the engine would disagree about what "now" is.
+  if(globalThis.Date.name === "ShiftedDate") ctx.Date = globalThis.Date;
   const sandbox = vm.createContext(ctx);
   vm.runInContext(src + EXPORTS, sandbox, { filename: `${path.basename(htmlPath)}#engine`, timeout: 120000 });
   const api = ctx.__ENGINE__;

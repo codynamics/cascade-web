@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEngine, pickInLane } from "./engine.mjs";
+import { stableFilm } from "./stable-film.mjs";
 
 const E = loadEngine();
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -919,7 +920,7 @@ test("CAS-667 AC1: a signed-in device with the alerts ledger unresolved renders 
 });
 
 test("CAS-667 AC2: opening Moving before and after the ledger resolves ends on the same row set", () => {
-  const film = E.MOVIES[0];
+  const film = stableFilm(E, -218201);
   ownFilms(MOVING_OWNER, [film]);
   setSignedIn(true);
   E.realAlerts.length = 0;
@@ -952,7 +953,7 @@ test("CAS-667 AC2: opening Moving before and after the ledger resolves ends on t
 });
 
 test("CAS-667 AC3: a genuine guest device still gets firstFound rows regardless of movingReady", () => {
-  const film = E.MOVIES[0];
+  const film = stableFilm(E, -218201);
   ownFilms(MOVING_OWNER, [film]);
   setSignedIn(false);
   E.firstFound[String(film.tmdb_id)] = new Date().toISOString();
@@ -1008,7 +1009,7 @@ test("CAS-670 AC2: cascade_had_account=1 makes renderMovingScreen show its loadi
 });
 
 test("CAS-670 AC3: cascade_had_account absent is a genuine guest device and still gets firstFound rows", () => {
-  const film = E.MOVIES[0];
+  const film = stableFilm(E, -218201);
   ownFilms(MOVING_OWNER, [film]);
   E.localStorage.removeItem("cascade_had_account");
   E.CascadeAuth.enabled = false; E.CascadeAuth.client = null; E.CascadeAuth.session = null;

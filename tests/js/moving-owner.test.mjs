@@ -13,6 +13,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadEngine } from "./engine.mjs";
+import { stableFilm } from "./stable-film.mjs";
 
 const E = loadEngine();
 
@@ -49,8 +50,9 @@ function ownerCascade(id, order, name){
   c.id = id; c.paused = false; c.order = order; c.name = name;
   return c;
 }
+// CAS-2182: day-independent fixtures, not the first unwatched catalogue films (whose window can flip on today's date).
 function pickFilms(n){
-  return E.MOVIES.filter(m => !E.watched.has(m.tmdb_id)).slice(0, n);
+  return Array.from({ length: n }, (_, i) => stableFilm(E, -218210 - i));
 }
 
 test("CAS-829 AC2(a): every row movingData() returns names exactly one agent, from the film's owner", () => withState(() => {
