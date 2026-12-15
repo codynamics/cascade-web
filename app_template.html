@@ -12553,22 +12553,38 @@ let watchLandingPending = false, watchLandingYield = false;
 let watchMoodLanded = false;
 // CAS-2099: every screen layer a signed-in session can leave open over home. Sign-out and a fresh sign-in
 // landing close them all, so the next account never arrives underneath the previous one's Taste/Alerts/etc.
-function closeAllScreenLayers(){
+// CAS-2167: the landing may only close layers that were open when it was armed; one the member opens after
+// that (Alerts tapped while the account is still loading) stays open and fills in when its data arrives.
+let landingArmedLayers = null;
+function openScreenLayerIds(){
+  const ids=["agentsScreen","movingScreen","findScreen","accountScreen","settingsScreen","helpScreen","invitesScreen"]
+    .filter(id=>{ const el=document.getElementById(id); return el && el.classList.contains("open"); });
+  if(typeof watchSheetOpen!=="undefined" && watchSheetOpen) ids.push("watchSheet");
+  return ids;
+}
+function armSignInLanding(yieldFlag){
+  watchLandingPending = true; watchMoodLanded = false;
+  if(yieldFlag!==undefined) watchLandingYield = yieldFlag;
+  landingArmedLayers = openScreenLayerIds();
+}
+function closeAllScreenLayers(only){
   const pairs=[["agentsScreen","closeAgentsScreen"],["movingScreen","closeMovingScreen"],["findScreen","closeFindScreen"],
     ["accountScreen","closeAccount"],["settingsScreen","closeSettings"],["helpScreen","closeHelp"],
     ["invitesScreen","closeInvitesScreen"]];
   screenResume=null;
   for(const [id,fn] of pairs){
+    if(only && !only.includes(id)) continue;
     const el=document.getElementById(id);
     if(el && el.classList.contains("open")){ try{ window[fn](); }catch(e){ el.classList.remove("open"); } }
   }
-  if(typeof watchSheetOpen!=="undefined" && watchSheetOpen && typeof closeWatchSheet==="function") closeWatchSheet();
+  if((!only || only.includes("watchSheet")) && typeof watchSheetOpen!=="undefined" && watchSheetOpen && typeof closeWatchSheet==="function") closeWatchSheet();
 }
 function applySignInLanding(){
   watchLandingPending=false;
   watchMoodLanded=true;
-  if(watchLandingYield){ watchLandingYield=false; return false; }
-  closeAllScreenLayers();   // CAS-2099
+  if(watchLandingYield){ watchLandingYield=false; landingArmedLayers=null; return false; }
+  const armed=landingArmedLayers; landingArmedLayers=null;
+  closeAllScreenLayers(armed);   // CAS-2099 (CAS-2167: only layers open when the landing was armed)
   const list=watchMoodsList();
   const target=list.find(m=>m.id==="me") || list.find(m=>m.id!=="releases") || list.find(m=>m.id==="releases") || list[0];
   if(!target) return false;
@@ -31026,7 +31042,7 @@ function acctFetchKeepalive(init){
         // requires. membCompleteNewMembership() clears the flag and drives the equivalent fan-out itself
         // once that RPC actually resolves.
         // CAS-1786: a fresh sign-in (not boot-restore) lands on Me › Streaming once the fan-out settles.
-        watchLandingPending = true; watchLandingYield = false; watchMoodLanded = false;
+        armSignInLanding(false);
         signinStart(); signinMark("session_set");   // CAS-2057
         if(!onbMembershipInFlight) fireAccountFanout('auth-change');
         // CAS-1205: unconditional, ahead of applyPendingAnswer — swaps an already-open film page from the
@@ -31047,7 +31063,7 @@ function acctFetchKeepalive(init){
   if(accountActive()){
     currentUser = uid();
     try{ localStorage.setItem("cascade_had_account","1"); }catch(e){}
-    watchLandingPending = true; watchMoodLanded = false;   // CAS-1960: a cold open lands on Me › Streaming too
+    armSignInLanding();   // CAS-1960: a cold open lands on Me › Streaming too
     fireAccountFanout('boot-restore');
     refreshOpenFilmPage();   // CAS-1205: same reasoning as the auth-change listener's own call, just above
     applyPendingAnswer();   // CAS-1196: already signed in at boot — see applyPendingAnswer's own comment

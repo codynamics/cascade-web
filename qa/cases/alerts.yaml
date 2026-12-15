@@ -9,6 +9,7 @@
     - first open of a session is Today; after picking a period it stays; reload or sign-out returns to Today
   refs:
     - tests/e2e/CAS-1465.spec.mjs
+    - tests/e2e/CAS-2167.spec.mjs
 - id: ALERTS-002
   part: A
   title: Alerts jump-to lands flush and re-render never flashes
