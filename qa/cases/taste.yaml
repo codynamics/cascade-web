@@ -115,7 +115,7 @@
     - tests/js/cas2106-never-genre.test.mjs
 - id: TASTE-CAS2108
   part: A
-  title: "How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40%"
+  title: "How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40%; the strip percentage and Train chip update live after a rating, without leaving the list (CAS-2160)"
   how: browser
   area:
     - taste
