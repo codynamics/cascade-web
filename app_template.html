@@ -8383,8 +8383,9 @@ function signedInOne(){
 // least-seen quarter of the list by wm_popularity_percentile, its own score (public + taste) is at or above the
 // list's median own score, and its taste adjustment is not negative. films: the list's films; score(m) -> own
 // score (-1 = none); adj(m) -> taste adjustment; rated(m) -> true when the member has rated it. Returns a Set of tmdb_ids.
-function gemIdsIn(films, score, adj, rated){
+function gemIdsIn(films, score, adj, rated, anyRated=true){
   const out=new Set();
+  if(!anyRated) return out;   // CAS-2152: no ratings yet means no taste to match, so no Gem tags
   const scored=films.filter(m=>score(m)>=0);
   const pops=films.map(m=>m.wm_popularity_percentile).filter(v=>typeof v==="number").sort((a,b)=>a-b);
   if(!scored.length || !pops.length) return out;
@@ -8405,7 +8406,7 @@ let _gemIds=new Set();
 function gemRefresh(films, mood){
   if(!mood || mood.id==="releases" || mood.id==="train"){ _gemIds=new Set(); return; }
   const parts=new Map(); const P=m=>{ let p=parts.get(m.tmdb_id); if(!p){ p=oneScoreParts(m); parts.set(m.tmdb_id,p); } return p; };
-  _gemIds=gemIdsIn(films, m=>P(m).value, m=>{ const p=P(m); return p.value===-1 ? 0 : p.value-p.public; }, m=>!!opinionOf(m.tmdb_id));
+  _gemIds=gemIdsIn(films, m=>P(m).value, m=>{ const p=P(m); return p.value===-1 ? 0 : p.value-p.public; }, m=>!!opinionOf(m.tmdb_id), watched.size>0 || blocked.size>0);
 }
 function gemTagHTML(m){
   return _gemIds.has(m.tmdb_id) ? `<div class="mrow r-gem"><span class="gemtag">◆ Gem for you · high taste score, few have seen it</span></div>` : "";

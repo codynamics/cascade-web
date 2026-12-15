@@ -10,6 +10,7 @@ test("CAS-2102: a seeded member list has at least one Gem card with the exact ta
   await guestOnboarded(page);
   const html = await page.evaluate(() => {
     const films = MOVIES.filter(m => cascadeScore(m) >= 0 && typeof m.wm_popularity_percentile === "number").slice(0, 80);
+    watched.add(MOVIES[MOVIES.length - 1].tmdb_id);   // CAS-2152: Gems need at least one rating
     gemRefresh(films, { id: "me" });
     const gem = films.find(m => _gemIds.has(m.tmdb_id));
     return gem ? gemTagHTML(gem) : "";
@@ -29,4 +30,15 @@ test("CAS-2102: no Gem tag appears on Cinema releases or Train Cascade", async (
     return res;
   });
   out.forEach(h => expect(h).not.toContain("Gem for you"));
+});
+
+test("CAS-2152: a member with no ratings sees no Gem tags", async ({ page }) => {
+  await guestOnboarded(page);
+  const out = await page.evaluate(() => {
+    const films = MOVIES.filter(m => cascadeScore(m) >= 0 && typeof m.wm_popularity_percentile === "number").slice(0, 80);
+    watched.clear(); blocked.clear();
+    gemRefresh(films, { id: "me" });
+    return films.map(gemTagHTML).join("");
+  });
+  expect(out).not.toContain("Gem for you");
 });

@@ -36,3 +36,10 @@ test("CAS-2102: no Gems on Cinema releases or Train Cascade", () => {
   E.gemRefresh(films, { id: "train" });
   assert.equal(E.gemTagHTML(films[0]), "");
 });
+
+test("CAS-2152: no Gems while the member has rated nothing; one rating restores the CAS-2102 rules", () => {
+  const none0 = E.gemIdsIn(films, m => SCORE[m.tmdb_id], none, notRated, false);
+  assert.deepEqual([...none0], []);
+  const one = E.gemIdsIn(films, m => SCORE[m.tmdb_id], none, m => m.tmdb_id === 5, true);
+  assert.deepEqual([...one].sort(), [1, 2]);
+});

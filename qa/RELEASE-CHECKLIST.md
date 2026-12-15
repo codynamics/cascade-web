@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-286 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+287 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -255,6 +255,8 @@
   - at 40% or more the box is not shown
 - [ ] **TASTE-CAS2149** Taste genres (CAS-2149): only By-genre lists with genres picked count _(browser, auto)_
   - with Me{Action favourite} and a Stan service list with no genres, Taste lists only Action; Horror sits in 'Genres in none of your lists' and the knows-you card has no Horror bar
+- [ ] **TASTE-CAS2152** Gem for you (CAS-2152): no Gem tags for a member who has rated nothing _(browser, auto)_
+  - with no ratings no card on any list or stage shows the Gem for you tag; after one rating the CAS-2102 rules apply again without a reload
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_

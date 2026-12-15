@@ -194,3 +194,13 @@
     - "Cinema releases and Train Cascade never show the tag"
   refs:
     - tests/e2e/CAS-2102.spec.mjs
+- id: TASTE-CAS2152
+  part: A
+  title: "Gem for you (CAS-2152): no Gem tags for a member who has rated nothing"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "with no ratings no card on any list or stage shows the Gem for you tag; after one rating the CAS-2102 rules apply again without a reload"
+  refs:
+    - tests/e2e/CAS-2102.spec.mjs
