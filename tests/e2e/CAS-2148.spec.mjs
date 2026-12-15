@@ -19,14 +19,15 @@ async function openTaste(page){
   await expect(page.locator("#knowsYouCard")).toBeVisible();
 }
 
-test("CAS-2148: under 40% the Train Cascade pointer box shows and its link opens Train Cascade", async ({ page }) => {
+test("CAS-2148: under 40% the opened card shows a Train Cascade button that opens Train Cascade", async ({ page }) => {
   await openTaste(page);
   const pct = await page.evaluate(() => knowsYou().overall);
   expect(pct).toBeLessThan(40);
   await expect(page.locator("#knowsYouCard")).not.toContainText("Most useful next");
-  await expect(page.locator("#knowsYouTrainBox")).toContainText("Cascade has built a list of films in your genres that it would like you to rate, to improve its scoring.");
-  await expect(page.locator("#knowsYouTrainLink")).toHaveText("Open Train Cascade list ›");
-  await page.locator("#knowsYouTrainLink").click();
+  // CAS-2175: the paragraph box is gone; the opened card carries a Train Cascade button instead.
+  await expect(page.locator("#knowsYouTrainBox")).toHaveCount(0);
+  await page.locator("#knowsYouCard .kyhdbtn").click();
+  await page.locator("#knowsYouCard .kytrainbtn").click();
   expect(await page.evaluate(() => watchMoodSel)).toBe("train");
 });
 
@@ -38,5 +39,6 @@ test("CAS-2148: at 40% or more there is no box", async ({ page }) => {
     try { return knowsYouCardHTML(); } finally { knowsYou = real; }
   });
   expect(html).not.toContain("knowsYouTrainBox");
+  expect(html).not.toContain("Rate films in");
   expect(html).not.toContain("Most useful next");
 });

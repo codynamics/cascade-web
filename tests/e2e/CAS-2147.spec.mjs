@@ -43,7 +43,9 @@ test("CAS-2147: tagline, Score adjustments box order, opened genre titles", asyn
   expect(i).toBeGreaterThanOrEqual(0);
   expect(j).toBe(i + 1);
   await expect(page.locator("#scoreAdjustBox")).toContainText("SCORE ADJUSTMENTS".toLowerCase(), { ignoreCase: true });
-  await expect(page.locator("#scoreAdjustBox .sabtag.up")).toHaveText("Action, Thriller +6");
+  // CAS-2175: collapsed by default, no example chips.
+  await expect(page.locator("#scoreAdjustBox .sabtags")).toHaveCount(0);
+  await expect(page.locator("#scoreAdjustBox .sabbody")).toHaveCount(1);
   await page.locator('#oaList .oarow[data-style="Action"] .oarowleft').click();
   await expect(page.locator(".oaopen .oasechdr", { hasText: "SCORE ADJUSTMENTS" })).toBeVisible();
   const titles = await page.locator(".oaopen .oactitle").evaluateAll(els => els.map(e => e.childNodes[0].textContent.trim()));

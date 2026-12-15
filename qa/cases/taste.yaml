@@ -120,7 +120,7 @@
   area:
     - taste
   expect:
-    - "the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first"
+    - "the top of Taste shows 'How well Cascade knows you' collapsed: the level name in its colour, a four-step bar and (under 40%) a 'Rate films in A, B and C' line, with no %; tapping the header opens one bar per genre on in an own list, highest first, plus a Train Cascade button while it is available (CAS-2175)"
     - "a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre"
     - "on Watch, under the Me list's subtitle, the level name, a four-step level bar and 'Train ›' show only while the overall is under 40%, with no percentage (CAS-2174)"
     - "the strip is its own row: the gap between the list chips and the strip matches the gap between the strip and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)"
@@ -139,6 +139,18 @@
     - "the 'Cascade learned something' card is two lines, has no icon and no See Taste button; tapping it or the › opens Taste, the cross dismisses"
   refs:
     - tests/e2e/CAS-2174-watch-top.spec.mjs
+- id: TASTE-CAS2175
+  part: A
+  title: "Taste top (CAS-2175): knows-you and Score adjustments cards collapsed by default, a gold suggestions line, no suggestions card or Apply all"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "both cards start collapsed every time Taste opens; tapping a card's header opens it"
+    - "Score adjustments shows 'Personalised film ratings' and one sentence collapsed, three paragraphs opened, and no example chips"
+    - "'✦ Cascade has suggestions — marked in gold below.' shows only while there are suggestions; no 'Cascade's suggestions' card and no Apply all on Taste"
+  refs:
+    - tests/e2e/CAS-2175-taste-top.spec.mjs
 - id: TASTE-CAS2110
   part: A
   title: "Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40%"

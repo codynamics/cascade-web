@@ -4784,6 +4784,13 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .sabtags{display:flex;flex-wrap:wrap;gap:8px}.sabtag{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px}
   .sabtag.up{background:rgba(47,212,160,.16);color:#5fd69a;border:1px solid rgba(47,212,160,.5)}.sabtag.down{background:rgba(240,178,74,.14);color:#f0b24a;border:1px solid rgba(240,178,74,.5)}
   .kyfoot{margin:6px 0 0;font-size:12.5px;opacity:.65}
+  /* CAS-2175: collapsible Taste top cards */
+  .kyhdbtn{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .kyhdbtn[aria-expanded="true"] .oachev::before{transform:translateY(2px) rotate(-135deg)}
+  .kylevel{font-size:22px;font-weight:700;margin:8px 0 10px}
+  .kyneed{margin:10px 0 0;font-size:14px;line-height:1.4}.kyneed b{color:#fff}
+  .kytrainbtn{display:block;width:100%;margin:12px 0 4px;padding:12px;border:1px solid #5ed0be;border-radius:12px;background:rgba(94,208,190,.08);color:#5ed0be;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  .sabsug{margin:10px 0 0;font-size:14px;font-weight:600;color:#f2d27a}
   .kystrip{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0;padding:10px 14px;border:1px solid rgba(94,208,190,.45);background:rgba(94,208,190,.08);border-radius:12px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
   .kystrip{--kyc:#ff7a6b;border-color:var(--kyc);background:color-mix(in srgb,var(--kyc) 8%,transparent)}
   .kystrip .kylbl{font-weight:700;color:var(--kyc);white-space:nowrap}.kystrip .kytrain{font-weight:700;color:#5ed0be;white-space:nowrap}
@@ -21648,7 +21655,7 @@ function oaVerdictCounts(){
 let oaScreenOrder=null, oaListingDirty=false;
 // CAS-2088: genres in use = Include or Favourite in at least one list (oamMoodGenreState, the list sheet's own reader).
 // A list that finds by search phrase or is Empty contributes none. Frozen with the row order when Taste opens.
-let oaScreenUnused=null, oaUnusedOpen=false;
+let oaScreenUnused=null, oaUnusedOpen=false, kyOpen=false, sabOpen=false;   // CAS-2175: Taste top cards start collapsed every visit
 // CAS-2104: only the member's OWN lists count — Cinema releases is a feed, never one of "your lists".
 function oaOwnLists(){
   return oamMoodsListReal().filter(m=>m && !oamMoodIsReleases(m) && oamMoodFind(m)==="genre");
@@ -21867,22 +21874,29 @@ function knowsYou(){
 window.knowsYouOpenTrain=()=>{ if(typeof window.openTrainCascade==="function") window.openTrainCascade(); };
 // CAS-2147: the "Score adjustments" explainer box between the knows-you card and Cascade's suggestions.
 function scoreAdjustBoxHTML(){
-  return `<div class="kycard" id="scoreAdjustBox"><div class="kyhd">Score adjustments</div>
+  // CAS-2175: collapsed by default (memory only); the suggestions line shows in both states.
+  const sug=tasteRecs().length>0 ? `<p class="sabsug">✦ Cascade has suggestions — marked in gold below.</p>` : "";
+  const more=sabOpen ? `<p class="sabbody">With films, the devil is in the detail. You may love <b>Action with Thriller</b> but not <b>Action with Fantasy</b>.</p>
+    <p class="sabbody">So Cascade studies the films you've rated genre by genre and sub-genre by sub-genre, and adjusts each film's score.</p>` : "";
+  return `<div class="kycard" id="scoreAdjustBox"><button type="button" class="kyhdbtn" onclick="sabToggle()" aria-expanded="${sabOpen}"><span class="kyhd">Score adjustments</span><span class="oachev" aria-hidden="true"></span></button>
     <div class="sabtitle">Personalised film ratings</div>
-    <p class="sabbody">With films, the devil is in the detail. You may love <b>Action with Thriller</b> but not <b>Action with Fantasy</b>. Cascade studies the films you've rated, genre by genre and sub-genre by sub-genre, and adjusts film scores up or down to suit you.</p>
-    <div class="sabtags"><span class="sabtag up">Action, Thriller +6</span><span class="sabtag down">Action, Fantasy −5</span></div></div>`;
+    <p class="sabbody">Cascade moves film scores up or down to suit you, based on what you rate.</p>${more}${sug}</div>`;
 }
+window.sabToggle=()=>{ sabOpen=!sabOpen; renderAgentsScreen(); };
+window.kyToggle=()=>{ kyOpen=!kyOpen; renderAgentsScreen(); };
 function knowsYouCardHTML(){
   const k=knowsYou();
-  const bars=k.genres.map(x=>`<div class="kyrow"><span class="kyname">${esc(oneAgentShortName(x.genre))}</span><span class="kymeter"><i style="width:${x.pct}%"></i></span><span class="kypct">${x.pct}%</span></div>`).join("");
-  const nxt=k.overall<40 ? `<div class="kynext" id="knowsYouTrainBox">Cascade has built a list of films in your genres that it would like you to rate, to improve its scoring.<button type="button" class="kygo" id="knowsYouTrainLink" onclick="knowsYouOpenTrain()">Open Train Cascade list ›</button></div>` : "";
+  const bars=k.genres.map(x=>`<div class="kyrow"><span class="kyname">${esc(oneAgentShortName(x.genre))}</span><span class="kymeter"><i style="width:${x.pct}%"></i></span></div>`).join("");
   const nv=[...genresNever].sort().map(oneAgentShortName);
   const nvTxt=!nv.length ? "" : ` ${nv.length===1 ? nv[0]+" is" : nv.slice(0,-1).join(", ")+" and "+nv[nv.length-1]+" are"} set to Never, so ${nv.length===1?"it doesn't":"they don't"} count.`;
-  return `<div class="kycard" id="knowsYouCard"><div class="kyhd">How well Cascade knows you</div>
-    <div class="kybig"><b>${k.overall}%</b><span>${esc(k.level)}</span></div>
-    <div class="kymain"><i style="width:${k.overall}%"></i></div>
-    <div class="kyrows">${bars}</div>${nxt}
-    <p class="kyfoot">Based on the genres you watch.${esc(nvTxt)}</p></div>`;
+  const low=k.genres.slice().sort((a,b)=>a.pct-b.pct).slice(0,3).map(x=>oneAgentShortName(x.genre));   // stable sort keeps the existing order on ties
+  const lowTxt=low.length<2 ? low[0] : low.slice(0,-1).join(", ")+" and "+low[low.length-1];
+  const need=(k.overall<40 && low.length) ? `<p class="kyneed">Rate films in ${esc(lowTxt)} to reach <b>Knows you well</b>.</p>` : "";
+  const more=kyOpen ? `<div class="kyrows">${bars}</div>${trainAvailable()?`<button type="button" class="kytrainbtn" onclick="knowsYouOpenTrain()">◎ Train Cascade ›</button>`:""}
+    <p class="kyfoot">Based on the genres you watch.${esc(nvTxt)}</p>` : "";
+  return `<div class="kycard" id="knowsYouCard"><button type="button" class="kyhdbtn" onclick="kyToggle()" aria-expanded="${kyOpen}"><span class="kyhd">How well Cascade knows you</span><span class="oachev" aria-hidden="true"></span></button>
+    <div class="kylevel" style="color:${knowsYouLevelColor(k.overall)}">${esc(k.level)}</div>
+    ${knowsYouLevelBarHTML(k.overall, 10)}${need}${more}</div>`;
 }
 // The strip under the Me list's subtitle on Watch — only while overall is under 40%.
 function knowsYouStripHTML(listId){
@@ -21987,19 +22001,7 @@ window.openTrainCascade=()=>{
 };
 // CAS-1480: the Agent recommendations card (from CAS-1479's tasteRecs). Open state survives re-renders.
 let tasteRecsOpen=false;
-function tasteRecsCardHTML(){
-  const recs=tasteRecs();
-  if(!recs.length){
-    return `<div class="tkrec tkrec-empty"><div class="tkrechd"><div class="tkrecic">✦</div><div class="tkrect">Cascade's suggestions<i>None right now. Cascade will suggest tweaks as you rate more films.</i></div></div></div>`;
-  }
-  // Lee, 27 Nov 2026: the proposals themselves are reviewed inside each genre (oaProposalLegendHTML). This card is a
-  // one-line summary naming the genres in the same order as the genre list below, plus Apply all.
-  const c=oneAgentCriteria();
-  const order=oaOrder(c), pos=s=>{ const i=order.indexOf(s); return i<0?order.length:i; };
-  const names=recs.map(r=>r.style).sort((a,b)=>pos(a)-pos(b)).map(oneAgentShortName);
-  const list=names.length<2 ? names[0] : names.slice(0,-1).join(", ")+" and "+names[names.length-1];
-  return `<div class="tkrec tkrec-sum"><div class="tkrechd"><div class="tkrecic">✦</div><div class="tkrect">Cascade's suggestions<i>Cascade has suggestions in ${esc(list)}. Open a gold genre to review them.</i></div><button type="button" class="tkbtn" onclick="tasteApplyAll()">Apply all</button></div></div>`;
-}
+// CAS-2175: the Cascade's suggestions summary card (and its Apply all) is gone from Taste; proposals are reviewed per genre.
 window.tasteToggleRecs=()=>{ tasteRecsOpen=!tasteRecsOpen; renderAgentsScreen(); };
 window.tasteCloseRecs=()=>{ tasteRecsOpen=false; renderAgentsScreen(); };
 window.tasteApply=tasteApply; window.tasteSkip=tasteSkip; window.tasteApplyAll=tasteApplyAll;
@@ -22032,7 +22034,6 @@ function renderOneAgentScreen(c){
     <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p></div>
     ${knowsYouCardHTML()}
     ${scoreAdjustBoxHTML()}
-    ${tasteRecsCardHTML()}
     <div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>
     ${unusedHTML}`;
 }
@@ -25113,7 +25114,7 @@ window.openAgentsScreen=()=>{
       // nothing changed must write nothing.
       if(oaChangedGenres(oc, oaVisitCutoff).size){ oc.agentSeenAt=Date.now(); saveCascades(); updateAgentNavDot(); } } }
   { const oc=oneAgentCriteria(); oaScreenOrder = oc ? oaComputeOrder(oc) : null; }   // Lee, 2026-11-22
-  { const oc=oneAgentCriteria(); oaScreenUnused = oc ? oaComputeUnused(oc) : null; oaUnusedOpen=false; }   // CAS-2088
+  { const oc=oneAgentCriteria(); oaScreenUnused = oc ? oaComputeUnused(oc) : null; oaUnusedOpen=false; kyOpen=false; sabOpen=false; }   // CAS-2088
   renderAgentsScreen();
   $("agentsScreen").scrollTop=0;
   $("agentsScreen").classList.add("open"); lockBodyScroll(true);

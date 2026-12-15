@@ -2568,7 +2568,8 @@ test("CAS-1269 AC1: the agent recommends a sub-genre score adjustment, and Apply
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
 
-  await expect(page.locator(".tkrec")).toHaveCount(1);
+  await expect(page.locator(".tkrec")).toHaveCount(0);   // CAS-2175
+  await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveCount(1);
   // CAS-1609: the proposal is reviewed inside the Drama genre row, then applied from its legend.
   await page.locator('#oaList .oarow[data-style="Drama"] .oarowleft').click();
   await expect(page.locator('#oaAdjustSection .oacstep.prop[data-step="-10"]')).toHaveCount(1);

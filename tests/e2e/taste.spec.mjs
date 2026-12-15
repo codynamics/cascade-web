@@ -14,13 +14,11 @@ async function openTaste(page){
 
 const firstOnRow = page => page.locator("#oaList .oarow:not(.off)").first();
 
-test("CAS-1551 taste: a fresh account sees the recommendations card, empty", async ({ page }) => {
+test("CAS-1551 taste: a fresh account has no suggestions line and no suggestions card (CAS-2175)", async ({ page }) => {
   await guestOnboarded(page);
   await openTaste(page);
-  const card = page.locator(".tkrec");
-  await expect(card).toBeVisible();
-  await expect(card).toHaveClass(/tkrec-empty/);
-  await expect(card).toContainText("None right now");
+  await expect(page.locator(".tkrec")).toHaveCount(0);
+  await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveCount(0);
 });
 
 test("CAS-1594 taste: tapping a score-adjustment step saves that value and saves that value", async ({ page }) => {
@@ -146,9 +144,8 @@ test("CAS-1551 taste: Apply moves scores; nothing moves before it (CAS-1479)", a
   expect(await scoreOf(page, seed.probeId)).toBe(seed.scoreBefore);
 
   await openTaste(page);
-  const card = page.locator(".tkrec");
-  await expect(card).not.toHaveClass(/tkrec-empty/);
-  await expect(card).toContainText("Open a gold genre to review them");
+  await expect(page.locator(".tkrec")).toHaveCount(0);   // CAS-2175: no summary card, no Apply all
+  await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveText("✦ Cascade has suggestions — marked in gold below.");
   // CAS-1609: the proposal is reviewed inside its genre: open the row, then Apply from the legend.
   await page.locator(`#oaList .oarow[data-style="${seed.main}"] .oarowleft`).click();
   await expect(page.locator(`#oaAdjustSection .oacstep.prop[data-key="${seed.key}"]`)).toHaveCount(1);

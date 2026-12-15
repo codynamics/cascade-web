@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-288 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+289 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -237,7 +237,7 @@
   - switching Horror on in a list clears its Never and it moves out of the group
   - Never survives reload and a sign-in on a second device
 - [ ] **TASTE-CAS2108** How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40%; the strip percentage and Train chip update live after a rating, without leaving the list (CAS-2160) _(browser, auto)_
-  - the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first
+  - the top of Taste shows 'How well Cascade knows you' collapsed: the level name in its colour, a four-step bar and (under 40%) a 'Rate films in A, B and C' line, with no %; tapping the header opens one bar per genre on in an own list, highest first, plus a Train Cascade button while it is available (CAS-2175)
   - a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre
   - on Watch, under the Me list's subtitle, the level name, a four-step level bar and 'Train ›' show only while the overall is under 40%, with no percentage (CAS-2174)
   - the strip is its own row: the gap between the list chips and the strip matches the gap between the strip and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)
@@ -258,6 +258,10 @@
   - with Me{Action favourite} and a Stan service list with no genres, Taste lists only Action; Horror sits in 'Genres in none of your lists' and the knows-you card has no Horror bar
 - [ ] **TASTE-CAS2152** Gem for you (CAS-2152): no Gem tags for a member who has rated nothing _(browser, auto)_
   - with no ratings no card on any list or stage shows the Gem for you tag; after one rating the CAS-2102 rules apply again without a reload
+- [ ] **TASTE-CAS2175** Taste top (CAS-2175): knows-you and Score adjustments cards collapsed by default, a gold suggestions line, no suggestions card or Apply all _(browser, auto)_
+  - both cards start collapsed every time Taste opens; tapping a card's header opens it
+  - Score adjustments shows 'Personalised film ratings' and one sentence collapsed, three paragraphs opened, and no example chips
+  - '✦ Cascade has suggestions — marked in gold below.' shows only while there are suggestions; no 'Cascade's suggestions' card and no Apply all on Taste
 - [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, knows-you strip as level + coloured bar, two-line 'Cascade learned something' card _(browser, auto)_
   - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider
   - the knows-you strip shows the level name in the level colour and a bar with three dividers; no % anywhere
