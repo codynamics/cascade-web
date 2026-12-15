@@ -28299,7 +28299,7 @@ function tutScrollIntoPlace(step){
     // A step that points at nothing in the mood row, but trails the selected list chip, brings the row back to
     // its start if that chip has been scrolled out of sight (else its trail ring would sit over empty space).
     const row=document.querySelector(".moodrow");
-    if(row && !els.some(e=>row.contains(e)) && (tutCurrent.trail||[]).some(e=>row.contains(e) && !tutIsVisible(e))) tutMoodRowTo(null);
+    if(row && !els.some(e=>row.contains(e)) && (tutCurrent.trail||[]).some(e=>row.contains(e) && !tutFullyInRow(e,row))) tutMoodRowTo(null);   // CAS-2153: half-hidden counts too
     return;
   }
   const z=tutZoomFactor(), top=tutStickyBottom()+10;
@@ -28422,6 +28422,11 @@ function tutZoomFactor(){
 }
 // CAS-1581: a target counts as visible when its rect meets the viewport and the visible rect of its nearest
 // horizontally scrolling ancestor (the mood row's chips scrolled off its edge are not).
+// CAS-2153: the whole chip (not just part of it) sits inside the row's visible box.
+function tutFullyInRow(el,row){
+  const r=el.getBoundingClientRect(), pr=row.getBoundingClientRect();
+  return r.left>=pr.left-1 && r.right<=pr.right+1;
+}
 function tutIsVisible(el){
   const r=el.getBoundingClientRect();
   if(r.right<=0 || r.left>=innerWidth || r.bottom<=0 || r.top>=innerHeight) return false;
@@ -28477,7 +28482,14 @@ function tutorialReposition(){
   const inCard = step.wholeCard || step.scope==="card";
   const clipTop = inCard ? tutStickyBottom() : -Infinity;
   const clip = b => { if(b.y>=clipTop) return b; const y=clipTop; return {...b, y, h:Math.max(0, b.y+b.h-y)}; };
-  const trailBox = el => el===tourCardEl ? clip(box(el.getBoundingClientRect())) : box(el.getBoundingClientRect());
+  // CAS-2153: a trail chip half-hidden in the mood row is clipped to the row's visible box (no ring over empty space).
+  const rowEl=document.querySelector(".moodrow");
+  const clipRow = (el,b) => {
+    if(!rowEl || el===tourCardEl || !rowEl.contains(el)) return b;
+    const pr=rowEl.getBoundingClientRect(), x0=Math.max(b.x,pr.left), x1=Math.min(b.x+b.w,pr.right);
+    return {...b, x:x0, w:Math.max(0,x1-x0)};
+  };
+  const trailBox = el => el===tourCardEl ? clip(box(el.getBoundingClientRect())) : clipRow(el, box(el.getBoundingClientRect()));
   const lit = tutCurrent && tutCurrent.lit ? tutCurrent.lit : [];
   const holes=[...trail.map(el=>({b:trailBox(el)})), ...lit.map(el=>({b:box(el.getBoundingClientRect())})), ...allEls.map(el=>({b:box(el.getBoundingClientRect()), shut:tutShut.has(el)}))];
   // Holes are kept (not re-created) so a target fading out animates its hole closed (fill → white).

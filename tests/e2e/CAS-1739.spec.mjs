@@ -55,6 +55,15 @@ for(const [name, vp] of SIZES){
           if(match.length && !match.some(e => e === tourCardEl || tutIsVisible(e))) out.push(`${k} sits over a target clipped out of its strip ${JSON.stringify(b)}`);
           if(!over) out.push(`${k} is over none of this step's targets/trail ${JSON.stringify(b)}`);
         });
+        // CAS-2153: no trail ring or lit box may extend past the visible part of the list (mood) row
+        const mrow = document.querySelector(".moodrow");
+        if(mrow){
+          const pr = mrow.getBoundingClientRect();
+          document.querySelectorAll("#tutMarks .tuttrail").forEach(e => {
+            const b = rect(e);
+            if(b.w > 0 && (b.l < pr.left - 7 || b.r > pr.right + 7)) out.push(`trail ring ${Math.round(b.l)}-${Math.round(b.r)} runs past the list row ${Math.round(pr.left)}-${Math.round(pr.right)}`);
+          });
+        }
         // every ringed element is visible in its scrolling strip
         const ringed = cur.els.filter(tutIsVisible).length;
         if(!step.center && cur.els.length && !ringed) out.push("no target of this step is visible");
