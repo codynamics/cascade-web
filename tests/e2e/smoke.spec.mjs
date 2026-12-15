@@ -2181,7 +2181,8 @@ test("CAS-1296 AC4: Releases is pinned first with a divider, and a drag can't mo
   const chipIds = await page.locator(".moodrow .moodchip").evaluateAll(els => els.map(el => el.dataset.mood));
   expect(chipIds[0]).toBe("releases");
   await expect(page.locator(".moodrow .moodchip").first()).toHaveClass(/pinned/);
-  await expect(page.locator(".moodrow .mooddivider")).toHaveCount(1);
+  // CAS-2146: a second divider sits before the Train Cascade chip at the end of the row (while it shows).
+  expect(await page.locator(".moodrow .mooddivider").count()).toBeGreaterThanOrEqual(1);
   const secondChildIsDivider = await page.locator(".moodrow").evaluate(
     row => row.children[1]?.classList.contains("mooddivider") === true
   );
