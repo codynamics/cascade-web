@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-284 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+285 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -222,6 +222,9 @@
   - each genre has exactly one row showing a rating count and list names, and a bell badge only when alerts are on (no Alerts on / No alerts text)
   - sub-genre steps: -10 sets -10 and Never marks it never
   - applying a recommendation never changes a genre's level
+- [ ] **TASTE-CAS2102** Gem for you (CAS-2102): tag on unrated, least-seen, high own-score films within a list _(browser, auto)_
+  - a member list shows a cyan '◆ Gem for you · high taste score, few have seen it' tag under the People/Critics line on at least one card
+  - Cinema releases and Train Cascade never show the tag
 - [ ] **TASTE-CAS2104** Taste redesign (CAS-2104): own-list genres only, Favourites first, one card style, Lists and Alerts rows, activity-ordered sub-genres _(browser, auto)_
   - Taste lists exactly the genres on in the member's own lists (Cinema releases never adds one); a rated genre in no own list is only inside the collapsed Genres in none of your lists group
   - Favourite genres come first, then by rating count, ties A-Z

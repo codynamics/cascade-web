@@ -319,6 +319,8 @@ if(typeof window.CascadeAuth === "undefined"){
   // CAS-1340 test can pin a fixture's learned value directly rather than only through oneScoreParts' blend.
   // CAS-2108: how well Cascade knows you.
   knowsYouCompute, knowsYouLevel, knowsYouCommonPairs, knowsYou,
+  // CAS-2102: Gem for you.
+  gemIdsIn, gemRefresh, gemTagHTML,
   // CAS-2110: Train Cascade.
   trainSelect, trainSlots, trainEligible, trainState, trainAvailable,
   // CAS-2106: Never genres.

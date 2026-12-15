@@ -183,3 +183,14 @@
     - "with Me{Action favourite} and a Stan service list with no genres, Taste lists only Action; Horror sits in 'Genres in none of your lists' and the knows-you card has no Horror bar"
   refs:
     - tests/e2e/CAS-2149.spec.mjs
+- id: TASTE-CAS2102
+  part: A
+  title: "Gem for you (CAS-2102): tag on unrated, least-seen, high own-score films within a list"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "a member list shows a cyan '◆ Gem for you · high taste score, few have seen it' tag under the People/Critics line on at least one card"
+    - "Cinema releases and Train Cascade never show the tag"
+  refs:
+    - tests/e2e/CAS-2102.spec.mjs
