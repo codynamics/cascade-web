@@ -153,7 +153,23 @@ test.describe.serial("real site: every app area", () => {
     await page.locator(".membcta").click();
     await expectMembershipClosed(page, emailBlocked ? "admin fallback" : "real email");
     await page.waitForFunction(() => window.CascadeAuth.status === "signed-in", null, { timeout: 60_000 });
-    await page.waitForFunction(() => document.querySelectorAll("#groups .card, #groups .stub").length > 0, null, { timeout: 60_000 });
+    // CAS-2156: when the first list never appears, say which state the screen was in, and name it a sign-up failure.
+    try{
+      await page.waitForFunction(() => document.querySelectorAll("#groups .card, #groups .stub").length > 0, null, { timeout: 60_000 });
+    }catch(e){
+      const state = await page.evaluate(() => {
+        const cp = window.CascadePersistence || {};
+        const t = sel => { const n = document.querySelector(sel); return n ? String(n.innerText || n.textContent || "").replace(/\s+/g, " ").slice(0, 300) : "(none)"; };
+        return {
+          groups: t("#groups"), watchTab: typeof watchTab === "undefined" ? "?" : watchTab,
+          watchMoodSel: typeof watchMoodSel === "undefined" ? "?" : JSON.stringify(watchMoodSel),
+          cascadesReady: typeof cascadesReady === "undefined" ? "?" : cascadesReady,
+          filmWatchReady: cp.filmWatchReady, agentFilmsReady: cp.agentFilmsReady, userPrefsReady: cp.userPrefsReady,
+          fanoutListReady: cp.fanoutListReady,
+        };
+      }).catch(err => ({ unreadable: String(err).slice(0, 200) }));
+      throw new Error(`SIGNUP: signed in but no film cards or empty state within 60 s of sign-up. Screen state: ${JSON.stringify(state)}`);
+    }
     listsAtStart = await page.evaluate(() => cascades.map(c => c.name).join("|"));
     // CAS-2076: after sign-up the member LANDS in the app (onboarding is not restarted) and the guest's agent was SAVED to the account.
     expect(await page.evaluate(() => !!document.querySelector("#oafScreen.open")), "SIGNUP: onboarding restarted after the code was accepted").toBe(false);

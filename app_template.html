@@ -29052,7 +29052,7 @@ function accountFanoutSettled(){
   if(!cascadesReady) return false;
   const cp = window.CascadePersistence;
   if(!cp || !cp.accountActive()) return true;
-  return cp.filmWatchReady && cp.agentFilmsReady && cp.userPrefsReady;
+  return cp.filmWatchReady && cp.fanoutListReady && cp.userPrefsReady;   // CAS-2156: not agentFilmsReady (waits on the upload)
 }
 // CAS-1219 Change 4: the loading state render() shows instead of a device-authored agent name or film
 // count, for the same span accountFanoutSettled() above covers. Deliberately NOT .empty/.emptyres (every
@@ -30387,6 +30387,10 @@ function acctFetchKeepalive(init){
   // gate on. agentFilmsReady is repointed to a strictly later, truly "settled" signal: it only flips true
   // once any push that load triggered has also been flushed.
   let agentFilmsLoaded = true;
+  // CAS-2156: the Watch list may paint once every list read is in and the derivations have run. agentFilmsReady
+  // (above) additionally waits for the whole agent_films upload, which can take over a minute on a slow
+  // server; render() must not hold the loading placeholder for that.
+  let fanoutListReady = true;
   // CAS-740/CAS-1053: whether this device's own loadUserPrefs() has resolved yet this session — CAS-1095
   // removed the whole-row-push race this flag originally guarded against (a per-column acctOp push can no
   // longer overwrite an unrelated field, load in flight or not), but it still gates the CAS-1053 loading
@@ -30816,6 +30820,7 @@ function acctFetchKeepalive(init){
     userPrefsReady=false;
     agentFilmsReady=false;
     agentFilmsLoaded=false;
+    fanoutListReady=false;   // CAS-2156
     // CAS-2041: the first Watch list needs exactly these six reads — cascades (agents), user_films (verdicts),
     // film_picks (hand pins), film_watch (Watch On ticks), user_prefs (watch window / styles), agent_films
     // (admitted films). Everything else (notify_prefs, notifications + alert_batches, invites, friends, and
@@ -30900,6 +30905,7 @@ function acctFetchKeepalive(init){
     // drives — is discovered only on the NEXT render() below, the one just AFTER agentFilmsReady flips
     // true: the flush just below finds nothing queued yet, agentFilmsReady flips, and only then does this
     // device's real admission sweep start sending — exactly the AC4/AC5 write-after-settled leak.
+    fanoutListReady=true;   // CAS-2156: the list paints now; the agent_films upload below no longer gates it
     recomputeFound();
     if(typeof render==="function") render();
     if(shouldLandAfterFanout) landWatchList();   // CAS-1280: land once, now that the real listing is up
@@ -30974,7 +30980,7 @@ function acctFetchKeepalive(init){
     movingBatch=null; movingBatchSeq++; alertBatches=[]; pendingBatch=null;   // CAS-1536
     realAlerts=[]; updateMovingBadge();
     invites=[]; invitesReady=true; updateInvitesBadge();   // CAS-886: same reasoning — nothing left to wait on
-    agentFilms={}; agentFilmsReady=true;   // CAS-736: nothing left to wait on
+    agentFilms={}; agentFilmsReady=true; fanoutListReady=true;   // CAS-736: nothing left to wait on
     watchKnown=new Map(); filmWatchReady=true;   // CAS-735: nothing left to wait on; the key is already wiped
     userPrefsReady=true;   // CAS-740: nothing left to wait on
     notifyPrefsReady=true;   // CAS-741: nothing left to wait on
@@ -32495,7 +32501,9 @@ function acctFetchKeepalive(init){
                                 // unblock placement exactly as before; agentFilmsLoaded is exposed
                                 // separately for anything that needs the finer-grained signal.
                                 get agentFilmsReady(){ return agentFilmsReady; },
-                                set agentFilmsReady(v){ agentFilmsReady=!!v; agentFilmsLoaded=!!v; },
+                                set agentFilmsReady(v){ agentFilmsReady=!!v; agentFilmsLoaded=!!v; fanoutListReady=!!v; },
+                                get fanoutListReady(){ return fanoutListReady; },
+                                set fanoutListReady(v){ fanoutListReady=!!v; },
                                 get agentFilmsLoaded(){ return agentFilmsLoaded; },
                                 set agentFilmsLoaded(v){ agentFilmsLoaded=!!v; },
                                 // CAS-487: the return-to-tab entry point itself, so the bell's own refresh
