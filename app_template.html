@@ -24290,7 +24290,7 @@ function oafDoneHTML(){
       <h2 class="osh oafdtitle">Your lists are ready.</h2>
       <p class="oafdsub">Next: become a member and start watching.</p>
     </div>
-    <div class="oafdcount"><b id="oafDoneCount">0</b><span>films already found for you</span></div>
+    ${found.length ? `<div class="oafdcount"><b id="oafDoneCount">0</b><span>films already found for you</span></div>` : ""}
     ${posters ? `<div class="oafdposters" aria-hidden="true">${posters}<span class="oafdmore">+ more</span></div>` : ""}
     <div class="oafdmoods"><div class="oafdtoldh">We’ve made these lists for you</div>
       ${draft.moods.map((m,i)=>`<span class="oafdmood" style="--i:${i}">${esc(m.name)}</span>`).join("")}</div>
@@ -26424,7 +26424,8 @@ function openOnbMembership(){
   const posters = onbMembershipFilms(agents).slice(0, MEMB_POSTERS).map(rvPosterHTML).join("");
   // CAS-2066: the done step's own fan and count, from the same draft; no draft (e.g. a sign-in that reopens
   // this screen) means no fan and no count line.
-  const oafFound = oafPendingDraft ? oafDraftMatches(oafPendingDraft) : null;
+  const oafFoundAll = oafPendingDraft ? oafDraftMatches(oafPendingDraft) : null;
+  const oafFound = oafFoundAll && oafFoundAll.length ? oafFoundAll : null;   // CAS-2157: 0 matches (e.g. no services picked) leaves out the count and fan
   const oafFan = oafFound ? oafFound.filter(m=>m.poster).slice(0,5)
     .map((m,i)=>`<div class="oafdposter" style="--i:${i};background-image:url(https://image.tmdb.org/t/p/w185${m.poster})"></div>`).join("") : "";
   const oafPitch = `<p class="membpitch"><b class="wc">Cinema</b> and <b class="ws">streaming</b> in one place, scored on your taste.</p>` +
