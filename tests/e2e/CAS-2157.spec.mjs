@@ -26,3 +26,27 @@ test("CAS-2157 AC1: no services picked shows no count line and no fan on either 
   await expect(page.locator("#membScreen .oafdposters")).toHaveCount(0);
   expect(await page.locator("#membScreen").innerText()).not.toContain("0 films");
 });
+
+// CAS-2170: the heading block keeps a clear gap under the sub line when the count line and fan are left out.
+test("CAS-2170 AC1: 0 matches leaves at least 16px between the sub line and the lists heading", async ({ page }) => {
+  await toWelcome(page);
+  await page.locator("#oafCta").click();
+  await answerWho(page);
+  await page.locator("#oafCta").click();
+  await expect(page.locator("#oafSvcStores")).toBeVisible();
+  await page.evaluate(() => { prefs.sub = new Set(); prefs.store = new Set(); });
+  for(let i = 0; i < 20 && await page.evaluate(() => oafStep !== "done"); i++){
+    if(await page.evaluate(() => oafStep === "favourites" && oafFavCount() === 0)) await page.locator("#oafFavGrid .favcell .favtoggle").first().click();
+    else if(await page.evaluate(() => oafStep === "topSvc")) await page.locator("#oafTopSvcOpts .chip").first().click();
+    await page.locator("#oafCta").click();
+    await page.waitForTimeout(120);
+    await page.waitForFunction(() => { const s = document.getElementById("oafScreen"); return !s || !s.hasAttribute("data-busy"); });
+  }
+  await expect(page.locator("#oafInner .oafdmoods .oafdtoldh")).toBeVisible();
+  const gap = await page.evaluate(() => {
+    const a = document.querySelector("#oafInner .oafdsub").getBoundingClientRect();
+    const b = document.querySelector("#oafInner .oafdmoods .oafdtoldh").getBoundingClientRect();
+    return b.top - a.bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(16);
+});

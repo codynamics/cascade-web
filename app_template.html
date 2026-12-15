@@ -3403,6 +3403,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* Lee, 13 Nov: the moods the answers created, dealt in after the posters. */
   #oafScreen .oafdmoods{text-align:center;margin:0 0 14px}
   #oafScreen .oafdmoods .oafdtoldh{text-align:center}
+  /* CAS-2170: at 0 matches the count line and fan are left out (CAS-2157), so the heading carries their gap. */
+  #oafScreen .oafdmoods.nofound{margin-top:20px}
   #oafScreen .oafdmood{display:inline-flex;margin:0 4px 6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;
     color:#fff;background:linear-gradient(135deg,rgba(124,92,255,.85),rgba(56,189,248,.75));
     opacity:0;animation:oafwIn .45s ease forwards;animation-delay:calc(1.6s + var(--i) * .1s)}
@@ -24317,7 +24319,7 @@ function oafDoneHTML(){
     </div>
     ${found.length ? `<div class="oafdcount"><b id="oafDoneCount">0</b><span>films already found for you</span></div>` : ""}
     ${posters ? `<div class="oafdposters" aria-hidden="true">${posters}<span class="oafdmore">+ more</span></div>` : ""}
-    <div class="oafdmoods"><div class="oafdtoldh">We’ve made these lists for you</div>
+    <div class="oafdmoods${found.length || posters ? "" : " nofound"}"><div class="oafdtoldh">We’ve made these lists for you</div>
       ${draft.moods.map((m,i)=>`<span class="oafdmood" style="--i:${i}">${esc(m.name)}</span>`).join("")}</div>
     <div class="oafdtold"><div class="oafdtoldh">Your genres and services</div>${told}</div>`;
 }
