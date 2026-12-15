@@ -74,6 +74,31 @@ async function cleanUp(email = QA_EMAIL){
   return false;
 }
 
+/**
+ * CAS-2145: test sign-ups leaked promo redemptions (CASCADEFRIENDS reached 24 of max_uses 25 on staging, all by lee+ test
+ * accounts), so the next sign-up was refused and no code box appeared. Remove the redemption rows of every lee+ test
+ * account. STAGING ONLY; max_uses is left alone and its enforcement stays tested elsewhere.
+ */
+async function purgeTestRedemptions(){
+  if(ENV_ !== "staging") throw new Error(`purgeTestRedemptions: refused, environment is "${ENV_}", staging only`);
+  const a = admin();
+  const ids = [];
+  for(let p = 1; p <= 50; p++){
+    const { data, error } = await a.auth.admin.listUsers({ page: p, perPage: 200 });
+    if(error) throw new Error(`purge: listUsers failed: ${error.message}`);
+    for(const u of data.users) if(/^lee\+/i.test(u.email || "")) ids.push(u.id);
+    if(data.users.length < 200) break;
+  }
+  let removed = 0;
+  for(let i = 0; i < ids.length; i += 100){
+    const { data, error } = await a.from("promo_redemptions").delete().in("user_id", ids.slice(i, i + 100)).select("user_id");
+    if(error) throw new Error(`purge: delete promo_redemptions failed: ${error.message}`);
+    removed += (data || []).length;
+  }
+  console.log(`[smoke] purged ${removed} promo redemption(s) of lee+ test accounts`);
+  return removed;
+}
+
 async function graphToken(){
   const body = new URLSearchParams({ client_id: process.env.MS_CLIENT_ID, client_secret: process.env.MS_CLIENT_SECRET,
     scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" });
@@ -527,6 +552,7 @@ test("sign-up after another account signed out in the same tab keeps the onboard
 
   step("S0 clean up earlier sign-out test accounts");
   await cleanUp(SIGNOUT_A); await cleanUp(SIGNOUT_B);
+  try{ await purgeTestRedemptions(); }catch(e){ console.log(`[smoke] purge failed: ${e.message}`); }
   try{
     await page.goto(URL_);
     await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
@@ -601,7 +627,7 @@ test("sign-up after another account signed out in the same tab keeps the onboard
     throw e;
   } finally {
     step("S6 delete the sign-out test accounts");
-    try{ await cleanUp(SIGNOUT_A); await cleanUp(SIGNOUT_B); }catch(e){ console.log(`[smoke] clean-up failed: ${e.message}`); results.cleanupError = e.message; }
+    try{ await cleanUp(SIGNOUT_A); await cleanUp(SIGNOUT_B); await purgeTestRedemptions(); }catch(e){ console.log(`[smoke] clean-up failed: ${e.message}`); results.cleanupError = e.message; }
     finish();
   }
 });
