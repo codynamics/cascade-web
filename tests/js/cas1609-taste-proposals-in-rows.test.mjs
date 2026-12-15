@@ -36,7 +36,7 @@ test("CAS-1609: a pending proposal shows a legend and one gold step; the old log
     films.push(dislike(), dislike());
     E.invalidateComputeCaches();
     E.tasteSeedApplied(c);
-    for(let i = 0; i < 4; i++) films.push(dislike());
+    for(let i = 0; i < 14; i++) films.push(dislike());
     E.invalidateComputeCaches();
     const rec = E.tasteRecs().find(r => r.style === "Science Fiction");
     assert.ok(rec, "a pending proposal exists");

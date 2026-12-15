@@ -76,7 +76,7 @@ test("CAS-1479 AC2/3/4: a new verdict only creates a recommendation; apply moves
       E.MOVIES.push(probe);
       const s0 = E.oneScore(probe, c);
       // two more dislikes: learned moves, applied does not
-      const more = dislikes(4).map(([m,k]) => { E.MOVIES.push(m); E.watched.add(m.tmdb_id); E.disliked.add(m.tmdb_id); return m; });
+      const more = dislikes(14).map(([m,k]) => { E.MOVIES.push(m); E.watched.add(m.tmdb_id); E.disliked.add(m.tmdb_id); return m; });
       E.invalidateComputeCaches();
       assert.equal(E.oneScore(probe, c), s0, "a new verdict changes no score by itself");
       const recs = E.tasteRecs();
@@ -89,15 +89,16 @@ test("CAS-1479 AC2/3/4: a new verdict only creates a recommendation; apply moves
       E.tasteSkip("Science Fiction");
       assert.equal(E.tasteRecs().length, 0);
       assert.equal(E.oneScore(probe, c), s0);
-      // a further move of >= 2 from the skipped value brings it back
-      const extra = dislikes(6).map(([m]) => { E.MOVIES.push(m); E.watched.add(m.tmdb_id); E.wowed.add(m.tmdb_id); return m; });
-      E.invalidateComputeCaches();
-      assert.equal(E.tasteRecs().length, 1, "skipped value moved >= 2 -> pending again");
+      // CAS-2173: a learned value on a different step from the skipped one brings it back (the fixtures cannot be
+      // pushed further, so move the skipped value itself a step away)
+      const SK = "Science Fiction|Thriller";
+      c.skipped[SK] = c.skipped[SK] - 10;
+      assert.equal(E.tasteRecs().length, 1, "skipped value on another step -> pending again");
       E.tasteApply("Science Fiction");
       assert.equal(E.tasteRecs().length, 0);
       assert.equal(c.applied["Science Fiction|Thriller"], E.oneComboAdj("Science Fiction|Thriller"));
       assert.notEqual(E.oneScore(probe, c), s0, "apply moves that genre's film scores");
-      [...more, ...extra, probe].forEach(m => E.MOVIES.splice(E.MOVIES.indexOf(m), 1));
+      [...more, probe].forEach(m => E.MOVIES.splice(E.MOVIES.indexOf(m), 1));
     });
   });
 });
@@ -108,7 +109,7 @@ test("CAS-1479 AC4: nav badge equals tasteRecs().length", () => {
     withAgent(c, () => {
       E.tasteSeedApplied(c);
       assert.equal(E.tasteRecs().length, 0);
-      dislikes(4).forEach(([m]) => { E.MOVIES.push(m); E.watched.add(m.tmdb_id); E.disliked.add(m.tmdb_id); });
+      dislikes(14).forEach(([m]) => { E.MOVIES.push(m); E.watched.add(m.tmdb_id); E.disliked.add(m.tmdb_id); });
       E.invalidateComputeCaches();
       assert.equal(E.tasteRecs().length, 1);
       assert.equal(E.oneAppliedPoints(c, "Science Fiction|Thriller"), c.applied["Science Fiction|Thriller"]);

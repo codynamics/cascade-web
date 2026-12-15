@@ -13919,7 +13919,6 @@ function barAdvice(style){
 // Pixel's learned sub-genre adjustments (oneComboAdj) no longer change scores by themselves. A combo is
 // PENDING when its learned value sits >= 2 away from the applied value (c.applied) and has not been skipped
 // at about its current learned value (c.skipped). The person applies or skips per genre.
-const TASTE_REC_GAP = 2;
 // Lee, 22 Nov 2026: Pixel never proposes an adjustment from a single film — a combo needs at least this many
 // verdicts before it can be a recommendation. Scoring is untouched: an unrecommended combo keeps its applied value.
 const TASTE_REC_MIN_VERDICTS = 2;
@@ -13949,8 +13948,9 @@ function tasteRecs(){
     if(P.pairs[key].n < TASTE_REC_MIN_VERDICTS) return;
     const learned = oneComboAdj(key);
     const from = typeof applied[key] === "number" ? applied[key] : 0;
-    if(Math.abs(learned - from) < TASTE_REC_GAP) return;
-    if(typeof skipped[key] === "number" && Math.abs(learned - skipped[key]) < TASTE_REC_GAP) return;
+    // CAS-2173: nothing is reported until the learned value reaches a different step than the current one.
+    if(oaComboNearestStep({points:learned}) === oaComboNearestStep({points:from})) return;
+    if(typeof skipped[key] === "number" && oaComboNearestStep({points:learned}) === oaComboNearestStep({points:skipped[key]})) return;
     const pr = P.pairs[key];
     (byStyle[pr.primary] = byStyle[pr.primary] || []).push({key, other: pr.other, from, to: learned});
   });
