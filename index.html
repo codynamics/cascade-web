@@ -11870,6 +11870,14 @@ function watchEnsureStageNonEmpty(){
   watchTab=next.tabKey;
   if(next.tabKey==="in_cinema") watchCinemaStage=next.key;
 }
+// CAS-2160: what the knows-you strip and the Train Cascade chip currently show. A rating changes neither
+// watchNavKey() nor the cards, so the settled-list pass compares this to what renderWatchTop() last drew and
+// repaints only #watchTop when it differs.
+let watchTopKySigSeen = null;
+function watchTopKySig(){
+  if(!oneAgentCriteria()) return "";
+  return knowsYouStripHTML(watchMoodSel)+"|"+(trainAvailable()?"1":"0");
+}
 function renderWatchTop(){
   const el=$("watchTop"); if(!el) return;
   const stops=watchStageStopsNow();
@@ -11936,6 +11944,7 @@ function renderWatchTop(){
   // CAS-1413: a re-render that keeps the same selected mood (focus/visibility reconcile, prefs poll) must not
   // move the row — only a changed selection brings the selected chip into view.
   const prevSel=prevRow ? prevRow.dataset.sel : null;
+  watchTopKySigSeen = watchTopKySig();
   el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? knowsYouStripHTML(watchMoodSel) : ""}${stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? `<div class="trainbanner" id="trainBanner"><div class="tbic" aria-hidden="true">◎</div><div><div class="tbt">Built by Cascade, just for you</div><div class="tbb">It changes as you rate, to learn your taste. Rate any films you've seen.</div></div></div>` : ""}`;
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
@@ -29263,9 +29272,22 @@ function render(){
     // covers both "account finishing loading" and "any render where the list was empty" (CAS-1231's exact
     // mechanism): a full rebuild that found nothing must not be trusted as a settled list the next pass can
     // merely patch, even when nothing navigational changed in between.
-    const navigated = watchSettledNavKey===null || navKey!==watchSettledNavKey || !watchListFilled;
+    let navigated = watchSettledNavKey===null || navKey!==watchSettledNavKey || !watchListFilled;
     watchSettledNavKey = navKey;
-    if(!navigated){ reconcilePatchSettledList(); return; }
+    if(!navigated){
+      // CAS-2160: a rating moves the knows-you score without touching the nav key. Repaint the strip and the
+      // Train chip in place (cards untouched). Train Cascade selected but now gone is a real list change
+      // (CAS-2110 lands on the first own list), so that one takes the full rebuild.
+      if(watchTopKySig()!==watchTopKySigSeen){
+        if(watchMoodSel==="train" && !trainAvailable()){
+          const own=oamMoodsListReal();
+          const back=own.find(m=>m.id==="me") || own.find(m=>m.id!=="releases") || own[0];
+          if(back){ watchMoodSel=back.id; applyMoodToState(back); }
+          watchSettledNavKey=null; navigated=true;
+        } else renderWatchTop();
+      }
+      if(!navigated){ reconcilePatchSettledList(); return; }
+    }
   }
   // Two lists, one pass: `rows` is everything on screen, `shown` is everything that still gets a full card.
   // The difference is the films you tagged out — they stay on screen as stubs, and they don't count as

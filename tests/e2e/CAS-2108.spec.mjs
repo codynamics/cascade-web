@@ -16,6 +16,23 @@ test("CAS-2108 AC2: Me strip exists under 40%, gone once ratings take it to 40%+
     render();
   });
   await expect(page.locator("#knowsYouStrip")).toBeVisible();
+  // CAS-2160: ratings below 40% move the strip's percentage live, without leaving the list.
+  const before = await page.evaluate(() => parseInt(document.querySelector("#knowsYouStrip b").textContent, 10));
+  const after = await page.evaluate(() => {
+    let n = 0;
+    for (const m of MOVIES) {
+      if (mainOtherCombos(m).main !== "Action" || watched.has(m.tmdb_id)) continue;
+      watched.add(m.tmdb_id); setOpinion(m.tmdb_id, "enjoyed");
+      _oneAgentProfileCache = null; _tasteProfileCache = null;
+      render();
+      const el = document.querySelector("#knowsYouStrip b");
+      if (!el) break;
+      if (parseInt(el.textContent, 10) > 0 || ++n > 40) break;
+    }
+    const el = document.querySelector("#knowsYouStrip b");
+    return el ? parseInt(el.textContent, 10) : null;
+  });
+  expect(after === null || after > before).toBe(true);
   // Rate enough Action films to cover every common Action pair with 3+ ratings.
   await page.evaluate(() => {
     const k = knowsYouCommonPairs(MOVIES).Action;
