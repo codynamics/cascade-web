@@ -103,8 +103,8 @@ test("CAS-1551 taste: a genre's alert can be turned off and on, and each state s
 async function seedVerdicts(page){
   return page.evaluate(() => {
     // CAS-2126: CAS-2104 ignores suggestions in genres that are in none of the member's own lists, and onboarding
-    // leaves the list on Action alone, so open every own list to every genre before seeding.
-    oaOwnLists().forEach(m => { m.styles = []; });
+    // leaves the list on Action alone, so switch every genre on explicitly in every own list before seeding.
+    oaOwnLists().forEach(m => { m.styles = [...ALL_GENRES]; });   // CAS-2149: a list counts only genres it explicitly picks
     saveCascades();
     invalidateComputeCaches();
     const byCombo = {};

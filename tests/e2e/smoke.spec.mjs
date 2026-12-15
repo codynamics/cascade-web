@@ -203,8 +203,8 @@ async function makeAgentWideOpen(page){
     Object.keys(TASTE_SHORT).forEach(g => { styles[g] = { bar: 0, al: { cinema: true, rent: true, stream: true } }; });
     cascades[0].styles = styles;
     // CAS-2104: a genre row is listed only when it is on in one of the member's own lists (Cinema releases never
-    // counts); onboarding leaves the list on Action alone, so open every own list to every genre too.
-    oaOwnLists().forEach(m => { m.styles = []; });
+    // counts); onboarding leaves the list on Action alone, so switch every genre on explicitly in every own list.
+    oaOwnLists().forEach(m => { m.styles = [...ALL_GENRES]; });   // CAS-2149: a list counts only genres it explicitly picks
     saveCascades();
     invalidateComputeCaches();
     render();
