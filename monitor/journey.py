@@ -47,6 +47,7 @@ import glob
 import io
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -71,6 +72,27 @@ _SHIM = os.path.join(os.path.dirname(os.path.abspath(__file__)), "journey_shim.m
 WATCHED = "enjoyed"
 NOT_FOR_ME = "notfor"
 STATUS_TO_STAGE = {"upcoming": "coming", "in_cinema": "cinema", "included_streaming": "streaming"}
+
+
+@contextlib.contextmanager
+def exit_on_signal():
+    """CAS-2168: SIGTERM (what `timeout` sends) and SIGINT end the run as a SystemExit, so every `finally` clean-up
+    runs - the film's watch / ratings / admission rows must not outlive a killed step on the shared QA accounts.
+    The subprocess a step is waiting on is killed by subprocess.run as the exit unwinds. Only the main thread can
+    install handlers; elsewhere this does nothing."""
+    def _raise(signum, frame):
+        raise SystemExit(128 + signum)
+    old = {}
+    try:
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            old[sig] = signal.signal(sig, _raise)
+    except ValueError:   # not the main thread
+        pass
+    try:
+        yield
+    finally:
+        for sig, h in old.items():
+            signal.signal(sig, h)
 
 
 class SetupFail(Exception):
@@ -511,8 +533,8 @@ def run_journey(journey: dict, store, accounts: dict, catalogue: list, send: boo
                 fails += bool(problems)
                 out(f"{verdict} journey={name} step={n} ({step['name']}) account={k} "
                     f"expected={want or 'none'} got={got or 'none'}" + (f" - {'; '.join(problems)}" if problems else ""))
-                if problems and os.environ.get("JOURNEY_VERBOSE"):
-                    out(log.get(k, ""))
+                if problems:   # CAS-2168: a FAIL names its own cause - the engine's log for this account and step
+                    out(f"ENGINE LOG journey={name} step={n} account={k}:\n{log.get(k, '').rstrip()}")
             for act in step.get("after") or []:
                 _apply(store, uid_of, film_id, act)
             before = {k: step.get(k) for k in ("date", "status", "release_date", "offers")}
@@ -577,9 +599,10 @@ def main(argv=None, store=None, catalogue=None, out=print, accounts=None) -> int
         out(f"SETUP FAIL: {err}")
         return 2
     worst = 0
-    for path in journey_files(args.journey):
-        rc = run_journey(load_journey(path), store, accounts, catalogue, send=args.send, out=out)
-        worst = max(worst, rc)
+    with exit_on_signal():
+        for path in journey_files(args.journey):
+            rc = run_journey(load_journey(path), store, accounts, catalogue, send=args.send, out=out)
+            worst = max(worst, rc)
     out("journeys: " + {0: "all PASS", 1: "FAIL", 2: "SETUP FAIL"}[worst])
     return worst
 

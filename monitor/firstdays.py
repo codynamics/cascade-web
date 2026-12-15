@@ -43,7 +43,7 @@ from unittest import mock
 
 from . import __main__ as monitor_main
 from .catalogue import load_catalogue_file, load_today
-from .journey import (JourneyStore, Sends, SetupFail, _ledger, _run_engine_find, _write_catalogue,
+from .journey import (exit_on_signal, JourneyStore, Sends, SetupFail, _ledger, _run_engine_find, _write_catalogue,
                       accounts_from_list, neutralise)
 from . import recap as recap_mod
 from . import tips as tips_mod
@@ -329,8 +329,9 @@ def main(argv=None, store=None, catalogue=None, out=print, accounts=None, set_cr
     except SetupFail as err:
         out(f"SETUP FAIL: {err}")
         return 2
-    rc = run_firstdays(store, accounts, catalogue, set_created_at, send=args.send, out=out,
-                       seed_ratings=default_seed_ratings)
+    with exit_on_signal():   # CAS-2168: a killed step still restores ratings / creation times and purges
+        rc = run_firstdays(store, accounts, catalogue, set_created_at, send=args.send, out=out,
+                           seed_ratings=default_seed_ratings)
     out("firstdays: " + {0: "all PASS", 1: "FAIL", 2: "SETUP FAIL"}[rc])
     return rc
 

@@ -189,6 +189,61 @@ class Cleanup(unittest.TestCase):
         self.assertEqual([r["movie_id"] for r in store.fetch_user_films()], ["3"])
 
 
+class KilledStep(unittest.TestCase):   # CAS-2168
+    def test_sigterm_during_a_step_leaves_no_journey_rows(self):
+        import signal
+        import tempfile
+        store, accounts = build_store()
+        j = one_step_journey({})
+        fid = str(CATALOGUE[0]["tmdb_id"])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "unit.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(j, fh)
+
+            def killed(js, *a, **kw):   # mid-step: the film's rows exist, then `timeout` sends SIGTERM
+                for uid in [accounts["a"]]:
+                    store.upsert_user_film(uid, fid, "enjoyed")
+                    store.upsert_film_watch(uid, fid, "stream")
+                    store.upsert_agent_film({"user_id": uid, "cascade_id": "c", "movie_id": fid,
+                                             "admission_score": 50, "admission_status": "upcoming"})
+                signal.raise_signal(signal.SIGTERM)
+
+            with mock.patch.object(journey, "_run_engine_find", side_effect=killed), \
+                    mock.patch.object(journey, "select_film", return_value=(fid, "unit")):
+                with self.assertRaises(SystemExit):
+                    journey.main(["--journey", path, "--accounts", "a"], store=store, catalogue=CATALOGUE,
+                                 accounts=accounts, out=lambda _l: None)
+        self.assertEqual(store.fetch_user_films(), [])
+        self.assertEqual(store.fetch_agent_films(), [])
+        self.assertEqual(store._watches, [])
+        self.assertEqual(store.fetch_recent_notifications(journey.EPOCH), [])
+
+    def test_handlers_are_restored_after_the_run(self):
+        import signal
+        before = signal.getsignal(signal.SIGTERM)
+        with journey.exit_on_signal():
+            self.assertIsNot(signal.getsignal(signal.SIGTERM), before)
+        self.assertIs(signal.getsignal(signal.SIGTERM), before)
+
+
+class FailLog(unittest.TestCase):   # CAS-2168
+    def test_a_fail_prints_the_engine_log_for_that_account_and_step(self):
+        j = one_step_journey({"a": [{"moment": "hits_cinema", "channels": ["in_app"]}]})   # engine mocked: nothing arrives
+        with mock.patch.object(journey, "_run_engine_find", return_value="ENGINE SAID SOMETHING"):
+            rc, lines, _, _ = run_journey(j, keys=["a"])
+        self.assertEqual(rc, 1)
+        text = "\n".join(lines)
+        self.assertIn("ENGINE LOG journey=unit step=1 account=a", text)
+        self.assertIn("ENGINE SAID SOMETHING", text)
+
+    def test_a_pass_prints_no_engine_log(self):
+        j = one_step_journey({"a": [{"moment": "hits_cinema", "channels": ["in_app", "push", "email"]}]})
+        rc, lines, _, _ = run_journey(j)
+        self.assertEqual(rc, 0, lines)
+        self.assertNotIn("ENGINE LOG", "\n".join(lines))
+
+
 class Wiring(unittest.TestCase):
     def test_housekeeping_and_held_ids_are_switched_off_for_a_journey(self):
         store, accounts = build_store()
