@@ -27826,6 +27826,8 @@ function v2OpenFirstOnStyle(){
 //   trailCard— the tour's film card stays lit as part of the trail (every card step).
 //   demo     — a small animation inside the tour card ("score" | "star").
 //   tap      — a tap ripple over the target.
+//   needsServices — dropped from the run when the member has picked no streaming service (CAS-2172: the step's
+//                   target is not drawn then, so the counter would jump over it).
 //   needsAccount — dropped from the run when there's no signed-in account (the invite button needs one).
 // Everything that is neither target nor trail is shaded almost to nothing.
 const TUT_P = (...paras) => paras.join("<br><br>");
@@ -27920,9 +27922,9 @@ const TOURS = {
       before(){ tutListSheet(["primary"]); }, sel:["#watchSheet #oamGenreSec .oamfindopt:nth-child(2) .oamfindrad"]},
     {get html(){ return TUT_P("Show only films included on one of your services, so the whole list is ready to watch tonight.",
       ...(watchMoods.some(m=>m.id==="topsvc") ? ["During account setup, we created a list with your most-used streaming service to show you how this is done."] : [])); },
-      before(){ tutListSheet([]); }, sel:["#oamSvcSec"]},
+      before(){ tutListSheet([]); }, sel:["#oamSvcSec"], needsServices:true},
     {html:TUT_P("You can build a list from any streaming service, including ones you don't have. It's a good way to judge whether to add a service, or swap one for another."),
-      before(){ tutListSheet(["svc"], true); }, sel:["#oamSvcSec .chips:not(.oamothersvcs)","#oamSvcSec .oamothersvcs"]},
+      before(){ tutListSheet(["svc"], true); }, sel:["#oamSvcSec .chips:not(.oamothersvcs)","#oamSvcSec .oamothersvcs"], needsServices:true},
     {html:TUT_P("Choose how many films the list shows, and in what order."),
       before(){ tutListSheet([]); }, sel:["#oamHowSec"]},
     {html:TUT_P("<b>Show</b> sets how many films the list holds: all of them, or its best 20, 40, 60 or 80. <b>Order</b> sorts them by score, release date or A–Z."),
@@ -27972,7 +27974,7 @@ const TOURS = {
     {html:TUT_P("Search by title, actor or director.", "Separate words with commas to combine them, like \"Nolan, Caine\"."),
       before(){ tutFindSearch("Nolan", true); }, sel:["#findSearchInput"], trail:["#findBtn"]},
     {html:TUT_P("Searched for something? Narrow the results to one of your streaming services."),
-      before(){ tutFindSearch("Nolan"); }, sel:["#findSvcFilt"], trail:["#findBtn"]},
+      before(){ tutFindSearch("Nolan"); }, sel:["#findSvcFilt"], trail:["#findBtn"], needsServices:true},
     // CAS-1744: the panel's buttons depend on the film (a Premium film has none), so the spotlight goes to the
     // first result whose panel carries a button this step names, and the copy says "when a result has a button".
     {html:TUT_P("This shows which of your lists the film is in, or why it isn't. When a result has a button, tap it: <b>Show in Watch</b> jumps to the list.",
@@ -28264,7 +28266,7 @@ function startTour(key){
   const t=TOURS[key]; if(!t) return;
   const a=window.CascadeAuth;   // same test inviteFilmHTML uses to draw the invite button at all
   const signedIn = !!(a && a.enabled && a.status==="signed-in");
-  tutSteps = t.steps.filter(st => !st.needsAccount || signedIn);
+  tutSteps = t.steps.filter(st => (!st.needsAccount || signedIn) && (!st.needsServices || prefs.sub.size>0));
   tutV2Active = key==="watch"; tutTitle=t.title; tutKey=key;
   tutWatchStart = key==="watch" ? {mood:watchMoodSel, stage:watchStageKeyNow()} : null; tutWatchStartArmed=false;
   tutOpen();

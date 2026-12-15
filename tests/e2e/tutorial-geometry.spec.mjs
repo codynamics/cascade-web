@@ -183,3 +183,35 @@ for(const key of TOUR_KEYS){
     expect(faults, faults.join("\n")).toEqual([]);
   });
 }
+
+// CAS-2172: a member with no streaming service picked never gets the steps whose target is not drawn for them
+// (Database's service filter, Lists' two service steps). The counter runs 1..N with no gaps and ends on "N of N";
+// with services picked the full 5 and 15 steps show. Back over the left-out steps keeps the same numbers.
+for(const [key, withSvc, noSvc] of [["database", 5, 4], ["moods", 15, 13]]){
+  test(`CAS-2172 ${key} tutorial counter has no gaps with and without streaming services`, async ({ page }) => {
+    await guestOnboarded(page);
+    await seedSetupAnswers(page);                       // services picked
+    await startFromMenu(page, key);
+    expect(await page.evaluate(() => [tutSteps.length, tutDisplayTotal()])).toEqual([withSvc, withSvc]);
+    await page.evaluate(() => endTutorial(false));
+
+    await page.evaluate(() => { prefs.sub.clear(); render(); });   // no services picked
+    await startFromMenu(page, key);
+    const total = await page.evaluate(() => tutDisplayTotal());
+    expect(total).toBe(noSvc);
+    const prog = () => page.locator("#tutProg").textContent();
+    const seen = [];
+    for(let i = 0; i < total; i++){
+      await expect.poll(prog, { message: `step ${i + 1} shows its counter` }).toBe(`${i + 1} of ${total}`);
+      seen.push(await prog());
+      if(i < total - 1){
+        await page.evaluate(() => tutorialAdvance(1));
+      }
+    }
+    expect(seen.at(-1)).toBe(`${total} of ${total}`);
+    for(let i = total - 2; i >= 0; i--){                 // Back: the same numbers in reverse
+      await page.evaluate(() => tutorialAdvance(-1));
+      await expect.poll(prog, { message: `back to step ${i + 1}` }).toBe(`${i + 1} of ${total}`);
+    }
+  });
+}
