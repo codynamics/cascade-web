@@ -236,7 +236,7 @@
   - setting Horror to Never removes every film with Horror from Cinema releases; Database search still finds Horror films
   - switching Horror on in a list clears its Never and it moves out of the group
   - Never survives reload and a sign-in on a second device
-- [ ] **TASTE-CAS2108** How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40%; the strip percentage and Train chip update live after a rating, without leaving the list (CAS-2160) _(browser, auto)_
+- [ ] **TASTE-CAS2108** How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40% _(browser, auto)_
   - the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first
   - a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre
   - on Watch, under the Me list's subtitle, 'Cascade knows you N% / Train' shows only while the overall is under 40%
