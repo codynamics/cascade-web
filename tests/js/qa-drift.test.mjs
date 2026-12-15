@@ -36,6 +36,13 @@ test("R2: a tour step whose selector target is missing fails", () => {
   assert.ok(runChecks(inp2).some(x => x.includes("QA-DRIFT:TOUR-SEL") && x.includes("no-such-class")));
 });
 
+test("R2 (CAS-2178): a tour selector class that only a CSS rule still names fails", () => {
+  const inp = real();
+  inp.app = inp.app.replace('sel:[".stgroups"]', 'sel:[".cssOnlyTourTarget"]').replace("</style>", ".cssOnlyTourTarget{color:red}</style>");
+  const v = runChecks(inp);
+  assert.ok(v.some(x => x.includes("QA-DRIFT:TOUR-SEL") && x.includes("cssOnlyTourTarget")), v.join("\n"));
+});
+
 test("R3: a new moment, tour key, digest kind or screen with no case fails", () => {
   const inp = real();
   inp.transitionsPy = inp.transitionsPy.replace('"new_to_agent")', '"new_to_agent", "brand_new_moment")');

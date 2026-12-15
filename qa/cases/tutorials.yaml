@@ -13,6 +13,7 @@
     - m-tutorials
   expect:
     - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
+    - "the Introduction to Cascade shows every number 1 to 20 for a signed-in member, with and without suggestions: no step number is skipped (CAS-2178)"
   refs:
     - tests/e2e/tutorials.spec.mjs
     - "#tutorialsScreen"

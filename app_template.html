@@ -3824,19 +3824,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      precedent rather than inventing a new token for the same two colours. */
   .oaintro{font-size:13.5px;line-height:1.45;color:var(--ink);opacity:.85;margin:8px 0 12px}
   .oaintro p{margin:0 0 6px}
-  .tkrec{border:1px solid rgba(124,92,255,.45);background:rgba(124,92,255,.08);border-radius:12px;margin:6px 0 14px;overflow:hidden}
-  .tkrechd{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}
-  .tkrecic{width:28px;height:28px;border-radius:8px;background:rgba(124,92,255,.35);display:grid;place-items:center;font-size:15px}
-  .tkrect{flex:1;font-size:13.5px;font-weight:800;color:var(--ink)}
-  .tkrect i{display:block;font-style:normal;font-weight:500;font-size:12px;opacity:.7;margin-top:1px}
   .tkn{background:var(--gold);color:#161000;font-weight:900;font-size:11px;border-radius:9px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px}
   .tkbtn{background:var(--gold);color:#161000;border:0;border-radius:8px;font-weight:800;font-size:12.5px;padding:7px 12px;cursor:pointer}
   .tkbtn.ghost{background:none;color:var(--ink);border:1px solid rgba(255,255,255,.2)}
   .tkbody{display:none;padding:0 12px 12px}
-  .tkrec.open .tkbody{display:block}
-  .tkrec.tkrec-empty{opacity:.85}
-  .tkrec.tkrec-empty .tkrechd{cursor:default}
-  .tkrec.tkrec-sum .tkrechd{cursor:default}
   .tksum{font-size:12.5px;opacity:.8;line-height:1.45;margin:0 0 8px}
   .tkstyle{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
   .tkstyle .hd{display:flex;align-items:center;gap:8px}
@@ -27881,7 +27872,7 @@ const TOURS = {
     // the moods made from the setup answers, then how to edit and add moods.
     {html:TUT_P("Your Watch area is organised into <b>lists</b>.", "Lists help you organise your viewing for different occasions."),
       before(){ setWatchMood("releases"); tutMoodRowTo(null); }, sel:[".moodrow"], trail:TUT_W},
-    {html:TUT_P("<b>Cinema releases</b> is your main list: the best films coming to and showing in cinemas, in the genres you've selected."),
+    {html:TUT_P("<b>Releases</b> is your main list: the best films coming to and showing in cinemas, in the genres you've selected."),
       before(){ tutMoodRowTo(null); }, sel:[`.moodrow .moodchip[data-mood="releases"]`], trail:TUT_W},
     {html:TUT_P("Some lists have been created from the questions you answered during account creation."),
       before(){ tutMoodRowTo([`.moodrow .moodchip[data-mood="me"]`,`.moodrow .moodchip[data-mood="date"]`,`.moodrow .moodchip[data-mood="family"]`]); },
@@ -27922,7 +27913,7 @@ const TOURS = {
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, center:true},
     {html:TUT_P("As you rate films, Cascade suggests adjusting public scores to suit you. You choose whether to apply or skip each one."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
-      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:[".tkrec"], trail:["#agentsBtn"]},
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#scoreAdjustBox"], trail:["#agentsBtn"]},
     {html:TUT_P("Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming."),
       // CAS-2128: CAS-2104 removed .oarowalerts; the alert chips only exist inside an open genre row, so open one.
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); tasteTourOpenNow(); },
@@ -28049,7 +28040,7 @@ const TOURS = {
       after(){ oaShowAllAdj=false; },
       sel:["#oaAdjustSection .oasechdr","#oaAdjustSection .oacsteps"], trail:["#agentsBtn"]},
     // CAS-2061: shows a tutorial-only sample recommendation (never saved) in the real UI; replaces the old
-    // "Agent recommendations" (.tkrec) step.
+    // "Agent recommendations" step.
     {html:TUT_P("Cascade will begin to recommend adjustments as you watch and rate movies. A badge on <b>Taste</b> tells you when there are some.", "Open the genre to review them, then <b>Apply</b> or <b>Skip</b>."),
       before(){ closeSettings(); openAgentsScreen(); tasteSampleShow(); },
       after(){ tasteSampleClear(); oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },

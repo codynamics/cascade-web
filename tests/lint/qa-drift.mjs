@@ -2,7 +2,8 @@
 // when a case (or the code it describes) goes stale:
 //   R1  a case's refs name an element id (#id), a function (name()) that is not in app_template.html, or a
 //       file that does not exist;
-//   R2  a TOURS step's `sel` has an #id or .class that is not in app_template.html;
+//   R2  a TOURS step's `sel` has an #id or .class that is not in app_template.html (a class found only in a
+//       <style> rule does not count, CAS-2178);
 //   R3  a TOURS key (tour:<key>), a monitor/transitions.py MOMENTS value (moment:<m>), a digest kind passed to
 //       render_digest (digest:<kind>) or a top-level *Screen element id (#xScreen) is named by no case;
 //   R4  a tests/e2e/*.spec.mjs file is named by no case;
@@ -68,6 +69,11 @@ export function hasClass(app, cls) {
   const c = esc(cls);
   return new RegExp(`\\.${c}(?![\\w-])`).test(app) || new RegExp(`class\\s*=\\s*\\\\?["'][^"']*(?<![\\w-])${c}(?![\\w-])`).test(app)
     || new RegExp(`classList\\.\\w+\\(\\s*["']${c}["']`).test(app);
+}
+
+// A class handed to a markup helper as a bare string, e.g. sheet(..., "", " morebtn").
+export function hasClassString(app, cls) {
+  return new RegExp(`(["'\`])[\\w -]*(?<![\\w-])${esc(cls)}(?![\\w-])[\\w -]*\\1`).test(app);
 }
 
 // Selector tokens: strip [attr…] and quoted strings, then take #id / .class.
@@ -190,9 +196,12 @@ export function runChecks(inp) {
   if (!tours.length) v.push("[QA-DRIFT:TOURS] no TOURS keys found - extractor out of date");
   // Search outside the TOURS block, or a selector would satisfy itself.
   const appOutsideTours = app.replace(toursBlock(app), "");
+  // CAS-2178: a class that exists only as a CSS rule is not rendered by anything, so classes are looked up with
+  // the <style> blocks removed (.tkrec lingered in the CSS after CAS-2175 removed its markup and kept R2 green).
+  const appMarkupOnly = appOutsideTours.replace(/<style\b[\s\S]*?<\/style>/gi, "");
   for (const sel of tourSels(app))
     for (const t of selectorTokens(sel)) {
-      if (t.kind === "id" ? !hasId(appOutsideTours, t.name) : !hasClass(appOutsideTours, t.name))
+      if (t.kind === "id" ? !hasId(appOutsideTours, t.name) : !(hasClass(appMarkupOnly, t.name) || hasClassString(appMarkupOnly, t.name)))
         v.push(`[QA-DRIFT:TOUR-SEL] TOURS step selector "${sel}": ${t.kind} "${t.name}" is not in app_template.html`);
     }
   for (const k of tours) if (!named.has(`tour:${k}`)) v.push(`[QA-DRIFT:UNCOVERED] TOURS key "${k}" has no case (add ref tour:${k})`);

@@ -27,7 +27,7 @@ const NEW = [
 ];
 // Steps whose text must equal staging b2f7898's (1-based step numbers in the new tour).
 const UNCHANGED = {
-  4: "Cinema releases is your main list: the best films coming to and showing in cinemas, in the genres you've selected.",
+  4: "Releases is your main list: the best films coming to and showing in cinemas, in the genres you've selected.",
   5: "Some lists have been created from the questions you answered during account creation.",
   8: "Each list lets you see its movies by viewing status.",
   9: "This is a film card.",
