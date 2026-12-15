@@ -389,13 +389,13 @@ class InMemoryStore:
             out |= {str(r.get("movie_id")) for r in rows if r.get("movie_id") is not None}
         return out
 
-    def fetch_agent_films(self) -> list:
+    def fetch_agent_films(self, user_id=None) -> list:
         """CAS-726/CAS-1097: every agent's admitted-film history — [{user_id, cascade_id, movie_id,
         admission_score, admission_status}], the frozen-at-admission record the client keeps
         appending to (CAS-1097: never a whole-table diff any more). Fed to
         matching.compute_auto_placements() for an admitted film's automatic Watch-On placement when
-        it carries no film_watch row of its own."""
-        return list(self._agent_films)
+        it carries no film_watch row of its own. CAS-2180: `user_id` scopes the read to one member."""
+        return [r for r in self._agent_films if user_id is None or str(r.get("user_id")) == str(user_id)]
 
     def fetch_unsent_contact_messages(self) -> list:
         return [dict(r) for r in self._contact_messages if not r.get("sent_at")]
@@ -676,15 +676,17 @@ class SupabaseStore:
             out |= {str(r.get("movie_id")) for r in self._get(path) if r.get("movie_id") is not None}
         return out
 
-    def fetch_agent_films(self) -> list:
+    def fetch_agent_films(self, user_id=None) -> list:
         """CAS-726/CAS-1097: every agent's admitted-film history — [{user_id, cascade_id, movie_id,
         admission_score, admission_status}], the frozen-at-admission record the client keeps
         appending to (CAS-1097: never a whole-table diff any more). Fed to
         matching.compute_auto_placements() for an admitted film's automatic Watch-On placement when
-        it carries no film_watch row of its own."""
+        it carries no film_watch row of its own. CAS-2180: `user_id` makes the database return only
+        that member's rows (a targeted find no longer pages through every member's)."""
+        where = f"&user_id=eq.{urllib.parse.quote(str(user_id), safe='')}" if user_id else ""
         return self._get(
             "/agent_films?select=user_id,cascade_id,movie_id,admission_score,admission_status"
-            "&order=user_id.asc,cascade_id.asc,movie_id.asc"
+            + where + "&order=user_id.asc,cascade_id.asc,movie_id.asc"
         )
 
     def fetch_unsent_contact_messages(self) -> list:

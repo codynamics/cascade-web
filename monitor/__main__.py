@@ -144,7 +144,7 @@ def _delete_push_token(store, device_token: str) -> None:
         print(f"[monitor] could not delete push token: {err} - it may be retried next run.")
 
 
-def _store_call(store, name, default):
+def _store_call(store, name, default, **kwargs):
     """Call an optional store method. A store that predates CAS-185 (or a hand-rolled one in a
     test) simply does not have these, and a monitor run must not die over a preference table —
     the honest fallback is "nobody has expressed a preference", which is what the defaults say."""
@@ -152,7 +152,12 @@ def _store_call(store, name, default):
     if not callable(fn):
         return default
     try:
-        return fn()
+        try:
+            return fn(**kwargs)
+        except TypeError:
+            if not kwargs:
+                raise
+            return fn()   # a store whose method predates the scoping kwarg: read all, filtered by the caller
     except Exception as err:   # noqa: BLE001 - a missing table must not abort the whole run
         print(f"[monitor] could not read {name}: {err} - carrying on with defaults.")
         return default
@@ -347,7 +352,8 @@ def main(argv=None) -> int:
     # it — synthesize one from agent_films' frozen admission_score, the same arithmetic
     # recomputeFound's own placement block runs on the device. A real film_watch row (manual, or a
     # legacy pre-CAS-1096 auto one) always wins; this only ever fills a gap.
-    agent_films_rows = _load_json(args.agent_films) if args.agent_films else _store_call(store, "fetch_agent_films", [])
+    agent_films_rows = _load_json(args.agent_films) if args.agent_films else _store_call(
+        store, "fetch_agent_films", [], **({"user_id": args.target_user} if args.target_user else {}))
     if args.target_user:
         agent_films_rows = [r for r in agent_films_rows if str(r.get("user_id")) == args.target_user]
     auto_placements = compute_auto_placements(agent_films_rows, cascades, today_movies,

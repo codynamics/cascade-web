@@ -75,6 +75,45 @@ async function cleanUp(email = QA_EMAIL){
 }
 
 /**
+ * CAS-2180: staging accounts this smoke leaves behind (a failed run skips its in-test clean-up, and the -signoutA/-signoutB
+ * ones were easy to miss) each carry thousands of agent_films rows that slow every nightly find. Delete (1) every account
+ * of THIS run, i.e. lee+cascadeqa-r<this run id>... in any suffix, even when the run failed, and (2) any lee+cascadeqa-r*
+ * account older than one day. STAGING ONLY; no other account is ever matched (exact lee+cascadeqa-r prefix).
+ */
+const STALE_QA_RE = /^lee\+cascadeqa-r\d+/i;
+function qaAccountsToDelete(users, runId, now = Date.now()){
+  const mine = runId ? new RegExp(`^lee\\+cascadeqa-r${String(runId).replace(/\D/g, "")}(?!\\d)`, "i") : null;
+  return users.filter(u => {
+    const e = u.email || "";
+    if(!STALE_QA_RE.test(e)) return false;
+    if(mine && mine.test(e)) return true;
+    return now - Date.parse(u.created_at || 0) > 24 * 3600 * 1000;
+  });
+}
+async function sweepQaAccounts(){
+  if(ENV_ !== "staging") throw new Error(`sweepQaAccounts: refused, environment is "${ENV_}", staging only`);
+  const a = admin();
+  const all = [];
+  for(let p = 1; p <= 50; p++){
+    const { data, error } = await a.auth.admin.listUsers({ page: p, perPage: 200 });
+    if(error) throw new Error(`sweep: listUsers failed: ${error.message}`);
+    all.push(...data.users);
+    if(data.users.length < 200) break;
+  }
+  let removed = 0;
+  for(const u of qaAccountsToDelete(all, process.env.GITHUB_RUN_ID)){
+    const del = await a.auth.admin.deleteUser(u.id);
+    if(del.error) throw new Error(`sweep: deleteUser failed: ${del.error.message}`);
+    removed++;
+  }
+  console.log(`[smoke] swept ${removed} lee+cascadeqa-r* staging account(s)`);
+  return removed;
+}
+test.afterAll(async () => {
+  try{ await sweepQaAccounts(); }catch(e){ console.log(`[smoke] sweep failed: ${e.message}`); }
+});
+
+/**
  * CAS-2145: test sign-ups leaked promo redemptions (CASCADEFRIENDS reached 24 of max_uses 25 on staging, all by lee+ test
  * accounts), so the next sign-up was refused and no code box appeared. Remove the redemption rows of every lee+ test
  * account. STAGING ONLY; max_uses is left alone and its enforcement stays tested elsewhere.
