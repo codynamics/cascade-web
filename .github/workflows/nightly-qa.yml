@@ -219,7 +219,7 @@ jobs:
     if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging
-    timeout-minutes: 140
+    timeout-minutes: 260
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -263,7 +263,7 @@ jobs:
       # cap, so one slow journey cannot take the rest (or the log upload) with it. Each journey prints its own
       # `PASS|FAIL journey=<name> step=.. account=..` lines and a duration; the log is written as it goes.
       - name: Every journey (send false)
-        timeout-minutes: 100
+        timeout-minutes: 190
         run: |
           mkdir -p nightly-logs
           : > nightly-logs/journeys.log
@@ -271,10 +271,12 @@ jobs:
           for f in qa/journeys/*.json; do
             N="$(basename "$f" .json)"
             START=$(date +%s)
-            # CAS-2083: each step costs ~110s (find + four accounts), so a 7-step journey (full-run) needs more than 12m.
-            # Cap = 4 min + 2.5 min per step in the journey file (full-run: 21m; the 3-4 step journeys stay near 12-14m).
+            # CAS-2162: a step now costs 3.5-5.5 min (find + four accounts; run 49497356745 timed out age-rating, backwards,
+            # alerts-off-genre, genre-off and full-run while every step they reached PASSED), not the ~110s CAS-2083 assumed.
+            # Cap = 4 min + 5 min per step in the journey file (3 steps 19m, full-run 39m). The log prints
+            # `TIME journey=<n> step=<k> elapsed=<s>s` per step so the real cost shows.
             STEPS=$(python -c "import json,sys; print(len(json.load(open(sys.argv[1]))['steps']))" "$f")
-            CAP=$(( 4 + (STEPS * 5 + 1) / 2 ))
+            CAP=$(( 4 + STEPS * 5 ))
             set +e
             timeout "${CAP}m" python -u -m monitor.journey --journey "$N" --accounts a,b,c,d --accounts-file "$RUNNER_TEMP/accounts.txt" 2>&1 | tee -a nightly-logs/journeys.log
             RC=${PIPESTATUS[0]}

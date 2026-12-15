@@ -50,6 +50,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from unittest import mock
 
@@ -458,6 +459,7 @@ def run_journey(journey: dict, store, accounts: dict, catalogue: list, send: boo
         uid_of = dict(accounts)
         befores = {}
         for n, step in enumerate(journey["steps"], 1):
+            t0 = time.monotonic()
             befores[n] = before
             if step.get("repeat_of"):   # the SAME step run again: same yesterday, same today
                 ref = journey["steps"][step["repeat_of"] - 1]
@@ -514,6 +516,7 @@ def run_journey(journey: dict, store, accounts: dict, catalogue: list, send: boo
             for act in step.get("after") or []:
                 _apply(store, uid_of, film_id, act)
             before = {k: step.get(k) for k in ("date", "status", "release_date", "offers")}
+            out(f"TIME journey={name} step={n} elapsed={time.monotonic() - t0:.0f}s")
         return 1 if fails else 0
     finally:
         store.purge_journey_state(uids, film_id)   # after, whatever happened (including a FAIL)
