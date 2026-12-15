@@ -32287,7 +32287,8 @@ function acctFetchKeepalive(init){
       // tap, a deep link, a batch link or a push tap may); a list that no longer exists falls back to the first.
       if(!watchMoodLanded){
         watchMoodSel = (typeof v.mood==="string" && watchMoods.some(m=>m.id===v.mood)) ? v.mood : watchMoods[0].id;
-      } else if(!watchMoods.some(m=>m.id===watchMoodSel)){
+      } else if(!watchMoods.some(m=>m.id===watchMoodSel) && !(watchMoodSel==="train" && oneAgentCriteria() && trainAvailable())){
+        // CAS-2159: Train Cascade is a system list never stored in watchMoods — it is not a deleted list.
         watchMoodSel = watchMoods[0].id;
       }
       applyMoodToState(currentMood());

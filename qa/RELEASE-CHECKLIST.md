@@ -243,7 +243,7 @@
 - [ ] **TASTE-CAS2110** Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40% _(browser, auto)_
   - while 'How well Cascade knows you' is under 40%, a purple-outlined 'Train Cascade' chip ends the list chips; at 40%+ it is gone
   - it holds up to 20 unrated films (at most 3 per genre); every card shows '◎ Teaches Cascade: <Genre>' (or '<Genre> + <Sub-genre>' for a 30-39% genre)
-  - rating a card removes it and the list refills; it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged
+  - rating a card removes it and the list refills and Train Cascade stays the selected list (CAS-2159); it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged
 - [ ] **TASTE-CAS2143** Taste keeps your place (CAS-2143): opening a genre, Apply, Skip or a step tap does not move what you tapped _(browser, auto)_
   - with one genre open, scroll and tap another genre: the tapped genre's header stays where your finger was, the first genre closes and the new one opens
   - inside an open genre, Apply, Skip or a step tap leaves the sub-genre rows where they are and in the same order
