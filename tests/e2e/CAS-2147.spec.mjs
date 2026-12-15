@@ -47,8 +47,8 @@ test("CAS-2147: tagline, Score adjustments box order, opened genre titles", asyn
   await expect(page.locator("#scoreAdjustBox .sabtags")).toHaveCount(0);
   await expect(page.locator("#scoreAdjustBox .sabbody")).toHaveCount(1);
   await page.locator('#oaList .oarow[data-style="Action"] .oarowleft').click();
-  await expect(page.locator(".oaopen .oasechdr", { hasText: "SCORE ADJUSTMENTS" })).toBeVisible();
-  const titles = await page.locator(".oaopen .oactitle").evaluateAll(els => els.map(e => e.childNodes[0].textContent.trim()));
+  await expect(page.locator("#oaAdjustSection .oasechdr", { hasText: "SCORE ADJUSTMENTS" })).toBeVisible();
+  const titles = await page.locator("#oaAdjustSection .oactitle").evaluateAll(els => els.map(e => e.childNodes[0].textContent.trim()));
   expect(titles.length).toBeGreaterThan(0);
   titles.forEach(t => expect(t).toMatch(/^[A-Z][\w-]*, /));
 });
