@@ -123,6 +123,7 @@
     - "the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first"
     - "a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre"
     - "on Watch, under the Me list's subtitle, 'Cascade knows you N% / Train' shows only while the overall is under 40%"
+    - "the strip is its own row: the gap between the list chips and the strip matches the gap between the strip and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)"
   refs:
     - tests/e2e/CAS-2108.spec.mjs
     - tests/js/CAS-2108-knows-you.test.mjs

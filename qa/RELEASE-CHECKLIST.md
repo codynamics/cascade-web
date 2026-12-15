@@ -240,6 +240,7 @@
   - the top of Taste shows 'How well Cascade knows you' with a big %, a level name, a meter and one bar per genre on in an own list, highest first
   - a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre
   - on Watch, under the Me list's subtitle, 'Cascade knows you N% / Train' shows only while the overall is under 40%
+  - the strip is its own row: the gap between the list chips and the strip matches the gap between the strip and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)
 - [ ] **TASTE-CAS2110** Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40% _(browser, auto)_
   - while 'How well Cascade knows you' is under 40%, a purple-outlined 'Train Cascade' chip ends the list chips; at 40%+ it is gone
   - it holds up to 20 unrated films (at most 3 per genre); every card shows '◎ Teaches Cascade: <Genre>' (or '<Genre> + <Sub-genre>' for a 30-39% genre)

@@ -16,6 +16,17 @@ test("CAS-2108 AC2: Me strip exists under 40%, gone once ratings take it to 40%+
     render();
   });
   await expect(page.locator("#knowsYouStrip")).toBeVisible();
+  // CAS-2171: the strip is its own row: gap above (chips) matches gap below (stage boxes), both >= 8px.
+  const gaps = await page.evaluate(() => {
+    const r = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect(); };
+    const chips = r(".moodrow"), strip = r("#knowsYouStrip"), stg = r(".stgroups");
+    return { above: strip.top - chips.bottom, below: stg ? stg.top - strip.bottom : null };
+  });
+  expect(gaps.above).toBeGreaterThanOrEqual(8);
+  if (gaps.below !== null) {
+    expect(gaps.below).toBeGreaterThanOrEqual(8);
+    expect(Math.abs(gaps.above - gaps.below)).toBeLessThanOrEqual(2);
+  }
   // CAS-2160: ratings below 40% move the strip's percentage live, without leaving the list.
   const before = await page.evaluate(() => parseInt(document.querySelector("#knowsYouStrip b").textContent, 10));
   const after = await page.evaluate(() => {
