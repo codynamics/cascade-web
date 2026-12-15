@@ -3708,11 +3708,28 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oalisttxt{flex:1;font-size:13px;line-height:1.5;color:var(--faint)}
   .oalistname{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--ink);cursor:pointer}
   .oalistname.fav{color:#ff8a3d}
-  .oaalertsrow .oaalerts{flex:1;flex-wrap:nowrap;gap:6px}
-  .oaalertsrow .oachip{flex:1;justify-content:center;padding:7px 6px;gap:5px}
-  .oaalertsrow .oachip .oachipbell{font-style:normal;font-size:12px;opacity:.55}
-  .oaalertsrow .oachip.on{border-color:#d9a63a;background:rgba(255,213,74,.16);color:#ffd77a}
-  .oaalertsrow .oachip.on .oachipbell{opacity:1}
+  .oaalertsrow .oaalerts{flex:1;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+  /* CAS-2176: compact pills, the window's own colour only when on. */
+  .oaalertsrow .oachip{flex:0 0 auto;justify-content:flex-start;padding:4px 10px;gap:6px;font-size:12.5px;
+    border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--ink)}
+  .oaalertsrow .oachip .oachipdot{width:6px;height:6px;background:var(--wc);opacity:.5}
+  .oaalertsrow .oachip.on{border-color:color-mix(in srgb, var(--wc) 70%, transparent);background:color-mix(in srgb, var(--wc) 12%, transparent);color:color-mix(in srgb, var(--wc) 55%, #fff)}
+  .oaalertsrow .oachip.on .oachipdot{opacity:1}
+  /* CAS-2176: an open genre is two stacked boxes — the genre box and the Score adjustments box. */
+  .oarow.oa-open{background:none;box-shadow:none;border-radius:0}
+  .oarow.oa-open .oagbox{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:14px}
+  .oarow.oa-open .oagbox .oarowwrap{border-radius:13px 13px 0 0}
+  .oarow.oa-open .oaadjust{margin-top:10px;background:rgba(124,92,255,.06);border:1px solid rgba(124,92,255,.35);border-radius:14px;padding:12px}
+  .oaadjhdr{display:flex;align-items:center;gap:10px}
+  .oaadjhdr .oasechdr{margin:0}
+  .oahelpbtn{width:22px;height:22px;border-radius:50%;border:1px solid #a9a4e0;background:none;color:#a9a4e0;font:inherit;font-size:12px;font-weight:800;line-height:1;padding:0;cursor:pointer}
+  .oahelp{margin:10px 0 0;background:#221d52;border:1px solid #5b4fc7;border-radius:12px;padding:12px;font-size:13.5px;line-height:1.45;color:var(--ink)}
+  .oahelp p{margin:0 0 8px}
+  .oahelp p:last-child{margin-bottom:0}
+  .oahelp .hlg{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
+  .oahelp .hlg span{display:flex;align-items:center;gap:8px}
+  .oahelp .cur{flex:none;width:24px;height:16px;border-radius:5px;background:#8b6cff}
+  .oahelp .sw{flex:none;width:24px;height:16px;border-radius:5px;box-sizing:border-box;border:2px dashed var(--gold)}
   .oatop{margin:0 -10px;padding:2px 10px 12px;border-bottom:1px solid rgba(124,92,255,.3)}
   /* CAS-1367: the tick sits outside the row's own <button> (a checkbox can't legally nest inside one) in a
      thin flex wrapper, so the button keeps native keyboard/activation behaviour for the rest of the row. */
@@ -3929,20 +3946,17 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oacstep.prop{border:2px dashed var(--gold);color:var(--gold);padding:5px 0;animation:oapropPulse 1.6s ease-in-out infinite}
   .oacstep.on.prop{color:#fff}
   .oacval.prop{color:var(--gold);animation:oapropTxt 1.6s ease-in-out infinite}
-  .oaprop{display:flex;align-items:center;gap:10px;border:1px solid rgba(255,213,74,.35);background:rgba(255,213,74,.06);border-radius:10px;padding:10px 12px;margin:0 0 12px}
-  .oaprop .lg{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink)}
-  .oaprop .lg span{display:flex;align-items:center;gap:8px}
-  .oaprop .cur{flex:none;width:24px;height:16px;border-radius:5px;background:#8b6cff}
-  .oaprop .sw{flex:none;width:24px;height:16px;border-radius:5px;box-sizing:border-box;border:2px dashed var(--gold);animation:oapropPulse 1.6s ease-in-out infinite}
+  .oaprop{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:10px 0 0}
+  .oaprop .oasugtag{margin:0 auto 0 0}
   .oaprop button{border-radius:7px;font:inherit;font-size:12px;padding:6px 11px;cursor:pointer}
   .oaprop .sk{background:none;border:1px solid rgba(255,255,255,.18);color:var(--ink)}
   .oaprop .ap{background:var(--gold);border:0;color:#161000;font-weight:800}
-  @media (prefers-reduced-motion:reduce){.oacstep.prop,.oacval.prop,.oaprop .sw{animation:none}}
+  @media (prefers-reduced-motion:reduce){.oacstep.prop,.oacval.prop{animation:none}}
   .oacchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-  .oacchip{font-size:11px;font-weight:700;padding:4px 9px;border-radius:12px;background:var(--panel2);
-    border:1px solid var(--line)}
-  .oacchip.up{color:#5eead4;border-color:rgba(94,234,212,.4)}
-  .oacchip.down{color:#f0a060;border-color:rgba(240,160,96,.4)}
+  .oacchip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:12px;background:transparent;
+    border:1px solid rgba(255,255,255,.08);color:#9a98b8}
+  .oacchip::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#5eead4}
+  .oacchip.down::before{background:#f0a060}
   .oacshowall{display:block;margin:8px 0 0;background:none;border:0;color:var(--accenttext);font-size:12.5px;
     font-weight:800;cursor:pointer;padding:0}
   .oacfoot{font-size:11px;color:var(--faint);line-height:1.5;margin:12px 0 0}
@@ -21758,7 +21772,7 @@ function oaAlertsHTML(c, style){
     const on=!!al[w.key];
     return `<button type="button" class="oachip${on?" on":""}" style="--wc:${w.color}"
         onclick="oaToggleAlert('${escA(style)}','${w.key}')" aria-pressed="${on}">
-        <i class="oachipbell" aria-hidden="true">🔔</i>${esc(w.label)}
+        <i class="oachipdot" aria-hidden="true"></i>${esc(w.label)}
       </button>`;
   }).join("")}</div>`;
 }
@@ -21785,7 +21799,6 @@ function oaOpenBodyHTML(c, style){
   return `<div class="oaopen">
       ${oaListsRowHTML(c, style)}
       <div class="oaalertsrow"><span class="oasechdr">ALERTS</span>${oaAlertsHTML(c, style)}</div>
-      ${oaAdjustSectionHTML(c, style)}
     </div>`;
 }
 // CAS-2104: every genre row is the same rounded card open or closed. Header: name + orange ♥ if a Favourite in any
@@ -21806,13 +21819,15 @@ function oaRowHTML(c, style, verdictCount, changed){
         <button type="button" class="oarowleft" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}">
           <span class="oastyname">${esc(name)}${L.fav.length?` <span class="oaheart" aria-label="Favourite">♥</span>`:""}</span>
           <span class="oarowfilms">${verdictCount} rating${verdictCount===1?"":"s"}${listPart}</span>
-          ${nRec?`<span class="oasugtag">✦ ${nRec} suggestion${nRec===1?"":"s"} to review</span>`:""}
+          ${nRec&&!open?`<span class="oasugtag">✦ ${nRec} suggestion${nRec===1?"":"s"} to review</span>`:""}
         </button>
         ${alertsOn?`<span class="oabell" role="img" aria-label="Alerts on">🔔</span>`:""}
         <button type="button" class="oachev" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}" aria-label="${open?"Close":"Open"} ${escA(name)}"></button>
       </div>
     </div>`;
-  return `<div role="listitem" class="oarow${changed?" oa-changed":""}${open?" oa-open":""}" data-style="${escA(style)}">${head}${open?oaOpenBodyHTML(c, style):""}</div>`;
+  // CAS-2176: open = box 1 (header, lists, alerts) + box 2 (#oaAdjustSection).
+  const inner = open ? `<div class="oagbox">${head}${oaOpenBodyHTML(c, style)}</div>${oaAdjustSectionHTML(c, style)}` : head;
+  return `<div role="listitem" class="oarow${changed?" oa-changed":""}${open?" oa-open":""}" data-style="${escA(style)}">${inner}</div>`;
 }
 // CAS-2108: "How well Cascade knows you". Pure: films = [{genres}], ownGenres = Set of genres on in an own list,
 // never = Set, pairN = {"Main|Other": ratings in that pair}, favs = Set of Favourite genres.
@@ -22049,6 +22064,7 @@ function oaResetOpenState(){
   // CAS-1340: section 3's own "Show all"/open-film-chips state is per open style, not per account — start
   // fresh every time a style opens (or closes), the same way oaOrderSnapshot does.
   oaShowAllAdj=false; oaComboFilmsClosed.clear(); oaLogShown=5; oaLogOpen=false; oaComboOrder=null;
+  oaAdjHelpStyle=null;
   oaSuggestionOpen=false;   // CAS-1345 Part 5: the suggestion callout starts collapsed every time, too.
 }
 function oaOpenAnim(row, src){
@@ -22228,6 +22244,7 @@ window.oaToggleFav=(style)=>{
 // and flagging a combo "adjusted since you last looked" by comparing it to c.seenAdj. Adds no new admission
 // logic of its own — matchesCriteriaOneAgent's own "never" gate (CAS-1337) already covers an override saved
 // here, and oneScorePartsFor's own override blend already covers a numeric one.
+let oaAdjHelpStyle = null;            // CAS-2176: genre whose ? helper is open
 let oaShowAllAdj = false;             // "Show all <n>" expansion — one open style at a time, reset on open/close
 let oaComboOrder = null;   // CAS-2143: {style, keys} — the open genre's sub-genre row order, frozen until it closes
 const oaComboFilmsClosed = new Set();   // CAS-2104: which combo rows (by key) the member folded; film chips start open
@@ -22414,7 +22431,7 @@ function oaProposalLegendHTML(c, style){
   const rec = tasteRecs().find(r=>r.style===style);
   if(!rec) return "";
   const n = rec.keys.length;
-  return `<div class="oaprop"><div class="lg"><span><i class="cur" aria-hidden="true"></i>Current adjustment</span><span><i class="sw" aria-hidden="true"></i>Cascade's suggestion (${n} sub-genre${n===1?"":"s"})</span></div><button type="button" class="sk" onclick="tasteSkip('${escA(style)}')">Skip</button><button type="button" class="ap" onclick="tasteApply('${escA(style)}')">Apply</button></div>`;
+  return `<div class="oaprop"><span class="oasugtag">✦ ${n} suggestion${n===1?"":"s"} to review</span><button type="button" class="sk" onclick="tasteSkip('${escA(style)}')">Skip</button><button type="button" class="ap" onclick="tasteApply('${escA(style)}')">Apply</button></div>`;
 }
 function oaAdjustSectionHTML(c, style){
   const name = oneAgentShortName(style);
@@ -22439,9 +22456,9 @@ function oaAdjustSectionHTML(c, style){
     ? `<button type="button" class="oacshowall" onclick="oaToggleShowAllAdj()">Show the others (${others.length})</button>` : "";
   // CAS-1349: wrapped in one #oaAdjustSection container (heading through rows) so the v2 guided tour can
   // spotlight the whole section as a single anchor, same as tutUnionRect does for a multi-element step.
-  return `<div class="oaadjust" id="oaAdjustSection"><div class="oasechdr">SCORE ADJUSTMENTS</div>
-    <p class="oaadjintro">Cascade adjusts ${esc(oneAgentShortName(style))} film scores for you, up or down, depending on their sub-genres. Tap a step to set one yourself.</p>
+  return `<div class="oaadjust" id="oaAdjustSection"><div class="oaadjhdr"><div class="oasechdr">SCORE ADJUSTMENTS</div><button type="button" class="oahelpbtn" aria-label="What are score adjustments?" aria-expanded="${oaAdjHelpStyle===style}" onclick="oaToggleAdjHelp('${escA(style)}')">?</button></div>
     ${oaProposalLegendHTML(c, style)}
+    ${oaAdjHelpStyle===style ? `<div class="oahelp" role="note"><p>Cascade adjusts ${esc(name)} film scores up or down depending on their sub-genre. As you rate more films, it reassesses each combination and suggests a new adjustment.</p><div class="hlg"><span><i class="cur" aria-hidden="true"></i>Your current adjustment</span><span><i class="sw" aria-hidden="true"></i>Cascade's suggestion</span></div><p>Apply takes all of Cascade's suggestions for ${esc(name)}. Skip keeps yours. Tap any step to set it yourself.</p></div>` : ""}
     <div class="oaclist">${shown.map(r=>oaComboRowHTML(c, style, r, pend[r.key])).join("")}</div>
     ${showAllHTML}</div>`;
 }
@@ -22465,6 +22482,12 @@ function updateAgentNavDot(){
 window.oaToggleComboFilms=(key)=>{
   if(oaComboFilmsClosed.has(key)) oaComboFilmsClosed.delete(key); else oaComboFilmsClosed.add(key);   // holds the rows the member folded
   renderAgentsScreen();
+};
+// CAS-2176: the ? helper under Score adjustments — per genre, in memory, reset when the genre opens or closes.
+window.oaToggleAdjHelp=(style)=>{
+  const a=oaAnchorFor(oaRowEl(style));
+  oaAdjHelpStyle = oaAdjHelpStyle===style ? null : style;
+  oaKeepAnchor(a, renderAgentsScreen);
 };
 window.oaToggleShowAllAdj=()=>{ oaShowAllAdj=true; renderAgentsScreen(); };
 // "use <learned>" / "let the agent decide" — both clear the override and let CAS-1337's own comboAdj drive

@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-289 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+290 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -262,6 +262,10 @@
   - both cards start collapsed every time Taste opens; tapping a card's header opens it
   - Score adjustments shows 'Personalised film ratings' and one sentence collapsed, three paragraphs opened, and no example chips
   - '✦ Cascade has suggestions — marked in gold below.' shows only while there are suggestions; no 'Cascade's suggestions' card and no Apply all on Taste
+- [ ] **TASTE-CAS2176** Taste open genre (CAS-2176): two boxes, suggestions with Skip/Apply in Score adjustments, ? helper, muted film chips, compact coloured alert pills _(browser, auto)_
+  - an open genre is a neutral box (name, lists, alerts) above a purple Score adjustments box; the suggestions tag, Skip and Apply sit on one row in the purple box
+  - the ? beside SCORE ADJUSTMENTS opens and closes a helper panel; the intro paragraph and legend are gone
+  - Cinema / Rent / Stream are compact pills with a coloured dot, coloured only when on; film chips are muted grey with a teal or orange dot
 - [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, knows-you strip as level + coloured bar, two-line 'Cascade learned something' card _(browser, auto)_
   - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider
   - the knows-you strip shows the level name in the level colour and a bar with three dividers; no % anywhere

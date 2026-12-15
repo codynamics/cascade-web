@@ -250,7 +250,7 @@ test("CAS-1339 AC5: toggling Cinema on Sci-fi flips styles[s].al.cinema and aler
     assert.ok(E.CascadeShape.momentsOf(c).includes("hits_cinema"), "alert_moments gains hits_cinema");
     const html = E.oaAlertsHTML(c, "Science Fiction");
     assert.ok(html.includes('class="oachip on"'), "the Cinema chip carries the on modifier class");
-    assert.ok(html.includes("oachipbell"), "every switch carries a bell");
+    assert.ok(html.includes("oachipdot"), "every switch carries a dot (CAS-2176)");
     // toggling back off removes it again.
     E.oaToggleAlert("Science Fiction", "cinema");
     assert.equal(c.styles["Science Fiction"].al.cinema, false);

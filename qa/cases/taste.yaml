@@ -151,6 +151,18 @@
     - "'✦ Cascade has suggestions — marked in gold below.' shows only while there are suggestions; no 'Cascade's suggestions' card and no Apply all on Taste"
   refs:
     - tests/e2e/CAS-2175-taste-top.spec.mjs
+- id: TASTE-CAS2176
+  part: A
+  title: "Taste open genre (CAS-2176): two boxes, suggestions with Skip/Apply in Score adjustments, ? helper, muted film chips, compact coloured alert pills"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "an open genre is a neutral box (name, lists, alerts) above a purple Score adjustments box; the suggestions tag, Skip and Apply sit on one row in the purple box"
+    - "the ? beside SCORE ADJUSTMENTS opens and closes a helper panel; the intro paragraph and legend are gone"
+    - "Cinema / Rent / Stream are compact pills with a coloured dot, coloured only when on; film chips are muted grey with a teal or orange dot"
+  refs:
+    - tests/e2e/CAS-2176-genre-two-box.spec.mjs
 - id: TASTE-CAS2110
   part: A
   title: "Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40%"
