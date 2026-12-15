@@ -202,6 +202,12 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                 try:
                     with _day_watchdog(day, day_limit):
                         day_started = time.monotonic()
+                        ph, tp = {}, [day_started]   # CAS-2169: seconds per phase, summed over the accounts
+
+                        def lap(label):
+                            t_now = time.monotonic()
+                            ph[label] = ph.get(label, 0) + t_now - tp[0]
+                            tp[0] = t_now
                         now = now_fn()
                         created = created_at_for_day(day, now)
                         for k, uid in accounts.items():
@@ -222,15 +228,20 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                             seen = set(_ledger(store, uid))
                             batches_before = store.fetch_alert_batches(uid)
                             sends.reset()
+                            lap("setup")
                             if exp.get("run", True):
                                 _run_engine_find(jstore, cat_path, cat_path, run_date, uid, held)
+                                lap("find")
                                 stamp = now_fn()
                                 with contextlib.redirect_stdout(io.StringIO()):
                                     push_phase(jstore, stamp, target_user=uid, **({} if send else {"send": sends.push}))
+                                    lap("push")
                                     email_phase(jstore, today_movies, stamp, target_user=uid,
                                                 **({} if send else {"send": sends.mail}))
+                            lap("email")
                             new_rows = [r for i, r in _ledger(store, uid).items() if i not in seen]
                             batches = store.fetch_alert_batches(uid)
+                            lap("db")
                             if send:
                                 pushes = sum(1 for r in new_rows if r.get("pushed_at"))
                                 mails = sum(1 for r in new_rows if r.get("emailed_at"))
@@ -265,7 +276,8 @@ def run_firstdays(store, accounts: dict, catalogue: list, set_created_at, send: 
                                 f"catchup_films={obs['catchup_rows']} push={obs['pushes']} email={obs['mails']} "
                                 f"banner={obs['banner']}" + (" - " + "; ".join(problems) if problems else ""))
                         # CAS-2084: wall-clock per simulated day, so the next overrun is visible
-                        print(f"TIME firstdays day={day} elapsed={time.monotonic() - day_started:.0f}s", flush=True)
+                        print(f"TIME firstdays day={day} elapsed={time.monotonic() - day_started:.0f}s phases(s) "
+                              + " ".join(f"{k}={v:.0f}" for k, v in ph.items()), flush=True)
                 except DayStalled as err:
                     out(f"FAIL firstdays day={day} account=all stalled: {err}")
                     print(f"TIME firstdays day={day} elapsed={time.monotonic() - day_started:.0f}s STALLED", flush=True)

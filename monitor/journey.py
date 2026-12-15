@@ -482,6 +482,12 @@ def run_journey(journey: dict, store, accounts: dict, catalogue: list, send: boo
         befores = {}
         for n, step in enumerate(journey["steps"], 1):
             t0 = time.monotonic()
+            ph, tp = {}, [t0]
+
+            def lap(label):   # CAS-2169: seconds since the last lap, summed per phase
+                now_t = time.monotonic()
+                ph[label] = ph.get(label, 0) + now_t - tp[0]
+                tp[0] = now_t
             befores[n] = before
             if step.get("repeat_of"):   # the SAME step run again: same yesterday, same today
                 ref = journey["steps"][step["repeat_of"] - 1]
@@ -495,21 +501,25 @@ def run_journey(journey: dict, store, accounts: dict, catalogue: list, send: boo
             _write_catalogue(ypath, y, step["date"])
             _write_catalogue(tpath, t, step["date"])
             _sync_admissions(store, accounts, catalogue, film_id, before, journey, engine, scorer)
+            lap("build")
             sends.reset()
             seen = {k: set(_ledger(store, uid)) for k, uid in accounts.items()}
             log = {}
             for k, uid in accounts.items():
                 log[k] = _run_engine_find(jstore, tpath, ypath, step["date"], uid, held_file)
+            lap("find")
             stamp = now()
             for k, uid in accounts.items():
                 kw = {} if send else {"send": sends.push}
                 with contextlib.redirect_stdout(io.StringIO()):
                     push_phase(jstore, stamp, target_user=uid, **kw)
+            lap("push")
             today_movies = load_catalogue_file(tpath)
             for k, uid in accounts.items():
                 kw = {} if send else {"send": sends.mail}
                 with contextlib.redirect_stdout(io.StringIO()):
                     email_phase(jstore, today_movies, stamp, target_user=uid, **kw)
+            lap("email")
             for k, uid in accounts.items():
                 rows = [r for i, r in _ledger(store, uid).items() if i not in seen[k]]
                 got = sorted(
@@ -535,10 +545,13 @@ def run_journey(journey: dict, store, accounts: dict, catalogue: list, send: boo
                     f"expected={want or 'none'} got={got or 'none'}" + (f" - {'; '.join(problems)}" if problems else ""))
                 if problems:   # CAS-2168: a FAIL names its own cause - the engine's log for this account and step
                     out(f"ENGINE LOG journey={name} step={n} account={k}:\n{log.get(k, '').rstrip()}")
+            lap("check")
             for act in step.get("after") or []:
                 _apply(store, uid_of, film_id, act)
+            lap("after")
             before = {k: step.get(k) for k in ("date", "status", "release_date", "offers")}
-            out(f"TIME journey={name} step={n} elapsed={time.monotonic() - t0:.0f}s")
+            out(f"TIME journey={name} step={n} elapsed={time.monotonic() - t0:.0f}s "
+                f"phases(s) " + " ".join(f"{k}={v:.0f}" for k, v in ph.items()))
         return 1 if fails else 0
     finally:
         store.purge_journey_state(uids, film_id)   # after, whatever happened (including a FAIL)
