@@ -58,3 +58,14 @@ test("CAS-2176 AC2: no suggestions, no tag/Skip/Apply row", async ({ page }) => 
   await expect(row(page).locator("#oaAdjustSection")).toHaveCount(1);
   await expect(row(page).locator("#oaAdjustSection .oaprop")).toHaveCount(0);
 });
+
+test("CAS-2183: genre name, LISTS, ALERTS and SCORE ADJUSTMENTS share one left edge; no overflow", async ({ page }) => {
+  await seed(page, true);
+  const edge = (sel) => row(page).locator(sel).first().evaluate(e => e.getBoundingClientRect().left);
+  const lefts = [await edge(".oarowleft"), await edge(".oalistsrow .oasechdr, .oaalertsrow .oasechdr"), await edge(".oaalertsrow .oasechdr"), await edge("#oaAdjustSection .oasechdr")];
+  const rowLeft = await row(page).evaluate(r => r.getBoundingClientRect().left);
+  const adjBox = await edge("#oaAdjustSection");
+  expect(Math.max(...lefts.slice(0, 3)) - Math.min(...lefts.slice(0, 3))).toBeLessThanOrEqual(1);
+  expect(Math.abs((lefts[3] - adjBox) - (lefts[0] - rowLeft))).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

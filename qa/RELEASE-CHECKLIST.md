@@ -266,6 +266,7 @@
   - an open genre is a neutral box (name, lists, alerts) above a purple Score adjustments box; the suggestions tag, Skip and Apply sit on one row in the purple box
   - the ? beside SCORE ADJUSTMENTS opens and closes a helper panel; the intro paragraph and legend are gone
   - Cinema / Rent / Stream are compact pills with a coloured dot, coloured only when on; film chips are muted grey with a teal or orange dot
+  - the genre name, LISTS, ALERTS and SCORE ADJUSTMENTS start at the same left edge (within 1px) at 390px with no horizontal overflow (CAS-2183)
 - [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, knows-you strip as level + coloured bar, two-line 'Cascade learned something' card _(browser, auto)_
   - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider
   - the knows-you strip shows the level name in the level colour and a bar with three dividers; no % anywhere
