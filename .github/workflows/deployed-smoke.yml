@@ -62,13 +62,7 @@ jobs:
         id: install
         continue-on-error: true
         timeout-minutes: 32
-        run: |
-          for attempt in 1 2 3; do
-            if timeout 10m npx playwright install --with-deps webkit; then exit 0; fi
-            echo "playwright install attempt $attempt failed or timed out"
-            sleep 20
-          done
-          exit 1
+        run: bash ci/install-playwright.sh
 
       # The build stamp in a commit records its PARENT, so the site's stamp is whatever this commit's own
       # version.json says, not the commit's own sha.

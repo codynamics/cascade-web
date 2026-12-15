@@ -489,11 +489,15 @@ def main(argv=None):
     ap.add_argument("--blocked", action="store_true", help="cases that did not run are Blocked (prerequisite missing)")
     ap.add_argument("--report", action="append", default=[], help="a Playwright JSON or JUnit XML report (repeatable)")
     ap.add_argument("--log", action="append", default=[], help="a journey/firstdays/agents text log scored per case (CAS-1905)")
+    ap.add_argument("--infra-failed", action="append", default=[], metavar="JOB",
+                    help="CAS-2181: this job's browser install failed, so no test ran; its job-level cases are Not run, not Fail")
     ap.add_argument("--sync", action="store_true", help="also sync qa_areas and qa_cases from the repo (qa.yml on staging)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     try:
         outcomes = dict(j.split("=", 1) for j in args.job)
+        for j in args.infra_failed:
+            outcomes[j] = "skipped"
         build, commit = build_info()
         cases = load_cases()
         missing = []

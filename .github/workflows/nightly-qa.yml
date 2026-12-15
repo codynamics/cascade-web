@@ -98,18 +98,26 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       # CAS-2073: a transient apt/download stall once held this step ~55 min. Bound each attempt at 10 min, up to 3 attempts.
+      # CAS-2181: before each retry the leftover apt-get is stopped and the dpkg lock freed (ci/install-playwright.sh).
+      # An install failure no longer fails the shard as if tests ran: the later steps are skipped, a marker is
+      # uploaded so the report records the cases as Not run, and the job still ends red.
       - name: Install Playwright webkit (10 min per attempt, 3 attempts)
+        id: install
+        continue-on-error: true
         timeout-minutes: 32
+        run: bash ci/install-playwright.sh
+      - name: Install failed - mark this shard Not run (CAS-2181)
+        if: steps.install.outcome == 'failure'
         run: |
-          for attempt in 1 2 3; do
-            if timeout 10m npx playwright install --with-deps webkit; then exit 0; fi
-            echo "playwright install attempt $attempt failed or timed out"
-          done
-          exit 1
+          mkdir -p nightly-logs
+          echo "playwright install failed on e2e shard ${{ matrix.shard }}; no test ran" > nightly-logs/install-failed-e2e-${{ matrix.shard }}.txt
       - name: Ensure psql is available
+        if: steps.install.outcome == 'success'
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client)
       - run: npm run build
+        if: steps.install.outcome == 'success'
       - name: Full browser suite (same sharding as e2e-full.yml)
+        if: steps.install.outcome == 'success'
         run: |
           mkdir -p nightly-logs
           set -o pipefail
@@ -134,6 +142,11 @@ jobs:
           name: log-e2e-${{ matrix.shard }}
           path: nightly-logs/
           retention-days: 7
+      - name: Fail - browser install failed (infrastructure, not a test failure)
+        if: steps.install.outcome == 'failure'
+        run: |
+          echo "::error::Browser install failed after 3 attempts. No test ran on this shard; the report records its cases as Not run."
+          exit 1
 
   agents:
     needs: [guard]
@@ -189,17 +202,24 @@ jobs:
           python-version: "3.12"
       - run: npm ci
       # CAS-2073: a transient apt/download stall once held this step ~55 min. Bound each attempt at 10 min, up to 3 attempts.
+      # CAS-2181: before each retry the leftover apt-get is stopped and the dpkg lock freed (ci/install-playwright.sh).
+      # An install failure no longer fails the shard as if tests ran: the later steps are skipped, a marker is
+      # uploaded so the report records the cases as Not run, and the job still ends red.
       - name: Install Playwright webkit (10 min per attempt, 3 attempts)
+        id: install
+        continue-on-error: true
         timeout-minutes: 32
+        run: bash ci/install-playwright.sh
+      - name: Install failed - mark integrity Not run (CAS-2181)
+        if: steps.install.outcome == 'failure'
         run: |
-          for attempt in 1 2 3; do
-            if timeout 10m npx playwright install --with-deps webkit; then exit 0; fi
-            echo "playwright install attempt $attempt failed or timed out"
-          done
-          exit 1
+          mkdir -p nightly-logs
+          echo "playwright install failed on integrity; no test ran" > nightly-logs/install-failed-integrity.txt
       - name: Ensure psql is available
+        if: steps.install.outcome == 'success'
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client)
       - name: Account integrity (local Supabase)
+        if: steps.install.outcome == 'success'
         run: |
           mkdir -p nightly-logs
           set -o pipefail
@@ -211,6 +231,11 @@ jobs:
           name: log-integrity
           path: nightly-logs/
           retention-days: 7
+      - name: Fail - browser install failed (infrastructure, not a test failure)
+        if: steps.install.outcome == 'failure'
+        run: |
+          echo "::error::Browser install failed after 3 attempts. No test ran; the report records the integrity cases as Not run."
+          exit 1
 
   # Every journey and the first ten days, send=false, against STAGING (same guards as simulate.yml). One job: both
   # use the same four QA accounts, so they must not overlap.
@@ -367,4 +392,8 @@ jobs:
           QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
-          python ci/qa_report.py --workflow nightly-qa --source-job report             --job e2e=${{ needs.e2e.result }} --job agents=${{ needs.agents.result }}             --job integrity=${{ needs.integrity.result }} --job simulate=${{ needs.simulate.result }} --report all-reports/e2e-1.json --report all-reports/e2e-2.json --report all-reports/e2e-3.json --report all-reports/e2e-4.json --report all-reports/e2e-5.json --report all-reports/e2e-6.json --log all-logs/journeys.log --log all-logs/firstdays.log --log all-logs/agents-report.txt
+          # CAS-2181: a job whose browser install failed ran no test, so its cases are Not run, not Fail
+          INFRA=""
+          ls all-logs/install-failed-e2e-*.txt >/dev/null 2>&1 && INFRA="$INFRA --infra-failed e2e"
+          ls all-logs/install-failed-integrity.txt >/dev/null 2>&1 && INFRA="$INFRA --infra-failed integrity"
+                    python ci/qa_report.py --workflow nightly-qa --source-job report             --job e2e=${{ needs.e2e.result }} --job agents=${{ needs.agents.result }}             --job integrity=${{ needs.integrity.result }} --job simulate=${{ needs.simulate.result }} --report all-reports/e2e-1.json --report all-reports/e2e-2.json --report all-reports/e2e-3.json --report all-reports/e2e-4.json --report all-reports/e2e-5.json --report all-reports/e2e-6.json --log all-logs/journeys.log --log all-logs/firstdays.log --log all-logs/agents-report.txt $INFRA
