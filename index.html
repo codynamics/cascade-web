@@ -28503,7 +28503,7 @@ function tutorialReposition(){
     rc.setAttribute("class", h.shut ? "shut" : "");
   });
   const pos = b => `left:${b.x/z}px;top:${b.y/z}px;width:${b.w/z}px;height:${b.h/z}px`;
-  let marks = trail.map(el=>`<div class="tuttrail" style="${pos(trailBox(el))}"></div>`).join("");
+  let marks = trail.map(el=>`<div class="tuttrail${rowEl && el!==tourCardEl && rowEl.contains(el) ? " inrow" : ""}" style="${pos(trailBox(el))}"></div>`).join("");   // CAS-2155: "inrow" = a list-row chip ring (clipped to the row); the film-card ring is not
   // A ring that has already faded out isn't redrawn (a redraw would replay its fade on every scroll).
   if(allEls.length>1) marks += allEls.filter(el=>!tutShutDrawn.has(el)).map(el=>{
     const shut=tutShut.has(el); if(shut) tutShutDrawn.add(el);
