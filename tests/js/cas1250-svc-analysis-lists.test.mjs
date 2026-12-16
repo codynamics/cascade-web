@@ -5,7 +5,7 @@
 // filter, so serviceAdvice() runs its real listedBy/matchesCriteria gate rather than a hand-built fixture.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 const E = loadEngine();
 const FUTURE_YEAR = "2999";
@@ -40,7 +40,7 @@ function stubFilm(c, offers, title, preCinema){
     E.matchesCriteria(m, c));
   if(!donor) throw new Error("no film in the harness catalogue matches this agent — this test would prove nothing");
   cloneSeq++;
-  const clone = { ...donor, tmdb_id: -921000000 - cloneSeq, offers, title, cinema_date: FUTURE_DATE, year: FUTURE_YEAR };
+  const clone = cloneCatalogueFilm(donor, { tmdb_id: -921000000 - cloneSeq, offers, title, cinema_date: FUTURE_DATE, year: FUTURE_YEAR });
   E.MOVIES.push(clone);
   return clone;
 }

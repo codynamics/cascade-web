@@ -5,7 +5,7 @@
 // CascadePersistence, the same seam every other account-sync test in this suite drives through.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 test("CAS-1236: applyFilmRows skips render() when a reconcile repeats the same user_films rows", () => {
   const E = loadEngine();
@@ -74,7 +74,7 @@ function plantAndAdmit(E, cascadeId){
   const donor = E.MOVIES.find(m => !E.watched.has(m.tmdb_id));
   assert.ok(donor, "no unwatched film in the harness catalogue to clone — this test would prove nothing");
   const id = -1236000001;
-  const film = { ...donor, tmdb_id: id, status: ["upcoming"], cinema_date: null };
+  const film = cloneCatalogueFilm(donor, { tmdb_id: id, status: ["upcoming"], cinema_date: null });
   E.MOVIES.push(film);
   // Pins the film straight to this one agent (CAS-1226's wireFilm technique) — admits it regardless of the
   // agent's own (deliberately unmatchable) criteria, and needs no Watch On level: "upcoming" already lands

@@ -979,3 +979,26 @@ export function pickInLane(E, kind, presetKey){
   E.pickStarter(presetKey);
   return E;
 }
+
+/**
+ * CAS-2223: the one way a test may clone a live catalogue film. A bare `{ ...donor, tmdb_id, status }` inherits
+ * whatever the daily refresh last wrote to the donor, and the 16 Dec refresh showed how that bites: the first
+ * unwatched film (Avengers: Doomsday) opened in cinemas, its availability_confidence went from "confirmed" to
+ * "estimated", and a clone marked "upcoming" with no cinema date was then correctly not listed. So every field
+ * that affects listing is set explicitly here — availability_confidence, window_dates, release_dates,
+ * cinema_release, cinema_date and offers — and only what the caller passes in `overrides` differs. The donor
+ * still supplies the incidental fields (title, genres, language, scores) other predicates read.
+ * tests/js/cas2223-clone-helper.test.mjs fails any test file that spreads a donor without going through this.
+ */
+export function cloneCatalogueFilm(donor, overrides = {}){
+  return {
+    ...donor,
+    availability_confidence: "confirmed",
+    window_dates: null,
+    release_dates: [],
+    cinema_release: false,
+    cinema_date: null,
+    offers: [{ service: "Test", type: "sub", price: null, format: null }],
+    ...overrides,
+  };
+}

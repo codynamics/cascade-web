@@ -9,7 +9,7 @@
 // AC5 (the pixel/layout checks) lives in tests/e2e/CAS-1226.spec.mjs per the ticket's own instruction.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 const E = loadEngine();
 
@@ -41,7 +41,7 @@ function plantFilm(status){
   assert.ok(donor, "no unwatched film in the harness catalogue to clone — this test would prove nothing");
   cloneSeq++;
   const id = -1226000000 - cloneSeq;
-  const film = { ...donor, tmdb_id: id, status: [status], cinema_date: null };
+  const film = cloneCatalogueFilm(donor, { tmdb_id: id, status: [status], cinema_date: null });
   E.MOVIES.push(film);
   return id;
 }

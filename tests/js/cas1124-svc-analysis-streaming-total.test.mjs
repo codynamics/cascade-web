@@ -11,7 +11,7 @@
 // that year right before serviceAdvice() runs — so only this test's own clones are ever in scope.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 const E = loadEngine();
 const FUTURE_YEAR = "2999";
@@ -53,7 +53,7 @@ function stubFilm(c, offers, preCinema){
     E.matchesCriteria(m, c));
   if(!donor) throw new Error("no film in the harness catalogue matches this agent — this test would prove nothing");
   cloneSeq++;
-  const clone = { ...donor, tmdb_id: -920000000 - cloneSeq, offers, cinema_date: FUTURE_DATE, year: FUTURE_YEAR };
+  const clone = cloneCatalogueFilm(donor, { tmdb_id: -920000000 - cloneSeq, offers, cinema_date: FUTURE_DATE, year: FUTURE_YEAR });
   E.MOVIES.push(clone);
   return clone;
 }

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -122,7 +122,7 @@ function plantFilm(E, status){
   assert.ok(donor, "no unwatched film in the harness catalogue to clone — this test would prove nothing");
   cloneSeq++;
   const id = -1326000000 - cloneSeq;
-  const film = { ...donor, tmdb_id: id, status: [status], cinema_date: null };
+  const film = cloneCatalogueFilm(donor, { tmdb_id: id, status: [status], cinema_date: null });
   E.MOVIES.push(film);
   return id;
 }

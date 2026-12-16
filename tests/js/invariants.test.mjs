@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadEngine, pickInLane } from "./engine.mjs";
+import { loadEngine, pickInLane, cloneCatalogueFilm } from "./engine.mjs";
 import { stableFilm } from "./stable-film.mjs";
 
 const E = loadEngine();
@@ -751,8 +751,8 @@ test("CAS-724: scoreHeldBackCount agrees with its own set, at a real floor", () 
     const d0 = missionCase({ status: ["included_streaming", "pvod", "rental"], scoreFloor: 0 });
     const donor = E.MOVIES.find(m => E.listedBy(m, d0));
     assert.ok(donor, "test setup: no real film available to clone for the held-back fixture");
-    const unscored = { ...donor, tmdb_id: -724001,
-      wm_user_rating: null, wm_critic_score: null, wm_popularity_percentile: null };
+    const unscored = cloneCatalogueFilm(donor, { tmdb_id: -724001,
+      wm_user_rating: null, wm_critic_score: null, wm_popularity_percentile: null });
     assert.equal(E.cascadeScore(unscored), -1, "test setup: cloned fixture should be unscored");
     E.MOVIES.push(unscored);
     E.invalidateComputeCaches();
@@ -1871,7 +1871,7 @@ test("CAS-748 AC1: wmCinemaScore is a quantile map — wmBuzzPctlOf looked up ag
     // genuine, same "mutate MOVIES in place, restore in finally" shape CAS-742 AC2/CAS-748 AC6 already use.
     const donor = E.MOVIES.find(m => E.inLadderCohort(m) && typeof m.wm_popularity_percentile === "number");
     assert.ok(donor, "test setup: no scored cohort film available to clone for the unscored fixture");
-    const unscoredFixture = { ...donor, tmdb_id: -748001, wm_popularity_percentile: undefined };
+    const unscoredFixture = cloneCatalogueFilm(donor, { tmdb_id: -748001, wm_popularity_percentile: undefined });
     E.MOVIES.push(unscoredFixture);
     E.invalidateComputeCaches();
 

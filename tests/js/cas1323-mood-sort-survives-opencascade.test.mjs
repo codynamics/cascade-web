@@ -6,7 +6,7 @@
 // applyMoodToState (run at mood-select time, and once at boot) is their sole owner.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 function daysAfterToday(E, n){
   const d = new Date(Date.parse(E.TODAY));
@@ -30,7 +30,7 @@ function cloneUpcomingFilm(E, cinemaDate){
   assert.ok(donor, "no unwatched/unblocked film in the harness catalogue to clone — this test would prove nothing");
   cloneSeq++;
   const id = -1323000000 - cloneSeq;
-  const film = { ...donor, tmdb_id: id, status: ["upcoming"], cinema_date: cinemaDate, estimated: false };
+  const film = cloneCatalogueFilm(donor, { tmdb_id: id, status: ["upcoming"], cinema_date: cinemaDate, estimated: false });
   E.MOVIES.push(film);
   return id;
 }

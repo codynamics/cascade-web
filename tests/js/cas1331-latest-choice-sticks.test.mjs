@@ -8,7 +8,7 @@
 // otherwise have overridden.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 // Same UTC-date arithmetic as the engine's own addDays (app_template.html) — not exported, so reproduced
 // here against E.TODAY rather than hard-coding a date relative to the real wall clock (same technique
@@ -173,8 +173,8 @@ test("CAS-1331 AC3: with My agents chosen, Latest's 12-month window still exclud
       // wireFilmWithWatchOn) so admission is certain regardless of the agent's own criteria shape.
       const donor = E.MOVIES.find(m => !E.watched.has(m.tmdb_id));
       assert.ok(donor, "setup: need an unwatched donor film in the harness catalogue to clone");
-      const oldFilm = { ...donor, tmdb_id: oldId, status: ["included_streaming"], cinema_release: true, cinema_date: isoOffset(E, -425) };
-      const freshFilm = { ...donor, tmdb_id: freshId, status: ["included_streaming"], cinema_release: true, cinema_date: isoOffset(E, -30) };
+      const oldFilm = cloneCatalogueFilm(donor, { tmdb_id: oldId, status: ["included_streaming"], cinema_release: true, cinema_date: isoOffset(E, -425) });
+      const freshFilm = cloneCatalogueFilm(donor, { tmdb_id: freshId, status: ["included_streaming"], cinema_release: true, cinema_date: isoOffset(E, -30) });
       E.MOVIES.push(oldFilm, freshFilm);
       E.notify[oldId] = { pinnedTo: [c.id], notIn: [] };
       E.notify[freshId] = { pinnedTo: [c.id], notIn: [] };

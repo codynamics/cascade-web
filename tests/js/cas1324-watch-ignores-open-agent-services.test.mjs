@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -32,8 +32,8 @@ function cloneDualWindowFilm(E, subService, rentService){
   assert.ok(donor, "no unwatched/unblocked film in the harness catalogue to clone — this test would prove nothing");
   cloneSeq++;
   const id = -1324000000 - cloneSeq;
-  const film = { ...donor, tmdb_id: id, status: ["included_streaming", "rental"], cinema_date: null,
-    offers: [{ service: subService, type: "sub", price: null }, { service: rentService, type: "rent", price: 9.99 }] };
+  const film = cloneCatalogueFilm(donor, { tmdb_id: id, status: ["included_streaming", "rental"], cinema_date: null,
+    offers: [{ service: subService, type: "sub", price: null }, { service: rentService, type: "rent", price: 9.99 }] });
   E.MOVIES.push(film);
   return id;
 }

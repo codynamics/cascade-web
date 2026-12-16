@@ -9,7 +9,7 @@
 // agent's kind or filmOwnerOrder, for an explicit "cinema" pick.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 // Raw literal films, same technique as tests/js/data-integrity.test.mjs's cinemaFilm/upcomingFilm — never
 // inserted into MOVIES, so no ownership and no catalogue side effects; only sortForKey's title/cinema_date
@@ -85,7 +85,7 @@ function cloneUpcomingFilm(E, title, cinemaDate){
   assert.ok(donor, "no unwatched/unblocked film in the harness catalogue to clone — this test would prove nothing");
   cloneSeq++;
   const id = -1325000000 - cloneSeq;
-  const film = { ...donor, tmdb_id: id, title, status: ["upcoming"], cinema_date: cinemaDate, estimated: false };
+  const film = cloneCatalogueFilm(donor, { tmdb_id: id, title, status: ["upcoming"], cinema_date: cinemaDate, estimated: false });
   E.MOVIES.push(film);
   return id;
 }

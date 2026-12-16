@@ -10,7 +10,7 @@
 // however many real films happen to match a broad agent today.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 const E = loadEngine();
 const YEAR_SENTINEL = "1899";
@@ -45,7 +45,7 @@ function plantFinds(count, daysAgo){
   for(let i = 0; i < count; i++){
     cloneSeq++;
     const id = -960000000 - cloneSeq;
-    E.MOVIES.push({ ...donorTemplate, tmdb_id: id, cinema_date: "1899-01-15", year: YEAR_SENTINEL });
+    E.MOVIES.push(cloneCatalogueFilm(donorTemplate, { tmdb_id: id, cinema_date: "1899-01-15", year: YEAR_SENTINEL }));
     E.firstFound[id] = daysBeforeToday(daysAgo);
     ids.push(id);
   }

@@ -5,7 +5,7 @@
 // cas1180's plantFilm uses so every incidental field another predicate reads stays valid.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadEngine } from "./engine.mjs";
+import { loadEngine, cloneCatalogueFilm } from "./engine.mjs";
 
 const E = loadEngine();
 
@@ -23,7 +23,7 @@ function plantFilm(overrides){
   const donor = E.MOVIES.find(m => m.director && (m.cast || []).length);
   assert.ok(donor, "setup: need a catalogue film with director+cast to clone");
   cloneSeq++;
-  const film = { ...donor, tmdb_id: -1382000000 - cloneSeq, ...overrides };
+  const film = cloneCatalogueFilm(donor, { tmdb_id: -1382000000 - cloneSeq, ...overrides });
   E.MOVIES.push(film);
   return film;
 }
