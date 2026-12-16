@@ -271,3 +271,27 @@
     - "selecting Train Cascade hides the Cinema/Home selector and shows a teal banner ('New films to rate' on a new batch, else 'Train Cascade', with 'N of 10 rated') with no dismiss button; no list shows a one-line subtitle"
   refs:
     - tests/e2e/CAS-2146.spec.mjs
+- id: WATCH-CAS2237
+  part: A
+  title: "Phone width (CAS-2237): no button, chip, tab or switch label and no search hint is cut off on any main screen at 390px"
+  how: browser
+  area:
+    - watch
+    - database
+    - taste
+    - alerts-inapp
+    - tut-lists
+    - m-account
+    - m-friends
+    - m-invites
+    - m-services
+    - m-settings
+    - m-tutorials
+    - m-recommend
+    - m-help
+    - m-about
+  expect:
+    - "at 390px the closed film card (Alert, Can Watch, each hand-picked level, Add to list, Rate and each rating word), the open card, Alerts, Database, Taste (closed and one genre open), the list editor with each section open, Settings, Status tracking, Notification Settings, My Streaming Services, Friends, Movie Invites, Recommend Cascade, Tutorials, Help, About and Account show every fixed label whole and every search hint fits its box"
+    - "only content people or the film data supply (film titles, list and friend names, service names and prices in the save line, genre lists, synopsis) may shorten; the genre names in the list editor are a known fault (CAS-2238)"
+  refs:
+    - tests/e2e/CAS-2237-phone-clipped-labels.spec.mjs

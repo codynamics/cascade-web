@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-299 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+300 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -356,6 +356,9 @@
 - [ ] **WATCH-CAS2146** Watch list row (CAS-2146): Train Cascade chip last behind a divider, teal/amber chips, Train banner, no list subtitles _(browser, auto)_
   - the chip row ends '+ List', a divider, then a teal Train Cascade chip; Cinema releases is a muted amber chip
   - selecting Train Cascade hides the Cinema/Home selector and shows a teal banner ('New films to rate' on a new batch, else 'Train Cascade', with 'N of 10 rated') with no dismiss button; no list shows a one-line subtitle
+- [ ] **WATCH-CAS2237** Phone width (CAS-2237): no button, chip, tab or switch label and no search hint is cut off on any main screen at 390px _(browser, auto)_
+  - at 390px the closed film card (Alert, Can Watch, each hand-picked level, Add to list, Rate and each rating word), the open card, Alerts, Database, Taste (closed and one genre open), the list editor with each section open, Settings, Status tracking, Notification Settings, My Streaming Services, Friends, Movie Invites, Recommend Cascade, Tutorials, Help, About and Account show every fixed label whole and every search hint fits its box
+  - only content people or the film data supply (film titles, list and friend names, service names and prices in the save line, genre lists, synopsis) may shorten; the genre names in the list editor are a known fault (CAS-2238)
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_
