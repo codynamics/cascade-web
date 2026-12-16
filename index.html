@@ -110,7 +110,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   };
   // CAS-2020: landing snapshot. A signed-in open on an onboarded device with a stored, unexpired session fetches the
   // account's own `view.landing_snapshot` (written by the app through merge_user_prefs_view) in parallel with the
-  // catalogue and paints the top 5 cards + stage counts the moment it arrives. Read-only; NOTHING is written to the
+  // catalogue and paints the saved Watch top + first 5 cards (CAS-2204 v2) the moment it arrives. Read-only; NOTHING is written to the
   // device (no localStorage / IndexedDB / Cache API) — the snapshot lives on the server only. An expired token, a new
   // account (no snapshot) or any failure paints nothing, so boot waits for the live list exactly as before.
   W.__tSnapshot = null;
@@ -128,24 +128,37 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
       }
       if(!sess || !sess.access_token || !sess.user || !sess.user.id) return;
       if(sess.expires_at && sess.expires_at * 1000 < Date.now() + 5000) return;
-      var e = function(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+      // CAS-2204: v2 = the real Watch top + first group/cards as saved markup, painted dimmed and inert. Re-sanitised here
+      // (parsed inert in a <template>; scripts and on* attributes dropped) so a tampered row can never run anything.
+      var clean = function(html){
+        var t = D.createElement("template"); t.innerHTML = html;
+        var all = t.content.querySelectorAll("*");
+        for(var i = 0; i < all.length; i++){
+          var n = all[i];
+          if(n.tagName === "SCRIPT"){ n.remove(); continue; }
+          var at = n.attributes;
+          for(var j = at.length - 1; j >= 0; j--){
+            var nm = at[j].name;
+            if(/^on/i.test(nm) || nm === "id" || nm === "aria-pressed" || nm === "aria-expanded" || /^\s*javascript:/i.test(at[j].value)) n.removeAttribute(nm);
+          }
+        }
+        return t;
+      };
       var paint = function(sn){
         var groups = D.getElementById("groups"), top = D.getElementById("watchTop");
-        if(!groups || W.__tCatalogue || groups.querySelector(".card, .group")) return;
-        var stops = (sn.counts || []).slice(0, 8).map(function(c){
-          return '<button type="button" class="stagestop' + (c.on ? " on" : "") + '" disabled tabindex="-1"><span class="stagename">' + e(c.label) +
-            '</span><span class="stagecount"><span class="gdot ' + e(c.dot) + '" aria-hidden="true"></span>' + (c.n | 0) + '</span></button>';
-        }).join("");
-        var cards = sn.films.slice(0, 5).map(function(f){
-          var bg = /^\/[\w.-]+$/.test(f.poster || "") ? ' style="background-image:url(https://image.tmdb.org/t/p/w185' + f.poster + ')"' : "";
-          var band = f.score >= 85 ? "hi" : f.score >= 70 ? "mid" : "lo";
-          var score = typeof f.score === "number" && f.score >= 0 ? '<span class="qpub ' + band + '"><b>' + (f.score | 0) + '</b><small>Public</small></span>' : "";
-          var meta = [f.year, f.statusLabel, f.svc].filter(Boolean).map(e).join(" · ");
-          return '<div class="card snapcard" data-snap="' + (f.tmdb_id | 0) + '"><div class="cbody"><div class="ctop hasmatch"><div class="ptomb"><div class="poster"' + bg +
-            '></div></div><div class="title"><span class="titletext">' + e(f.title) + '</span>' + score + '</div><div class="metaline">' + meta + '</div></div></div></div>';
-        }).join("");
-        if(top && stops){ top.hidden = false; top.innerHTML = '<div class="stgroups snapstops"><div class="stgrp" style="flex:1 1 0"><div class="stsegs">' + stops + '</div></div></div>'; }
-        groups.innerHTML = '<div class="snapview" aria-busy="true"><div class="list">' + cards + '</div></div>';
+        if(!groups || !top || W.__tCatalogue || groups.querySelector(".card, .group")) return;
+        var tt = clean(sn.html.top), tl = clean(sn.html.list);
+        top.hidden = false; top.classList.add("snaptop");
+        top.textContent = ""; top.appendChild(tt.content);
+        var wrap = D.createElement("div"); wrap.className = "snapview"; wrap.setAttribute("aria-busy", "true"); wrap.setAttribute("inert", "");
+        wrap.appendChild(tl.content);
+        var lz = wrap.querySelectorAll("[data-lazybg]");
+        for(var q = 0; q < lz.length; q++){
+          var u = lz[q].getAttribute("data-lazybg") || "";
+          if(u.indexOf("https://image.tmdb.org/") === 0) lz[q].style.backgroundImage = "url(" + u + ")";
+          lz[q].removeAttribute("data-lazybg");
+        }
+        groups.textContent = ""; groups.appendChild(wrap);
         W.__tSnapshot = now();
       };
       var ready = function(sn){
@@ -156,7 +169,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
         .then(function(r){ return r.ok ? r.json() : null; })
         .then(function(rows){
           var sn = rows && rows[0] && rows[0].view && rows[0].view.landing_snapshot;
-          if(sn && sn.v === 1 && Array.isArray(sn.films) && sn.films.length && Array.isArray(sn.counts)) ready(sn);
+          if(sn && sn.v === 2 && sn.html && typeof sn.html.top === "string" && typeof sn.html.list === "string" && sn.html.list) ready(sn);   // v1 / missing: paint nothing
         }).catch(function(){});
     }catch(err){}
   })();
@@ -321,7 +334,16 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      after a script ran (CAS-1577) left a window on slow boots. visibility keeps layout, so no reflow on reveal. */
   html.boot .phone{visibility:hidden}
   /* CAS-2020: the server's landing snapshot (head loader) is a read-only preview until live data replaces it. */
-  .snapview{pointer-events:none}
+  .snapview{display:contents;pointer-events:none}
+  /* CAS-2204: the preview is the real markup, dimmed; the bar overlays the bottom edge of #watchTop (absolute, no layout shift). */
+  .snapview .card{opacity:.55;filter:saturate(.7)}
+  .snapview .card button{opacity:.5}
+  #watchTop.snaptop{position:relative;pointer-events:none}
+  #watchTop.snaptop .moodrow,#watchTop.snaptop .stgroups{opacity:.8}
+  #watchTop.snaptop::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;
+    background:linear-gradient(90deg,transparent,#8b5cf6 50%,transparent) no-repeat;background-size:40% 100%;animation:snapbar 1.2s linear infinite}
+  @keyframes snapbar{from{background-position:-40% 0}to{background-position:140% 0}}
+  @media (prefers-reduced-motion:reduce){ #watchTop.snaptop::after{animation:none;background:#8b5cf6;opacity:.6} }
   #groups.snapin>*{animation:snapfade .3s ease both}
   @keyframes snapfade{from{opacity:0}to{opacity:1}}
   @media (prefers-reduced-motion:reduce){ #groups.snapin>*{animation:none} }
@@ -11911,6 +11933,7 @@ function watchTopKySig(){
 }
 function renderWatchTop(){
   const el=$("watchTop"); if(!el) return;
+  el.classList.remove("snaptop");   // CAS-2204: the live top replaces the landing preview's
   const stops=watchStageStopsNow();
   if(!stops.length){ el.hidden=true; el.innerHTML=""; return; }
   el.hidden=false;
@@ -29365,37 +29388,58 @@ let watchSkipRecomputeOnce = false;
 // a later switch of list never overwrites it) saves {list, stage counts, top 5 closed-card facts} to the account's `view`
 // through merge_user_prefs_view (pushViewFieldDebounced), only when it differs from what was last saved. Server only: the
 // device keeps no copy. The head loader reads it back on the next signed-in open (see catalogueBoot).
-let landingSnapKey = null, landingSnapSent = null;
+let landingSnapKey = null, landingSnapSent = null, landingSnapAt = 0;
+// CAS-2204: v2 snapshot = the real rendered #watchTop (chip row + stage boxes) and the first group head + first 5 cards,
+// sanitised, capped at 60 KB. The head loader paints it dimmed and inert (see catalogueBoot).
+const LANDING_SNAP_CAP = 60000;
+const LANDING_SNAP_DROP = /^(?:on[a-z0-9_-]+|id|aria-pressed|aria-expanded)$/i;
+function landingSnapBytes(s){ return unescape(encodeURIComponent(s)).length; }
+function landingSnapshotSanitize(html){
+  return String(html==null?"":html)
+    .replace(/<script\b[\s\S]*?<\/script\s*>/gi,"")
+    .replace(/<script\b[^>]*>/gi,"")
+    .replace(/<[a-zA-Z][^\s>\/]*(?:"[^"]*"|'[^']*'|[^'">])*>/g, tag => tag.replace(/(\s)([^\s=\/>"']+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+))?/g,
+      (m,sp,name)=>LANDING_SNAP_DROP.test(name) ? "" : m))
+    .replace(/javascript:/gi,"");
+}
+// Packs the sanitised top + list into the cap: starts at maxCards and drops cards until it fits; null if even one is too big.
+function landingSnapshotPack(topHtml, listFn, maxCards, cap=LANDING_SNAP_CAP){
+  const top=landingSnapshotSanitize(topHtml);
+  for(let n=maxCards;n>=1;n--){
+    const list=landingSnapshotSanitize(listFn(n));
+    if(landingSnapBytes(top)+landingSnapBytes(list)<=cap) return {top, list};
+  }
+  return null;
+}
+function landingSnapshotCapture(){
+  const topEl=$("watchTop"), wrap=$("groups");
+  if(!topEl || topEl.hidden || !wrap || watchMoodSel==="train") return null;
+  const first=wrap.querySelector(".group");
+  if(!first || !first.querySelector(".list > *")) return null;
+  const topC=topEl.cloneNode(true);
+  topC.querySelectorAll("#cascadeLine,.cline,.tutban").forEach(n=>n.remove());
+  const listFn=n=>{
+    const c=first.cloneNode(true);
+    [...c.querySelectorAll(".list > *")].slice(n).forEach(x=>x.remove());
+    c.querySelectorAll(".ablock").forEach(a=>{ if(!a.querySelector(".list > *")) a.remove(); });
+    return c.outerHTML;
+  };
+  const p=landingSnapshotPack(topC.innerHTML, listFn, 5);
+  return p ? {v:2, html:p, at:new Date().toISOString()} : null;
+}
 function landingSnapshotSave(groups){
   const cp = window.CascadePersistence;
   if(!cp || !cp.accountActive()) return;
   const key = watchTab+"|"+watchCinemaStage+"|"+watchMoodSel;
   if(landingSnapKey===null) landingSnapKey = key;
   if(key!==landingSnapKey) return;
-  const oneC = oneAgentCriteria();
-  const films=[];
-  for(const g of groups){
-    for(const m of g.items){
-      if(films.length>=5) break;
-      if(taggedOut(m)) continue;
-      const q = oneC ? oneScoreParts(m).value : cascadeScore(m);
-      const st = primaryStatus(m);
-      const svcOffer = dedupOffers(m.offers||[]).find(o=>o.type==="sub"||o.type==="free");
-      films.push({tmdb_id:m.tmdb_id, title:m.title, year:yearOf(m), poster:m.poster||null, score:q, status:st,
-        statusLabel:CAP_LABEL[st]||CAP_LABEL[st==="opening_week"?"opening":st==="in_cinema"?"cinema":""]||"", svc:svcOffer ? svcName(svcOffer.service) : ""});
-    }
-  }
-  const counts=[];
-  document.querySelectorAll("#watchTop .stagestop").forEach(b=>{
-    counts.push({key:b.dataset.stage, label:(b.querySelector(".stagename")||{}).textContent||"",
-      dot:((b.querySelector(".gdot")||{}).className||"gdot").replace(/^gdot\s*/,""), n:parseInt((b.querySelector(".stagecount")||{}).textContent,10)||0,
-      on:b.classList.contains("on")});
-  });
-  if(!films.length) return;
-  const snap={v:1, mood:watchMoodSel, tab:watchTab, counts, films};
-  const json=JSON.stringify(snap);
-  if(json===landingSnapSent) return;
-  landingSnapSent=json;
+  if(!groups.length) return;
+  const snap=landingSnapshotCapture();
+  if(!snap) return;
+  const sig=snap.html.top+"\u0001"+snap.html.list;
+  if(sig===landingSnapSent) return;
+  if(landingSnapSent!==null && Date.now()-landingSnapAt<600000) return;   // at most once per 10 minutes after the first write
+  landingSnapSent=sig; landingSnapAt=Date.now();
   pushViewFieldDebounced("landing_snapshot", snap);
 }
 function render(){
@@ -29508,7 +29552,6 @@ function render(){
   // CAS-421: the groups this pass will actually render, decided up front — so `pending` starts at its
   // final count before any fillListChunked can call back and never dips to zero between groups.
   const groups=listingGroups(rows, ac);
-  landingSnapshotSave(groups);   // CAS-2020
   // CAS-717: each status section further splits into per-agent blocks (owner rank order, already how
   // `items` sorts) — `pending` now counts those blocks, not the sections, since each gets its own
   // fillListChunked call.
@@ -29550,6 +29593,7 @@ function render(){
       fillListChunked(listEl, block.items, renderGen, isFresh, oneListDone);
     });
   });
+  landingSnapshotSave(groups);   // CAS-2020/CAS-2204: after the first batch of cards is in the DOM
   renderJumpBar();     // after the groups exist — it is built FROM them, never from a fixed menu
   syncHeaderHeight();  // CAS-761: tabs/filters/jump bar above are all part of #cascbar's measured height
   // CAS-1066: the Agents screen is a layer on top of home and was rendered only by openAgentsScreen(), so

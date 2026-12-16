@@ -236,6 +236,19 @@
     - the live list replaces them with a short cross-fade; localStorage, IndexedDB and Cache Storage hold no snapshot or account data
   refs:
     - tests/e2e/CAS-2020.spec.mjs
+- id: WATCH-SNAP-V2
+  part: A
+  title: The Ctrl+F5 landing preview is the real Watch top and first cards, dimmed and inert, with the member's own score (CAS-2204)
+  how: browser
+  area:
+    - watch
+  expect:
+    - before the list loads the screen shows the real list chips, Cinema/Home stage boxes and cards with their buttons, dimmed, with a purple loading bar under the stage boxes, and no Public score
+    - tapping the preview does nothing; when the live list arrives the chips, stage boxes and first card stay where they were (no jump)
+    - an old (v1) snapshot paints nothing
+  refs:
+    - tests/e2e/CAS-2204-landing-preview.spec.mjs
+    - tests/js/cas2204-landing-snapshot.test.mjs
 - id: WATCH-CAS2146
   part: A
   title: "Watch list row (CAS-2146): Train Cascade chip last behind a divider, teal/amber chips, Train banner, no list subtitles"

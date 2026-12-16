@@ -5,11 +5,13 @@ import { test, expect } from "@playwright/test";
 
 const HOST = "https://cas2020-project.supabase.test";
 const STORAGE_KEY = "sb-cas2020-project-auth-token";
-const FILMS = [1, 2, 3, 4, 5].map(n => ({ tmdb_id: 9000 + n, title: `Snapfilm Number ${n}`, year: "2026", poster: `/snap${n}.jpg`,
-  score: 70 + n, status: "included_streaming", statusLabel: "Streaming", svc: "Netflix" }));
-const SNAPSHOT = { v: 1, mood: "releases", tab: "stream",
-  counts: [{ key: "in_cinema", label: "Now showing", dot: "in_cinema", n: 12, on: false }, { key: "stream", label: "Stream", dot: "included_streaming", n: 345, on: true }],
-  films: FILMS };
+// CAS-2204: v2 snapshot — saved markup of the real Watch top and the first group with its first 5 cards.
+const CARDS = [1, 2, 3, 4, 5].map(n => `<div class="card"><div class="cbody"><div class="ctop hasmatch"><div class="title"><span class="titletext">Snapfilm Number ${n}</span></div></div></div></div>`).join("");
+const SNAPSHOT = { v: 2, at: "2026-12-16T00:00:00.000Z", html: {
+  top: `<div class="moodrow" role="group"><button type="button" class="moodchip on">Me</button></div><div class="stgroups"><div class="stgrp"><div class="stsegs">` +
+    `<button type="button" class="stagestop"><span class="stagename">Now showing</span><span class="stagecount">12</span></button>` +
+    `<button type="button" class="stagestop on" data-stage="stream"><span class="stagename">Stream</span><span class="stagecount">345</span></button></div></div></div>`,
+  list: `<div class="group" data-g="included_streaming"><div class="grouphead"><span class="gcount">5</span></div><div class="list">${CARDS}</div></div>` } };
 
 const FAKE_SUPABASE = `
   function chain(){ return new Proxy(() => {}, { get: (_t, p) => p === "then" ? (r) => r({ data: [], error: null }) : () => chain(), apply: () => chain() }); }
@@ -42,7 +44,7 @@ test("CAS-2020: 5 snapshot cards paint before a 3 s-late catalogue; nothing of t
     }catch(e){}
   }, STORAGE_KEY);
   await page.goto("/index.html", { waitUntil: "commit" });
-  await expect(page.locator("#groups .snapcard")).toHaveCount(5, { timeout: 2500 });
+  await expect(page.locator("#groups .snapview .card")).toHaveCount(5, { timeout: 2500 });
   expect(catalogueAt, "the snapshot cards were visible before the catalogue response").toBeNull();
   await expect(page.locator("#watchTop .stagestop")).toHaveCount(2);
   await expect(page.locator("#watchTop .stagestop.on .stagecount")).toHaveText("345");
