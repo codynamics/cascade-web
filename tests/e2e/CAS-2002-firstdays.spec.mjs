@@ -67,6 +67,7 @@ async function tasteCardDay(page, skew){
     // The sign-in render above drew a reminder for 0 ratings and a visit keeps its card; start the visit afresh now the ratings are in.
     rnudgeMap = { rem: 0, taste: false }; rnudgeVisit = null; rnudgeVisitGone = false;
     rnudgeSync();
+    render();   // CAS-2200: the Cascade line (CAS-2196) is drawn by the render, and the seeding above came after the sign-in render
     return rnudgeRatingsCount() >= 10 ? rnudgeBestAdjustment() : null;
   }, picked.rows);
   return adj;
