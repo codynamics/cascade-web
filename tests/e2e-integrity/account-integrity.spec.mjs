@@ -27,7 +27,7 @@ import {
   admin, createTestUser, seedCascades, liveCascades, liveCascadeCriteria, liveNotifyPrefs, liveUserPrefs, testEmail,
   gotoIntegrityFresh, giveAccountAnOwnListWithEveryGenre, signInFromSplash, signOutFromAccount, signInDirect, fetchOtp, emailHasAccount,
 } from "./helpers.mjs";
-import { settleListing, finishFlow, walkToServices, openAgentsScreenFromNav } from "../e2e/helpers.mjs";
+import { settleListing, finishFlow, walkToServices, openAgentsScreenFromNav, answerWho } from "../e2e/helpers.mjs";
 
 function idsOf(rows){ return rows.map(r => r.id).slice().sort(); }
 
@@ -709,4 +709,138 @@ test("S15: a Taste score-adjustment step saves to the server and survives a relo
   await expect.poll(async () => {
     try { return await readLocal(); } catch(e){ return undefined; }
   }, { timeout: 15_000 }).toBe(-10);
+});
+
+// CAS-2225 (MEMB-017, was planned under CAS-1945): every onboarding answer survives code confirmation and
+// complete_membership(). One walk answers who (partner), services (two streaming + one rental), the most-used
+// service, genres (one favourite, one include) and a favourite person; then the account's own user_prefs row is
+// checked for each, and so is the app, before and after a reload. Each answer has its own assertion, so dropping any
+// one of them fails this test.
+test("S16: every onboarding answer survives code confirmation and complete_membership, before and after a reload", async ({ page }) => {
+  page.on("console", msg => console.log(`[S16 console.${msg.type()}] ${msg.text()}`));
+  page.on("pageerror", err => console.log(`[S16 pageerror] ${err}`));
+  const email = testEmail("s16");
+
+  await gotoIntegrityFresh(page);
+  await page.locator("#splashCta").click();
+  const cta = page.locator("#oafCta");
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+  await cta.click();
+  // Who: 18 or over, with a partner (so the Partner list exists).
+  await answerWho(page, { age: "18plus", partner: "yes", children: "no" });
+  await cta.click();
+  await expect(page.locator("#oafSvcStores")).toBeVisible();
+
+  // Services: the answers are read from the app's own lists, never hard-coded, so a catalogue change cannot break the test.
+  const picked = await page.evaluate(() => ({
+    subs: PRIMARY_SUB_SERVICES.filter(k => SUB_SERVICES.includes(k)).slice(0, 2),
+    store: STORE_SERVICES[0],
+    genreFav: ONE_AGENT_SETUP_STYLES[0],
+    genreIncl: ONE_AGENT_SETUP_STYLES[1],
+  }));
+  expect(picked.subs.length, "two streaming services to pick").toBe(2);
+  const [subA, subB] = picked.subs;
+  const chipName = key => page.evaluate(k => svcName(k), key);
+  await page.locator("#oafSvcSubs .chip.svc", { hasText: await chipName(subA) }).first().click();
+  await page.locator("#oafSvcSubs .chip.svc", { hasText: await chipName(subB) }).first().click();
+  await page.locator("#oafSvcStores .chip.svc", { hasText: await chipName(picked.store) }).first().click();
+  expect(await page.evaluate(() => [[...prefs.sub].sort(), [...prefs.store].sort()]))
+    .toEqual([[subA, subB].sort(), [picked.store]]);
+  await cta.click();
+
+  // Most-used service: the second one, so "first chip by default" cannot pass.
+  await expect(page.locator("#oafTopSvcOpts")).toBeVisible();
+  await expect(page.locator("#oafScreen:not([data-busy])")).toBeVisible();
+  await page.locator(`#oafTopSvcOpts .chip[data-val="${subB}"]`).click();
+  await cta.click();
+
+  // Genres: one favourite, one include.
+  await expect(page.locator("#oafFavGrid")).toBeVisible();
+  await page.locator(`.favcell[data-style="${picked.genreFav}"] .favseg[data-pick="fav"]`).click();
+  await page.locator(`.favcell[data-style="${picked.genreIncl}"] .favseg[data-pick="incl"]`).click();
+  await cta.click();
+
+  // Favourite person.
+  await expect(page.locator("#oafP_person")).toBeVisible();
+  await page.locator("#oafP_person").fill("Cate Blanchett");
+  await cta.click();
+
+  // Done -> Start watching -> membership. finishFlow() walks the rest from here (the done screen).
+  await finishFlow(page);
+
+  await page.locator("#membEmail").fill(email);
+  await page.locator("#membPromoLink").click();
+  await page.locator("#membPromoCode").fill("CASCADEFRIENDS");
+  await page.locator("#membPromoApply").click();
+  await expect(page.locator("#membPromo .membpromook")).toBeVisible({ timeout: 30_000 });
+  await page.locator(".membcta").click();
+  await expect(page.locator("#membCode")).toBeVisible({ timeout: 30_000 });
+  await page.locator("#membCode").fill(await fetchOtp(email));
+  await page.locator(".membcta").click();
+  await expect(page.locator("#membScreen.open")).toBeHidden({ timeout: 30_000 });
+  await settleListing(page);
+
+  const userId = await page.evaluate(() => window.CascadeAuth.user.id);
+  await page.evaluate(() => window.CascadePersistence.syncNow());
+
+  const readApp = () => page.evaluate(() => ({
+    sub: [...prefs.sub].sort(),
+    store: [...prefs.store].sort(),
+    windows: JSON.parse(JSON.stringify(watchPrefs)),
+    taste: JSON.parse(JSON.stringify(tasteBase)),
+    moods: watchMoods.map(m => ({ id: m.id, name: m.name, svc: m.svc || null, people: m.people || null,
+      styles: m.styles || [], favs: m.favs || [] })),
+  }));
+  // The lists are written to the server just after complete_membership() resolves, so poll for them.
+  await expect.poll(async () => {
+    const row = await liveUserPrefs(userId);
+    return row && row.view && Array.isArray(row.view.moods) ? row.view.moods.length : 0;
+  }, { timeout: 30_000, message: "onboarding's lists reach user_prefs.view.moods" }).toBeGreaterThan(0);
+
+  const checkAll = async (when) => {
+    const app = await readApp();
+    const row = await liveUserPrefs(userId);
+    expect(row, `${when}: a user_prefs row exists`).not.toBeNull();
+    expect(row.membership_completed_at, `${when}: complete_membership stamped the row`).not.toBeNull();
+    // Services: both streaming services and the rental service, on the server and in the app.
+    expect([...(row.sub_services || [])].sort(), `${when}: streaming services on the server`).toEqual([subA, subB].sort());
+    expect([...(row.store_services || [])].sort(), `${when}: rental service on the server`).toEqual([picked.store]);
+    expect(app.sub, `${when}: streaming services in the app`).toEqual([subA, subB].sort());
+    expect(app.store, `${when}: rental service in the app`).toEqual([picked.store]);
+    // Windows and taste: present on the server and equal to what the app shows.
+    expect(Object.keys(row.watch_windows || {}).length, `${when}: watch windows on the server`).toBeGreaterThan(0);
+    expect(row.watch_windows, `${when}: watch windows match the app`).toEqual(app.windows);
+    expect(row.taste, `${when}: taste on the server`).not.toBeNull();
+    expect(row.taste, `${when}: taste matches the app`).toEqual(app.taste);
+    // Lists: Me carries the genres, the most-used service and the favourite person each have a list, Partner exists.
+    const server = (row.view && row.view.moods) || [];
+    for(const [where, moods] of [["server", server], ["app", app.moods]]){
+      const byId = id => moods.find(m => m.id === id);
+      const me = byId("me");
+      expect(me, `${when}: the Me list exists (${where})`).toBeTruthy();
+      expect(me.styles, `${when}: Me holds the favourite genre (${where})`).toContain(picked.genreFav);
+      expect(me.styles, `${when}: Me holds the included genre (${where})`).toContain(picked.genreIncl);
+      expect(me.favs, `${when}: Me marks only the favourite genre as a favourite (${where})`).toEqual([picked.genreFav]);
+      const top = byId("topsvc");
+      expect(top, `${when}: a list exists for the most-used service (${where})`).toBeTruthy();
+      expect(top.svc, `${when}: the most-used service is the one picked, not the first chip (${where})`).toBe(subB);
+      const person = byId("fav-person");
+      expect(person, `${when}: a list exists for the favourite person (${where})`).toBeTruthy();
+      expect(person.people, `${when}: the favourite person (${where})`).toBe("Cate Blanchett");
+      expect(byId("date"), `${when}: the Partner list exists (${where})`).toBeTruthy();
+    }
+    return app;
+  };
+
+  await checkAll("before reload");
+  // Shown in the app: the favourite person's list is on screen on Watch.
+  await expect(page.getByText("Cate Blanchett").first()).toBeAttached();
+
+  await page.reload();
+  await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
+  await expect.poll(() => page.evaluate(() => window.CascadeAuth.status), { timeout: 30_000 }).toBe("signed-in");
+  await settleListing(page);
+  await expect.poll(async () => (await readApp()).moods.length, { timeout: 30_000 }).toBeGreaterThan(0);
+  await checkAll("after reload");
+  await expect(page.getByText("Cate Blanchett").first()).toBeAttached();
 });

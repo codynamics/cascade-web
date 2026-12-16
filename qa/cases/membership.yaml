@@ -169,15 +169,16 @@
     - "tests/js/cas1565-promo-code.test.mjs"
 - id: MEMB-017
   part: A
-  title: "Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1945)"
-  how: planned
+  title: "Onboarding answers survive code confirmation and complete_membership (CAS-1578, CAS-2225)"
+  how: sql
   area:
     - onboarding
     - signup
   expect:
-    - "services, windows, taste, agent and lists are in user_prefs and in the app, before and after reload"
+    - "who, services, most-used service, genres and favourite person are in user_prefs (services, windows, taste, lists) and in the app, before and after reload"
   refs:
     - "tests/e2e-integrity/account-integrity.spec.mjs"
+    - "tests/e2e-integrity/helpers.mjs"
 - id: MEMB-018
   part: A
   title: "Signed-out cold load goes straight to the splash (CAS-1577)"

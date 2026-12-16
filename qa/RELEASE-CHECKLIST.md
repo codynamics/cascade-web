@@ -162,8 +162,8 @@
   - an email that already has an account is handled without a duplicate
 - [ ] **MEMB-016** Sign-up: network failure shows the offline message _(unit, auto)_
   - the offline message shows, never "Failed to fetch"
-- [ ] **MEMB-017** Onboarding answers survive code confirmation and complete_membership (CAS-1578) (planned: CAS-1945) _(planned, manual)_
-  - services, windows, taste, agent and lists are in user_prefs and in the app, before and after reload
+- [ ] **MEMB-017** Onboarding answers survive code confirmation and complete_membership (CAS-1578, CAS-2225) _(sql, auto)_
+  - who, services, most-used service, genres and favourite person are in user_prefs (services, windows, taste, lists) and in the app, before and after reload
 - [ ] **MEMB-018** Signed-out cold load goes straight to the splash (CAS-1577) _(browser, auto)_
   - no frame of the main nav paints on a cold load before the splash or onboarding (CAS-1753: shell hidden in the markup until boot decides); an onboarded signed-in account sees the nav and never the splash
 - [ ] **MEMB-019** The focused field stays above the keyboard on sign-up and agent-name screens (CAS-1579) _(device, manual)_

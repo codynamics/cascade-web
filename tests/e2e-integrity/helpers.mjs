@@ -94,7 +94,7 @@ export async function liveCascadeCriteria(id){
 /** CAS-1578: the user_prefs row currently on the server for this account, or null if none exists. */
 export async function liveUserPrefs(userId){
   const { data, error } = await admin.from("user_prefs")
-    .select("sub_services,store_services,taste,watch_windows,membership_completed_at")
+    .select("sub_services,store_services,taste,watch_windows,view,membership_completed_at")
     .eq("user_id", userId)
     .maybeSingle();
   if(error) throw new Error(`liveUserPrefs failed: ${error.message}`);
