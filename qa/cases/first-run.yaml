@@ -140,8 +140,10 @@
   expect:
     - "an unrated film card button reads Rate; once a verdict is set it reads the verdict (for example Enjoyed)"
     - "the Watched scope label and the Moving Watched tag are unchanged"
+    - "at 390px a closed card's Add to list button shows its whole label, with all three buttons the same height (CAS-2227)"
   refs:
     - tests/e2e/CAS-2195-rate-label.spec.mjs
+    - tests/e2e/CAS-2227-list-label-fits.spec.mjs
 - id: WATCH-CAS2196
   part: A
   title: "Watch: one Cascade line replaces the knows-you strip and learned-something card (CAS-2196)"
