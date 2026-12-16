@@ -220,6 +220,15 @@ export function runChecks(inp) {
       else v.push(`[QA-DRIFT:HELP] Help article "${h.slug}": unrecognised ref form "${ref}"`);
     }
   }
+  // CAS-2226: lists have no Alerts switch of their own (alerts are per genre, in Taste), so the Notifications
+  // article must not describe one.
+  const nStart = app.indexOf('{slug:"notifications"');
+  if (nStart >= 0) {
+    const nEnd = app.indexOf("\n  {slug:", nStart + 1);
+    const nBody = app.slice(nStart, nEnd < 0 ? undefined : nEnd);
+    if (/\b(own|list's|list-level)\s+Alerts\s+switch|Alerts switch,? on its Edit screen/i.test(nBody))
+      v.push('[QA-DRIFT:HELP] Help article "notifications" names a list-level Alerts switch; the list editor has none (alerts are per genre in Taste)');
+  }
   // R6: areas (CAS-1588). inp.areas = qa/areas.json; inp.knownGaps = {areaId: [kind, ...]}.
   if (inp.areas) {
     const ids = new Set(inp.areas.map(a => a.id)), covered = new Set(), gaps = inp.knownGaps || {};
