@@ -243,8 +243,9 @@
   - the strip is its own row: the gap between the list chips and the strip matches the gap between the strip and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)
 - [ ] **TASTE-CAS2110** Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40% _(browser, auto)_
   - while 'How well Cascade knows you' is under 40%, a purple-outlined 'Train Cascade' chip ends the list chips; at 40%+ it is gone
-  - it holds up to 20 unrated films (at most 3 per genre); every card shows '◎ Teaches Cascade: <Genre>' (or '<Genre> + <Sub-genre>' for a 30-39% genre)
-  - rating a card removes it and the list refills and Train Cascade stays the selected list (CAS-2159); it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged
+  - it holds one batch of up to 40 unrated streaming films (at most 6 per genre, no box-office floor); every card shows '◎ Teaches Cascade: <Genre>' (CAS-2194)
+  - rating a card removes it and Train Cascade stays the selected list (CAS-2159); the batch is replaced only on the next open after 10 ratings, 7 days, or none left (CAS-2194); it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged
+  - while a genre Train would use has a waiting suggestion, Train shows a dashed gold 'Cascade has learned from your ratings' card with 'Review in Taste' and no films (CAS-2194)
 - [ ] **TASTE-CAS2143** Taste keeps your place (CAS-2143): opening a genre, Apply, Skip or a step tap does not move what you tapped _(browser, auto)_
   - with one genre open, scroll and tap another genre: the tapped genre's header stays where your finger was, the first genre closes and the new one opens
   - inside an open genre, Apply, Skip or a step tap leaves the sub-genre rows where they are and in the same order
@@ -332,7 +333,7 @@
   - axe finds no violations on onboarding, Watch, Agents, Moving and the film card at 390x844
 - [ ] **WATCH-CAS2146** Watch list row (CAS-2146): Train Cascade chip last behind a divider, teal/amber chips, Train banner, no list subtitles _(browser, auto)_
   - the chip row ends '+ List', a divider, then a teal Train Cascade chip; Cinema releases is a muted amber chip
-  - selecting Train Cascade shows a teal 'Built by Cascade, just for you' banner under the Cinema/Home selector with no dismiss button; no list shows a one-line subtitle
+  - selecting Train Cascade hides the Cinema/Home selector and shows a teal banner ('New films to rate' on a new batch, else 'Train Cascade', with 'N of 10 rated') with no dismiss button; no list shows a one-line subtitle
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_

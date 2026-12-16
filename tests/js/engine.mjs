@@ -322,7 +322,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // CAS-2102: Gem for you.
   gemIdsIn, gemRefresh, gemTagHTML,
   // CAS-2110: Train Cascade.
-  trainSelect, trainSlots, trainEligible, trainState, trainAvailable,
+  trainSelect, trainSlots, trainEligible, trainState, trainAvailable, trainOpen, trainAdoptView, trainBannerHTML, trainCtx,
   // CAS-2106: Never genres.
   genresNever, genreIsNever, filmHasNeverGenre, genresNeverClearUsed,
   oneScore, oneScoreParts, barAdvice, oneTopPct, oneAgentAlerts, oneComboAdj, mainOtherCombos,

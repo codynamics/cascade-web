@@ -244,6 +244,6 @@
     - watch
   expect:
     - "the chip row ends '+ List', a divider, then a teal Train Cascade chip; Cinema releases is a muted amber chip"
-    - "selecting Train Cascade shows a teal 'Built by Cascade, just for you' banner under the Cinema/Home selector with no dismiss button; no list shows a one-line subtitle"
+    - "selecting Train Cascade hides the Cinema/Home selector and shows a teal banner ('New films to rate' on a new batch, else 'Train Cascade', with 'N of 10 rated') with no dismiss button; no list shows a one-line subtitle"
   refs:
     - tests/e2e/CAS-2146.spec.mjs

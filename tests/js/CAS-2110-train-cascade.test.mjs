@@ -1,11 +1,11 @@
-// CAS-2110: Train Cascade selection — scattergun vs targeted by genre %, Never/rated excluded, 20 max, <=3 per genre.
+// CAS-2110 (rules updated by CAS-2194): Train Cascade selection — scattergun vs targeted by genre %, Never/rated excluded, 40 max, <=6 per genre.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadEngine } from "./engine.mjs";
 
 const E = loadEngine();
 let nextId = 1;
-const mk = (genres, gross = 100e6, extra = {}) => ({ tmdb_id: nextId++, genres, worldwide_gross: gross, year: "2015", ...extra });
+const mk = (genres, gross = 100e6, extra = {}) => ({ tmdb_id: nextId++, genres, worldwide_gross: gross, year: "2015", status: ["included_streaming"], ...extra });
 const ctx = (o = {}) => ({ never: new Set(), maxYear: 2025, rated: () => false, inCinema: () => false, ...o });
 const g = (genre, pct, uncovered = []) => ({ genre, pct, uncovered });
 
@@ -29,27 +29,27 @@ test("CAS-2110: short names Sci-fi and Doco, genres at 40%+ get no slots", () =>
   assert.deepEqual([...out.map(e => e.tag).sort()], ["◎ Teaches Cascade: Doco", "◎ Teaches Cascade: Sci-fi"]);
 });
 
-test("CAS-2110: rated, Never, recent, in-cinema and low-gross films are excluded", () => {
+test("CAS-2110: rated, Never, recent, in-cinema and non-streaming films are excluded", () => {
   const ok = mk(["Action", "Adventure"]);
   const rated = mk(["Action", "Thriller"]), never = mk(["Action", "Horror"]), recent = mk(["Action", "Comedy"], 100e6, { year: "2026" });
-  const cinema = mk(["Action", "Crime"]), poor = mk(["Action", "War"], 19e6);
-  const out = E.trainSelect([ok, rated, never, recent, cinema, poor], { genres: [g("Action", 0)] },
+  const cinema = mk(["Action", "Crime"]), notStreaming = mk(["Action", "War"], 100e6, { status: ["rental"] });
+  const out = E.trainSelect([ok, rated, never, recent, cinema, notStreaming], { genres: [g("Action", 0)] },
     ctx({ never: new Set(["Horror"]), rated: id => id === rated.tmdb_id, inCinema: m => m === cinema }));
   assert.deepEqual([...out.map(e => e.film.tmdb_id)], [ok.tmdb_id]);
 });
 
-test("CAS-2110: at most 3 per genre and 20 in all; at least 1 per genre", () => {
+test("CAS-2110: at most 6 per genre and 40 in all; at least 1 per genre", () => {
   const names = ["Action", "Comedy", "Drama", "Horror", "Thriller", "Western", "War", "Crime", "Romance", "Animation"];
   const films = [];
-  names.forEach(n => ["A", "B", "C", "D", "E"].forEach(s => films.push(mk([n, "Sub" + s]))));
+  names.forEach(n => ["A", "B", "C", "D", "E", "F", "G", "H"].forEach(s => films.push(mk([n, "Sub" + s]))));
   const out = E.trainSelect(films, { genres: names.map(n => g(n, 0)) }, ctx());
-  assert.equal(out.length, 20);
-  names.forEach(n => { const c = out.filter(e => e.genre === n).length; assert.ok(c >= 1 && c <= 3, n + " " + c); });
+  assert.equal(out.length, 40);
+  names.forEach(n => { const c = out.filter(e => e.genre === n).length; assert.ok(c >= 1 && c <= 6, n + " " + c); });
   const slots = E.trainSlots(names.map((n, i) => g(n, i * 3)));
-  assert.ok(slots.reduce((a, b) => a + b, 0) <= 20 && slots.every(s => s >= 1 && s <= 3));
+  assert.ok(slots.reduce((a, b) => a + b, 0) <= 40 && slots.every(s => s >= 1 && s <= 6));
 });
 
-test("CAS-2110: fewer than 20 when the eligible films run out; none when nothing is under 40%", () => {
+test("CAS-2110: fewer than 40 when the eligible films run out; none when nothing is under 40%", () => {
   const out = E.trainSelect([mk(["Action", "Adventure"])], { genres: [g("Action", 0)] }, ctx());
   assert.equal(out.length, 1);
   assert.equal(E.trainSelect([mk(["Action"])], { genres: [g("Action", 60)] }, ctx()).length, 0);

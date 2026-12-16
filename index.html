@@ -4818,6 +4818,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .trainbanner .tbic{flex:none;width:34px;height:34px;border-radius:10px;background:rgba(94,208,190,.22);display:flex;align-items:center;justify-content:center;color:#bfeee5;font-size:18px}
   .trainbanner .tbt{font-size:14.5px;font-weight:700;color:#fff;line-height:1.3}
   .trainbanner .tbb{font-size:13px;line-height:1.4;margin-top:2px}
+  .trainbanner .tbn{font-size:13px;font-weight:500;color:var(--dim);margin-left:6px}
+  .trainpaused{margin:8px 0 12px;padding:16px;border-radius:14px;border:1.5px dashed rgba(232,196,90,.7);background:rgba(232,196,90,.05)}
+  .trainpaused .tpt{font-size:16px;font-weight:700;color:#f2d27a;line-height:1.3}
+  .trainpaused .tpb{font-size:13.5px;line-height:1.4;margin-top:6px}
+  .trainpaused .tpbtn{margin-top:12px;padding:10px 16px;border:0;border-radius:10px;background:#f2d27a;color:#1a1a1a;font:700 14px/1 var(--font-body);cursor:pointer}
   .r-teach{font-size:12px;font-weight:600;color:#a9a4ff}
   .mrow.r-gem{flex:0 0 100%}
   .gemtag{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.3;color:#7fe3ff;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.55)}
@@ -11898,7 +11903,7 @@ function watchEnsureStageNonEmpty(){
 let watchTopKySigSeen = null;
 function watchTopKySig(){
   if(!oneAgentCriteria()) return "";
-  return knowsYouStripHTML(watchMoodSel)+"|"+(trainAvailable()?"1":"0");
+  return knowsYouStripHTML(watchMoodSel)+"|"+(trainAvailable()?"1":"0")+(watchMoodSel==="train" ? "|"+trainRatedCount() : "");
 }
 function renderWatchTop(){
   const el=$("watchTop"); if(!el) return;
@@ -11967,7 +11972,7 @@ function renderWatchTop(){
   // move the row — only a changed selection brings the selected chip into view.
   const prevSel=prevRow ? prevRow.dataset.sel : null;
   watchTopKySigSeen = watchTopKySig();
-  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? knowsYouStripHTML(watchMoodSel) : ""}${stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? `<div class="trainbanner" id="trainBanner"><div class="tbic" aria-hidden="true">◎</div><div><div class="tbt">Built by Cascade, just for you</div><div class="tbb">It changes as you rate, to learn your taste. Rate any films you've seen.</div></div></div>` : ""}`;
+  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? knowsYouStripHTML(watchMoodSel) : ""}${oneAgentCriteria() && watchMoodSel==="train" ? "" : stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? trainBannerHTML() : ""}`;
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();
@@ -12629,8 +12634,10 @@ window.setWatchMood = id => {
   const isTrain = id==="train" && oneAgentCriteria() && trainAvailable();   // CAS-2110: a system list, not stored
   const mood=isTrain ? trainMood() : watchMoods.find(m=>m.id===id); if(!mood || id===watchMoodSel) return;
   watchMoodSel=id;
+  if(isTrain) trainOpen();   // CAS-2194: the only place a batch is built or replaced
   applyMoodToState(mood);
   watchCarryStageToList();   // CAS-1786
+  if(isTrain){ watchSetStageKey("stream"); watchRememberStage(); }   // CAS-2194: one streaming list, no stage boxes
   oamEnsureStageNotDimmedForMood(mood);   // CAS-1384
   if(!isTrain) pushViewField("mood", id);   // C4: selecting a different mood
   logEvent("watch_mood", {action:"select"});
@@ -21919,14 +21926,22 @@ function knowsYouStripHTML(listId){
 // CAS-2110: Train Cascade — a system list (not a member list: never in "Listed in", the list sheet, Taste or the own
 // lists) that Cascade rebuilds itself after every rating, to learn the member's taste. Shown only while the knows-you
 // score is under 40%. Pure selection first, then the thin app glue.
-const TRAIN_MAX=20, TRAIN_GENRE_MAX=3, TRAIN_GROSS_MIN=20000000, TRAIN_SHOWN_UNDER=40, TRAIN_SCATTER_UNDER=30;
+// CAS-2194: one batch of up to 40 streaming films, kept in view.train and replaced only when Train is opened.
+const TRAIN_MAX=40, TRAIN_GENRE_MAX=6, TRAIN_SHOWN_UNDER=40, TRAIN_SCATTER_UNDER=30;
+const TRAIN_REPLACE_RATED=10, TRAIN_REPLACE_DAYS=7, TRAIN_PASSED_DAYS=90;
 function trainGenreLabel(g){ return g==="Documentary" ? "Doco" : oneAgentShortName(g); }
 function trainEligible(m, ctx){
   if(!m || !(m.genres&&m.genres.length)) return false;
   if(m.genres.some(g=>ctx.never.has(g))) return false;
+  if(!(m.status||[]).includes("included_streaming")) return false;
   if(ctx.rated(m.tmdb_id) || ctx.inCinema(m)) return false;
-  if(!(parseInt(yearOf(m),10)<=ctx.maxYear)) return false;
-  return (m.worldwide_gross||0)>=TRAIN_GROSS_MIN;
+  return parseInt(yearOf(m),10)<=ctx.maxYear;
+}
+// CAS-2194: days between two ISO dates (whole days, a - b).
+function trainDaysBetween(a, b){ return Math.round((Date.parse(String(a).slice(0,10)+"T00:00:00Z")-Date.parse(String(b).slice(0,10)+"T00:00:00Z"))/86400000); }
+// The genres Train would teach: under 40%, not Never. ctx.pending (Set of genres with a waiting suggestion) removes more.
+function trainGenresUnder(k, ctx){
+  return (k.genres||[]).filter(x=>x.pct<TRAIN_SHOWN_UNDER && !(ctx.never&&ctx.never.has(x.genre)));
 }
 // Slots per genre shared in proportion to (100 - genre %), at least 1 and at most 3, 20 in all.
 function trainSlots(genres){
@@ -21944,13 +21959,21 @@ function trainSlots(genres){
 // films: [{tmdb_id, genres, worldwide_gross, ...}]; k: knowsYouCompute()'s result; ctx: {never:Set, maxYear, rated(id), inCinema(m)}.
 // Returns [{film, genre, tag}] by worldwide gross, at most 20, at most 3 per genre.
 function trainSelect(films, k, ctx){
-  const under=(k.genres||[]).filter(x=>x.pct<TRAIN_SHOWN_UNDER);
+  const pending=ctx.pending||new Set();
+  const under=trainGenresUnder(k, ctx).filter(x=>!pending.has(x.genre));
   if(!under.length) return [];
   const slots=trainSlots(under);
-  const byGross=(a,b)=>((b.worldwide_gross||0)-(a.worldwide_gross||0)) || (a.tmdb_id-b.tmdb_id);
-  const eligible=(films||[]).filter(m=>trainEligible(m, ctx)).sort(byGross);
+  const pop=m=>typeof m.wm_popularity_percentile==="number" ? m.wm_popularity_percentile : -1;
+  const byGross=(a,b)=>(pop(b)-pop(a)) || ((b.worldwide_gross||0)-(a.worldwide_gross||0)) || (a.tmdb_id-b.tmdb_id);
+  const all=(films||[]).filter(m=>trainEligible(m, ctx)).sort(byGross);
+  // A film passed over in the last 90 days is used only when its genre has no other film for a slot.
+  const passed=ctx.passed||{}, today=ctx.today;
+  const recentlyPassed=m=>!!(today && passed[m.tmdb_id] && trainDaysBetween(today, passed[m.tmdb_id])<TRAIN_PASSED_DAYS);
+  const fresh=all.filter(m=>!recentlyPassed(m)), stale=all.filter(recentlyPassed);
   const cands=under.map(x=>{
-    const label=trainGenreLabel(x.genre), out=[];
+    const label=trainGenreLabel(x.genre);
+    const buildFrom=eligible=>{
+    const out=[];
     if(x.pct<TRAIN_SCATTER_UNDER){
       const seen=new Set();
       eligible.forEach(m=>{
@@ -21968,6 +21991,8 @@ function trainSelect(films, k, ctx){
       });
     }
     return out;
+    };
+    return buildFrom(fresh).concat(buildFrom(stale));
   });
   const taken=cands.map(()=>0);
   let total=0;
@@ -21981,32 +22006,95 @@ function trainSelect(films, k, ctx){
   cands.forEach((list,i)=>list.slice(0, taken[i]).forEach(e=>out.push(e)));
   return out.sort((a,b)=>byGross(a.film,b.film));
 }
+// CAS-2194: the stored batch, view.train = {ids:[tmdb_id], at:"YYYY-MM-DD", seen:bool, passed:{id:"YYYY-MM-DD"}}.
+let trainBatch=null, trainPaused=false;
+function trainAdoptView(v){
+  const t=v && v.train;
+  if(!t || typeof t!=="object" || !Array.isArray(t.ids)) return;
+  trainBatch={ids:t.ids.filter(x=>typeof x==="number"), at:typeof t.at==="string"?t.at:"", seen:!!t.seen,
+    passed:(t.passed&&typeof t.passed==="object"&&!Array.isArray(t.passed)) ? {...t.passed} : {}};
+  _trainCache=null;
+}
+function trainCtx(){
+  const today=String(TODAY).slice(0,10);
+  return {never:genresNever, maxYear:parseInt(today.slice(0,4),10)-1, today, passed:(trainBatch&&trainBatch.passed)||{},
+    pending:new Set(tasteRecs().map(r=>r.style)),
+    rated:id=>!!opinionOf(id), inCinema:m=>["upcoming","opening_week","in_cinema"].includes(primaryStatus(m))};
+}
 let _trainCache=null;
 function trainState(){
-  if(!oneAgentCriteria()) return {available:false, items:[], ids:new Map()};
+  if(!oneAgentCriteria()) return {available:false, items:[], ids:new Map(), paused:false};
   const profile=oneAgentProfile();
-  const sig=[...genresNever].sort().join(",")+"|"+[...oaUsedGenres()].sort().join(",")+"|"+MOVIES.length+"|"+TODAY;
-  if(_trainCache && _trainCache.profile===profile && _trainCache.sig===sig) return _trainCache.state;
-  const k=knowsYou();
-  let state;
-  if(k.overall>=TRAIN_SHOWN_UNDER) state={available:false, items:[], ids:new Map()};
-  else {
-    const items=trainSelect(MOVIES, k, {never:genresNever, maxYear:parseInt(String(TODAY).slice(0,4),10)-1,
-      rated:id=>!!opinionOf(id), inCinema:m=>["upcoming","opening_week","in_cinema"].includes(primaryStatus(m))});
-    state={available:true, items, ids:new Map(items.map(e=>[e.film.tmdb_id, e.tag]))};
+  const sig=[...genresNever].sort().join(",")+"|"+[...oaUsedGenres()].sort().join(",")+"|"+MOVIES.length+"|"+TODAY+"|"+(trainBatch?trainBatch.at+":"+trainBatch.ids.length:"-");
+  if(!(_trainCache && _trainCache.profile===profile && _trainCache.sig===sig)){
+    const k=knowsYou();
+    const ids=new Map();
+    if(k.overall<TRAIN_SHOWN_UNDER && trainBatch){
+      const byId=new Map(); trainBatch.ids.forEach(id=>byId.set(id,null));
+      MOVIES.forEach(m=>{ if(byId.has(m.tmdb_id)) byId.set(m.tmdb_id, m); });
+      trainBatch.ids.forEach(id=>{ const m=byId.get(id); if(m) ids.set(id, "◎ Teaches Cascade: "+trainGenreLabel(mainOtherCombos(m).main)); });
+    }
+    _trainCache={profile, sig, available:k.overall<TRAIN_SHOWN_UNDER, ids, films:trainBatch?trainBatch.ids.map(id=>MOVIES.find(m=>m.tmdb_id===id)).filter(Boolean):[]};
   }
-  _trainCache={profile, sig, state};
-  return state;
+  const c=_trainCache;
+  const items=(c.available && !trainPaused) ? c.films.filter(m=>!opinionOf(m.tmdb_id)).map(m=>({film:m, tag:c.ids.get(m.tmdb_id)||""})) : [];
+  return {available:c.available, items, ids:c.ids, paused:c.available && trainPaused};
 }
 function trainAvailable(){ return trainState().available; }
 function trainTagFor(m){ return trainState().ids.get(m.tmdb_id)||""; }
 function trainMood(){
   return {...oamMoodDefaultFields(), id:"train", name:"Train Cascade", virtual:true, sort:"score"};
 }
+function trainRatedCount(){ return trainBatch ? trainBatch.ids.filter(id=>!!opinionOf(id)).length : 0; }
+// CAS-2194: run when Train is opened (never while it is on screen): decides paused vs a batch, and replaces the
+// batch when 10 of it are rated, it is 7+ days old, or it has no unrated films left.
+function trainOpen(){
+  if(!oneAgentCriteria()) return;
+  const k=knowsYou();
+  if(k.overall>=TRAIN_SHOWN_UNDER){ trainPaused=false; return; }
+  const ctx=trainCtx();
+  const under=trainGenresUnder(k, ctx);
+  trainPaused = under.length>0 && under.every(x=>ctx.pending.has(x.genre));
+  trainBannerTitleShown="Train Cascade";
+  if(trainPaused) return;
+  const old=trainBatch;
+  const unrated=old ? old.ids.filter(id=>!opinionOf(id)) : [];
+  const stale = !old || !old.ids.length || trainRatedCount()>=TRAIN_REPLACE_RATED || !unrated.length
+    || !old.at || trainDaysBetween(ctx.today, old.at)>=TRAIN_REPLACE_DAYS;
+  if(!stale){
+    // a batch adopted from the account that was never opened yet reads as new once
+    if(old && old.seen===false){
+      trainBannerTitleShown="New films to rate"; old.seen=true;
+      if(window.CascadePersistence && window.CascadePersistence.accountActive()) pushViewField("train", old);
+    }
+    return;
+  }
+  const passed={};
+  Object.keys((old&&old.passed)||{}).forEach(id=>{ if(trainDaysBetween(ctx.today, old.passed[id])<=TRAIN_PASSED_DAYS) passed[id]=old.passed[id]; });
+  unrated.forEach(id=>{ passed[id]=ctx.today; });
+  const items=trainSelect(MOVIES, k, {...ctx, passed});
+  if(!items.length && old && !old.ids.length) return;   // nothing to pick and nothing held: no write
+  trainBatch={ids:items.map(e=>e.film.tmdb_id), at:ctx.today, seen:true, passed};
+  trainBannerTitleShown="New films to rate";
+  _trainCache=null;
+  if(window.CascadePersistence && window.CascadePersistence.accountActive()) pushViewField("train", trainBatch);
+}
+// The banner's title is decided once per open: "New films to rate" on the first open of a batch, then "Train Cascade".
+let trainBannerTitleShown="Train Cascade";
+function trainBannerHTML(){
+  const n=trainBatch ? trainBatch.ids.length : 0;
+  const paused=trainState().paused;
+  const rated=Math.min(TRAIN_REPLACE_RATED, trainRatedCount());
+  const counter=paused ? "" : ` <span class="tbn" id="trainRated">${rated} of ${TRAIN_REPLACE_RATED} rated</span>`;
+  const bodyTxt=paused ? "" : `${n||TRAIN_MAX} streaming films picked to learn your taste. Rate any you've seen — after 10, Cascade picks a fresh set.`;
+  const card=paused ? `<div class="trainpaused" id="trainPaused"><div class="tpt">✦ Cascade has learned from your ratings</div><div class="tpb">Review its suggestions in Taste, then it will pick more films to rate.</div><button type="button" class="tpbtn" onclick="trainReviewInTaste()">‹ Review in Taste</button></div>` : "";
+  return `<div class="trainbanner" id="trainBanner"><div class="tbic" aria-hidden="true">◎</div><div><div class="tbt">${esc(trainBannerTitleShown)}${counter}</div>${bodyTxt?`<div class="tbb">${esc(bodyTxt)}</div>`:""}</div></div>${card}`;
+}
+window.trainReviewInTaste=()=>{ if(typeof window.openTasteScreen==="function") window.openTasteScreen(); };
 window.openTrainCascade=()=>{
   if(!oneAgentCriteria() || !trainAvailable()) return;
   closeAllScreenLayers();
-  if(watchMoodSel!=="train") setWatchMood("train");
+  if(watchMoodSel!=="train"){ setWatchMood("train"); }
 };
 // CAS-1480: the Agent recommendations card (from CAS-1479's tasteRecs). Open state survives re-renders.
 let tasteRecsOpen=false;
@@ -22693,7 +22781,7 @@ function oamFilmMeetsReleasesRules(m, mood, c){
 // behaviour — see each ticket line in CAS-1341's description for what that means for each.
 function filmInOneAgentMood(m, mood, c){
   const id=m.tmdb_id;
-  if(mood.id==="train") return trainState().ids.has(id);   // CAS-2110
+  if(mood.id==="train") return trainState().ids.has(id) && !opinionOf(id) && !trainPaused;   // CAS-2110/CAS-2194: the unrated films of the stored batch
   // CAS-2107: Cinema releases takes no hand add/remove — any old in/out entries on it are ignored.
   if(mood.id!=="releases"){
     if((mood.out||[]).includes(id)) return false;
@@ -32354,6 +32442,7 @@ function acctFetchKeepalive(init){
       // CAS-2086: stars are per list — see starsAdoptView. The legacy upgrade is in memory and rides the next real
       // view write (a load must never write — CAS-1218/1243).
       genresNeverAdoptView(v);   // CAS-2106
+      trainAdoptView(v);         // CAS-2194
       if(starsAdoptView(v)) moodsProvisionPending={...(moodsProvisionPending||{}), moods:watchMoods.map(m=>({...m})), ...starsPatch()};
       findSearchSaved = typeof v.findQ==="string" ? v.findQ : "";   // Lee, 2026-11-17: Database search, per login
       // CAS-1960: once the landing step has run, the saved view never moves the selection (only the person's own

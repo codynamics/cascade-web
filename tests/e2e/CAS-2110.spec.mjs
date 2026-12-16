@@ -28,8 +28,8 @@ test("CAS-2110 AC2: chip present under 40%, tagged cards, rating refills, chip g
   expect(info.n).toBeGreaterThan(0);
   expect(info.tags).toBe(true);
   await page.evaluate(() => setWatchMood("train"));
-  await expect(page.locator("#trainBanner")).toContainText("Built by Cascade, just for you");
-  // Rate one train film: it leaves the list and the list refills (to 20, or fewer if exhausted).
+  await expect(page.locator("#trainBanner")).toContainText("New films to rate");   // CAS-2194
+  // Rate one train film: it leaves the list. CAS-2194: the batch is frozen, so nothing refills it until 10 are rated.
   const res = await page.evaluate(() => {
     const before = trainState().items;
     const first = before[0].film.tmdb_id;
@@ -39,7 +39,7 @@ test("CAS-2110 AC2: chip present under 40%, tagged cards, rating refills, chip g
     return { before: before.length, after: after.length, gone: !after.some(e => e.film.tmdb_id === first) };
   });
   expect(res.gone).toBe(true);
-  expect(res.after).toBeGreaterThanOrEqual(Math.min(res.before, 20) - 1);
+  expect(res.after).toBe(res.before - 1);
   // 40%+: cover every common pair of the on genres with 3+ ratings.
   await page.evaluate(() => {
     const common = knowsYouCommonPairs(MOVIES), counts = {};

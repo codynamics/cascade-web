@@ -173,12 +173,15 @@
     - watch
   expect:
     - "while 'How well Cascade knows you' is under 40%, a purple-outlined 'Train Cascade' chip ends the list chips; at 40%+ it is gone"
-    - "it holds up to 20 unrated films (at most 3 per genre); every card shows '◎ Teaches Cascade: <Genre>' (or '<Genre> + <Sub-genre>' for a 30-39% genre)"
-    - "rating a card removes it and the list refills and Train Cascade stays the selected list (CAS-2159); it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged"
+    - "it holds one batch of up to 40 unrated streaming films (at most 6 per genre, no box-office floor); every card shows '◎ Teaches Cascade: <Genre>' (CAS-2194)"
+    - "rating a card removes it and Train Cascade stays the selected list (CAS-2159); the batch is replaced only on the next open after 10 ratings, 7 days, or none left (CAS-2194); it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged"
+    - "while a genre Train would use has a waiting suggestion, Train shows a dashed gold 'Cascade has learned from your ratings' card with 'Review in Taste' and no films (CAS-2194)"
   refs:
     - tests/e2e/CAS-2110.spec.mjs
     - tests/e2e/CAS-2159-train-stays.spec.mjs
+    - tests/e2e/CAS-2194-train-batches.spec.mjs
     - tests/js/CAS-2110-train-cascade.test.mjs
+    - tests/js/cas2194-train-batches.test.mjs
 - id: TASTE-CAS2143
   part: A
   title: "Taste keeps your place (CAS-2143): opening a genre, Apply, Skip or a step tap does not move what you tapped"
