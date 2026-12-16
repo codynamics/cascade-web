@@ -24,7 +24,7 @@ class RetryGetsTheLock(unittest.TestCase):
         # attempt 1 "holds the lock" and overruns the timeout; later attempts fail while the holder marker exists
         cmd = (f'if [ -f "{d}/holder" ]; then echo "Could not get lock"; exit 1; '
                f'elif [ -f "{d}/ran" ]; then exit 0; else touch "{d}/holder" "{d}/ran"; sleep 5; fi')
-        env = dict(os.environ, PW_INSTALL_CMD=cmd, PW_INSTALL_TIMEOUT="1", PW_RETRY_SLEEP="0", PW_CLEAN_CMD=clean_cmd)
+        env = dict(os.environ, PW_INSTALL_CMD=cmd, PW_INSTALL_TIMEOUT="1", PW_RETRY_SLEEP="0", PW_CLEAN_CMD=clean_cmd, PW_APT_UPDATE_CMD="true")
         return subprocess.run(["bash", SCRIPT.replace(os.sep, "/")], env=env, capture_output=True, text=True, timeout=60)
 
     def test_second_attempt_gets_the_lock_after_cleanup(self):
@@ -39,6 +39,42 @@ class RetryGetsTheLock(unittest.TestCase):
             d = d.replace(os.sep, "/")
             r = self.run_script("true", d)
             self.assertEqual(r.returncode, 1)
+
+
+@unittest.skipUnless(shutil.which("bash") and shutil.which("timeout"), "needs bash and timeout")
+class Cas2231ThirdPartySource(unittest.TestCase):
+    """CAS-2231: an unreachable third-party apt source must not fail the install; a failing Ubuntu source must."""
+
+    def run_script(self, update_out, d):
+        # the install only succeeds once the disable hook has run (i.e. the bad source was switched off)
+        env = dict(os.environ,
+                   PW_APT_UPDATE_CMD=f"printf '%s\\n' '{update_out}'; exit 100",
+                   PW_DISABLE_CMD=f'echo "$1" >> "{d}/disabled"',
+                   PW_INSTALL_CMD=f'echo x >> "{d}/tries"; test -f "{d}/disabled"',
+                   PW_INSTALL_TIMEOUT="30", PW_RETRY_SLEEP="0", PW_CLEAN_CMD="true")
+        return subprocess.run(["bash", SCRIPT.replace(os.sep, "/")], env=env, capture_output=True, text=True, timeout=60)
+
+    def test_failing_third_party_source_is_skipped_and_install_succeeds(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = d.replace(os.sep, "/")
+            r = self.run_script("Err:3 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease", d)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("packages.microsoft.com", open(d + "/disabled").read())
+
+    def test_failing_ubuntu_source_still_fails_after_three_attempts(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = d.replace(os.sep, "/")
+            r = self.run_script("Err:1 http://azure.archive.ubuntu.com/ubuntu noble InRelease", d)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertFalse(os.path.exists(d + "/disabled"))
+            self.assertEqual(len(open(d + "/tries").read().split()), 3)
+            self.assertIn("browser install failed, no test ran", r.stdout)
+
+    def test_qa_gate_installs_through_the_script_and_capture_tolerates_no_log(self):
+        wf = read(".github", "workflows", "qa.yml")
+        self.assertEqual(wf.count("bash ci/install-playwright.sh"), 2)
+        self.assertNotIn("npx playwright install", wf)
+        self.assertEqual(wf.count("no test ran (no "), 2)
 
 
 class WorkflowsAndReport(unittest.TestCase):

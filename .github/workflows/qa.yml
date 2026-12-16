@@ -394,13 +394,11 @@ jobs:
           path: /var/cache/apt/archives
           key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}
 
-      - name: Install the matching browser
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps webkit
-
-      - name: Install browser OS dependencies (binary already cached)
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps webkit
+      # CAS-2231: bounded retry (3 attempts) and an unreachable third-party apt source no longer fails the install
+      # (ci/install-playwright.sh, CAS-2181). A browser that cannot be installed still fails the job, with a clear message.
+      # With the binary cached, `install` only re-checks it and installs the OS libraries.
+      - name: Install the matching browser and OS dependencies
+        run: bash ci/install-playwright.sh
 
       # CAS-1093: scripts/test-integrity.mjs (and now scripts/test-e2e.mjs, CAS-1110) load schema.sql via
       # psql (a multi-statement script, which `supabase db query --file` can't run). Most ubuntu-latest
@@ -468,8 +466,12 @@ jobs:
         if: failure()
         run: |
           mkdir -p qa-failures
-          (echo "[shard ${{ matrix.shard }}/6]"; grep -m1 -E '✘|[0-9]+\) .+ › ' e2e-${{ matrix.shard }}.log || tail -5 e2e-${{ matrix.shard }}.log) \
-            > qa-failures/e2e-${{ matrix.shard }}.txt
+          if [ -s e2e-${{ matrix.shard }}.log ]; then
+            (echo "[shard ${{ matrix.shard }}/6]"; grep -m1 -E '✘|[0-9]+\) .+ › ' e2e-${{ matrix.shard }}.log || tail -5 e2e-${{ matrix.shard }}.log) \
+              > qa-failures/e2e-${{ matrix.shard }}.txt
+          else
+            echo "[shard ${{ matrix.shard }}/6] no test ran (no e2e log: the job failed before the tests started, e.g. browser install)" > qa-failures/e2e-${{ matrix.shard }}.txt
+          fi
 
       - name: Upload e2e failure detail
         if: failure()
@@ -543,13 +545,11 @@ jobs:
           path: /var/cache/apt/archives
           key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}
 
-      - name: Install the matching browser
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps webkit
-
-      - name: Install browser OS dependencies (binary already cached)
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps webkit
+      # CAS-2231: bounded retry (3 attempts) and an unreachable third-party apt source no longer fails the install
+      # (ci/install-playwright.sh, CAS-2181). A browser that cannot be installed still fails the job, with a clear message.
+      # With the binary cached, `install` only re-checks it and installs the OS libraries.
+      - name: Install the matching browser and OS dependencies
+        run: bash ci/install-playwright.sh
 
       # CAS-1093: scripts/test-integrity.mjs (and now scripts/test-e2e.mjs, CAS-1110) load schema.sql via
       # psql (a multi-statement script, which `supabase db query --file` can't run). Most ubuntu-latest
@@ -613,8 +613,12 @@ jobs:
         if: failure()
         run: |
           mkdir -p qa-failures
-          (grep -m1 -E '✘|[0-9]+\) .+ › |Error:' integrity.log || tail -5 integrity.log) \
-            > qa-failures/integrity.txt
+          if [ -s integrity.log ]; then
+            (grep -m1 -E '✘|[0-9]+\) .+ › |Error:' integrity.log || tail -5 integrity.log) \
+              > qa-failures/integrity.txt
+          else
+            echo "no test ran (no integrity log: the job failed before the tests started, e.g. browser install)" > qa-failures/integrity.txt
+          fi
 
       - name: Upload integrity failure detail
         if: failure()

@@ -30,7 +30,33 @@ clean() {
   if [ -n "${PW_CLEAN_CMD:-}" ]; then bash -c "$PW_CLEAN_CMD" || true; else free_apt_lock; fi
 }
 
+# CAS-2231: WebKit's OS libraries come from the Ubuntu archive. A third-party apt source (e.g. packages.microsoft.com
+# answering 403) makes `apt-get update` exit non-zero inside playwright's install-deps and fails the whole install.
+# Before each attempt, run apt-get update ourselves; any source that fails and is NOT an ubuntu.com host is
+# disabled so the install can proceed. A failing Ubuntu source is left alone, so the install still fails (and retries).
+PW_APT_UPDATE="${PW_APT_UPDATE_CMD:-sudo apt-get update}"
+
+disable_host() {
+  if [ -n "${PW_DISABLE_CMD:-}" ]; then bash -c "$PW_DISABLE_CMD" _ "$1" || true; return; fi
+  local f
+  for f in /etc/apt/sources.list /etc/apt/sources.list.d/*; do
+    [ -f "$f" ] && grep -q "$1" "$f" 2>/dev/null && sudo mv "$f" "$f.disabled" 2>/dev/null || true
+  done
+}
+
+skip_unreachable_third_party() {
+  local out host
+  out="$(timeout 5m bash -c "$PW_APT_UPDATE" 2>&1 || true)"
+  for host in $(printf '%s\n' "$out" | sed -nE 's#^(Err:[0-9]+|E: Failed to fetch|W: Failed to fetch) +https?://([^/ :]+).*#\2#p' | sort -u); do
+    case "$host" in
+      ubuntu.com|*.ubuntu.com) echo "apt source $host (Ubuntu) failed; not skipping it" ;;
+      *) echo "third-party apt source $host unreachable; disabling it for this install"; disable_host "$host" ;;
+    esac
+  done
+}
+
 for attempt in $(seq 1 "$PW_ATTEMPTS"); do
+  skip_unreachable_third_party
   if timeout "$PW_TIMEOUT" bash -c "$PW_CMD"; then exit 0; fi
   echo "playwright install attempt $attempt failed or timed out"
   if [ "$attempt" -lt "$PW_ATTEMPTS" ]; then
@@ -38,4 +64,5 @@ for attempt in $(seq 1 "$PW_ATTEMPTS"); do
     sleep "$PW_SLEEP"
   fi
 done
+echo "browser install failed, no test ran (after $PW_ATTEMPTS attempts)"
 exit 1
