@@ -149,6 +149,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
         if(!groups || !top || W.__tCatalogue || groups.querySelector(".card, .group")) return;
         var tt = clean(sn.html.top), tl = clean(sn.html.list);
         top.hidden = false; top.classList.add("snaptop");
+        var cb = D.getElementById("cascbar"); if(cb) cb.classList.add("rail");   // CAS-2213: the saved top was captured in the rail state; render() adds the class later, which moved everything 5px
         top.textContent = ""; top.appendChild(tt.content);
         var wrap = D.createElement("div"); wrap.className = "snapview"; wrap.setAttribute("aria-busy", "true"); wrap.setAttribute("inert", "");
         wrap.appendChild(tl.content);

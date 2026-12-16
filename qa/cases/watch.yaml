@@ -256,7 +256,7 @@
   area:
     - watch
   expect:
-    - when the gold suggestions strip was showing at save time, the preview leaves an empty gap of its height (no strip text), and the stage panel and first film row move by no more than 4px when the live list arrives
+    - when the gold suggestions strip was showing at save time, the preview leaves an empty gap of its height (no strip text), and the stage panel and first film row move by no more than 1px when the live list arrives
     - with no suggestions, or with the strip dismissed, the preview leaves no gap
   refs:
     - tests/e2e/CAS-2208-snapshot-strip.spec.mjs
