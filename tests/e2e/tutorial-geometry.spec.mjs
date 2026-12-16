@@ -74,7 +74,11 @@ function snapshot(page){
     // The arrow is a 16px square rotated 45deg: its bounding box is centred on the tip's x, and its visible
     // point is the top (dir "up") or bottom (dir "down") vertex.
     const ar = R(arrow);
+    // CAS-2216: gap between the score/star picture and the button row, from layout offsets (the card animates).
+    const demo = document.getElementById("tutDemo"), btns = card.querySelector(".tutbtns");
+    const demoGap = demo && demo.offsetHeight > 0 && btns ? btns.offsetTop - (demo.offsetTop + demo.offsetHeight) : null;
     return {
+      demoGap,
       centre: !!step.center,
       sel: (step.sel || []).join(" | "),
       text: document.getElementById("tutText").textContent.trim().slice(0, 50),
@@ -146,6 +150,9 @@ for(const key of TOUR_KEYS){
         if(boxMoved(t, b.targets[j])) faults.push(`${lbl}: target ${j} moved ${JSON.stringify(t)} -> ${JSON.stringify(b.targets[j])}`);
       });
       if(JSON.stringify(a.scrolls) !== JSON.stringify(b.scrolls)) faults.push(`${lbl}: still scrolling when the bubble was drawn ${JSON.stringify(a.scrolls)} -> ${JSON.stringify(b.scrolls)}`);
+
+      // CAS-2216: a step with a picture keeps at least 10px between it and the button row
+      if(b.demoGap !== null && b.demoGap < 10) faults.push(`${lbl}: picture is only ${b.demoGap}px above the buttons`);
 
       // 4. the bubble is on screen
       if(!inside(b.card, b.vw, b.vh)) faults.push(`${lbl}: bubble outside the viewport ${JSON.stringify(b.card)}`);
