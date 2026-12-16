@@ -62,7 +62,8 @@ async function screenMatches(page){
     const domMoods = [...document.querySelectorAll(".moodchip:not(.train)")].map(chipName);
     const lists = watchMoodsList();
     const stateMoods = [...lists.filter(m => m.id === "releases"), ...lists.filter(m => m.id !== "releases")]
-      .map(m => moodDisplayName(m));
+      // CAS-2174: on a one-agent account the Cinema releases chip reads "Releases", not the mood's own name.
+      .map(m => (m.id === "releases" && (m.v2 || oneAgentCriteria())) ? "Releases" : moodDisplayName(m));
     const moodsMatch = JSON.stringify(domMoods) === JSON.stringify(stateMoods);
     return idsMatch && stagesMatch && moodsMatch;
   });
