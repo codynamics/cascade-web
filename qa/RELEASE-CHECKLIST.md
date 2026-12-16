@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-296 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+297 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -364,6 +364,9 @@
 - [ ] **WATCH-SNAP-A** Signed-in open paints the server landing snapshot (top 5 cards + stage counts) before the catalogue, keeping nothing on the device (CAS-2020) _(browser, auto)_
   - with the catalogue delayed 3 s the 5 snapshot cards and the stage counts are on screen first
   - the live list replaces them with a short cross-fade; localStorage, IndexedDB and Cache Storage hold no snapshot or account data
+- [ ] **WATCH-SNAP-STRIP** The landing preview holds the Cascade line's height, so Watch does not jump at hand-over (CAS-2208) _(browser, auto)_
+  - when the gold suggestions strip was showing at save time, the preview leaves an empty gap of its height (no strip text), and the stage panel and first film row move by no more than 4px when the live list arrives
+  - with no suggestions, or with the strip dismissed, the preview leaves no gap
 - [ ] **WATCH-SNAP-V2** The Ctrl+F5 landing preview is the real Watch top and first cards, dimmed and inert, with the member's own score (CAS-2204) _(browser, auto)_
   - before the list loads the screen shows the real list chips, Cinema/Home stage boxes and cards with their buttons, dimmed, with a purple loading bar under the stage boxes, and no Public score
   - tapping the preview does nothing; when the live list arrives the chips, stage boxes and first card stay where they were (no jump)

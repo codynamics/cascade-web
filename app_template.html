@@ -339,6 +339,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .snapview .card{opacity:.55;filter:saturate(.7)}
   .snapview .card button{opacity:.5}
   #watchTop.snaptop{position:relative;pointer-events:none}
+  #watchTop.snaptop .cline.clph{visibility:hidden}   /* CAS-2208: reserves the Cascade line's height, shows nothing */
   #watchTop.snaptop .moodrow,#watchTop.snaptop .stgroups{opacity:.8}
   #watchTop.snaptop::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;
     background:linear-gradient(90deg,transparent,#8b5cf6 50%,transparent) no-repeat;background-size:40% 100%;animation:snapbar 1.2s linear infinite}
@@ -21976,6 +21977,7 @@ window.cascadeLineDismiss=()=>{
   cascadeLineHidden=st.sig; pushViewField("cascadeLineHidden", st.sig);
   logEvent("cascade_line_dismiss",{state:st.state});
   renderWatchTop();
+  landingSnapAt=0; landingSnapshotSave([true]);   // CAS-2208: the saved preview must stop reserving the dismissed strip's height
 };
 // CAS-2110: Train Cascade — a system list (not a member list: never in "Listed in", the list sheet, Taste or the own
 // lists) that Cascade rebuilds itself after every rating, to learn the member's taste. Shown only while the knows-you
@@ -29416,7 +29418,16 @@ function landingSnapshotCapture(){
   const first=wrap.querySelector(".group");
   if(!first || !first.querySelector(".list > *")) return null;
   const topC=topEl.cloneNode(true);
-  topC.querySelectorAll("#cascadeLine,.cline,.tutban").forEach(n=>n.remove());
+  topC.querySelectorAll(".tutban").forEach(n=>n.remove());
+  // CAS-2208: the Cascade line's text stays out of the snapshot (CAS-2204), but its height is reserved by a hidden,
+  // text-free copy of the strip, so nothing below moves when the live top replaces the preview. Not showing -> no gap.
+  topC.querySelectorAll("#cascadeLine,.cline").forEach(n=>{
+    if(!n.classList.contains("cline")){ n.remove(); return; }
+    const ph=document.createElement("div");
+    ph.className="cline clph"; ph.setAttribute("aria-hidden","true");
+    ph.innerHTML='<span class="clt">&nbsp;</span><button type="button" class="cla" tabindex="-1">&nbsp;</button><button type="button" class="clx" tabindex="-1">✕</button>';
+    n.replaceWith(ph);
+  });
   const listFn=n=>{
     const c=first.cloneNode(true);
     [...c.querySelectorAll(".list > *")].slice(n).forEach(x=>x.remove());
