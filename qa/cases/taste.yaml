@@ -177,11 +177,13 @@
     - "rating a card removes it and Train Cascade stays the selected list (CAS-2159); the batch is replaced only on the next open after 10 ratings, 7 days, or none left (CAS-2194); it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged"
     - "while a genre Train would use has a waiting suggestion, Train shows a dashed gold 'Cascade has learned from your ratings' card with 'Review in Taste' and no films (CAS-2194)"
     - "'Review in Taste' and the alert email's ?dl=taste link open the current Taste screen with the suggestions; after applying or skipping them and returning to Watch, Train shows its films without choosing another list; still-waiting suggestions keep it paused (CAS-2197)"
+    - "every film in a batch can be drawn in the list, so the banner number and the rows agree; the paused state shows only the banner and the gold card (no 'No Train Cascade films' message); the gap between the list chips and the banner is 10px (CAS-2198)"
   refs:
     - tests/e2e/CAS-2110.spec.mjs
     - tests/e2e/CAS-2159-train-stays.spec.mjs
     - tests/e2e/CAS-2194-train-batches.spec.mjs
     - tests/e2e/CAS-2197-train-review-route.spec.mjs
+    - tests/e2e/CAS-2198-train-count-paused-gap.spec.mjs
     - tests/js/CAS-2110-train-cascade.test.mjs
     - tests/js/cas2194-train-batches.test.mjs
 - id: TASTE-CAS2143

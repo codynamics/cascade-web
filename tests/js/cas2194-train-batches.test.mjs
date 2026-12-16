@@ -60,3 +60,9 @@ test("CAS-2194 (e): ordering is popularity percentile desc, then gross desc, the
   const c = mk(["Action", "C"], { wm_popularity_percentile: 90, worldwide_gross: 5e6 });
   assert.deepEqual(ids(E.trainSelect([a, b, c], { genres: [g("Action", 0)] }, ctx())), [c.tmdb_id, b.tmdb_id, a.tmdb_id]);
 });
+
+test("CAS-2198: a film the list pool hides never enters a Train batch", () => {
+  const shown = mk(["Action", "Adventure"]), hidden = mk(["Action", "Thriller"], { wm_popularity_percentile: 99 });
+  const out = E.trainSelect([shown, hidden], { genres: [g("Action", 0)] }, ctx({ listable: m => m.tmdb_id !== hidden.tmdb_id }));
+  assert.deepEqual(ids(out), [shown.tmdb_id]);
+});

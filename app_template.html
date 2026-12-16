@@ -4817,7 +4817,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .moodchip.feed.on{background:rgba(232,180,90,.18);border-color:rgba(232,180,90,.8);color:#fff3dc}
   .moodchip.train{border:1px solid rgba(94,208,190,.45);color:#bfeee5;background:rgba(94,208,190,.08);gap:6px}
   .moodchip.train.on{background:rgba(94,208,190,.18);border-color:rgba(94,208,190,.85);color:#effffb;padding-right:13px}
-  .trainbanner{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:12px 14px;border-radius:14px;background:rgba(94,208,190,.08);border:1px solid rgba(94,208,190,.5)}
+  .trainbanner{display:flex;align-items:center;gap:12px;margin:10px 0 12px;padding:12px 14px;border-radius:14px;background:rgba(94,208,190,.08);border:1px solid rgba(94,208,190,.5)}
   .trainbanner .tbic{flex:none;width:34px;height:34px;border-radius:10px;background:rgba(94,208,190,.22);display:flex;align-items:center;justify-content:center;color:#bfeee5;font-size:18px}
   .trainbanner .tbt{font-size:14.5px;font-weight:700;color:#fff;line-height:1.3}
   .trainbanner .tbb{font-size:13px;line-height:1.4;margin-top:2px}
@@ -21965,6 +21965,7 @@ function trainEligible(m, ctx){
   if(m.genres.some(g=>ctx.never.has(g))) return false;
   if(!(m.status||[]).includes("included_streaming")) return false;
   if(ctx.rated(m.tmdb_id) || ctx.inCinema(m)) return false;
+  if(ctx.listable && !ctx.listable(m)) return false;   // CAS-2198: only films the list pool can draw
   return parseInt(yearOf(m),10)<=ctx.maxYear;
 }
 // CAS-2194: days between two ISO dates (whole days, a - b).
@@ -22049,6 +22050,7 @@ function trainCtx(){
   const today=String(TODAY).slice(0,10);
   return {never:genresNever, maxYear:parseInt(today.slice(0,4),10)-1, today, passed:(trainBatch&&trainBatch.passed)||{},
     pending:new Set(tasteRecs().map(r=>r.style)),
+    listable:m=>showable(m) && passesTasteBase(m),
     rated:id=>!!opinionOf(id), inCinema:m=>["upcoming","opening_week","in_cinema"].includes(primaryStatus(m))};
 }
 let _trainCache=null;
@@ -22916,6 +22918,7 @@ function oamVisibleRows(){
 }
 function oamEmptyResultsHTML(){
   const mood=currentOamMood();
+  if(mood && mood.id==="train" && trainState().paused) return "";   // CAS-2198: paused shows the banner and gold card only
   if(mood && mood.id==="train") return `<div class="empty"><div class="emoji">🔍</div><div class="eh">No Train Cascade films here right now.</div></div>`;   // CAS-2110
   return `<div class="empty">
     <div class="emoji">🔍</div>
