@@ -3,6 +3,7 @@
 // Step 1 captures a snapshot from a real render (landingSnapshotCapture), step 2 seeds it as a signed-in member's
 // view.landing_snapshot with the catalogue held.
 import { test, expect } from "@playwright/test";
+import { guestOnboarded } from "./helpers.mjs";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -20,12 +21,11 @@ const FAKE_SUPABASE = `
 async function captureRealSnapshot(browser){
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
-  await page.addInitScript(() => { try{ localStorage.setItem("cascade_onboarded", "1"); }catch(e){} });
-  await page.goto("/index.html");
+  await guestOnboarded(page);   // a bare onboarded guest has no agent, so no cards; walk the real onboarding like CAS-2208
   await page.waitForFunction(() => typeof landingSnapshotCapture === "function" && !!document.querySelector("#groups .group .list .card"), null, { timeout: 60_000 });
   const out = await page.evaluate(() => {
     const snap = landingSnapshotCapture();
-    return { snap, cardTop: Math.round(document.querySelector("#groups .card").getBoundingClientRect().top), hasQpub: !!(snap && /qpub/.test(snap.html.list)) };
+    return { snap, cascades: JSON.stringify(cascades), cardTop: Math.round(document.querySelector("#groups .card").getBoundingClientRect().top), hasQpub: !!(snap && /qpub/.test(snap.html.list)) };
   });
   await ctx.close();
   return out;
@@ -76,7 +76,7 @@ test("CAS-2204: the preview is the real top and cards, dimmed, inert, no Public 
   // release the catalogue: the live render replaces the preview in the same place
   release();
   await page.waitForFunction(() => typeof MOVIES !== "undefined" && Array.isArray(MOVIES) && MOVIES.length > 0, null, { timeout: 60_000 });
-  await page.evaluate(() => { cascadesReady = true; render(); });
+  await page.evaluate(cj => { cascades.splice(0, cascades.length, ...JSON.parse(cj)); cascadesReady = true; render(); }, real.cascades);   // the held fake account has no agent of its own; give it the guest's
   await expect(page.locator("#groups .snapview")).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator("#watchTop.snaptop")).toHaveCount(0);
   const liveTop = await page.locator("#groups .card").first().evaluate(el => Math.round(el.getBoundingClientRect().top));
