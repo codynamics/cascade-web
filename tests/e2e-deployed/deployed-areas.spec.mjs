@@ -12,6 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { OTP_RE } from "./otp.mjs";
 import { recordVerify, expectMembershipClosed } from "./signup-diag.mjs";
+import { allowanceError, allowanceCall, waitForCodeBox, recordOtpCall, codesLine } from "./allowance.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
@@ -23,6 +24,9 @@ const emailBlocked = MS.some(k => !process.env[k]);
 const RUN_ID = Date.now().toString(36);
 const AREAS_EMAIL = `lee+cqa-areas-${RUN_ID}@codynamics.com.au`;
 const TUTORIAL_TIMEOUT = 90_000;
+// CAS-2186: every sign-in code request this spec makes, counted for the end-of-run line and checked for the provider's
+// daily allowance being used up (then stop at once and say so; the workflow records the cases Blocked).
+const otpCalls = [];
 
 function admin(){
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -63,6 +67,8 @@ async function readCode(since){
   const deadline = Date.now() + 2 * 60_000;
   const sinceIso = new Date(since - 5_000).toISOString();
   while(Date.now() < deadline){
+    const hit = allowanceCall(otpCalls);
+    if(hit) throw allowanceError(hit);
     const q = `$filter=receivedDateTime ge ${sinceIso}&$orderby=receivedDateTime desc&$top=25&$select=subject,toRecipients,body`;
     const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/messages?${q}`, { headers: { Authorization: `Bearer ${token}`, Prefer: 'outlook.body-content-type="text"' } });
     if(!r.ok) throw new Error(`Microsoft Graph mailbox read failed (${r.status})`);
@@ -114,6 +120,12 @@ test.describe.serial("real site: every app area", () => {
     const supaHost = (() => { try{ return new URL(process.env.SUPABASE_URL || "").host; }catch(e){ return ""; } })();
     const mine = u => { try{ const h = new URL(u).host; return h === ownHost || (supaHost && h === supaHost); }catch(e){ return false; } };
     page.on("pageerror", e => problems.push(`page error: ${String(e).slice(0, 200)}`));
+    page.on("response", async r => {
+      if(r.request().method() === "POST" && /\/auth\/v1\/otp/.test(r.url())){
+        let body = null; try{ body = await r.json(); }catch(e){}
+        recordOtpCall(otpCalls, r.status(), body);
+      }
+    });
     page.on("requestfailed", r => { const t = (r.failure() || {}).errorText || ""; if(mine(r.url()) && !/ERR_ABORTED|cancelled/i.test(t)) problems.push(`request failed: ${new URL(r.url()).pathname} ${t}`); });
     await cleanUp();
     await page.goto(URL_);
@@ -146,7 +158,7 @@ test.describe.serial("real site: every app area", () => {
     await page.locator("#membPromoCode").fill(PROMO);
     const started = Date.now();
     await page.locator(".membcta").click();
-    await expect(page.locator("#membCode"), "SIGNUP: no code box appeared").toBeVisible({ timeout: 60_000 });
+    await waitForCodeBox(() => page.locator("#membCode").isVisible(), otpCalls, { timeoutMsg: "SIGNUP: no code box appeared" });
     // With the mailbox secrets missing the code comes from the admin API (the email itself is then unproven; the email cases skip).
     await recordVerify(page);   // CAS-2050: so a stuck sign-up says what verify answered
     await page.locator("#membCode").fill(emailBlocked ? await fallbackCode() : await readCode(started));
@@ -181,6 +193,7 @@ test.describe.serial("real site: every app area", () => {
   });
 
   test.afterAll(async () => {
+    console.log(codesLine("areas spec", otpCalls));
     try{ await cleanUp(); }catch(e){ console.log(`[areas] clean-up failed: ${e.message}`); }
     await context?.close();
   });

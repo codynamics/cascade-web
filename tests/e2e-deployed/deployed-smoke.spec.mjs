@@ -15,6 +15,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { OTP_LENGTH, OTP_RE } from "./otp.mjs";
 import { recordVerify, expectMembershipClosed } from "./signup-diag.mjs";
+import { ALLOWANCE_MARK, allowanceCall, allowanceError, waitForCodeBox, recordOtpCall, codesLine } from "./allowance.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
 const ENV_ = process.env.DEPLOYED_ENV || "staging";
@@ -46,6 +47,30 @@ function noEmailCause(){
   if(last.status === 429) return `RATE-LIMITED: Supabase refused the code request (HTTP 429${last.code ? " " + last.code : ""}), so no email was sent`;
   if(last.status >= 400) return `SEND FAILED: Supabase answered the code request with HTTP ${last.status}${last.code ? " " + last.code : ""}`;
   return `NOT DELIVERED: Supabase accepted the code request (HTTP ${last.status}) but no email reached the mailbox`;
+}
+
+// CAS-2186: the email provider's daily allowance can run out. When a code request is refused for it, stop at once (no 60s
+// code-box wait, no 8-minute email wait), say EMAIL ALLOWANCE USED UP, and let the workflow record the cases Blocked.
+function noteAllowance(e){
+  if(e && String(e.message).startsWith(ALLOWANCE_MARK)){ results.allowanceUsedUp = true; results.emailChecks = "Blocked: " + ALLOWANCE_MARK; }
+  return e;
+}
+function allowanceGuard(){
+  const hit = allowanceCall(otpCalls);
+  if(hit) throw noteAllowance(allowanceError(hit));
+}
+async function codeBox(page, selector, timeoutMsg){
+  try{ await waitForCodeBox(() => page.locator(selector).isVisible(), otpCalls, { timeoutMsg }); }
+  catch(e){ throw noteAllowance(e); }
+}
+/** Every sign-in code request any page of this file makes (POST /auth/v1/otp), counted and checked for the allowance. */
+function watchOtp(page){
+  page.on("response", async r => {
+    if(r.request().method() === "POST" && /\/auth\/v1\/otp/.test(r.url())){
+      let body = null; try{ body = await r.json(); }catch(e){}
+      recordOtpCall(otpCalls, r.status(), body);
+    }
+  });
 }
 
 function step(name){ results.steps.push(name); console.log(`[smoke] ${name}`); }
@@ -110,6 +135,7 @@ async function sweepQaAccounts(){
   return removed;
 }
 test.afterAll(async () => {
+  console.log(codesLine("smoke spec", otpCalls));
   try{ await sweepQaAccounts(); }catch(e){ console.log(`[smoke] sweep failed: ${e.message}`); }
 });
 
@@ -168,11 +194,13 @@ function hopSummary(msg){
  * failed - LATE (arrived after Ns, with the hop times) or NOT DELIVERED (never arrived). Both still fail the test.
  */
 async function readSignInEmail(since, email = QA_EMAIL){
+  allowanceGuard();
   const token = await graphToken();
   const limitAt = Date.now() + 2 * 60_000;
   const deadline = limitAt + 6 * 60_000;
   const sinceIso = new Date(since - 5_000).toISOString();
   while(Date.now() < deadline){
+    allowanceGuard();
     const q = `$filter=receivedDateTime ge ${sinceIso}&$orderby=receivedDateTime desc&$top=25&$select=subject,from,toRecipients,receivedDateTime,body,internetMessageHeaders`;
     const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(MAILBOX)}/messages?${q}`,
       { headers: { Authorization: `Bearer ${token}`, Prefer: 'outlook.body-content-type="text"' } });
@@ -230,13 +258,7 @@ test("real user on the deployed site", async ({ page }) => {
   page.on("console", m => { if(m.type() === "error" && !/Failed to load resource/.test(m.text())) problems.push(`console error: ${m.text().slice(0, 200)}`); });
   page.on("pageerror", e => problems.push(`page error: ${String(e).slice(0, 200)}`));
   page.on("requestfailed", r => { const t = (r.failure() || {}).errorText || ""; if(mine(r.url()) && !/ERR_ABORTED|cancelled/i.test(t)) problems.push(`request failed: ${r.method()} ${new URL(r.url()).pathname} ${t}`); });
-  page.on("response", async r => {
-    if(r.request().method() === "POST" && /\/auth\/v1\/otp/.test(r.url())){
-      let code = ""; try{ code = String((await r.json()).error_code || ""); }catch(e){}
-      let msg = ""; try{ const j = await r.json(); msg = String(j.msg || j.message || j.error_description || ""); }catch(e){}
-      otpCalls.push({ at: new Date().toISOString().slice(11, 19) + "Z", ms: Date.now(), status: r.status(), code, msg });
-    }
-  });
+  watchOtp(page);
   page.on("response", r => { if(mine(r.url()) && r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.request().method()} ${new URL(r.url()).pathname}`); });
 
   step("0 clean up any earlier test account");
@@ -309,7 +331,7 @@ test("real user on the deployed site", async ({ page }) => {
     await page.locator("#membPromoCode").fill(PROMO);
     const started = Date.now();
     await page.locator(".membcta").click();
-    await expect(page.locator("#membCode"), "SIGNUP: no code box appeared - the site could not send a sign-in code").toBeVisible({ timeout: 60_000 });
+    await codeBox(page, "#membCode", "SIGNUP: no code box appeared - the site could not send a sign-in code");
     await expect(page.locator("#membPromoErr"), "SIGNUP: the promo code was not accepted").toBeHidden();
     expect(await page.evaluate(() => window.CascadeAuth.status)).not.toBe("signed-in");
 
@@ -395,7 +417,7 @@ test("real user on the deployed site", async ({ page }) => {
     await page.locator("#authEmail").fill(QA_EMAIL);
     const callsBefore = otpCalls.length;
     await page.locator("#authContinue").click();
-    await expect(page.locator("#authCode"), "SIGNIN: no code box appeared when signing back in").toBeVisible({ timeout: 60_000 });
+    await codeBox(page, "#authCode", "SIGNIN: no code box appeared when signing back in");
     // If Supabase still refused (429), wait the interval it states (default 65s) and ask once more. A second refusal
     // is left as the last request so the RATE-LIMITED cause is reported.
     await expect.poll(() => otpCalls.length, { timeout: 15_000 }).toBeGreaterThan(callsBefore).catch(() => {});
@@ -440,6 +462,8 @@ test("real user on the deployed site", async ({ page }) => {
 // restarted Account setup). The first test above covers the promo-before-code path and must keep passing unchanged.
 const PROMO_AFTER_EMAIL = QA_EMAIL.replace("@", "-promoafter@");
 test("promo code applied after the sign-in code keeps the onboarding answers", async ({ page }) => {
+  watchOtp(page);
+  allowanceGuard();   // CAS-2186: do not ask for another code once the provider has refused for the allowance
   step("P0 clean up any earlier promo-after-code account");
   await cleanUp(PROMO_AFTER_EMAIL);
   try{
@@ -475,7 +499,7 @@ test("promo code applied after the sign-in code keeps the onboarding answers", a
     await page.locator("#membEmail").fill(PROMO_AFTER_EMAIL);
     const started = Date.now();
     await page.locator(".membcta").click();
-    await expect(page.locator("#membCode"), "SIGNUP: no code box appeared - the site could not send a sign-in code").toBeVisible({ timeout: 60_000 });
+    await codeBox(page, "#membCode", "SIGNUP: no code box appeared - the site could not send a sign-in code");
     const code = emailBlocked ? await fallbackCode(PROMO_AFTER_EMAIL) : checkEmail(await readSignInEmail(started, PROMO_AFTER_EMAIL));
     await recordVerify(page);
     await page.locator("#membCode").fill(code);
@@ -526,6 +550,8 @@ test("promo code applied after the sign-in code keeps the onboarding answers", a
 const SIGNOUT_A = QA_EMAIL.replace("@", "-signoutA@");
 const SIGNOUT_B = QA_EMAIL.replace("@", "-signoutB@");
 test("sign-up after another account signed out in the same tab keeps the onboarding answers", async ({ page }, testInfo) => {
+  watchOtp(page);
+  allowanceGuard();
   const netLog = [], consoleLog = [];
   const t0 = Date.now();
   const stamp = () => String(Date.now() - t0).padStart(7, " ");
@@ -580,7 +606,7 @@ test("sign-up after another account signed out in the same tab keeps the onboard
     await page.locator("#membPromoCode").fill(PROMO);
     const started = Date.now();
     await page.locator(".membcta").click();
-    await expect(page.locator("#membCode"), "SIGNUP: no code box appeared - the site could not send a sign-in code").toBeVisible({ timeout: 60_000 });
+    await codeBox(page, "#membCode", "SIGNUP: no code box appeared - the site could not send a sign-in code");
     await expect(page.locator("#membPromoErr"), "SIGNUP: the promo code was not accepted").toBeHidden();
     const code = emailBlocked ? await fallbackCode(email) : checkEmail(await readSignInEmail(started, email));
     await recordVerify(page);

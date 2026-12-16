@@ -36,7 +36,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # CAS-2186: each real-site run asks for about 6 real sign-in codes, and the email allowance is shared and limited. A push that
+  # cannot change what the deployed site does (ci/smoke_gate.py: only tests outside tests/e2e-deployed/, qa/, docs/, state/health.json
+  # or a build stamp) does not start it. Any doubt runs it; so do manual and called runs.
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Does this push need the real-site check?
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python ci/smoke_gate.py "${{ github.event.before }}" "${{ github.sha }}" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "run=true" | tee -a "$GITHUB_OUTPUT"
+          fi
+
   deployed-smoke:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: ${{ inputs.environment || 'staging' }}
@@ -89,6 +115,14 @@ jobs:
           set -o pipefail
           npx playwright test -c tests/e2e-deployed/playwright.config.mjs 2>&1 | tee smoke.log
 
+      # CAS-2186: how many real sign-in codes this run asked for (each spec prints its own count).
+      - name: Sign-in codes requested this run
+        if: always()
+        run: |
+          N=$( { grep -ho 'sign-in codes requested ([a-z ]*): [0-9]*' smoke.log 2>/dev/null || true; } | awk -F': ' '{s+=$2} END {print s+0}')
+          echo "Sign-in codes requested this run: $N"
+          echo "Sign-in codes requested this run: $N" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Missing secrets summary
         if: always()
         run: |
@@ -135,13 +169,19 @@ jobs:
           QA_TESTED_COMMIT: ${{ inputs.sha || github.sha }}
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
-          STATUS="${{ job.status }}"; EXTRA=""
+          STATUS="${{ job.status }}"; EXTRA=""; REASON=""; REPORT="--report deployed-smoke-report.json"
           # browser install failed: nothing was tested, so the cases are Not run, not Fail
           if [ "${{ steps.install.outcome }}" = "failure" ]; then STATUS="skipped"; fi
+          # CAS-2186: the email provider refused for its daily allowance. The cases did not run, so they are Blocked with that
+          # reason, never Pass; the test step already failed, so the job stays red.
+          if [ -f smoke.log ] && grep -q 'EMAIL ALLOWANCE USED UP' smoke.log; then
+            REPORT=""   # the refused tests would score Fail from the report; the allowance, not the app, stopped them
+            STATUS="skipped"; EXTRA="--blocked"; REASON="EMAIL ALLOWANCE USED UP (the email provider refused to send sign-in codes)"
+          fi
           if [ "$STATUS" = "success" ] && [ -f smoke-result.json ] && grep -q '"emailBlocked": true' smoke-result.json; then
             STATUS="skipped"; EXTRA="--blocked"
           fi
-          python ci/qa_report.py --workflow deployed-smoke --source-job deployed-smoke --job deployed-smoke=$STATUS --report deployed-smoke-report.json $EXTRA
+          python ci/qa_report.py --workflow deployed-smoke --source-job deployed-smoke --job deployed-smoke=$STATUS $REPORT $EXTRA ${REASON:+--reason "$REASON"}
 
       - name: Fail - browser install failed (infrastructure, not a test failure)
         if: always() && steps.install.outcome == 'failure'

@@ -504,6 +504,7 @@ def main(argv=None):
     ap.add_argument("--blocked", action="store_true", help="cases that did not run are Blocked (prerequisite missing)")
     ap.add_argument("--report", action="append", default=[], help="a Playwright JSON or JUnit XML report (repeatable)")
     ap.add_argument("--log", action="append", default=[], help="a journey/firstdays/agents text log scored per case (CAS-1905)")
+    ap.add_argument("--reason", default="", help="CAS-2186: why cases did not run (e.g. the email allowance was used up); shown in each case's detail")
     ap.add_argument("--infra-failed", action="append", default=[], metavar="JOB",
                     help="CAS-2181: this job's browser install failed, so no test ran; its job-level cases are Not run, not Fail")
     ap.add_argument("--sync", action="store_true", help="also sync qa_areas and qa_cases from the repo (qa.yml on staging)")
@@ -519,6 +520,8 @@ def main(argv=None):
         tests = load_reports(args.report, missing)
         tests += load_logs(args.log, missing)
         why = ("no report file: " + ", ".join(missing))[:200] if missing else             ("no per-test report for this job" if not tests else "this case has no spec ref in this run's reports")
+        if args.reason:
+            why = (args.reason + "; " + why)[:200]
         rows = make_rows(args, outcomes, cases, None, build, commit, run_url(), tests)
         case_rows = make_case_rows(args, outcomes, cases, build, commit, run_url(), tests, why)
         if args.dry_run:
