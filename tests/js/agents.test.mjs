@@ -134,7 +134,8 @@ test("ADM-5 (CAS-1479): sub-genre adjustments move the score only once applied (
       assert.equal(c.applied[key], E.oneComboAdj(key), "the day-one seed applies exactly what was learned");
       const s0 = E.oneScore(probe, c);
       // more dislikes: the LEARNED value moves, the APPLIED one (and so every score) must not
-      const more = dislikes(["Science Fiction","Thriller"], 4);
+      // CAS-2173: a recommendation shows only once the learned value reaches a different step, so add enough
+      const more = dislikes(["Science Fiction","Thriller"], 9);
       more.forEach(m => { E.MOVIES.push(m); mark(m, "disliked"); });
       assert.notEqual(E.oneComboAdj(key), c.applied[key], "learning moved on");
       assert.equal(E.oneScore(probe, c), s0, "a verdict alone moves no score");
@@ -273,31 +274,31 @@ test("VRD-1: two verdicts on a sub-genre produce a recommendation (tasteRecs); o
   });
 });
 
-test("VRD-2: Skip holds until the learned value moves by 2", () => {
+test("VRD-2: Skip holds until the learned value reaches a different step (CAS-2173)", () => {
   const seed = dislikes(["Science Fiction","Thriller"], 2);
   withWorld(seed, () => {
     seed.forEach(m => mark(m, "disliked"));
-    const c = agent({"Science Fiction":60});
+    const key = "Science Fiction|Thriller";
+    // applied sits on the +5 step so the learned value (about -6, step -5) is a pending recommendation
+    const c = agent({"Science Fiction":60}, { appliedSeeded:true, applied:{[key]:5} });
     withAgent(c, () => {
-      E.tasteSeedApplied(c);
-      const key = "Science Fiction|Thriller";
-      const more = dislikes(["Science Fiction","Thriller"], 4);
-      more.forEach(m => { E.MOVIES.push(m); mark(m, "disliked"); });
+      const stepOf = v => E.oaComboNearestStep({points:v});
       assert.equal(E.tasteRecs().length, 1);
       const skippedAt = E.oneComboAdj(key);
       E.tasteSkip("Science Fiction");
       assert.equal(c.skipped[key], skippedAt);
       assert.equal(E.tasteRecs().length, 0, "skipped: the recommendation clears");
-      // a verdict that moves the learned value by less than 2 leaves it skipped
+      // one more verdict leaves the learned value on the same step: still held
       const nudge = film(["Science Fiction","Thriller"], 50);
       E.MOVIES.push(nudge); mark(nudge, "disliked");
-      if(Math.abs(E.oneComboAdj(key) - skippedAt) < 2) assert.equal(E.tasteRecs().length, 0, "moved by <2: still held");
-      // enough opposite verdicts move it by 2 or more: it comes back
-      const lifts = dislikes(["Science Fiction","Thriller"], 8);
-      lifts.forEach(m => { E.MOVIES.push(m); mark(m, "wow"); });
-      assert.ok(Math.abs(E.oneComboAdj(key) - skippedAt) >= 2, "setup: the learned value moved by 2 or more");
-      assert.equal(E.tasteRecs().length, 1, "moved by 2+: pending again");
-      [...more, nudge, ...lifts].forEach(m => E.MOVIES.splice(E.MOVIES.indexOf(m), 1));
+      assert.equal(stepOf(E.oneComboAdj(key)), stepOf(skippedAt), "setup: still on the skipped step");
+      assert.equal(E.tasteRecs().length, 0, "same step: still held");
+      // enough further verdicts carry it to a different step: it comes back
+      const more = dislikes(["Science Fiction","Thriller"], 9);
+      more.forEach(m => { E.MOVIES.push(m); mark(m, "disliked"); });
+      assert.notEqual(stepOf(E.oneComboAdj(key)), stepOf(skippedAt), "setup: the learned value reached a different step");
+      assert.equal(E.tasteRecs().length, 1, "different step: pending again");
+      [...more, nudge].forEach(m => E.MOVIES.splice(E.MOVIES.indexOf(m), 1));
     });
   });
 });
