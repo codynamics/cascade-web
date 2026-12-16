@@ -33,7 +33,7 @@ test("CAS-2196 AC1a: suggestions show N suggestions + ‹ Review in Taste on Me,
     const line = page.locator("#cascadeLine");
     await expect(line).toBeVisible();
     await expect(line).toHaveAttribute("data-state", "suggest");
-    await expect(line.locator(".clt")).toHaveText("3 suggestions");
+    await expect(line.locator(".clt")).toHaveText("Suggestions in 1 genre");
     await expect(line.locator(".cla")).toHaveText("‹ Review in Taste");
   }
   await page.locator("#cascadeLine .cla").click();
@@ -64,7 +64,7 @@ test("CAS-2196 AC1c: ✕ on Me hides the line on every list, persists, and a new
   await expect(page.locator("#cascadeLine")).toHaveCount(0);
   // New information: a second suggestion changes the sig.
   await page.evaluate(() => { window.__recKeys = ["Drama", "Comedy"]; render(); });
-  await expect(page.locator("#cascadeLine .clt")).toHaveText("2 suggestions");
+  await expect(page.locator("#cascadeLine .clt")).toHaveText("Suggestions in 1 genre");
 });
 
 test("CAS-2196 AC1d: no knows-you strip and no taste/reminder card on Watch", async ({ page }) => {

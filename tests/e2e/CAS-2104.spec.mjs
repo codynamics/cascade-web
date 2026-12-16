@@ -64,12 +64,12 @@ test("CAS-2104 AC4: collapsed and opened header of the same genre share the head
   await row.locator(".oarowleft").click();
   await expect(row).toHaveClass(/oa-open/);
   expect(await look()).toEqual(closed);
-  // CAS-2176 (two-box open genre) replaced the closed card's own fill/outline with the .oagbox box.
-  const box = await row.locator(".oagbox").evaluate(b => { const cs = getComputedStyle(b); return { border: cs.borderTopWidth, radius: cs.borderTopLeftRadius }; });
+  // CAS-2205: an opened genre is one panel — the row itself carries the 1px border and 12px radius.
+  const box = await row.evaluate(b => { const cs = getComputedStyle(b); return { border: cs.borderTopWidth, radius: cs.borderTopLeftRadius }; });
   // WebKit at 3x snaps a 1px border to device pixels (CI reads 0.892857px), so check "about 1px", not the string "1px".
   expect(parseFloat(box.border)).toBeGreaterThan(0.8);
   expect(parseFloat(box.border)).toBeLessThanOrEqual(1);
-  expect(box.radius).toBe("14px");
+  expect(box.radius).toBe("12px");
 });
 
 test("CAS-2104 AC5: opened genre — Lists row, Alerts switches, sub-genres suggestion → rated → others", async ({ page }) => {

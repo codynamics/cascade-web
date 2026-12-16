@@ -164,6 +164,20 @@
     - "the genre name, LISTS, ALERTS and SCORE ADJUSTMENTS start at the same left edge (within 1px) at 390px with no horizontal overflow (CAS-2183)"
   refs:
     - tests/e2e/CAS-2176-genre-two-box.spec.mjs
+- id: TASTE-CAS2205
+  part: A
+  title: "Taste nested (CAS-2205): genres inside Score adjustments, one panel per opened genre, quieter knows-you card, genre counts everywhere"
+  how: browser
+  area:
+    - taste
+    - watch
+  expect:
+    - "the Watch Cascade line and the Taste suggestions line both read 'Suggestions in N genres' and N matches the Taste nav badge"
+    - "no large level headline; the level name is bold at the start of the line under the knows-you bar"
+    - "the genre list sits inside the Score adjustments box and stays visible when it is collapsed"
+    - "an opened genre is one panel: header, lists, alerts, divider, then SUB-GENRES with '✦ N to review', Skip and Apply"
+  refs:
+    - tests/e2e/CAS-2205-taste-nested.spec.mjs
 - id: TASTE-CAS2110
   part: A
   title: "Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40%"

@@ -39,7 +39,7 @@ test("CAS-2175: Taste top collapsed by default, opens, no suggestions card", asy
   const sab = page.locator("#scoreAdjustBox");
   await expect(sab.locator("p.sabbody")).toHaveCount(1);
   await expect(sab.locator(".sabtags")).toHaveCount(0);
-  await expect(sab.locator(".sabsug")).toHaveText("✦ Cascade has suggestions — marked in gold below.");
+  await expect(sab.locator(".sabsug")).toHaveText("✦ Suggestions in 1 genre — marked in gold below.");
   // (d)
   await sab.locator(".kyhdbtn").click();
   await expect(sab.locator("p.sabbody")).toHaveCount(3);

@@ -2517,7 +2517,7 @@ test("CAS-1274: the agent screen opens as plain genre rows, and a row's details 
   // One tap on a row opens its details: the three alert windows and the adjustments (CAS-1594: levels live in lists).
   await page.locator('.oarow[data-style="Drama"] .oarowleft').click();
   await expect(page.locator(".oaopen")).toHaveCount(1);
-  await expect(page.locator("#oaAdjustSection .oasechdr", { hasText: "SCORE ADJUSTMENTS" })).toBeVisible();
+  await expect(page.locator("#oaAdjustSection .oasechdr", { hasText: "SUB-GENRES" })).toBeVisible();
   await expect(page.locator(".oaopen .oasechdr, #oaAdjustSection .oasechdr", { hasText: "MOVIE MINIMUM SCORE" })).toHaveCount(0);
   await expect(page.locator(".oaopen .oaalertsrow .oasechdr", { hasText: "ALERTS" })).toBeVisible();   // CAS-2104
   await expect(page.locator(".oaopen .oachip")).toHaveCount(3);

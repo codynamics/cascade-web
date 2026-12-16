@@ -3717,9 +3717,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oaneverseg button.on{background:rgba(255,255,255,.12);color:#fff}
   .oaneverseg button.oanvnever.on{background:rgba(240,80,80,.18);color:#ff8a8a}
   /* CAS-2104: one card style for every genre row, open or closed — only the chevron flips. */
-  .oarow{background:rgba(124,92,255,.08);border:0;border-radius:12px;margin:0 0 8px;padding:0;box-shadow:inset 0 0 0 1px rgba(124,92,255,.45)}
-  .oarow .oarowwrap{border-radius:11px}
-  .oarow.oa-changed .oarowwrap{background:rgba(255,213,74,.11)}
+  .oarow{background:transparent;border:0;border-radius:0;margin:0;padding:0;box-shadow:none;border-top:1px solid rgba(255,255,255,.08)}
+  .oarow:first-child{border-top:0}
+  .oarow .oarowwrap{border-radius:0}
+  .oarow.oa-changed:not(.oa-open){background:rgba(232,196,90,.05)}
   .oarow.oa-open .oarowwrap{border-radius:11px 11px 0 0}
   .oarow .oarowhead{border-bottom:0}
   .oaheart{color:#ff8a3d;font-size:.9em}
@@ -3738,10 +3739,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oaalertsrow .oachip.on{border-color:color-mix(in srgb, var(--wc) 70%, transparent);background:color-mix(in srgb, var(--wc) 12%, transparent);color:color-mix(in srgb, var(--wc) 55%, #fff)}
   .oaalertsrow .oachip.on .oachipdot{opacity:1}
   /* CAS-2176: an open genre is two stacked boxes — the genre box and the Score adjustments box. */
-  .oarow.oa-open{background:none;box-shadow:none;border-radius:0}
-  .oarow.oa-open .oagbox{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:14px}
-  .oarow.oa-open .oagbox .oarowwrap{border-radius:13px 13px 0 0}
-  .oarow.oa-open .oaadjust{margin-top:10px;background:rgba(124,92,255,.06);border:1px solid rgba(124,92,255,.35);border-radius:14px;padding:11px}
+  /* CAS-2205: an open genre is ONE panel (header, lists, alerts, divider, sub-genres) inside Score adjustments. */
+  .oarow.oa-open{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.12);border-radius:12px;margin:6px 0}
+  .oarow.oa-open + .oarow, .oarow:first-child.oa-open{border-top-width:1px}
+  .oarow.oa-open .oaadjust{margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding:11px}
+  #scoreAdjustBox .oalist{margin-top:12px}
+  #scoreAdjustBox .oaunused{margin-top:12px}
   /* CAS-2183: the boxes have a 1px border, so inner padding is 11px there to put every left edge 12px in. */
   .oarow.oa-open .oagbox .oarowhead{padding-left:11px;padding-right:11px}
   .oarow.oa-open .oagbox .oaopen{padding-left:11px;padding-right:11px}
@@ -4810,14 +4813,13 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .kynext{margin:12px 0 4px;padding:12px 14px;border:1px solid #5b4fc7;border-radius:12px;background:#221d52;font-size:14px;line-height:1.4}.kynext .kygo{display:block;margin-top:8px}.kygo{background:none;border:0;padding:0;color:#a9a4ff;font:inherit;font-weight:700;cursor:pointer}
   .agstag{font-size:13px;font-weight:800;color:#c9b8ff;white-space:nowrap}
   .agshdr:has(.agstag){justify-content:flex-start;flex-wrap:wrap}
-  .sabtitle{font-size:15px;font-weight:800;color:#fff;margin:6px 0 6px}.sabbody{margin:0 0 10px;font-size:14px;line-height:1.45}.sabbody b{color:#fff}
+  .kyfirst{font-weight:700}.kyhdbtn + .kylvbar{margin-top:8px}.sabbody{margin:0 0 10px;font-size:14px;line-height:1.45}.sabbody b{color:#fff}
   .sabtags{display:flex;flex-wrap:wrap;gap:8px}.sabtag{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px}
   .sabtag.up{background:rgba(47,212,160,.16);color:#5fd69a;border:1px solid rgba(47,212,160,.5)}.sabtag.down{background:rgba(240,178,74,.14);color:#f0b24a;border:1px solid rgba(240,178,74,.5)}
   .kyfoot{margin:6px 0 0;font-size:12.5px;opacity:.65}
   /* CAS-2175: collapsible Taste top cards */
   .kyhdbtn{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
   .kyhdbtn[aria-expanded="true"] .oachev::before{transform:translateY(2px) rotate(-135deg)}
-  .kylevel{font-size:22px;font-weight:700;margin:8px 0 10px}
   .kyneed{margin:10px 0 0;font-size:14px;line-height:1.4}.kyneed b{color:#fff}
   .kytrainbtn{display:block;width:100%;margin:12px 0 4px;padding:12px;border:1px solid #5ed0be;border-radius:12px;background:rgba(94,208,190,.08);color:#5ed0be;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
   .sabsug{margin:10px 0 0;font-size:14px;font-weight:600;color:#f2d27a}
@@ -21855,7 +21857,7 @@ function oaRowHTML(c, style, verdictCount, changed){
       </div>
     </div>`;
   // CAS-2176: open = box 1 (header, lists, alerts) + box 2 (#oaAdjustSection).
-  const inner = open ? `<div class="oagbox">${head}${oaOpenBodyHTML(c, style)}</div>${oaAdjustSectionHTML(c, style)}` : head;
+  const inner = open ? `<div class="oagbox">${head}${oaOpenBodyHTML(c, style)}</div>${oaAdjustSectionHTML(c, style)}` : head;   // CAS-2205: one panel
   return `<div role="listitem" class="oarow${changed?" oa-changed":""}${open?" oa-open":""}" data-style="${escA(style)}">${inner}</div>`;
 }
 // CAS-2108: "How well Cascade knows you". Pure: films = [{genres}], ownGenres = Set of genres on in an own list,
@@ -21917,14 +21919,13 @@ function knowsYou(){
 }
 window.knowsYouOpenTrain=()=>{ if(typeof window.openTrainCascade==="function") window.openTrainCascade(); };
 // CAS-2147: the "Score adjustments" explainer box between the knows-you card and Cascade's suggestions.
-function scoreAdjustBoxHTML(){
+function scoreAdjustBoxHTML(listHTML){
   // CAS-2175: collapsed by default (memory only); the suggestions line shows in both states.
-  const sug=tasteRecs().length>0 ? `<p class="sabsug">✦ Cascade has suggestions — marked in gold below.</p>` : "";
+  const nG=tasteRecs().length, sug=nG>0 ? `<p class="sabsug">✦ Suggestions in ${nG} genre${nG===1?"":"s"} — marked in gold below.</p>` : "";
   const more=sabOpen ? `<p class="sabbody">With films, the devil is in the detail. You may love <b>Action with Thriller</b> but not <b>Action with Fantasy</b>.</p>
     <p class="sabbody">So Cascade studies the films you've rated genre by genre and sub-genre by sub-genre, and adjusts each film's score.</p>` : "";
   return `<div class="kycard" id="scoreAdjustBox"><button type="button" class="kyhdbtn" onclick="sabToggle()" aria-expanded="${sabOpen}"><span class="kyhd">Score adjustments</span><span class="oachev" aria-hidden="true"></span></button>
-    <div class="sabtitle">Personalised film ratings</div>
-    <p class="sabbody">Cascade moves film scores up or down to suit you, based on what you rate.</p>${more}${sug}</div>`;
+    <p class="sabbody">Cascade moves film scores up or down to suit you, based on what you rate.</p>${more}${sug}${listHTML||""}</div>`;
 }
 window.sabToggle=()=>{ sabOpen=!sabOpen; renderAgentsScreen(); };
 window.kyToggle=()=>{ kyOpen=!kyOpen; renderAgentsScreen(); };
@@ -21935,11 +21936,11 @@ function knowsYouCardHTML(){
   const nvTxt=!nv.length ? "" : ` ${nv.length===1 ? nv[0]+" is" : nv.slice(0,-1).join(", ")+" and "+nv[nv.length-1]+" are"} set to Never, so ${nv.length===1?"it doesn't":"they don't"} count.`;
   const low=k.genres.slice().sort((a,b)=>a.pct-b.pct).slice(0,3).map(x=>oneAgentShortName(x.genre));   // stable sort keeps the existing order on ties
   const lowTxt=low.length<2 ? low[0] : low.slice(0,-1).join(", ")+" and "+low[low.length-1];
-  const need=(k.overall<40 && low.length) ? `<p class="kyneed">Rate films in ${esc(lowTxt)} to reach <b>Knows you well</b>.</p>` : "";
+  const lvl=`<b class="kyfirst" style="color:${knowsYouLevelColor(k.overall)}">${esc(k.level)}.</b>`;
+  const need=`<p class="kyneed">${lvl}${(k.overall<40 && low.length) ? ` Rate films in ${esc(lowTxt)} to reach <b>Knows you well</b>.` : ""}</p>`;
   const more=kyOpen ? `<div class="kyrows">${bars}</div>${trainAvailable()?`<button type="button" class="kytrainbtn" onclick="knowsYouOpenTrain()">◎ Train Cascade ›</button>`:""}
     <p class="kyfoot">Based on the genres you watch.${esc(nvTxt)}</p>` : "";
   return `<div class="kycard" id="knowsYouCard"><button type="button" class="kyhdbtn" onclick="kyToggle()" aria-expanded="${kyOpen}"><span class="kyhd">How well Cascade knows you</span><span class="oachev" aria-hidden="true"></span></button>
-    <div class="kylevel" style="color:${knowsYouLevelColor(k.overall)}">${esc(k.level)}</div>
     ${knowsYouLevelBarHTML(k.overall, 10)}${need}${more}</div>`;
 }
 // CAS-2196: the one Cascade line under the list chips on Watch, replacing the knows-you strip and the Watch
@@ -21952,7 +21953,7 @@ function cascadeLineState(){
   const recs=tasteRecs();
   if(recs.length){
     const keys=[]; recs.forEach(r=>r.keys.forEach(k=>keys.push(k.key))); keys.sort();
-    return {state:"suggest", sig:"s:"+keys.join(","), left:keys.length+(keys.length===1?" suggestion":" suggestions"), action:"‹ Review in Taste"};
+    return {state:"suggest", sig:"s:"+keys.join(","), left:"Suggestions in "+recs.length+(recs.length===1?" genre":" genres"), action:"‹ Review in Taste"};
   }
   if(watchMoodSel!=="train" && trainAvailable()){
     const k=knowsYou();
@@ -22193,9 +22194,7 @@ function renderOneAgentScreen(c){
     <div class="agshdr"><h2 class="osh">${esc(title)}</h2><span class="agstag">Personalised film ratings</span></div>
     <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p></div>
     ${knowsYouCardHTML()}
-    ${scoreAdjustBoxHTML()}
-    <div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>
-    ${unusedHTML}`;
+    ${scoreAdjustBoxHTML(`<div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>${unusedHTML}`)}`;
 }
 window.oaToggleUnused=()=>{ oaUnusedOpen=!oaUnusedOpen; renderAgentsScreen(); };
 // CAS-1461: open/close morph. The open genre's .oastripfull animates from/to the closed row's own bar
@@ -22576,7 +22575,7 @@ function oaProposalLegendHTML(c, style){
   const rec = tasteRecs().find(r=>r.style===style);
   if(!rec) return "";
   const n = rec.keys.length;
-  return `<div class="oaprop"><span class="oasugtag">✦ ${n} suggestion${n===1?"":"s"} to review</span><button type="button" class="sk" onclick="tasteSkip('${escA(style)}')">Skip</button><button type="button" class="ap" onclick="tasteApply('${escA(style)}')">Apply</button></div>`;
+  return `<div class="oaprop"><span class="oasugtag">✦ ${n} to review</span><button type="button" class="sk" onclick="tasteSkip('${escA(style)}')">Skip</button><button type="button" class="ap" onclick="tasteApply('${escA(style)}')">Apply</button></div>`;
 }
 function oaAdjustSectionHTML(c, style){
   const name = oneAgentShortName(style);
@@ -22601,7 +22600,7 @@ function oaAdjustSectionHTML(c, style){
     ? `<button type="button" class="oacshowall" onclick="oaToggleShowAllAdj()">Show the others (${others.length})</button>` : "";
   // CAS-1349: wrapped in one #oaAdjustSection container (heading through rows) so the v2 guided tour can
   // spotlight the whole section as a single anchor, same as tutUnionRect does for a multi-element step.
-  return `<div class="oaadjust" id="oaAdjustSection"><div class="oaadjhdr"><div class="oasechdr">SCORE ADJUSTMENTS</div><button type="button" class="oahelpbtn" aria-label="What are score adjustments?" aria-expanded="${oaAdjHelpStyle===style}" onclick="oaToggleAdjHelp('${escA(style)}')">?</button></div>
+  return `<div class="oaadjust" id="oaAdjustSection"><div class="oaadjhdr"><div class="oasechdr">SUB-GENRES</div><button type="button" class="oahelpbtn" aria-label="What are score adjustments?" aria-expanded="${oaAdjHelpStyle===style}" onclick="oaToggleAdjHelp('${escA(style)}')">?</button></div>
     ${oaProposalLegendHTML(c, style)}
     ${oaAdjHelpStyle===style ? `<div class="oahelp" role="note"><p>Cascade adjusts ${esc(name)} film scores up or down depending on their sub-genre. As you rate more films, it reassesses each combination and suggests a new adjustment.</p><div class="hlg"><span><i class="cur" aria-hidden="true"></i>Your current adjustment</span><span><i class="sw" aria-hidden="true"></i>Cascade's suggestion</span></div><p>Apply takes all of Cascade's suggestions for ${esc(name)}. Skip keeps yours. Tap any step to set it yourself.</p></div>` : ""}
     <div class="oaclist">${shown.map(r=>oaComboRowHTML(c, style, r, pend[r.key])).join("")}</div>

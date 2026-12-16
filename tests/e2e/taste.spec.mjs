@@ -145,7 +145,7 @@ test("CAS-1551 taste: Apply moves scores; nothing moves before it (CAS-1479)", a
 
   await openTaste(page);
   await expect(page.locator(".tkrec")).toHaveCount(0);   // CAS-2175: no summary card, no Apply all
-  await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveText("✦ Cascade has suggestions — marked in gold below.");
+  await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveText("✦ Suggestions in 1 genre — marked in gold below.");
   // CAS-1609: the proposal is reviewed inside its genre: open the row, then Apply from the legend.
   await page.locator(`#oaList .oarow[data-style="${seed.main}"] .oarowleft`).click();
   await expect(page.locator(`#oaAdjustSection .oacstep.prop[data-key="${seed.key}"]`)).toHaveCount(1);

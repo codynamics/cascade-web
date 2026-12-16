@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-293 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+294 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -278,6 +278,11 @@
   - the ? beside SCORE ADJUSTMENTS opens and closes a helper panel; the intro paragraph and legend are gone
   - Cinema / Rent / Stream are compact pills with a coloured dot, coloured only when on; film chips are muted grey with a teal or orange dot
   - the genre name, LISTS, ALERTS and SCORE ADJUSTMENTS start at the same left edge (within 1px) at 390px with no horizontal overflow (CAS-2183)
+- [ ] **TASTE-CAS2205** Taste nested (CAS-2205): genres inside Score adjustments, one panel per opened genre, quieter knows-you card, genre counts everywhere _(browser, auto)_
+  - the Watch Cascade line and the Taste suggestions line both read 'Suggestions in N genres' and N matches the Taste nav badge
+  - no large level headline; the level name is bold at the start of the line under the knows-you bar
+  - the genre list sits inside the Score adjustments box and stays visible when it is collapsed
+  - an opened genre is one panel: header, lists, alerts, divider, then SUB-GENRES with '✦ N to review', Skip and Apply
 - [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, level on the Cascade line, no learned-something card (CAS-2196) _(browser, auto)_
   - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider
   - the Cascade line shows the level name and 'Train Cascade ›'; no % anywhere
