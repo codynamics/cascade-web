@@ -32,13 +32,14 @@ test("CAS-2146 AC1-2: Train chip is last, after divider and + List; teal/amber b
   expect(r.feed).toBe("rgba(232, 180, 90, 0.45)");
 });
 
-test("CAS-2146 AC3: Train banner below stage selector, no dismiss, no .listrole", async ({ page }) => {
+test("CAS-2146 AC3: Train banner below the chip row (stage selector hidden on Train since CAS-2194), no dismiss, no .listrole", async ({ page }) => {
   await seed(page);
   await page.evaluate(() => setWatchMood("train"));
   const b = page.locator("#trainBanner");
   await expect(b).toBeVisible();
   await expect(b.locator("button")).toHaveCount(0);
-  const below = await page.evaluate(() => document.querySelector("#trainBanner").getBoundingClientRect().top >= document.querySelector(".stgroups").getBoundingClientRect().bottom);
+  await expect(page.locator(".stgroups")).toHaveCount(0);
+  const below = await page.evaluate(() => document.querySelector("#trainBanner").getBoundingClientRect().top >= document.querySelector(".moodrow").getBoundingClientRect().bottom);
   expect(below).toBe(true);
   await expect(page.locator(".listrole")).toHaveCount(0);
 });
