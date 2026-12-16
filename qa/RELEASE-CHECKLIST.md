@@ -98,7 +98,7 @@
 - [ ] **FIRSTRUN-CAS2195** Film card: the Watched button is renamed Rate (CAS-2195) _(browser, auto)_
   - an unrated film card button reads Rate; once a verdict is set it reads the verdict (for example Enjoyed)
   - the Watched scope label and the Moving Watched tag are unchanged
-  - at 390px a closed card's Add to list button shows its whole label, with all three buttons the same height (CAS-2227)
+  - at 390px and 402px a closed card shows the whole label on all three buttons (Alert or Can Watch, Add to list, Rate), the same height, filling the row (CAS-2227, CAS-2233)
 - [ ] **WATCH-CAS2196** Watch: one Cascade line replaces the knows-you strip and learned-something card (CAS-2196) _(browser, auto)_
   - with suggestions waiting the line is gold, reads 'N suggestions' and '‹ Review in Taste' on every list including Releases; the action opens Taste
   - with none waiting and under Knows you well it is teal, shows the level name and 'Train Cascade ›'; tapping selects Train, where no teal line shows

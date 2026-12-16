@@ -5198,8 +5198,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card:not(.expanded) .cap.captog .capdate{display:none}   /* Lee, 1 Nov: service name over arrival date when collapsed */
   .card:not(.expanded) .cap.captog .capdiv{display:none}
   .card:not(.expanded) .actions .ctl.notify,.card:not(.expanded) .actions .ctl.watch{flex:1 1 0;min-width:0}
-  /* CAS-2227: "Add to list" is the longest unset label; at 390px an equal third clipped it ("Add to l..."). A wider share for this one column, same height. */
-  .card:not(.expanded) .actions .ctl.oamlist{flex:1.3 1 0;min-width:0}
+  /* CAS-2233: the 1.3 share squeezed "Can Watch". Share the row by what each label needs (content bases that still grow to fill it). */
+  .card:not(.expanded) .actions .ctl.notify,.card:not(.expanded) .actions .ctl.watch,
+  .card:not(.expanded) .actions .ctl.casc,.card:not(.expanded) .actions .ctl.oamlist{flex:1 1 auto;min-width:0}
+  .card:not(.expanded) .actions .ctl.notify,.card:not(.expanded) .actions .ctl.watch,.card:not(.expanded) .actions .ctl.casc{flex-shrink:0}
   .card:not(.expanded) .ctl .cmini .cfill{display:none}
   .card:not(.expanded) .ctl .cmini,.card:not(.expanded) .ctl.watch .cmini,
   .card:not(.expanded) .ctl.notify.wsrc-auto .cmini,.card:not(.expanded) .ctl.casc.csrc-auto .cmini{

@@ -140,7 +140,7 @@
   expect:
     - "an unrated film card button reads Rate; once a verdict is set it reads the verdict (for example Enjoyed)"
     - "the Watched scope label and the Moving Watched tag are unchanged"
-    - "at 390px a closed card's Add to list button shows its whole label, with all three buttons the same height (CAS-2227)"
+    - "at 390px and 402px a closed card shows the whole label on all three buttons (Alert or Can Watch, Add to list, Rate), the same height, filling the row (CAS-2227, CAS-2233)"
   refs:
     - tests/e2e/CAS-2195-rate-label.spec.mjs
     - tests/e2e/CAS-2227-list-label-fits.spec.mjs
