@@ -82,6 +82,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
+      # CAS-2206: the served site is built from index.html at this commit. If that file is not a fresh build of
+      # app_template.html the real-site results would describe the previous app, so stop here: no real-site run,
+      # no Pass recorded. Same comparison and message as qa.yml's build-check job.
+      - name: Fail if the build at this commit is stale
+        id: fresh
+        run: node tests/lint/build-fresh.mjs
       # CAS-2091: bounded and retried like the nightly's install. If it still fails, the real-site checks are
       # recorded Not run (infrastructure) and the job then fails with a clear message, not as a test failure.
       - name: Install the browser (bounded, retried)
@@ -100,7 +106,7 @@ jobs:
 
       - name: Real-user check on the deployed staging site
         id: smoke
-        if: steps.install.outcome == 'success'
+        if: steps.install.outcome == 'success' && steps.fresh.outcome == 'success'
         env:
           DEPLOYED_ENV: staging
           DEPLOYED_URL: https://cascade-web-3x1.pages.dev/
@@ -170,6 +176,11 @@ jobs:
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
           STATUS="${{ job.status }}"; EXTRA=""; REASON=""; REPORT="--report deployed-smoke-report.json"
+          # CAS-2206: the build at this commit is stale (index.html not rebuilt). Nothing real was tested of this
+          # commit's app, so no report is read and the job status (failure) scores Fail, never Pass.
+          if [ "${{ steps.fresh.outcome }}" = "failure" ]; then
+            REPORT=""; STATUS="failure"; echo "STALE BUILD: index.html is not a fresh build of app_template.html; no Pass recorded"
+          fi
           # browser install failed: nothing was tested, so the cases are Not run, not Fail
           if [ "${{ steps.install.outcome }}" = "failure" ]; then STATUS="skipped"; fi
           # CAS-2186: the email provider refused for its daily allowance. The cases did not run, so they are Blocked with that
