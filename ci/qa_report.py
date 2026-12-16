@@ -158,8 +158,9 @@ def load_logs(paths, missing=None):
     return tests
 
 
-def load_reports(paths, missing=None):
-    """-> all per-test entries; paths that could not be read are appended to `missing` as 'path (reason)'."""
+def load_reports(paths, missing=None, readable=None):
+    """-> all per-test entries; paths that could not be read are appended to `missing` as 'path (reason)'.
+    CAS-2232: the basename of every report that was read is appended to `readable`."""
     tests = []
     for p in paths:
         if not os.path.isfile(p):
@@ -169,9 +170,42 @@ def load_reports(paths, missing=None):
             continue
         try:
             tests.extend(parse_report(p))
+            if readable is not None:
+                readable.append(os.path.basename(p))
         except (OSError, ValueError, ET.ParseError, KeyError) as e:
             print(f"qa_report: could not read report {os.path.basename(p)} ({type(e).__name__}); using job outcomes")
     return tests
+
+
+def parse_expect(specs):
+    """CAS-2232: `--expect-report JOB:PREFIX[|PREFIX]=FILE[,FILE]` -> [(job, (prefixes), (files))]: the report files a job
+    should have written, and the ref prefixes of the cases those files score."""
+    out = []
+    for spec in specs or []:
+        head, _, files = spec.partition("=")
+        job, _, prefixes = head.partition(":")
+        out.append((job.strip(), tuple(x for x in prefixes.split("|") if x), tuple(f.strip() for f in files.split(",") if f.strip())))
+    return out
+
+
+def report_gaps(expects, readable, outcomes):
+    """CAS-2232: -> [(job, prefixes, [missing file names])] for expected reports that were not read. A job that was
+    skipped on purpose has no gap (its cases are already Not run at job level)."""
+    have = set(readable)
+    out = []
+    for job, prefixes, files in expects:
+        if (outcomes.get(job) or "").lower() == "skipped":
+            continue
+        lost = [f for f in files if f not in have]
+        if lost:
+            out.append((job, prefixes, lost))
+    return out
+
+
+def case_gaps(case, gaps):
+    """The gaps whose prefixes match one of the case's file refs."""
+    refs = [_norm(r.partition("::")[0]) for r in case.get("refs") or []]
+    return [g for g in gaps if any(r.startswith(pre) for r in refs for pre in g[1])]
 
 
 def case_tests(case, tests):
@@ -200,7 +234,7 @@ def unmapped_failures(cases, tests):
     return sorted({f for f, _t, st in tests if st == "fail" and not any(_ref_matches(r, f) for r in refs)})
 
 
-def case_outcome(case, jobs, outcomes, tests, why="", unmapped=()):
+def case_outcome(case, jobs, outcomes, tests, why="", unmapped=(), gaps=()):
     """-> (state, detail): per-test when the case's tests are in a report, else the job outcome (job-level)."""
     mine = case_tests(case, tests)
     # CAS-2185: a job that hit its time limit reports `cancelled`. Whatever per-test rows it left behind (a partial
@@ -211,6 +245,15 @@ def case_outcome(case, jobs, outcomes, tests, why="", unmapped=()):
         if bad:
             return "fail", ("failed: " + "; ".join(sorted(set(bad))))[:300]
         return "notrun", ("job " + ", ".join(f"{j}=cancelled" for j in timed_out) + ": timed out before it finished")[:300]
+    # CAS-2232: a report that should exist and does not means some of this case's tests never ran. Never Pass:
+    # Fail if one of the tests that did run failed, otherwise Not run, naming the missing part.
+    lost = case_gaps(case, gaps)
+    if lost:
+        bad = sorted({t for t, st in mine if st == "fail"})
+        if bad:
+            return "fail", ("failed: " + "; ".join(bad))[:300]
+        names = ", ".join(f for g in lost for f in g[2])
+        return "notrun", (f"missing report {names}: part of this case's tests did not run")[:300]
     if mine:
         # CAS-2184: the engine suite reports once per clock copy, so the same title can appear up to four times.
         # One test is one entry: Fail if it failed under any clock, counted once.
@@ -234,7 +277,7 @@ def case_outcome(case, jobs, outcomes, tests, why="", unmapped=()):
     return state, "job-level" + (f" ({reason})" if reason else "")
 
 
-def case_results(cases, profile, outcomes, tests=(), why=""):
+def case_results(cases, profile, outcomes, tests=(), why="", gaps=()):
     """-> [(case, state, detail)] for the written cases this workflow run covers."""
     out = []
     unmapped = unmapped_failures(cases, tests)
@@ -251,15 +294,15 @@ def case_results(cases, profile, outcomes, tests=(), why=""):
         # a case whose own tests appear in a report this run is covered even when `how` names no job for it
         if not jobs and not ("cases" not in profile and case_kind(c) == profile["kind"] and case_tests(c, tests)):
             continue
-        st, detail = case_outcome(c, jobs or [], outcomes, tests, why, unmapped)
+        st, detail = case_outcome(c, jobs or [], outcomes, tests, why, unmapped, gaps)
         out.append((c, st, detail))
     return out
 
 
-def rollup(cases, profile, outcomes, blocked=False, tests=()):
+def rollup(cases, profile, outcomes, blocked=False, tests=(), gaps=()):
     """-> {area_id: (result, detail, counts)} for the areas this workflow run covers."""
     per_area = {}
-    for c, st, _ in case_results(cases, profile, outcomes, tests):
+    for c, st, _ in case_results(cases, profile, outcomes, tests, gaps=gaps):
         for a in c.get("area") or []:
             per_area.setdefault(a, []).append((c["id"], st))
     out = {}
@@ -300,10 +343,10 @@ def run_url(env=os.environ):
     return None
 
 
-def make_rows(args, outcomes, cases, round_id, build, commit, url, tests=()):
+def make_rows(args, outcomes, cases, round_id, build, commit, url, tests=(), gaps=()):
     profile = PROFILES[args.workflow]
     rows = []
-    for area, (res, detail, counts) in sorted(rollup(cases, profile, outcomes, args.blocked, tests).items()):
+    for area, (res, detail, counts) in sorted(rollup(cases, profile, outcomes, args.blocked, tests, gaps).items()):
         rows.append({"round_id": round_id, "build": build, "commit": commit, "env": args.env or profile["env"],
                      "point": args.point or profile["point"], "kind": profile["kind"], "area_id": area,
                      "result": res, "source": f'{profile["source"]} {args.source_job}'.strip(),
@@ -311,14 +354,20 @@ def make_rows(args, outcomes, cases, round_id, build, commit, url, tests=()):
     return rows
 
 
-def make_case_rows(args, outcomes, cases, build, commit, url, tests=(), why=""):
+def make_case_rows(args, outcomes, cases, build, commit, url, tests=(), why="", gaps=()):
     """One qa_case_results row per written case this run covers (round_id is filled in when written)."""
     profile = PROFILES[args.workflow]
     res = {"pass": "Pass", "fail": "Fail", "notrun": "Blocked" if args.blocked else "Not run"}
     rows = [{"round_id": None, "build": build, "commit": commit, "env": args.env or profile["env"],
              "point": args.point or profile["point"], "kind": profile["kind"], "case_id": c["id"],
              "result": res[st], "detail": detail, "run_url": url}
-            for c, st, detail in case_results(cases, profile, outcomes, tests, why)]
+            for c, st, detail in case_results(cases, profile, outcomes, tests, why, gaps)]
+    # CAS-2232: a missing report is recorded once against its job, so the gap shows red even if no case name it
+    for job, _pre, lost in gaps:
+        rows.append({"round_id": None, "build": build, "commit": commit, "env": args.env or profile["env"],
+                     "point": args.point or profile["point"], "kind": profile["kind"], "case_id": f"JOB-{job}",
+                     "result": "Fail", "detail": (f"job {job}: report not written by: " + ", ".join(lost))[:300],
+                     "run_url": url})
     # CAS-2043: a failure in a spec no case refs is recorded once against its job, so it still shows red
     files = unmapped_failures(cases, tests)
     for j in sorted({j for c in cases for jl in (profile.get("how") or {}).values() for j in jl} & {k for k, v in outcomes.items() if v == "failure"}) if files else []:
@@ -507,6 +556,8 @@ def main(argv=None):
     ap.add_argument("--reason", default="", help="CAS-2186: why cases did not run (e.g. the email allowance was used up); shown in each case's detail")
     ap.add_argument("--infra-failed", action="append", default=[], metavar="JOB",
                     help="CAS-2181: this job's browser install failed, so no test ran; its job-level cases are Not run, not Fail")
+    ap.add_argument("--expect-report", action="append", default=[], metavar="JOB:PREFIX[|PREFIX]=FILE[,FILE]",
+                    help="CAS-2232: report files this job should have written (e.g. every e2e shard); any missing one makes its cases Not run and JOB-<job> Fail")
     ap.add_argument("--sync", action="store_true", help="also sync qa_areas and qa_cases from the repo (qa.yml on staging)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
@@ -517,13 +568,15 @@ def main(argv=None):
         build, commit = build_info()
         cases = load_cases()
         missing = []
-        tests = load_reports(args.report, missing)
+        readable = []
+        tests = load_reports(args.report, missing, readable)
+        gaps = report_gaps(parse_expect(args.expect_report), readable, outcomes)
         tests += load_logs(args.log, missing)
         why = ("no report file: " + ", ".join(missing))[:200] if missing else             ("no per-test report for this job" if not tests else "this case has no spec ref in this run's reports")
         if args.reason:
             why = (args.reason + "; " + why)[:200]
-        rows = make_rows(args, outcomes, cases, None, build, commit, run_url(), tests)
-        case_rows = make_case_rows(args, outcomes, cases, build, commit, run_url(), tests, why)
+        rows = make_rows(args, outcomes, cases, None, build, commit, run_url(), tests, gaps)
+        case_rows = make_case_rows(args, outcomes, cases, build, commit, run_url(), tests, why, gaps)
         if args.dry_run:
             print(json.dumps({"results": rows, "case_results": case_rows}, indent=1))
             return 0

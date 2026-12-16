@@ -371,3 +371,59 @@ class Cas2224EngineFileNames(unittest.TestCase):
             self.assertNotEqual(st, "pass")
         for _c, st, _d in qa_report.case_results(self.CASES, PROFILE, {"engine": "failure"}, []):
             self.assertNotEqual(st, "pass")
+
+
+class Cas2232MissingShard(unittest.TestCase):
+    """CAS-2232: a report that should exist and does not never leaves its cases recorded as Pass."""
+    CASES = [
+        {"id": "B-1", "how": "browser", "part": "A", "area": ["watch"], "refs": ["tests/e2e/a.spec.mjs"]},
+        {"id": "B-2", "how": "browser", "part": "A", "area": ["taste"], "refs": ["tests/e2e/b.spec.mjs"]},
+        {"id": "U-1", "how": "unit", "part": "A", "area": ["watch"], "refs": ["tests/js/a.test.mjs"]},
+    ]
+    PROF = qa_report.PROFILES["nightly-qa"]
+    EXPECT = qa_report.parse_expect(["e2e:tests/e2e/=e2e-1.json,e2e-2.json"])
+
+    def run_cases(self, tests, readable, outcomes=None):
+        outcomes = outcomes or {"e2e": "failure"}
+        gaps = qa_report.report_gaps(self.EXPECT, readable, outcomes)
+        got = {c["id"]: (st, d) for c, st, d in qa_report.case_results(self.CASES, self.PROF, outcomes, tests, gaps=gaps)}
+        return gaps, got
+
+    def test_all_shards_present_is_unchanged(self):
+        tests = [("tests/e2e/a.spec.mjs", "x", "pass"), ("tests/e2e/b.spec.mjs", "y", "pass")]
+        gaps, got = self.run_cases(tests, ["e2e-1.json", "e2e-2.json"], {"e2e": "success"})
+        self.assertEqual(gaps, [])
+        self.assertEqual({k: v[0] for k, v in got.items()}, {"B-1": "pass", "B-2": "pass"})
+
+    def test_one_shard_missing_is_never_pass(self):
+        tests = [("tests/e2e/a.spec.mjs", "x", "pass"), ("tests/e2e/b.spec.mjs", "y", "pass")]
+        gaps, got = self.run_cases(tests, ["e2e-1.json"])
+        self.assertEqual(gaps[0][2], ["e2e-2.json"])
+        for cid in ("B-1", "B-2"):
+            self.assertEqual(got[cid][0], "notrun")
+            self.assertIn("e2e-2.json", got[cid][1])
+
+    def test_missing_shard_plus_failing_test_fails(self):
+        tests = [("tests/e2e/a.spec.mjs", "x", "fail"), ("tests/e2e/b.spec.mjs", "y", "pass")]
+        _gaps, got = self.run_cases(tests, ["e2e-1.json"])
+        self.assertEqual(got["B-1"][0], "fail")
+        self.assertEqual(got["B-2"][0], "notrun")
+
+    def test_job_row_fails_and_names_the_missing_shard(self):
+        args = mock.Mock(workflow="nightly-qa", env=None, point=None, blocked=False)
+        gaps = qa_report.report_gaps(self.EXPECT, ["e2e-1.json"], {"e2e": "failure"})
+        rows = qa_report.make_case_rows(args, {"e2e": "failure"}, self.CASES, "b", "c", "u", [], "", gaps)
+        job = [r for r in rows if r["case_id"] == "JOB-e2e"]
+        self.assertEqual([r["result"] for r in job], ["Fail"])
+        self.assertIn("e2e-2.json", job[0]["detail"])
+
+    def test_unrelated_cases_and_skipped_jobs_are_untouched(self):
+        gaps, got = self.run_cases([], ["e2e-1.json"], {"e2e": "skipped"})
+        self.assertEqual(gaps, [])
+        self.assertEqual(qa_report.case_gaps(self.CASES[2], qa_report.report_gaps(self.EXPECT, [], {"e2e": "failure"})), [])
+
+    def test_workflows_pass_the_expected_shards(self):
+        for wf in ("qa.yml", "nightly-qa.yml"):
+            with open(os.path.join(ROOT, ".github", "workflows", wf), encoding="utf-8") as fh:
+                text = fh.read()
+            self.assertIn("e2e-1.json,e2e-2.json,e2e-3.json,e2e-4.json,e2e-5.json,e2e-6.json", text)
