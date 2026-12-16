@@ -254,6 +254,7 @@
   - it holds one batch of up to 40 unrated streaming films (at most 6 per genre, no box-office floor); every card shows '◎ Teaches Cascade: <Genre>' (CAS-2194)
   - rating a card removes it and Train Cascade stays the selected list (CAS-2159); the batch is replaced only on the next open after 10 ratings, 7 days, or none left (CAS-2194); it is not in 'Listed in', the list sheet or Taste; card buttons are unchanged
   - while a genre Train would use has a waiting suggestion, Train shows a dashed gold 'Cascade has learned from your ratings' card with 'Review in Taste' and no films (CAS-2194)
+  - 'Review in Taste' and the alert email's ?dl=taste link open the current Taste screen with the suggestions; after applying or skipping them and returning to Watch, Train shows its films without choosing another list; still-waiting suggestions keep it paused (CAS-2197)
 - [ ] **TASTE-CAS2143** Taste keeps your place (CAS-2143): opening a genre, Apply, Skip or a step tap does not move what you tapped _(browser, auto)_
   - with one genre open, scroll and tap another genre: the tapped genre's header stays where your finger was, the first genre closes and the new one opens
   - inside an open genre, Apply, Skip or a step tap leaves the sub-genre rows where they are and in the same order

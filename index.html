@@ -12636,6 +12636,7 @@ function applySignInLanding(){
 }
 window.setWatchMood = id => {
   const isTrain = id==="train" && oneAgentCriteria() && trainAvailable();   // CAS-2110: a system list, not stored
+  if(isTrain && id===watchMoodSel){ trainRecheckIfPaused(); return; }   // CAS-2197: tapping Train again clears a stale pause
   const mood=isTrain ? trainMood() : watchMoods.find(m=>m.id===id); if(!mood || id===watchMoodSel) return;
   watchMoodSel=id;
   if(isTrain) trainOpen();   // CAS-2194: the only place a batch is built or replaced
@@ -13113,7 +13114,7 @@ function applyDeepLink(){
   } else if(dest==="moving"){
     openMovingScreen();
   } else if(dest==="taste"){
-    window.openTasteScreen();   // CAS-1592: the alert email's "See Taste" link
+    window.openAgentsScreen();   // CAS-1592: the alert email's "See Taste" link; CAS-2197: the current Taste screen, not the retired #tasteScreen
   } else if(dest==="awards"){
     window.openAwardsListSheet();   // CAS-1756
   } else if(dest==="analysis"){
@@ -22119,7 +22120,15 @@ function trainBannerHTML(){
   const card=paused ? `<div class="trainpaused" id="trainPaused"><div class="tpt">✦ Cascade has learned from your ratings</div><div class="tpb">Review its suggestions in Taste, then it will pick more films to rate.</div><button type="button" class="tpbtn" onclick="trainReviewInTaste()">‹ Review in Taste</button></div>` : "";
   return `<div class="trainbanner" id="trainBanner"><div class="tbic" aria-hidden="true">◎</div><div><div class="tbt">${esc(trainBannerTitleShown)}${counter}</div>${bodyTxt?`<div class="tbb">${esc(bodyTxt)}</div>`:""}</div></div>${card}`;
 }
-window.trainReviewInTaste=()=>{ if(typeof window.openTasteScreen==="function") window.openTasteScreen(); };
+// CAS-2197: the current Taste screen is #agentsScreen (openAgentsScreen); openTasteScreen is the retired one.
+window.trainReviewInTaste=()=>{ window.openAgentsScreen(); };
+// CAS-2197: when Watch is shown again with Train selected and paused, decide again. Only ever acts while paused,
+// so a batch on screen is never replaced.
+function trainRecheckIfPaused(){
+  if(watchMoodSel!=="train" || !trainPaused) return;
+  trainOpen();
+  if(!trainPaused){ _trainCache=null; watchSkipRecomputeOnce=true; render(); scrollWatchListingToTop(); }
+}
 window.openTrainCascade=()=>{
   if(!oneAgentCriteria() || !trainAvailable()) return;
   closeAllScreenLayers();
@@ -25260,6 +25269,7 @@ window.openAgentsScreen=()=>{
 window.closeAgentsScreen=()=>{
   oaScreenUnused=null;   // CAS-2088
   oaScreenOrder=null;    // Lee, 2026-11-22: rows re-sort on the next visit, never mid-visit
+  if(typeof trainRecheckIfPaused==="function") trainRecheckIfPaused();   // CAS-2197
   if(oaListingDirty){ oaListingDirty=false; watchSettledNavKey=null; if(typeof render==="function") render(); }
   $("agentsScreen").classList.remove("open"); lockBodyScroll(false);
   $("agentsBtn").classList.remove("active"); $("agentsBtn").setAttribute("aria-pressed","false");

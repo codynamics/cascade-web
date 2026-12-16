@@ -1,1 +1,1 @@
-window.BUILD_INFO = {"version": "1.0.0", "major": 1, "minor": 0, "patch": 0, "build": 4710, "commit": "2f23ab2", "builtAt": "2026-12-16T04:16:23Z", "providers": {"TMDB": "unconfigured", "Watchmode": "unconfigured"}};
+window.BUILD_INFO = {"version": "1.0.0", "major": 1, "minor": 0, "patch": 0, "build": 4711, "commit": "6f0b1cd", "builtAt": "2026-12-16T04:32:41Z", "providers": {"TMDB": "unconfigured", "Watchmode": "unconfigured"}};
