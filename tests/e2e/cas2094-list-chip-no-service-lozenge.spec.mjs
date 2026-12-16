@@ -9,9 +9,10 @@ test("a list filtered to Netflix has a chip with the list name only and no .oams
   await toListing(page);
   await page.evaluate(() => {
     if(!watchMoods.some(m => m && m.v2)) watchMoods = oamMoodDefaultsNow();
-    const mood = watchMoods.find(m => m && m.v2);
-    mood.name = "Netflix";
-    mood.svc = "Netflix";
+    // CAS-2192: the only built-in list is the Cinema releases feed (chip text "Releases", no edit icon, CAS-2107/2174),
+    // so add an ordinary list rather than renaming it.
+    const mood = {...oamMoodDefaultFields(), id: "cas2192netflix", name: "Netflix", svc: "Netflix"};
+    watchMoods.push(mood);
     watchMoodSel = mood.id;
     render();
   });
