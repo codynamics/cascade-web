@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-297 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+298 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -68,6 +68,8 @@
 - [ ] **FIND-006** Database search has a clear x inside the field that empties it and keeps the keyboard up _(browser, auto)_
   - the x shows only while the field has text, sits inside the field's right end, tap target 44pt
   - tapping it empties the field, clears the results and the saved search, hides the x and leaves the field focused
+- [ ] **FIND-007** Database search hint and comma tip fit at 390px and desktop _(browser, auto)_
+  - the search box hint is not wider than the input's content box, and the comma tip shows under the box before typing without overlapping the service chips
 - [ ] **FIRSTRUN-001** First-run flow never leaves a painted step hidden behind the app _(browser, auto)_
   - ?oneagent=setup opens #oafScreen and every step stays visible and tappable
   - handing control back mid-flow keeps the open class on #oafScreen

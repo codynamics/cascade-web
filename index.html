@@ -3010,6 +3010,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      with the Search button), so it never sat inside the field. .findfield is the positioned box around the
      input alone; the × is its right end, tap target 24px + 10px each side = 44, text padded clear of it. */
   .findfield{position:relative;flex:1 1 auto;min-width:0}
+  /* CAS-2234: the comma tip lives under the box, not in the placeholder (which was cut off at 390px). */
+  .findtip{margin:4px 12px 0;font-size:12px;color:var(--dim)}
   .watchsearchwrap .findfield .search{padding-right:44px}
   /* CAS-1964: the button box itself is 44x44 (getBoundingClientRect, not a pseudo-element overhang); the
      visible 24px circle is drawn by ::before so the glyph looks exactly as before (centre 22px from the edge). */
@@ -25649,7 +25651,7 @@ function renderFindScreen(){
       <div class="findfield">
         <input id="findSearchInput" class="search" type="text" inputmode="search" autocomplete="off"
                enterkeyhint="search"
-               placeholder="Search titles, actors, directors — commas to combine" aria-label="Search titles, actors, directors — commas to combine"
+               placeholder="Title, actor, director" aria-label="Search titles, actors, directors — commas to combine"
                oninput="onFindSearchInput(this.value)" onkeydown="onFindSearchKeydown(event)">
         <button class="searchclear" id="findSearchClear" aria-label="Clear search" type="button" hidden
                 onmousedown="event.preventDefault()"
@@ -25657,6 +25659,7 @@ function renderFindScreen(){
       </div>
       <button class="ca-btn" id="findSearchBtn" type="button" onclick="runFindSearch()">Search</button>
     </div>
+    <div class="findtip" id="findSearchTip">Use commas to combine, like Nolan, Bale</div>
     ${findSvcFiltHTML()}
     <div class="flabel" id="findCount"></div>
     <div id="findListWrap"></div>`;

@@ -66,3 +66,14 @@
   refs:
     - tests/e2e/CAS-1962.spec.mjs
     - "#findSearchClear"
+- id: FIND-007
+  part: A
+  title: Database search hint and comma tip fit at 390px and desktop
+  how: browser
+  area:
+    - database
+  expect:
+    - "the search box hint is not wider than the input's content box, and the comma tip shows under the box before typing without overlapping the service chips"
+  refs:
+    - tests/e2e/CAS-2234.spec.mjs
+    - "#findSearchTip"
