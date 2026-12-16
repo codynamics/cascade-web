@@ -69,7 +69,7 @@ for(const key of TOUR_KEYS){
       "#oamSvcSec",   // the Lists tour's "STREAMING ON" section only renders when the account has services (prefs.sub)
       "#findSvcFilt"]);   // the Database tour's service filter (findSvcFiltHTML) is empty when prefs.sub is empty
     const total = await page.evaluate(() => tutSteps.length);
-    const expected = await page.evaluate(([k, signedIn]) => TOURS[k].steps.filter(s => !s.needsAccount || signedIn).length,
+    const expected = await page.evaluate(([k, signedIn]) => TOURS[k].steps.filter(s => (!s.needsAccount || signedIn) && (!s.needsServices || prefs.sub.size > 0)).length,   // CAS-2172/2193: needsServices steps are dropped up front when no service is picked
       [key, key === "invite"]);
     expect(total, `${key}: tutSteps is the whole script for this account`).toBe(expected);
     expect(total).toBeGreaterThan(0);
