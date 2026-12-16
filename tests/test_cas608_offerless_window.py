@@ -142,6 +142,17 @@ class RevalidateStaleUpcomingCorrectsAlreadyPublishedCandidates(unittest.TestCas
         self.assertEqual(candidates["5"]["status"], ["in_cinema"])
         self.assertEqual(candidates["6"]["status"], ["in_cinema"])
 
+    def test_cas2229_a_future_dated_offerless_in_cinema_is_reread(self):
+        future = (self.today + datetime.timedelta(days=40)).isoformat()
+        base = {"year": "2026", "cinema_date": future, "offers": [], "status": ["in_cinema"],
+                "availability_confidence": "estimated"}
+        candidates = {"7": dict(base, tmdb_id=7, title="Future Opening"),
+                      "8": dict(base, tmdb_id=8, title="Sighted", on_screen=True)}
+        fixed = pp.revalidate_stale_upcoming(candidates, self.today)
+        self.assertEqual(fixed, 1)
+        self.assertEqual(candidates["7"]["status"], ["upcoming"])
+        self.assertEqual(candidates["8"]["status"], ["in_cinema"])
+
     def test_a_non_upcoming_candidate_is_never_touched(self):
         candidates = {"3": {"tmdb_id": 3, "title": "Already Released", "year": "2017",
                             "status": ["released"]}}

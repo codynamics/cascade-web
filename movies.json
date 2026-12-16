@@ -231475,13 +231475,12 @@
       "poll_tier": "active",
       "offers": [],
       "status": [
-        "in_cinema"
+        "upcoming"
       ],
       "availability_confidence": "estimated",
-      "availability_source": "tmdb_providers",
+      "availability_source": "tmdb_date",
       "window_dates": {
-        "upcoming": "2026-09-11",
-        "in_cinema": "2026-12-16"
+        "upcoming": "2026-09-11"
       },
       "wm_user_rating": 6.1,
       "wm_critic_score": null,
