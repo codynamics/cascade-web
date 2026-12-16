@@ -27,7 +27,10 @@ export default defineConfig({
   // CAS-2141: 25 minutes was shorter than the suite itself — run 49263787716 passed 119 tests with nothing hung and
   // was cut at 25.0m with 6 tests (tutorial geometry TUT-GEO/005/006 among them) never started. 33 minutes lets the
   // whole suite finish; qa.yml's step kill is now 36 minutes so this still fires first.
-  globalTimeout: process.env.CI ? 33 * 60_000 : 0,
+  // CAS-2209: run 49759674229 passed 141 tests in 33.0m and was cut by this limit while the invite tour (the last
+  // tutorial-geometry test) was mid-run — a suite that grew past the budget, not a geometry fault. 50 minutes; the
+  // qa.yml step kill is 55 so this still fires first. No test removed, skipped or loosened.
+  globalTimeout: process.env.CI ? 50 * 60_000 : 0,
   expect: { timeout: 15_000 },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

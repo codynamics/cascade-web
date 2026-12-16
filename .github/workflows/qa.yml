@@ -422,7 +422,7 @@ jobs:
       - name: End to end (smoke gate, signed in)
         id: e2e_run
         continue-on-error: true
-        timeout-minutes: 36
+        timeout-minutes: 55
         # CAS-1110: tells scripts/lib/local-supabase.mjs's withLocalSupabase() to leave the stack it starts
         # running for the integrity step below, instead of stopping it — the runner is destroyed right
         # after this job ends either way, so nothing is left running beyond this job's own lifetime.
