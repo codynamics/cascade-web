@@ -19,7 +19,7 @@ Fails soft per ticket (logs and continues) so one odd ticket can't fail the whol
 non-zero if nothing could be processed at all.
 """
 import os, sys
-from jira_common import api, shipped_keys, transition_by_name
+from jira_common import api, shipped_keys, skip_done, transition_by_name
 
 RANGE_FROM = os.environ["RANGE_FROM"]
 RANGE_TO = os.environ.get("RANGE_TO", "HEAD")
@@ -54,6 +54,10 @@ def main():
     keys = shipped_keys(RANGE_FROM, RANGE_TO)
     if not keys:
         print("No CAS-NN keys in the pushed range; nothing to mark failed.")
+        return
+    keys = skip_done(keys)
+    if not keys:
+        print("Every ticket in the range is already Done; nothing to mark failed.")
         return
     print(f"Reporting failure + requeuing {len(keys)} ticket(s): {', '.join(keys)}")
     ok = sum(report(k) for k in keys)

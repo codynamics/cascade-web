@@ -32,15 +32,46 @@ def api(method, path, body=None):
         return e.code, e.read().decode(errors="replace")
 
 
+# CAS-2236: only the key(s) a commit is FOR count — the run of keys at the very start of the
+# first line (before the first colon; one commit may list several, e.g. "CAS-1, CAS-2: ...").
+# A key mentioned later ("CAS-2225: ... CAS-1945 pointer dropped") is a reference, not work.
+_LEAD_KEYS = re.compile(r"^\s*(CAS-\d+(?:\s*(?:,|&|/|\+|and)\s*CAS-\d+)*)\b")
+
+
+def commit_keys(subject):
+    """CAS-NN keys a commit subject is for (leading keys only)."""
+    m = _LEAD_KEYS.match(subject)
+    return re.findall(r"CAS-\d+", m.group(1)) if m else []
+
+
 def shipped_keys(range_from, range_to="HEAD"):
-    """CAS-NN keys touched by commits in range_from..range_to."""
+    """CAS-NN keys the commits in range_from..range_to are for (see commit_keys)."""
     if range_from in ("", ZERO_SHA):
         out = subprocess.check_output(["git", "log", "--format=%s", "-1", range_to], text=True)
     else:
         out = subprocess.check_output(
             ["git", "log", "--format=%s", f"{range_from}..{range_to}"], text=True)
-    return sorted(set(re.findall(r"\bCAS-\d+\b", out)),
-                  key=lambda k: int(k.split("-")[1]))
+    keys = {k for line in out.splitlines() for k in commit_keys(line)}
+    return sorted(keys, key=lambda k: int(k.split("-")[1]))
+
+
+def is_done(key):
+    """True if the ticket is already Done (CAS-2236: such tickets are never moved backwards)."""
+    st, body = api("GET", f"/rest/api/3/issue/{key}?fields=status")
+    if st != 200 or not isinstance(body, dict):
+        return False
+    return body["fields"]["status"]["name"].lower() == "done"
+
+
+def skip_done(keys):
+    """Drop tickets already Done, logging each; returns the keys still to process."""
+    keep = []
+    for k in keys:
+        if is_done(k):
+            print(f"  {k}: already Done; left alone")
+        else:
+            keep.append(k)
+    return keep
 
 
 def transition_by_name(key, status_name):

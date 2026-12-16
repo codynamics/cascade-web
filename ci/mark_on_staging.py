@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ci/mark_on_staging.py — called by qa.yml once all 5 QA jobs pass on staging.
 
-For every CAS-NN key in the commits that just pushed (RANGE_FROM..RANGE_TO), transition the
+For every CAS-NN key the commits are for (leading keys only, CAS-2236; Done tickets are skipped) that just pushed (RANGE_FROM..RANGE_TO), transition the
 ticket to On Staging. No label here — ci/close_shipped.py (promote.yml, on main) owns the
 v<VERSION> label once the release actually ships to main.
 
@@ -10,7 +10,7 @@ Fails soft per ticket (logs and continues) so one odd ticket can't fail a green 
 but exits non-zero if nothing could be processed at all.
 """
 import json, os, sys, urllib.request
-from jira_common import shipped_keys, transition_by_name
+from jira_common import shipped_keys, skip_done, transition_by_name
 
 # CAS-1562: a push whose own qa run was cancelled/failed is never marked by github.event.before..sha
 # of a later green run. So the range starts at the head of the most recent EARLIER qa run on staging
@@ -56,6 +56,10 @@ def main():
     keys = shipped_keys(range_from, range_to)
     if not keys:
         print("No CAS-NN keys in the pushed range; nothing to mark On Staging.")
+        return
+    keys = skip_done(keys)
+    if not keys:
+        print("Every ticket in the range is already Done; nothing to mark On Staging.")
         return
     print(f"Marking {len(keys)} ticket(s) On Staging: {', '.join(keys)}")
     ok = sum(transition_by_name(k, "On Staging") for k in keys)
