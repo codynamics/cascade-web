@@ -21,7 +21,7 @@ test("CAS-2214: every card step of the Introduction recovers its ring after the 
       await expect.poll(() => page.evaluate(() => tutBeatBusy), { timeout: 10000 }).toBe(false);
       await page.waitForTimeout(500);
       const swapped = await page.evaluate(() => {
-        const old = tourCardEl; render();
+        const old = tourCardEl; watchSettledNavKey = null; render();   // a settled list is only patched in place; clearing the nav key forces the full rebuild that replaces the cards
         return { oldGone: !!old && !old.isConnected };
       });
       expect(swapped.oldGone, "render() replaced the tour film card (step " + i + ")").toBe(true);
