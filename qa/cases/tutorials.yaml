@@ -73,9 +73,11 @@
   expect:
     - ring on the target, arrow tip on the target, bubble on screen and clear of it, nothing moves 500 ms after the bubble shows, no step skipped. Any ticket that adds, removes or changes a tour step updates tests/e2e/tutorial-geometry.spec.mjs in the same commit
     - "CAS-2212: a member with 13+ genre rows still gets the score-suggestions step ringing only the box heading and intro (#scoreAdjustTop), target, ring and bubble inside the screen, bubble clear of the header tabs, with and without suggestions"
+    - "CAS-2214: re-rendering the Watch list while any card step of the Introduction is showing puts the ring back on the new card's target within 500 ms (never a 0x0 ring or a bubble in the corner); a target that is really gone centres the bubble"
   refs:
     - tests/e2e/tutorial-geometry.spec.mjs
     - tests/e2e/CAS-2212-score-step-many-genres.spec.mjs
+    - tests/e2e/CAS-2214-tour-card-rerender.spec.mjs
     - tutorialReposition()
 - id: TUT-005
   part: A

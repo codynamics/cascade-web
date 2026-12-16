@@ -28438,6 +28438,7 @@ function tutOpen(){
   window.addEventListener("resize", tutorialReposition);
   window.addEventListener("scroll", tutorialReposition, true);
   tutBindLateSettle(true);
+  tutWatchRerender(true);
   $("tutScrim").classList.add("open");
   if(!tutorialAdvance(1)) endTutorial(false);
 }
@@ -28679,10 +28680,40 @@ function tutUnionRect(els){
 // ripple, and the card, which docks below the target if it fits there, else above, else on whichever side
 // has more room — and points at the target's centre with its arrow. All read-back geometry is visual
 // (post-zoom) px; every write is divided by z (CAS-1152).
+// CAS-2214: a re-render of the Watch list replaces the film card (and the buttons inside it) with new nodes; the
+// kept tutCurrent.els / tourCardEl then measure 0x0 and the ring and bubble fall to the top-left corner. Every
+// measurement first checks the kept nodes are still in the document; if not, the step is resolved again (the
+// tour card by its id), and if its target is really gone the bubble is centred (no els), never cornered.
+function tutDetached(){
+  if(!tutCurrent) return false;
+  return tutCurrent.els.some(e=>!e.isConnected) || (tutCurrent.trail||[]).some(e=>!e.isConnected)
+    || (tutCurrent.lit||[]).some(e=>!e.isConnected) || (!!tourCardEl && !tourCardEl.isConnected);
+}
+function tutReResolve(step){
+  if(tourCardEl && !tourCardEl.isConnected && tourCardId!=null){
+    const el=document.getElementById("card-"+tourCardId);
+    if(el) tourCardEl=el;
+  }
+  const r=tutResolveStep(step);
+  tutCurrent = r || {els:[], trail:[], lit:[]};
+}
+let tutGroupsObs=null;
+function tutWatchRerender(on){
+  if(tutGroupsObs){ tutGroupsObs.disconnect(); tutGroupsObs=null; }
+  const g=$("groups");
+  if(!on || !g || typeof MutationObserver==="undefined") return;
+  let pending=false;
+  tutGroupsObs=new MutationObserver(()=>{
+    if(pending) return; pending=true;
+    requestAnimationFrame(()=>{ pending=false; if(tutDetached()) tutorialReposition(); });
+  });
+  tutGroupsObs.observe(g, {childList:true, subtree:true});
+}
 function tutorialReposition(){
   const scrim=$("tutScrim");
   if(!scrim || !scrim.classList.contains("open")) return;
   const step=tutSteps[tutIdx]||{};
+  if(tutDetached()) tutReResolve(step);
   const hole=$("tutHole"), card=$("tutCard"), arrow=$("tutArrow"), vw=innerWidth, vh=innerHeight;
   // Lee, 16 Nov: several targets side by side (the four nav chips) get a hairline pad, so their rings don't overlap.
   const pad = tutCurrent && tutCurrent.els && tutCurrent.els.length>1 ? 1 : 6;
@@ -28801,6 +28832,7 @@ function endTutorial(markSeen){
   window.removeEventListener("resize", tutorialReposition);
   window.removeEventListener("scroll", tutorialReposition, true);
   tutBindLateSettle(false);
+  tutWatchRerender(false);
   // CAS-1317 rule 5: "everything it opened is put back on exit" — run every step's own after(), not just
   // the current one. Forward progress often leaves an earlier step's before() already undone by a later
   // step's own before() (step 10 collapsing what step 8 expanded, each screen-open step closing the last),
