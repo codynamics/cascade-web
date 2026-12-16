@@ -542,7 +542,10 @@ jobs:
   # other jobs (not in parallel with them) and only on green, via `needs:`.
   mark-on-staging:
     needs: [build-check, engine, data, monitor, lint, scheduler, integrity]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    # CAS-2185: only when every needed job is `success`. A job that hit its time limit has result `cancelled`
+    # (not `failure`) and a skipped job says nothing, so neither may mark a ticket On Staging. !cancelled() keeps
+    # a run replaced by a newer push out (CAS-1562).
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
     # CAS-1562: reads earlier qa runs through the API to find the last green head.
     permissions:
       contents: read
@@ -601,7 +604,9 @@ jobs:
   # first failing line (see the "Capture failure detail" steps above) if it failed.
   on-failure:
     needs: [build-check, engine, data, monitor, lint, scheduler, integrity]
-    if: failure()
+    # CAS-2185: a job that timed out has result `cancelled`, and failure() ignores it. !cancelled() is false only
+    # when the whole run was replaced by a newer push (no requeue then, CAS-1562); a timeout leaves it true.
+    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     # download-artifact's `pattern` option lists this run's artifacts via the Actions API, which
     # needs actions:read — the top-level `permissions:` block above restricts every other scope to
     # none, so this job (only) needs its own grant.
@@ -640,7 +645,11 @@ jobs:
           DETAIL=""
           for pair in "build-check:$BUILD_CHECK" "engine:$ENGINE" "data:$DATA" "monitor:$MONITOR" "lint:$LINT" "scheduler:$SCHEDULER" "integrity:$INTEGRITY"; do
             name="${pair%%:*}"; result="${pair##*:}"
-            if [ "$result" = "failure" ]; then
+            if [ "$result" = "cancelled" ]; then
+              # CAS-2185: the run itself was not cancelled (on-failure's `if` guarantees it), so this job hit its time limit
+              FAILED="${FAILED:+$FAILED, }$name (timed out)"
+              [ -z "$DETAIL" ] && DETAIL="job $name timed out before it finished (its time limit was reached)"
+            elif [ "$result" = "failure" ]; then
               FAILED="${FAILED:+$FAILED, }$name"
               # CAS-1110: the integrity job now also runs the e2e smoke suite (qa.yml's merged job), so its
               # failure detail may be qa-failures/e2e.txt, qa-failures/integrity.txt or both — prefer e2e's
@@ -675,7 +684,8 @@ jobs:
   # (which requeues the Jira ticket) — needs every other job so it fires whichever one broke.
   alert:
     needs: [build-check, engine, data, monitor, lint, scheduler, integrity, mark-on-staging, dispatch-promote, on-failure]
-    if: failure()
+    # CAS-2185: counts a timed-out job (result `cancelled`) as red; a run replaced by a newer push still does not alert
+    if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     permissions:
       contents: read
       actions: read

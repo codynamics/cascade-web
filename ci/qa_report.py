@@ -203,6 +203,14 @@ def unmapped_failures(cases, tests):
 def case_outcome(case, jobs, outcomes, tests, why="", unmapped=()):
     """-> (state, detail): per-test when the case's tests are in a report, else the job outcome (job-level)."""
     mine = case_tests(case, tests)
+    # CAS-2185: a job that hit its time limit reports `cancelled`. Whatever per-test rows it left behind (a partial
+    # report from the clock copies that did finish), its cases are never Pass: Not run, saying the job timed out.
+    timed_out = [j for j in jobs if (outcomes.get(j) or "").lower() == "cancelled"]
+    if timed_out:
+        bad = [t for t, st in mine if st == "fail"]
+        if bad:
+            return "fail", ("failed: " + "; ".join(sorted(set(bad))))[:300]
+        return "notrun", ("job " + ", ".join(f"{j}=cancelled" for j in timed_out) + ": timed out before it finished")[:300]
     if mine:
         # CAS-2184: the engine suite reports once per clock copy, so the same title can appear up to four times.
         # One test is one entry: Fail if it failed under any clock, counted once.

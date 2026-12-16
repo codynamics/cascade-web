@@ -75,6 +75,8 @@ def find_failure(repo: str, run_id: str, token: str):
     try:
         data = _api_get(f"{GITHUB_API}/repos/{repo}/actions/runs/{run_id}/jobs?per_page=100", token)
         failed = next((j for j in data.get("jobs", []) if j.get("conclusion") == "failure"), None)
+        if not failed:  # CAS-2185: a job that hit its time limit is reported cancelled
+            failed = next((j for j in data.get("jobs", []) if j.get("conclusion") == "cancelled"), None)
         if failed:
             failed_job = failed.get("name", "")
             step = next((s for s in (failed.get("steps") or []) if s.get("conclusion") == "failure"), None)
@@ -127,7 +129,9 @@ def streak_decision(prior_runs: list, current_started, consecutive_failures: int
     streak = []  # red prior runs, newest first
     for run in prior_runs:
         conclusion = run.get("conclusion")
-        if conclusion in RED_CONCLUSIONS:
+        # CAS-2185: a run whose only fault was a job hitting its time limit concludes "cancelled" too; the caller
+        # marks it timed_out. A run replaced by a newer push is not marked, so it is still stepped over.
+        if conclusion in RED_CONCLUSIONS or (conclusion == "cancelled" and run.get("timed_out")):
             streak.append(run)
         elif conclusion == "success":
             break
@@ -144,6 +148,18 @@ def streak_decision(prior_runs: list, current_started, consecutive_failures: int
                 f"suppressed: already alerted for this red streak ({count} consecutive failure(s), "
                 f"first at {first_at.isoformat()}); waiting for a green run to reset it")
     return True, count, first_at, "threshold met"
+
+
+def run_timed_out(repo: str, run_id, token: str) -> bool:
+    """CAS-2185: True when a "cancelled" run was cancelled by a job's time limit, not by a newer push. A timeout
+    leaves the run itself uncancelled, so qa.yml's on-failure job still runs (success/failure); a replaced run
+    has it skipped or cancelled. Fails closed (False = stepped over, as before) if the jobs can't be read."""
+    try:
+        data = _api_get(f"{GITHUB_API}/repos/{repo}/actions/runs/{run_id}/jobs?per_page=100", token)
+    except (urllib.error.URLError, urllib.error.HTTPError, ValueError):
+        return False
+    return any((j.get("name") or "").startswith("on-failure") and j.get("conclusion") in ("success", "failure")
+               for j in data.get("jobs", []))
 
 
 def fetch_streak(repo: str, run_id: str, token: str, consecutive_failures: int, min_red_hours: float):
@@ -164,6 +180,11 @@ def fetch_streak(repo: str, run_id: str, token: str, consecutive_failures: int, 
                  if str(r.get("id")) != str(run_id) and r.get("created_at")
                  and _parse_ts(r["created_at"]) < started]
         prior.sort(key=lambda r: r["created_at"], reverse=True)
+        for r in prior:  # CAS-2185: only the runs before the first green one can matter to the streak
+            if r.get("conclusion") == "success":
+                break
+            if r.get("conclusion") == "cancelled":
+                r["timed_out"] = run_timed_out(repo, r.get("id"), token)
         send, count, first_at, reason = streak_decision(prior, started, consecutive_failures, min_red_hours)
         return send, count, first_at.isoformat(), reason
     except (urllib.error.URLError, urllib.error.HTTPError, KeyError, ValueError) as err:
