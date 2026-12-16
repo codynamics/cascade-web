@@ -28191,7 +28191,7 @@ const TOURS = {
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, get sel(){ return tasteRowSel(); }, trail:["#agentsBtn"]},
     // CAS-2060: step 3 opens that row on screen after a beat (run), replacing the old "Tap a genre to open it" step.
-    {html:TUT_P("Open a main genre to see which of your lists it's in, the alerts you've switched on for it, and the score adjustments for its sub-genres."), ringPad:6,
+    {html:TUT_P("Open a main genre to see which of your lists it's in, the alerts you've switched on for it, and the score adjustments for its sub-genres."), ringPad:4.5,
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); if(oaReducedMotion()) tasteTourOpenNow(); },
       run(){ tasteOpenBeat(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },

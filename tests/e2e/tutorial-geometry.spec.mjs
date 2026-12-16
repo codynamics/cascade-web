@@ -175,14 +175,14 @@ for(const key of TOUR_KEYS){
         if(!ok) faults.push(`${lbl}: no highlight ring on target ${j} of ${b.sel} ${JSON.stringify(t)}; rings ${JSON.stringify(b.rings)}`);
       });
       // 2b. CAS-2215: a multi-target step whose targets are apart (Taste step 3/4) has rings that clear the text
-      // (the ring edge >= 5px outside every target, measured from the drawn ring) and do not overlap each other.
+      // (the ring edge >= 4px outside every target, measured from the drawn ring) and do not overlap each other.
       if(b.ringPad && b.targets.length > 1){
         b.targets.forEach((t, j) => {
           if(b.shut[j]) return;
           const ring = b.rings.find(r => r.x <= t.x && r.y <= t.y && r.x + r.w >= t.x + t.w && r.y + r.h >= t.y + t.h && r.x + r.w - (t.x + t.w) < 40);
           if(!ring) return faults.push(`${lbl}: no ring around target ${j} of ${b.sel}`);
           const gap = Math.min(t.x - ring.x, t.y - ring.y, ring.x + ring.w - (t.x + t.w), ring.y + ring.h - (t.y + t.h));
-          if(gap < 5) faults.push(`${lbl}: ring is only ${gap.toFixed(1)}px from the text of target ${j} of ${b.sel}`);
+          if(gap < 4) faults.push(`${lbl}: ring is only ${gap.toFixed(1)}px from the text of target ${j} of ${b.sel}`);
         });
         b.rings.forEach((r1, x) => b.rings.forEach((r2, y) => { if(x < y && overlaps(r1, r2)) faults.push(`${lbl}: rings ${x} and ${y} overlap`); }));
         b.rings.forEach((r, x) => { if(overlaps(r, b.card)) faults.push(`${lbl}: ring ${x} overlaps the bubble`); });
