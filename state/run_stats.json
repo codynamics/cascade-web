@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "tmdb": {
-    "calls": 10207,
+    "calls": 10217,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 210,
-    "remaining_monthly_credits": 2290,
+    "quota_used": 280,
+    "remaining_monthly_credits": 2220,
     "calls": 70,
     "errors": 0,
     "mismatch": 0,
@@ -23,37 +23,30 @@
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 29,
-        "matched": 18,
-        "unmatched": 11,
+        "fetched": 11,
+        "matched": 8,
+        "unmatched": 3,
         "unmatched_titles": [
           "Disney's Hexed",
           "Festive Fun with Peppa Cinema Experience",
-          "Spider-Man: (Brand New) Brand New Day",
-          "The Happiest Cell (Vietnamese, Eng Sub)",
-          "2 Aile Arasinda (Turkish, Eng Sub)",
-          "Sindure Jatra (Nepali, Eng Sub)",
-          "Vrushakarma (Telugu, Eng Sub)",
-          "Maatrubhumi: May War Rest in Peace (Hindi, Eng Sub)",
-          "MAYAN (Malayalam, Eng Sub)",
-          "Hadoota (Arabic, Eng Sub)",
-          "Yeh Prem Mol Liya (Hindi, Eng Sub)"
+          "The Happiest Cell (Vietnamese, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 47,
-        "matched": 22,
-        "unmatched": 25,
+        "fetched": 41,
+        "matched": 19,
+        "unmatched": 22,
         "unmatched_titles": [
           "Disney's Hexed",
           "Festive Fun With Peppa",
           "Little Monsters 2",
           "Spider-Man: (Brand New) Brand New Day",
           "Home Alone",
-          "Godzilla Minus Zero / Minus Color",
           "Mayan Chapter 1 - Beyond the Shadows",
+          "Godzilla Minus Zero / Minus Color",
           "Love Actually",
+          "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "The Happiest Cell",
           "Elf",
           "Arthur Christmas",
@@ -64,13 +57,9 @@
           "Twilight",
           "Casino Royale",
           "Miss Congeniality",
-          "Sindure Jatra",
           "How The Grinch Stole Christmas",
           "Made in the West",
-          "Mr Bhaarath",
-          "The Polar Express",
-          "Arivu",
-          "Train"
+          "The Polar Express"
         ],
         "ignored": false
       }

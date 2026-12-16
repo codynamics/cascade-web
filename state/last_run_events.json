@@ -1,61 +1,132 @@
 [
   {
-    "tmdb_id": 1212763,
-    "title": "Evil Dead Burn",
+    "tmdb_id": 1003596,
+    "title": "Avengers: Doomsday",
     "kind": "arrived",
-    "new_window": "included_streaming",
-    "label": "Included Streaming",
-    "services": [
-      "Amazon Prime Video",
-      "Amazon Prime Video with Ads"
-    ],
-    "detected": "2026-12-15"
+    "new_window": "in_cinema",
+    "label": "In Cinema",
+    "services": [],
+    "detected": "2026-12-16"
   },
   {
-    "tmdb_id": 1212763,
-    "title": "Evil Dead Burn",
+    "tmdb_id": 1003596,
+    "title": "Avengers: Doomsday",
     "kind": "left",
-    "lost_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "detected": "2026-12-15"
+    "lost_window": "upcoming",
+    "label": "Upcoming",
+    "detected": "2026-12-16"
   },
   {
-    "tmdb_id": 619730,
-    "title": "Don't Worry Darling",
+    "tmdb_id": 1170608,
+    "title": "Dune: Part Three",
     "kind": "arrived",
-    "new_window": "included_streaming",
-    "label": "Included Streaming",
-    "services": [
-      "Netflix",
-      "Netflix Standard with Ads"
-    ],
-    "detected": "2026-12-15"
+    "new_window": "in_cinema",
+    "label": "In Cinema",
+    "services": [],
+    "detected": "2026-12-16"
   },
   {
-    "tmdb_id": 619730,
-    "title": "Don't Worry Darling",
+    "tmdb_id": 1170608,
+    "title": "Dune: Part Three",
     "kind": "left",
-    "lost_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "detected": "2026-12-15"
+    "lost_window": "upcoming",
+    "label": "Upcoming",
+    "detected": "2026-12-16"
   },
   {
-    "tmdb_id": 1659169,
-    "title": "Sleeping Dog",
+    "tmdb_id": 1477104,
+    "title": "Shaun the Sheep: The Beast of Mossy Bottom",
     "kind": "arrived",
-    "new_window": "included_streaming",
-    "label": "Included Streaming",
+    "new_window": "rental",
+    "label": "Standard Rental (~$7)",
     "services": [
-      "Tubi TV"
+      "JustWatch TV Store",
+      "Apple TV Store",
+      "Amazon Video"
     ],
-    "detected": "2026-12-15"
+    "detected": "2026-12-16"
   },
   {
-    "tmdb_id": 1659169,
-    "title": "Sleeping Dog",
+    "tmdb_id": 1477104,
+    "title": "Shaun the Sheep: The Beast of Mossy Bottom",
     "kind": "left",
-    "lost_window": "rental",
+    "lost_window": "pvod",
+    "label": "Premium Buy/Rent (~$30)",
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 972533,
+    "title": "Last Breath",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 316152,
+    "title": "Free State of Jones",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 1760638,
+    "title": "You Can't Leave",
+    "kind": "arrived",
+    "new_window": "rental",
     "label": "Standard Rental (~$7)",
-    "detected": "2026-12-15"
+    "services": [
+      "Amazon Video"
+    ],
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 1760638,
+    "title": "You Can't Leave",
+    "kind": "left",
+    "lost_window": "in_cinema",
+    "label": "In Cinema",
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 552269,
+    "title": "Joe Bell",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 476275,
+    "title": "Ferrari: Race to Immortality",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 776526,
+    "title": "Rita Moreno: Just a Girl Who Decided to Go for It",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 599950,
+    "title": "Sid & Judy",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-16"
+  },
+  {
+    "tmdb_id": 1002574,
+    "title": "Lovely Jackson",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-16"
   }
 ]

@@ -988,13 +988,15 @@
   "1477104": {
     "upcoming": "2026-07-21",
     "in_cinema": "2026-09-24",
-    "pvod": "2026-12-11"
+    "rental": "2026-12-16"
   },
   "1003596": {
-    "upcoming": "2026-07-22"
+    "upcoming": "2026-07-22",
+    "in_cinema": "2026-12-16"
   },
   "1170608": {
-    "upcoming": "2026-07-22"
+    "upcoming": "2026-07-22",
+    "in_cinema": "2026-12-16"
   },
   "1114513": {
     "included_streaming": "2026-10-06"
@@ -13315,7 +13317,7 @@
     "included_streaming": "2026-08-08"
   },
   "972533": {
-    "included_streaming": "2026-08-08"
+    "rental": "2026-12-16"
   },
   "970450": {
     "rental": "2026-08-21"
@@ -20039,7 +20041,7 @@
   },
   "1096831": {
     "upcoming": "2026-09-11",
-    "in_cinema": "2026-12-03"
+    "in_cinema": "2026-12-16"
   },
   "347196": {
     "upcoming": "2026-09-11"
@@ -23633,7 +23635,7 @@
     "rental": "2026-09-17"
   },
   "776526": {
-    "included_streaming": "2026-09-17"
+    "rental": "2026-12-16"
   },
   "553835": {
     "included_streaming": "2026-09-17"
@@ -25722,7 +25724,7 @@
     "included_streaming": "2026-09-17"
   },
   "476275": {
-    "included_streaming": "2026-09-17"
+    "rental": "2026-12-16"
   },
   "634831": {
     "included_streaming": "2026-09-17"
@@ -27678,7 +27680,7 @@
     "included_streaming": "2026-09-17"
   },
   "1002574": {
-    "included_streaming": "2026-12-11"
+    "rental": "2026-12-16"
   },
   "332663": {
     "included_streaming": "2026-09-17"
@@ -29102,7 +29104,7 @@
     "included_streaming": "2026-09-17"
   },
   "599950": {
-    "included_streaming": "2026-09-17"
+    "rental": "2026-12-16"
   },
   "522538": {
     "included_streaming": "2026-09-17"
@@ -32284,7 +32286,7 @@
     "included_streaming": "2026-10-03"
   },
   "316152": {
-    "included_streaming": "2026-11-15"
+    "rental": "2026-12-16"
   },
   "297556": {
     "rental": "2026-10-04"
@@ -32951,7 +32953,7 @@
     "included_streaming": "2026-10-21"
   },
   "552269": {
-    "included_streaming": "2026-10-21"
+    "rental": "2026-12-16"
   },
   "484638": {
     "included_streaming": "2026-10-21"
@@ -33245,7 +33247,8 @@
     "in_cinema": "2026-11-12"
   },
   "1760638": {
-    "in_cinema": "2026-11-12"
+    "in_cinema": "2026-11-12",
+    "rental": "2026-12-16"
   },
   "1559980": {
     "included_streaming": "2026-11-13"
