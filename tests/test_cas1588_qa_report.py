@@ -173,6 +173,28 @@ class Cas1737PerTest(unittest.TestCase):
             self.assertTrue(detail.startswith("job-level (no report file: does/not/exist.json; job e2e=failure"), detail)
 
 
+class Cas2184FourClocks(unittest.TestCase):
+    """CAS-2184: the engine suite reports once per clock copy; a test failing under one clock fails once, never x4."""
+    CASES = [{"id": "E-1", "how": "unit", "part": "A", "area": ["watch"], "refs": ["tests/js/a.test.mjs"]}]
+
+    def run_clocks(self, states):
+        tests = [("tests/js/a.test.mjs", "moves", st) for st in states]
+        return qa_report.case_results(self.CASES, PROFILE, {"engine": "failure"}, tests)
+
+    def test_one_clock_failing_is_one_fail(self):
+        got = self.run_clocks(["pass", "fail", "pass", "pass"])
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0][1], "fail")
+        self.assertEqual(got[0][2], "failed: moves")
+
+    def test_all_clocks_passing_counts_the_test_once(self):
+        got = self.run_clocks(["pass"] * 4)
+        self.assertEqual((got[0][1], got[0][2]), ("pass", "1 tests"))
+
+    def test_failing_under_two_clocks_is_named_once(self):
+        self.assertEqual(self.run_clocks(["fail", "pass", "fail", "pass"])[0][2], "failed: moves")
+
+
 class Cas1905SimulateLogs(unittest.TestCase):
     """CAS-1905: journey / firstdays / agent logs map to their case ids; job-level names the job."""
     PROFILE = qa_report.PROFILES["nightly-qa"]

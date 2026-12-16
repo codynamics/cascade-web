@@ -204,6 +204,13 @@ def case_outcome(case, jobs, outcomes, tests, why="", unmapped=()):
     """-> (state, detail): per-test when the case's tests are in a report, else the job outcome (job-level)."""
     mine = case_tests(case, tests)
     if mine:
+        # CAS-2184: the engine suite reports once per clock copy, so the same title can appear up to four times.
+        # One test is one entry: Fail if it failed under any clock, counted once.
+        merged = {}
+        for t, st in mine:
+            prev = merged.get(t)
+            merged[t] = "fail" if "fail" in (prev, st) else "pass" if "pass" in (prev, st) else "skip"
+        mine = list(merged.items())
         bad = [t for t, st in mine if st == "fail"]
         if bad:
             return "fail", ("failed: " + "; ".join(bad))[:300]
