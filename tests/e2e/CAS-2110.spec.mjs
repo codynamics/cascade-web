@@ -21,13 +21,14 @@ async function seed(page) {
 test("CAS-2110 AC2: chip present under 40%, tagged cards, rating refills, chip gone at 40%+", async ({ page }) => {
   await seed(page);
   await expect(page.locator('.moodchip.train')).toBeVisible();
+  await page.evaluate(() => setWatchMood("train"));
+  // CAS-2194: the batch is only picked when Train is opened, so read it after opening.
   const info = await page.evaluate(() => {
     const s = trainState();
     return { n: s.items.length, tags: s.items.every(e => /^◎ Teaches Cascade: /.test(e.tag)) };
   });
   expect(info.n).toBeGreaterThan(0);
   expect(info.tags).toBe(true);
-  await page.evaluate(() => setWatchMood("train"));
   await expect(page.locator("#trainBanner")).toContainText("New films to rate");   // CAS-2194
   // Rate one train film: it leaves the list. CAS-2194: the batch is frozen, so nothing refills it until 10 are rated.
   const res = await page.evaluate(() => {
