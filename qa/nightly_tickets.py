@@ -12,6 +12,7 @@ import base64
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.request
 from dataclasses import dataclass
@@ -22,6 +23,9 @@ PROJECT = "CAS"
 PREFIX = "Nightly QA:"
 LABELS = ["needs-cc-web", "Prod-QA"]
 TARGET_STATUS = "Ready for Dev"
+# CAS-2199: a matching ticket in one of these is still being worked, so a repeat failure is only commented on it.
+# Any other not-Done status (On Staging, In PDN, ...) means the fix shipped and did not hold: raise a new ticket.
+ACTIVE_STATUSES = {"backlog", "shaping", "ready for dev", "developing", "qa running"}
 GUIDANCE = ("Decide whether the test or the app is wrong. Fix the test if the app is right; otherwise fix the app. "
             "Add needs-lee only if the expected behaviour itself is in question.")
 
@@ -132,10 +136,19 @@ class Jira:
         self.request = request
 
     def open_issues(self):
-        """{summary: key} of every open Nightly QA ticket."""
+        """{summary: [(key, status name), ...]} of every not-Done Nightly QA ticket, newest first."""
         jql = f'project = {PROJECT} AND statusCategory != Done AND summary ~ "Nightly QA" ORDER BY created DESC'
-        res = self.request("POST", "/rest/api/3/search/jql", {"jql": jql, "fields": ["summary"], "maxResults": 100})
-        return {i["fields"]["summary"]: i["key"] for i in res.get("issues", [])}
+        res = self.request("POST", "/rest/api/3/search/jql",
+                           {"jql": jql, "fields": ["summary", "status"], "maxResults": 100})
+        out = {}
+        for i in res.get("issues", []):
+            st = (i["fields"].get("status") or {}).get("name", "")
+            out.setdefault(i["fields"]["summary"], []).append((i["key"], st))
+        return out
+
+    def link(self, new_key, old_key):
+        self.request("POST", "/rest/api/3/issueLink", {
+            "type": {"name": "Relates"}, "inwardIssue": {"key": old_key}, "outwardIssue": {"key": new_key}})
 
     def comment(self, key, failure, run_url, commit):
         """CAS-1873: add this run's cases to the ticket already open for the same suite/journey."""
@@ -145,8 +158,9 @@ class Jira:
             {"type": "paragraph", "content": [{"type": "text", "text": t}]} for t in desc]}}
         self.request("POST", f"/rest/api/3/issue/{key}/comment", body)
 
-    def create(self, failure, run_url, commit):
-        desc = [
+    def create(self, failure, run_url, commit, previous=None):
+        desc = ([f"Seen again after its fix shipped: {previous} did not hold. Linked as related; {previous} is not reopened."]
+                if previous else []) + [
             f"Suite: {failure.suite}", f"Test: {failure.name}", f"Error: {failure.error}",
             f"Run: {run_url or '(no run link)'}", f"Seen at commit: {commit or 'unknown'}",
             f"First failing commit: {failure.first_failing_commit}",
@@ -157,6 +171,8 @@ class Jira:
                 {"type": "paragraph", "content": [{"type": "text", "text": t}]} for t in desc]},
         }}
         key = self.request("POST", "/rest/api/3/issue", body)["key"]
+        if previous:
+            self.link(key, previous)
         trs = self.request("GET", f"/rest/api/3/issue/{key}/transitions", None).get("transitions", [])
         tid = next((t["id"] for t in trs if t["name"].lower() == TARGET_STATUS.lower()
                     or t.get("to", {}).get("name", "").lower() == TARGET_STATUS.lower()), None)
@@ -165,24 +181,52 @@ class Jira:
         return key, bool(tid)
 
 
-def raise_tickets(failures, jira, run_url="", commit=""):
-    """Returns (summary_lines, created_keys). `jira` None = secrets missing: create nothing."""
+def fix_in_commit(key, commit, run=None):
+    """CAS-2199: True/False if ticket `key`'s fix commit (a `CAS-n:` commit message) is / is not an ancestor of `commit`;
+    None when that cannot be determined (no commit given, no such commit, shallow clone, git missing)."""
+    if not commit:
+        return None
+    run = run or (lambda *a: subprocess.run(["git", *a], capture_output=True, text=True, timeout=60))
+    try:
+        r = run("log", "--format=%H", "-n", "1", "-E", f"--grep=^{key}[: ]", commit)
+        if r.returncode != 0 or not r.stdout.strip():
+            return None
+        r = run("merge-base", "--is-ancestor", r.stdout.split()[0], commit)
+        return {0: True, 1: False}.get(r.returncode)
+    except Exception:
+        return None
+
+
+def raise_tickets(failures, jira, run_url="", commit="", fix_check=None):
+    """Returns (summary_lines, created_keys). `jira` None = secrets missing: create nothing.
+    An in-progress ticket with the same summary is commented on. If every match is On Staging or later (its fix
+    shipped) a new linked Bug is raised, unless that old ticket's fix commit is known to be missing from `commit`."""
     if not failures:
         return ["Nightly QA: everything passed."], []
     lines = [f"Nightly QA: {len(failures)} failing item(s)."] + \
             [f"- {f.suite}: {f.name} — {f.error}" for f in failures]
     if jira is None:
         return lines + ["JIRA_EMAIL / JIRA_API_TOKEN missing: ticket creation skipped."], []
-    existing, created = dict(jira.open_issues()), []
+    fix_check = fix_check or fix_in_commit
+    existing = {k: list(v) for k, v in jira.open_issues().items()}
+    created = []
     for f in failures:
-        if f.summary in existing:
-            jira.comment(existing[f.summary], f, run_url, commit)
-            lines.append(f"Already open as {existing[f.summary]}, commented with {len(f.cases) or 1} case(s): {f.summary}")
+        matches = existing.get(f.summary, [])
+        active = next((k for k, st in matches if st.strip().lower() in ACTIVE_STATUSES), None)
+        if active:
+            jira.comment(active, f, run_url, commit)
+            lines.append(f"Already open as {active}, commented with {len(f.cases) or 1} case(s): {f.summary}")
             continue
-        key, moved = jira.create(f, run_url, commit)
-        existing[f.summary] = key
+        previous = matches[0][0] if matches else None
+        if previous and fix_check(previous, commit) is False:
+            jira.comment(previous, f, run_url, commit)
+            lines.append(f"{previous} fix is not in commit {commit}, commented instead of raising: {f.summary}")
+            continue
+        key, moved = jira.create(f, run_url, commit, previous) if previous else jira.create(f, run_url, commit)
+        existing.setdefault(f.summary, []).insert(0, (key, TARGET_STATUS))
         created.append(key)
-        lines.append(f"Created {key}: {f.summary}" + ("" if moved else f" (could not move to {TARGET_STATUS})"))
+        lines.append(f"Created {key}" + (f" (fix for {previous} did not hold)" if previous else "") +
+                     f": {f.summary}" + ("" if moved else f" (could not move to {TARGET_STATUS})"))
     return lines, created
 
 

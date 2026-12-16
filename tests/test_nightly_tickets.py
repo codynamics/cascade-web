@@ -7,10 +7,11 @@ from qa import nightly_tickets as nt
 
 
 class FakeJira:
-    def __init__(self, open_summaries=()):
-        self.open = {x: f"CAS-{100 + i}" for i, x in enumerate(open_summaries)}
+    def __init__(self, open_summaries=(), status="Ready for Dev"):
+        self.open = {x: [(f"CAS-{100 + i}", status)] for i, x in enumerate(open_summaries)}
         self.created = []
         self.comments = []
+        self.previous = []
 
     def open_issues(self):
         return dict(self.open)
@@ -18,8 +19,9 @@ class FakeJira:
     def comment(self, key, failure, run_url, commit):
         self.comments.append((key, failure.cases))
 
-    def create(self, failure, run_url, commit):
+    def create(self, failure, run_url, commit, previous=None):
         self.created.append((failure.summary, run_url))
+        self.previous.append(previous)
         return f"CAS-{9000 + len(self.created)}", True
 
 
@@ -64,6 +66,60 @@ class TicketStep(unittest.TestCase):
         self.assertEqual(created, [])
         self.assertEqual(j.created, [])
         self.assertIn("passed", lines[0])
+
+
+class FixShipped(unittest.TestCase):
+    """CAS-2199: a failure back after its fix shipped is a new linked ticket, not a comment on the old one."""
+
+    def test_on_staging_match_raises_new_linked_ticket(self):
+        j = FakeJira([F1.summary], status="On Staging")
+        _, created = nt.raise_tickets([F1], j, commit="abc", fix_check=lambda k, c: None)
+        self.assertEqual(len(created), 1)
+        self.assertEqual(j.previous, ["CAS-100"])
+        self.assertEqual(j.comments, [])
+
+    def test_later_status_also_raises(self):
+        j = FakeJira([F1.summary], status="In PDN")
+        _, created = nt.raise_tickets([F1], j, fix_check=lambda k, c: True)
+        self.assertEqual(len(created), 1)
+
+    def test_in_progress_statuses_only_comment(self):
+        for st in ("Backlog", "Shaping", "Ready for Dev", "Developing", "QA Running"):
+            j = FakeJira([F1.summary], status=st)
+            _, created = nt.raise_tickets([F1], j, fix_check=lambda k, c: True)
+            self.assertEqual((created, len(j.comments), j.created), ([], 1, []), st)
+
+    def test_fix_not_in_tested_commit_comments(self):
+        j = FakeJira([F1.summary], status="On Staging")
+        _, created = nt.raise_tickets([F1], j, commit="abc", fix_check=lambda k, c: False)
+        self.assertEqual((created, len(j.comments)), ([], 1))
+
+    def test_fix_unknown_raises(self):
+        j = FakeJira([F1.summary], status="On Staging")
+        _, created = nt.raise_tickets([F1], j, commit="abc", fix_check=lambda k, c: None)
+        self.assertEqual(len(created), 1)
+
+    def test_second_night_comments_on_the_new_ticket(self):
+        j = FakeJira([F1.summary], status="On Staging")
+        _, created = nt.raise_tickets([F1], j, fix_check=lambda k, c: None)
+        # next night: the Jira now lists the new Ready for Dev ticket ahead of the On Staging one
+        j.open = {F1.summary: [(created[0], "Ready for Dev"), ("CAS-100", "On Staging")]}
+        _, again = nt.raise_tickets([F1], j, fix_check=lambda k, c: None)
+        self.assertEqual(again, [])
+        self.assertEqual(len(j.created), 1)
+        self.assertEqual(j.comments[-1][0], created[0])
+
+    def test_fix_in_commit_uses_git(self):
+        class R:
+            def __init__(self, rc, out=""): self.returncode, self.stdout = rc, out
+        def runner(rcs):
+            it = iter(rcs)
+            return lambda *a: next(it)
+        self.assertTrue(nt.fix_in_commit("CAS-1", "h", runner([R(0, "deadbeef\n"), R(0)])))
+        self.assertFalse(nt.fix_in_commit("CAS-1", "h", runner([R(0, "deadbeef\n"), R(1)])))
+        self.assertIsNone(nt.fix_in_commit("CAS-1", "h", runner([R(0, "")])))
+        self.assertIsNone(nt.fix_in_commit("CAS-1", "h", runner([R(0, "x"), R(128)])))
+        self.assertIsNone(nt.fix_in_commit("CAS-1", "", runner([])))
 
 
 JOURNEY_LOG = "\n".join([
