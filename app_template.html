@@ -27574,7 +27574,7 @@ function tasteSampleClear(){
   updateAgentNavDot();
 }
 function tasteOpenSel(){
-  return ["#oaList .oarow.oa-open .oarowleft","#oaList .oarow.oa-open .oaalerts","#oaAdjustSection .oasechdr"];
+  return ["#oaList .oarow.oa-open .oarowleft","#oaList .oarow.oa-open .oalistsrow","#oaList .oarow.oa-open .oaalerts","#oaAdjustSection .oasechdr"];
 }
 // Step 3's beat: ~600 ms after the card is placed, open the ringed row the way a tap does, then re-resolve the
 // targets (the render replaced the DOM) and re-position once the expand has finished. Timers go through
@@ -28182,11 +28182,15 @@ const TOURS = {
     {get html(){ return tasteStep1HTML(); },
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); tasteCaptureCard(); tutExpandCard(false); },
       scope:"card", sel:[".metagenres"], trail:TUT_W, tasteFilm:true},
+    // CAS-2215: the "How well Cascade knows you" card is the first thing on the Taste screen.
+    {html:TUT_P("This shows how well Cascade knows your taste so far, and which genres to rate next."),
+      before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#knowsYouCard"], trail:["#agentsBtn"]},
     {html:TUT_P("The <b>Taste</b> area is organised by main movie genre."),
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, get sel(){ return tasteRowSel(); }, trail:["#agentsBtn"]},
     // CAS-2060: step 3 opens that row on screen after a beat (run), replacing the old "Tap a genre to open it" step.
-    {html:TUT_P("Open a main genre and it lists the alerts you've switched on for it, plus an analysis and score adjustments for its sub-genres."),
+    {html:TUT_P("Open a main genre to see which of your lists it's in, the alerts you've switched on for it, and the score adjustments for its sub-genres."), ringPad:6,
       before(){ closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); if(oaReducedMotion()) tasteTourOpenNow(); },
       run(){ tasteOpenBeat(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
@@ -28197,7 +28201,7 @@ const TOURS = {
       // has no step rows to ring or name (<b>Never</b>); open the full list for this step.
       before(){ closeSettings(); openAgentsScreen(); tasteTourOpenNow(); if(!oaShowAllAdj){ oaShowAllAdj=true; renderAgentsScreen(); } },
       after(){ oaShowAllAdj=false; },
-      sel:["#oaAdjustSection .oasechdr","#oaAdjustSection .oacsteps"], trail:["#agentsBtn"]},
+      sel:["#oaAdjustSection .oasechdr","#oaAdjustSection .oacsteps"], trail:["#agentsBtn"], ringPad:6},
     // CAS-2061: shows a tutorial-only sample recommendation (never saved) in the real UI; replaces the old
     // "Agent recommendations" step.
     {html:TUT_P("Cascade will begin to recommend adjustments as you watch and rate movies. A badge on <b>Taste</b> tells you when there are some.", "Open the genre to review them, then <b>Apply</b> or <b>Skip</b>."),
@@ -28716,7 +28720,8 @@ function tutorialReposition(){
   if(tutDetached()) tutReResolve(step);
   const hole=$("tutHole"), card=$("tutCard"), arrow=$("tutArrow"), vw=innerWidth, vh=innerHeight;
   // Lee, 16 Nov: several targets side by side (the four nav chips) get a hairline pad, so their rings don't overlap.
-  const pad = tutCurrent && tutCurrent.els && tutCurrent.els.length>1 ? 1 : 6;
+  // CAS-2215: a multi-target step whose targets are apart (Taste tutorial's open genre) sets ringPad so its rings clear the text.
+  const pad = tutCurrent && tutCurrent.els && tutCurrent.els.length>1 ? (step.ringPad||1) : 6;
   const z=tutZoomFactor();
   // CAS-1739: targets scrolled out of their strip (a mood chip past the row's edge) get no ring or hole, unless
   // none of them is on screen (then the step keeps them so it still points somewhere).

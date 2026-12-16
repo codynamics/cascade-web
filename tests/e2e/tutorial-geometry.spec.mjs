@@ -78,7 +78,8 @@ function snapshot(page){
       centre: !!step.center,
       sel: (step.sel || []).join(" | "),
       text: document.getElementById("tutText").textContent.trim().slice(0, 50),
-      pad: els.length > 1 ? 1 : 6,
+      pad: els.length > 1 ? (step.ringPad || 1) : 6,
+      ringPad: step.ringPad || 0,
       targets: els.map(e => ({ ...R(e), cls: (e.className && e.className.baseVal === undefined ? e.className : "") })),
       shut: els.map(e => tutShut.has(e)),
       rings, card: R(card), arrow: ar, dir,
@@ -166,6 +167,19 @@ for(const key of TOUR_KEYS){
         const ok = b.rings.some(r => ["x", "y", "w", "h"].every(k => near(r[k], want[k], RING_TOL)));
         if(!ok) faults.push(`${lbl}: no highlight ring on target ${j} of ${b.sel} ${JSON.stringify(t)}; rings ${JSON.stringify(b.rings)}`);
       });
+      // 2b. CAS-2215: a multi-target step whose targets are apart (Taste step 3/4) has rings that clear the text
+      // (the ring edge >= 5px outside every target, measured from the drawn ring) and do not overlap each other.
+      if(b.ringPad && b.targets.length > 1){
+        b.targets.forEach((t, j) => {
+          if(b.shut[j]) return;
+          const ring = b.rings.find(r => r.x <= t.x && r.y <= t.y && r.x + r.w >= t.x + t.w && r.y + r.h >= t.y + t.h && r.x + r.w - (t.x + t.w) < 40);
+          if(!ring) return faults.push(`${lbl}: no ring around target ${j} of ${b.sel}`);
+          const gap = Math.min(t.x - ring.x, t.y - ring.y, ring.x + ring.w - (t.x + t.w), ring.y + ring.h - (t.y + t.h));
+          if(gap < 5) faults.push(`${lbl}: ring is only ${gap.toFixed(1)}px from the text of target ${j} of ${b.sel}`);
+        });
+        b.rings.forEach((r1, x) => b.rings.forEach((r2, y) => { if(x < y && overlaps(r1, r2)) faults.push(`${lbl}: rings ${x} and ${y} overlap`); }));
+        b.rings.forEach((r, x) => { if(overlaps(r, b.card)) faults.push(`${lbl}: ring ${x} overlaps the bubble`); });
+      }
       // 3. the arrow tip is inside a target the arrow can point at (one that is on screen)
       const live = b.targets.filter(t => t.w > 0 && t.x + t.w > 0 && t.x < b.vw);
       const tipOn = live.some(t => b.tip.x >= t.x && b.tip.x <= t.x + t.w);
@@ -215,3 +229,22 @@ for(const [key, withSvc, noSvc] of [["database", 5, 4], ["moods", 15, 13]]){
     }
   });
 }
+
+// CAS-2215: the Taste tutorial is 7 steps (the "How well Cascade knows you" card is step 2); the counter runs
+// 1 of 7 to 7 of 7 forwards and 7 of 7 back to 1 of 7.
+test("CAS-2215 Taste tutorial counter runs 1 of 7 to 7 of 7 and back", async ({ page }) => {
+  await guestOnboarded(page);
+  await seedSetupAnswers(page);
+  await startFromMenu(page, "agent");
+  const total = await page.evaluate(() => tutDisplayTotal());
+  expect(total).toBe(7);
+  const prog = () => page.locator("#tutProg").textContent();
+  for(let i = 0; i < total; i++){
+    await expect.poll(prog, { message: `step ${i + 1} shows its counter` }).toBe(`${i + 1} of ${total}`);
+    if(i < total - 1) await page.evaluate(() => tutorialAdvance(1));
+  }
+  for(let i = total - 2; i >= 0; i--){
+    await page.evaluate(() => tutorialAdvance(-1));
+    await expect.poll(prog, { message: `back to step ${i + 1}` }).toBe(`${i + 1} of ${total}`);
+  }
+});
