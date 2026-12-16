@@ -344,12 +344,18 @@ jobs:
     runs-on: ubuntu-24.04
     # Same limits as the single job had (no limit raised); a shard is expected to finish in about a sixth of the time.
     timeout-minutes: 75
+    # CAS-2211: `actions: read` lets the extra-spec step list earlier gate runs.
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -417,15 +423,27 @@ jobs:
         if: steps.supabase-images.outputs.cache-hit == 'true'
         run: docker load -i ~/supabase-images.tar
 
+      # CAS-2211: a spec added or changed since the last green gate commit that is not in package.json's
+      # `test:e2e` list still runs in this push's gate (CAS-2208's spec never ran). Empty when there is none,
+      # so such a push adds no browser-test time. Every shard computes the same list, so the split stays exact.
+      - name: Find browser tests outside the list
+        id: extra_specs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/gate-extra-specs.mjs > extra-specs.txt
+          echo "files=$(tr '\n' ' ' < extra-specs.txt)" >> "$GITHUB_OUTPUT"
+
       - name: End to end (smoke gate, signed in)
         id: e2e_run
         timeout-minutes: 55
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: qa-reports/e2e-${{ matrix.shard }}.json
+          EXTRA_SPECS: ${{ steps.extra_specs.outputs.files }}
         run: |
           set -o pipefail
           mkdir -p qa-reports
-          npm run test:e2e -- --retries=1 --fully-parallel --shard=${{ matrix.shard }}/6 2>&1 | tee e2e-${{ matrix.shard }}.log
+          npm run test:e2e -- $EXTRA_SPECS --retries=1 --fully-parallel --shard=${{ matrix.shard }}/6 2>&1 | tee e2e-${{ matrix.shard }}.log
           # CAS-2210: a shard that exits 0 without writing its report must not count as a pass
           test -s qa-reports/e2e-${{ matrix.shard }}.json || { echo "::error::shard ${{ matrix.shard }} wrote no per-test report"; exit 1; }
 
