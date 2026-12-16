@@ -332,24 +332,22 @@ jobs:
   # scenarios and why some are still `test.fixme()`. Because promote.yml fires on this whole workflow
   # succeeding, a red integrity job blocks the promote exactly like any other job here.
   #
-  # CAS-1110: absorbed the old standalone `e2e` job — the smoke suite now also runs signed in against a
-  # real local Supabase stack (scripts/test-e2e.mjs), so it needs the same Docker/Supabase CLI setup this
-  # job already had. Running both suites here lets them share one `supabase start`/`stop` round trip
-  # (scripts/lib/local-supabase.mjs's withLocalSupabase(), CASCADE_SHARE_STACK below) instead of paying it
-  # twice on two separate runners. Each suite runs with `continue-on-error` so a red smoke suite still lets
-  # the integrity suite run (and vice versa) — both signals matter and used to come from independent jobs —
-  # with a final step failing the job if either did.
-  integrity:
+  # CAS-2210: the signed-in browser tests run as a matrix of shards, each on its own runner with its own local
+  # Supabase stack, instead of one worker in one job that kept outgrowing its time limit (CAS-2141, CAS-2209).
+  # Playwright splits the same `test:e2e` file list by file (`--shard=N/6`), so every test still runs exactly once
+  # per push, with the same `--retries=1`. `--fully-parallel` makes Playwright split by test, not by file: smoke.spec.mjs
+  # alone holds 65 of the 146 tests, so a by-file split left one shard with 85 and two empty. Workers stay 1 (config). Any shard that fails, is cancelled or times out fails this job.
+  # CAS-1110 history: this suite used to share one stack with the account-integrity suite; that suite is now the
+  # `integrity` job below.
+  e2e:
+    name: e2e (shard ${{ matrix.shard }}/6)
     runs-on: ubuntu-24.04
-    # CAS-1110: the two steps below carry their own 20m/25m budgets (45m) with nothing left over for
-    # checkout/npm ci/playwright+apt install/psql setup ahead of them — this job's own timeout used to be
-    # exactly that sum, so a cold cache on either setup phase could starve the step that runs last. 55m
-    # leaves real headroom instead of relying on every setup step hitting a warm cache.
-    #
-    # CAS-1129: the e2e step's own budget below grew from 20m to 30m (30m/25m = 55m), so this job timeout
-    # grew by the same 10m to 65m to preserve that original setup headroom rather than erase it.
-    # CAS-2141: e2e step 30m -> 36m (36m/25m = 61m) so the job grows 65m -> 75m to keep the same setup headroom.
+    # Same limits as the single job had (no limit raised); a shard is expected to finish in about a sixth of the time.
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -421,63 +419,143 @@ jobs:
 
       - name: End to end (smoke gate, signed in)
         id: e2e_run
-        continue-on-error: true
         timeout-minutes: 55
-        # CAS-1110: tells scripts/lib/local-supabase.mjs's withLocalSupabase() to leave the stack it starts
-        # running for the integrity step below, instead of stopping it — the runner is destroyed right
-        # after this job ends either way, so nothing is left running beyond this job's own lifetime.
         env:
-          CASCADE_SHARE_STACK: "1"
-          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-reports/e2e.json
+          PLAYWRIGHT_JSON_OUTPUT_NAME: qa-reports/e2e-${{ matrix.shard }}.json
         run: |
           set -o pipefail
           mkdir -p qa-reports
-          npm run test:e2e -- --retries=1 2>&1 | tee e2e.log
+          npm run test:e2e -- --retries=1 --fully-parallel --shard=${{ matrix.shard }}/6 2>&1 | tee e2e-${{ matrix.shard }}.log
+          # CAS-2210: a shard that exits 0 without writing its report must not count as a pass
+          test -s qa-reports/e2e-${{ matrix.shard }}.json || { echo "::error::shard ${{ matrix.shard }} wrote no per-test report"; exit 1; }
 
       - name: Upload per-test report (CAS-1710)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-reports-e2e
+          name: qa-reports-e2e-${{ matrix.shard }}
           path: qa-reports/
           if-no-files-found: ignore
           retention-days: 7
 
       - name: Keep the report when it goes red
-        if: steps.e2e_run.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
 
       - name: Capture e2e failure detail
-        if: steps.e2e_run.outcome == 'failure'
+        if: failure()
         run: |
           mkdir -p qa-failures
-          (grep -m1 -E '✘|[0-9]+\) .+ › ' e2e.log || tail -5 e2e.log) \
-            > qa-failures/e2e.txt
+          (echo "[shard ${{ matrix.shard }}/6]"; grep -m1 -E '✘|[0-9]+\) .+ › ' e2e-${{ matrix.shard }}.log || tail -5 e2e-${{ matrix.shard }}.log) \
+            > qa-failures/e2e-${{ matrix.shard }}.txt
 
       - name: Upload e2e failure detail
-        if: steps.e2e_run.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-failure-e2e
-          path: qa-failures/e2e.txt
+          name: qa-failure-e2e-${{ matrix.shard }}
+          path: qa-failures/e2e-${{ matrix.shard }}.txt
           retention-days: 7
 
-      # CAS-1110: a step killed by its own timeout-minutes (the e2e step above, when the suite overruns
-      # 20m) can leave webkit/playwright child processes behind that the shell's own exit doesn't reap —
-      # harmless on their own, but the integrity step right after launches its own webkit instance against
-      # the same runner, so clear the slate first rather than risk the two contending for the same
-      # resources. A no-op on a clean exit.
-      - name: Clean up any leftover e2e browser processes
-        if: always()
-        run: pkill -9 -f 'ms-playwright' || true
+      # CAS-1748: save the images only when the suite got far enough to run against the stack (so they were fully
+      # pulled), never a partial pull. Shard 1 only, so six shards do not race to write the same cache key.
+      - name: Save Supabase images
+        id: images-saved
+        if: always() && matrix.shard == 1 && steps.supabase-images.outputs.cache-hit != 'true' && steps.e2e_run.outcome == 'success'
+        run: |
+          imgs="$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E 'supabase|postgrest|kong|mailpit|vector|imgproxy|logflare|edge-runtime|studio|gotrue|realtime|storage-api|postgres-meta' | grep -v '<none>' | sort -u)"
+          echo "$imgs"
+          if [ -n "$imgs" ]; then docker save $imgs -o ~/supabase-images.tar && echo "saved=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Cache the Supabase images
+        if: always() && matrix.shard == 1 && steps.supabase-images.outputs.cache-hit != 'true' && steps.e2e_run.outcome == 'success' && steps.images-saved.outputs.saved == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/supabase-images.tar
+          key: ${{ runner.os }}-supabase-images-${{ hashFiles('package-lock.json') }}
+
+  # CAS-1110: the account-integrity suite runs against a real local Supabase stack (scripts/test-integrity.mjs).
+  # CAS-2210: the signed-in browser tests moved out to the `e2e` shard matrix above; this job is the integrity
+  # suite alone, in its own job.
+  integrity:
+    runs-on: ubuntu-24.04
+    # The integrity step carries a 25m budget; 40m leaves the same 15m setup headroom the e2e shards have.
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: npm ci
+
+      # Browser binaries are the slow part of `playwright install`. Cache them keyed on the
+      # pinned @playwright/test version (via package-lock.json) so a normal run restores from
+      # cache instead of downloading — only a version bump pays the download cost again.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ hashFiles('package-lock.json') }}
+
+      # CAS-581: the browser *binary* above was already cached, but the OS packages `install-deps`
+      # apt-get pulls underneath it were not - every run re-downloaded them from the apt mirrors,
+      # ~7m47s of an ~8-minute job, and mirror slowness could stall the run long enough to get it
+      # cancelled (CAS-552 made this job WebKit's much heavier dependency set). This caches apt's own
+      # download cache, keyed on the same Playwright-version hash as the browser cache above, so a
+      # Playwright version bump invalidates both together and pays the download cost once, not
+      # silently installs OS deps for a stale version. apt-get itself always runs via sudo (root), so
+      # ownership never blocks it - but actions/cache runs as the unprivileged runner user and cannot
+      # write into a root-owned directory to restore/save the cache without this.
+      - name: Allow caching the apt archive
+        run: sudo chown "$(whoami)" /var/cache/apt/archives
+
+      - name: Cache apt archives (webkit OS dependencies)
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}
+
+      - name: Install the matching browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps webkit
+
+      - name: Install browser OS dependencies (binary already cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps webkit
+
+      # CAS-1093: scripts/test-integrity.mjs (and now scripts/test-e2e.mjs, CAS-1110) load schema.sql via
+      # psql (a multi-statement script, which `supabase db query --file` can't run). Most ubuntu-latest
+      # runners already carry it; this is a no-op when they do.
+      - name: Ensure psql is available
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client)
+
+      # CAS-1748: the Supabase CLI's image registry rate-limits shared runners ("toomanyrequests: Data limit
+      # exceeded"), which reddened this job from run 1530. Cache the pulled images keyed on the pinned CLI
+      # version (package-lock.json) so a warm run loads them locally and pulls nothing; a cold run still
+      # pulls, with retry/back-off in scripts/lib/local-supabase.mjs.
+      - name: Restore Supabase images
+        id: supabase-images
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/supabase-images.tar
+          key: ${{ runner.os }}-supabase-images-${{ hashFiles('package-lock.json') }}
+
+      - name: Load cached Supabase images
+        if: steps.supabase-images.outputs.cache-hit == 'true'
+        run: docker load -i ~/supabase-images.tar
 
       - name: Account integrity (local Supabase)
         id: integrity_run
-        continue-on-error: true
         timeout-minutes: 25
         run: |
           set -o pipefail
@@ -487,14 +565,14 @@ jobs:
       # fully pulled), never a partial pull.
       - name: Save Supabase images
         id: images-saved
-        if: always() && steps.supabase-images.outputs.cache-hit != 'true' && (steps.e2e_run.outcome == 'success' || steps.integrity_run.outcome == 'success')
+        if: always() && steps.supabase-images.outputs.cache-hit != 'true' && steps.integrity_run.outcome == 'success'
         run: |
           imgs="$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E 'supabase|postgrest|kong|mailpit|vector|imgproxy|logflare|edge-runtime|studio|gotrue|realtime|storage-api|postgres-meta' | grep -v '<none>' | sort -u)"
           echo "$imgs"
           if [ -n "$imgs" ]; then docker save $imgs -o ~/supabase-images.tar && echo "saved=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Cache the Supabase images
-        if: always() && steps.supabase-images.outputs.cache-hit != 'true' && (steps.e2e_run.outcome == 'success' || steps.integrity_run.outcome == 'success') && steps.images-saved.outputs.saved == 'true'
+        if: always() && steps.supabase-images.outputs.cache-hit != 'true' && steps.integrity_run.outcome == 'success' && steps.images-saved.outputs.saved == 'true'
         uses: actions/cache/save@v4
         with:
           path: ~/supabase-images.tar
@@ -514,25 +592,19 @@ jobs:
           retention-days: 7
 
       - name: Capture integrity failure detail
-        if: steps.integrity_run.outcome == 'failure'
+        if: failure()
         run: |
           mkdir -p qa-failures
           (grep -m1 -E '✘|[0-9]+\) .+ › |Error:' integrity.log || tail -5 integrity.log) \
             > qa-failures/integrity.txt
 
       - name: Upload integrity failure detail
-        if: steps.integrity_run.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: qa-failure-integrity
           path: qa-failures/integrity.txt
           retention-days: 7
-
-      # CAS-1110: both suites above ran with continue-on-error so each gets to finish regardless of the
-      # other, which also means a failing suite does not already fail this job on its own — do that here.
-      - name: Fail the job if either suite failed
-        if: steps.e2e_run.outcome == 'failure' || steps.integrity_run.outcome == 'failure'
-        run: exit 1
 
   # CAS-1600: the real-user check on the deployed staging site (CAS-1574) is no longer a job here. It tests the
   # already-deployed site, not this push's gate, so it runs as its own workflow (deployed-smoke.yml, triggered by
@@ -541,7 +613,7 @@ jobs:
   # CAS-462: Jira checkpoint only — no build artefact depends on this, so it runs after the
   # other jobs (not in parallel with them) and only on green, via `needs:`.
   mark-on-staging:
-    needs: [build-check, engine, data, monitor, lint, scheduler, integrity]
+    needs: [build-check, engine, data, monitor, lint, scheduler, e2e, integrity]
     # CAS-2185: only when every needed job is `success`. A job that hit its time limit has result `cancelled`
     # (not `failure`) and a skipped job says nothing, so neither may mark a ticket On Staging. !cancelled() keeps
     # a run replaced by a newer push out (CAS-1562).
@@ -579,7 +651,7 @@ jobs:
   # promote.yml's own `workflow_run` trigger as before — without the guard every push would
   # dispatch promote twice.
   dispatch-promote:
-    needs: [build-check, engine, data, monitor, lint, scheduler, integrity]
+    needs: [build-check, engine, data, monitor, lint, scheduler, e2e, integrity]
     if: success() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/staging'
     # Creating a workflow_dispatch event via the API needs actions:write, which the top-level
     # `permissions:` block above does not grant — this job (only) needs its own grant.
@@ -603,7 +675,7 @@ jobs:
   # default failure propagation. Each QA job already uploaded a qa-failure-<job> artifact with its
   # first failing line (see the "Capture failure detail" steps above) if it failed.
   on-failure:
-    needs: [build-check, engine, data, monitor, lint, scheduler, integrity]
+    needs: [build-check, engine, data, monitor, lint, scheduler, e2e, integrity]
     # CAS-2185: a job that timed out has result `cancelled`, and failure() ignores it. !cancelled() is false only
     # when the whole run was replaced by a newer push (no requeue then, CAS-1562); a timeout leaves it true.
     if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
@@ -639,11 +711,12 @@ jobs:
           MONITOR:     ${{ needs.monitor.result }}
           LINT:        ${{ needs.lint.result }}
           SCHEDULER:   ${{ needs.scheduler.result }}
+          E2E:         ${{ needs.e2e.result }}
           INTEGRITY:   ${{ needs.integrity.result }}
         run: |
           FAILED=""
           DETAIL=""
-          for pair in "build-check:$BUILD_CHECK" "engine:$ENGINE" "data:$DATA" "monitor:$MONITOR" "lint:$LINT" "scheduler:$SCHEDULER" "integrity:$INTEGRITY"; do
+          for pair in "build-check:$BUILD_CHECK" "engine:$ENGINE" "data:$DATA" "monitor:$MONITOR" "lint:$LINT" "scheduler:$SCHEDULER" "e2e:$E2E" "integrity:$INTEGRITY"; do
             name="${pair%%:*}"; result="${pair##*:}"
             if [ "$result" = "cancelled" ]; then
               # CAS-2185: the run itself was not cancelled (on-failure's `if` guarantees it), so this job hit its time limit
@@ -654,8 +727,9 @@ jobs:
               # CAS-1110: the integrity job now also runs the e2e smoke suite (qa.yml's merged job), so its
               # failure detail may be qa-failures/e2e.txt, qa-failures/integrity.txt or both — prefer e2e's
               # since the smoke suite runs first.
-              if [ -z "$DETAIL" ] && [ "$name" = "integrity" ] && [ -f "qa-failures/e2e.txt" ]; then
-                DETAIL=$(head -25 "qa-failures/e2e.txt" | tr '\n' ';')
+              if [ -z "$DETAIL" ] && [ "$name" = "e2e" ] && ls qa-failures/e2e-*.txt >/dev/null 2>&1; then
+                # CAS-2210: one detail file per failing shard
+                DETAIL=$(cat qa-failures/e2e-*.txt | head -25 | tr '\n' ';')
               elif [ -z "$DETAIL" ] && [ "$name" = "engine" ] && ls qa-failures/engine-*.txt >/dev/null 2>&1; then
                 # CAS-2184: one detail file per clock copy; show every failing clock
                 DETAIL=$(cat qa-failures/engine-*.txt | head -25 | tr '\n' ';')
@@ -683,7 +757,7 @@ jobs:
   # noticed by whoever next opens the Actions tab. Separate concern from on-failure above
   # (which requeues the Jira ticket) — needs every other job so it fires whichever one broke.
   alert:
-    needs: [build-check, engine, data, monitor, lint, scheduler, integrity, mark-on-staging, dispatch-promote, on-failure]
+    needs: [build-check, engine, data, monitor, lint, scheduler, e2e, integrity, mark-on-staging, dispatch-promote, on-failure]
     # CAS-2185: counts a timed-out job (result `cancelled`) as red; a run replaced by a newer push still does not alert
     if: ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     permissions:
@@ -702,7 +776,7 @@ jobs:
   # CAS-1588: record this run's results per QA area in the cascade-qa database. Not a gate: nothing needs it,
   # and it never fails the run.
   qa-report:
-    needs: [build-check, engine, data, monitor, lint, scheduler, integrity]
+    needs: [build-check, engine, data, monitor, lint, scheduler, e2e, integrity]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -730,4 +804,4 @@ jobs:
         run: |
           python -m pip install --quiet "psycopg[binary]" || true
           REPORTS=""; for f in qa-reports/*.xml qa-reports/*.json; do [ -f "$f" ] && REPORTS="$REPORTS --report $f"; done
-          python ci/qa_report.py --workflow qa --sync $REPORTS --source-job qa-report             --job engine=${{ needs.engine.result }} --job data=${{ needs.data.result }}             --job monitor=${{ needs.monitor.result }} --job lint=${{ needs.lint.result }}             --job scheduler=${{ needs.scheduler.result }} --job integrity=${{ needs.integrity.result }}
+          python ci/qa_report.py --workflow qa --sync $REPORTS --source-job qa-report             --job engine=${{ needs.engine.result }} --job data=${{ needs.data.result }}             --job monitor=${{ needs.monitor.result }} --job lint=${{ needs.lint.result }}             --job scheduler=${{ needs.scheduler.result }} --job e2e=${{ needs.e2e.result }} --job integrity=${{ needs.integrity.result }}

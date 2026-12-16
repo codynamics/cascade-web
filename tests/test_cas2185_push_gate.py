@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, "ci"))
 import send_alert  # noqa: E402
 import qa_report  # noqa: E402
 
-JOBS = ["build-check", "engine", "data", "monitor", "lint", "scheduler", "integrity"]
+JOBS = ["build-check", "engine", "data", "monitor", "lint", "scheduler", "e2e", "integrity"]
 
 
 def job_if(job):
