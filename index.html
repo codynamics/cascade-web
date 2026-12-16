@@ -10378,8 +10378,9 @@ function watchChipHTML(id){
   const fill = s ? ((WATCH_STEPS.length-i)/WATCH_STEPS.length)*100 : 0;
   // CAS-349: "Watch status" -> "Watched" — this is the retitled control, the other half of the Watch/Watched
   // pair the ticket asks for.
-  const lbl  = s ? s.lbl : "Watched";
-  const title = s ? `${s.lbl} — tap to change` : "Say whether you've watched it, and what you made of it";
+  // CAS-2195: the unset label is the action, "Rate" (a set verdict still shows the verdict).
+  const lbl  = s ? s.lbl : "Rate";
+  const title = s ? `${s.lbl} — tap to change` : "Rate this film — say whether you've seen it and what you thought";
   return `<button type="button" class="ctl watch" data-cid="${id}" onclick="openWatchPanel(${id},this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
     <span class="cmini"><i class="cfill" style="width:${fill}%;background:${s?s.cd:"transparent"}"></i>
@@ -12948,7 +12949,7 @@ function renderMoodSheetBody(){
       </div>
     </div>
     <div class="wsheetsec">
-      <div class="wsheethd"><span>Watched</span></div>
+      <div class="wsheethd"><span>Rate</span></div>
       <div class="chips">${watchedHTML}</div>
     </div>
     <div class="wsheetsec">

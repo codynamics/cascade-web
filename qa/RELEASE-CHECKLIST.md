@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-290 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+291 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -95,6 +95,9 @@
 - [ ] **FIRSTRUN-010** Onboarding v2 - Become a member and Check your email screens (CAS-1708 B) _(browser, auto)_
   - CASCADE badge sits above a one-line Become a member heading; no Membership title
   - Check your email: button reads Continue, no Membership title, Change email returns to the email entry
+- [ ] **FIRSTRUN-CAS2195** Film card: the Watched button is renamed Rate (CAS-2195) _(browser, auto)_
+  - an unrated film card button reads Rate; once a verdict is set it reads the verdict (for example Enjoyed)
+  - the Watched scope label and the Moving Watched tag are unchanged
 - [ ] **INV-001** Invite arrival is recorded and a recipient sees the film and one question _(browser, auto)_
   - a ?inv=<token>#/film/<id> link shows the film and one Yes/No question on one screen
 - [ ] **INV-002** Sending an invite creates a real invites record, to one or several friends _(browser, auto)_

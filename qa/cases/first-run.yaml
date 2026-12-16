@@ -131,3 +131,14 @@
   refs:
     - tests/e2e/CAS-1708.spec.mjs
     - tests/e2e/CAS-1691.spec.mjs
+- id: FIRSTRUN-CAS2195
+  part: A
+  title: "Film card: the Watched button is renamed Rate (CAS-2195)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "an unrated film card button reads Rate; once a verdict is set it reads the verdict (for example Enjoyed)"
+    - "the Watched scope label and the Moving Watched tag are unchanged"
+  refs:
+    - tests/e2e/CAS-2195-rate-label.spec.mjs
