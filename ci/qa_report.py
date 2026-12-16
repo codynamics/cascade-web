@@ -55,7 +55,7 @@ PROFILES = {
                        # CAS-1711: every real case (REAL-001 and the per-area REAL-0xx) is run by this one job
                        "how": {"browser": ["deployed-smoke"]}},
     "prod-check": {"point": 9, "env": "production", "kind": "production", "source": "prod-check.yml",
-                   "cases": {"REL-005": ["prod-check"]}},
+                   "cases": {"REL-005": ["prod-check"], "ADMIN-008": ["prod-check"], "ADMIN-009": ["prod-check"]}},
 }
 
 

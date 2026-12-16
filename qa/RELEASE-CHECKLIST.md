@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-294 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+296 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -773,10 +773,20 @@
 - [ ] **ACCT-015** Production: About opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
   - on cascademovies.com for the production QA account, the About screen (Menu -> About) opens and shows its data; no external link is followed beyond opening it
   - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
-- [ ] **ADMIN-005** Admin site on production is read-only reachable, refuses a non-admin and shows its figures _(claude, manual)_
-  - the admin site loads on production and a non-admin sign-in is refused (no data returned)
+- [ ] **ADMIN-005** Admin site on production, signed in as an admin, shows its figures (planned) _(claude, manual)_
   - signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted
   - the admin site's reported database version matches the production release
+  - WAITS FOR: a production admin sign-in for the check (a secret holding an access token for an admin account), which does not exist yet; ADMIN-008 and ADMIN-009 cover only the signed-out and non-admin parts
+- [ ] **ADMIN-008** Admin site on production loads, shows its sign-in step and shows nothing to a signed-out visitor _(claude, manual)_
+  - https://cascade-admin.pages.dev loads (200), shows its sign-in step and keeps the signed-in area hidden
+  - the served page carries no member email, table row or figure
+  - the member views (admin_members, admin_member_emails, admin_cascades) give an anonymous reader no rows
+  - covers only the sign-in step and member data for a signed-out visitor; it does not look at the Dashboard, Movie data or System health tabs
+- [ ] **ADMIN-009** Admin site on production refuses the non-admin production QA account _(claude, manual)_
+  - the production QA account is not listed in analytics_admins
+  - with that account's access token the admin member views give it no rows
+  - if the secret PROD_QA_ACCESS_TOKEN is absent or expired the case reports BLOCKED naming it, never PASS
+  - covers only refusal of a non-admin at the data layer; it does not drive the admin site's own sign-in screen
 - [ ] **ALERTS-008** Production: the Alerts screen loads on cascademovies.com for the QA account (read-only) _(claude, manual)_
   - the Alerts screen opens on cascademovies.com for the production QA account with its alerts present and no console error
   - the page reports the production ENV

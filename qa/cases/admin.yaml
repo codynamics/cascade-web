@@ -58,22 +58,50 @@
     - tests/js/cas1074-admin-views.test.mjs
 - id: ADMIN-005
   part: PROD
-  title: Admin site on production is read-only reachable, refuses a non-admin and shows its figures
+  title: Admin site on production, signed in as an admin, shows its figures (planned)
   how: claude
   status: planned
   area:
-    - ad-signin
     - ad-dashboard
     - ad-members
     - ad-moviedata
     - ad-health
     - ad-compat
   expect:
-    - "the admin site loads on production and a non-admin sign-in is refused (no data returned)"
     - "signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted"
     - "the admin site's reported database version matches the production release"
+    - "WAITS FOR: a production admin sign-in for the check (a secret holding an access token for an admin account), which does not exist yet; ADMIN-008 and ADMIN-009 cover only the signed-out and non-admin parts"
   refs:
     - qa/prod_check.py
+- id: ADMIN-008
+  part: PROD
+  title: Admin site on production loads, shows its sign-in step and shows nothing to a signed-out visitor
+  how: claude
+  area:
+    - ad-signin
+    - ad-members
+  expect:
+    - "https://cascade-admin.pages.dev loads (200), shows its sign-in step and keeps the signed-in area hidden"
+    - "the served page carries no member email, table row or figure"
+    - "the member views (admin_members, admin_member_emails, admin_cascades) give an anonymous reader no rows"
+    - "covers only the sign-in step and member data for a signed-out visitor; it does not look at the Dashboard, Movie data or System health tabs"
+  refs:
+    - qa/prod_check.py
+    - tests/test_prod_check.py
+- id: ADMIN-009
+  part: PROD
+  title: Admin site on production refuses the non-admin production QA account
+  how: claude
+  area:
+    - ad-signin
+  expect:
+    - "the production QA account is not listed in analytics_admins"
+    - "with that account's access token the admin member views give it no rows"
+    - "if the secret PROD_QA_ACCESS_TOKEN is absent or expired the case reports BLOCKED naming it, never PASS"
+    - "covers only refusal of a non-admin at the data layer; it does not drive the admin site's own sign-in screen"
+  refs:
+    - qa/prod_check.py
+    - tests/test_prod_check.py
 - id: ADMIN-006
   part: A
   title: Admin views refuse a non-admin and anon outright

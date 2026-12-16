@@ -12,6 +12,18 @@ C1 = "22222222-2222-2222-2222-222222222222"
 NOW = dt.datetime(2026, 11, 24, 12, tzinfo=dt.timezone.utc)
 
 
+ADMIN_OK = ('<html><body><div id="login"><h1>Cascade Admin</h1><p>Admin sign-in.</p>'
+            '<input placeholder="you@example.com"></div><div id="app" class="hide"><main></main></div>'
+            '<script>const x = "<table><td>"; </script></body></html>')
+
+
+def _token(sub):
+    import base64
+    import json
+    enc = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+    return "%s.%s.sig" % (enc({"alg": "HS256"}), enc({"sub": sub}))
+
+
 class Fake:
     def __init__(self, **kw):
         self.t = 0
@@ -20,6 +32,8 @@ class Fake:
                       health={"ok": True}, prefs={"in_app": True, "email_on": True},
                       served="<html>a</html>", built="<html>b</html>", uptime=["success"] * 24,
                       rows=[{"moment": "hits_stream", "pushed_at": "x", "emailed_at": "y"}])
+        self.d.update(admin_page=(200, ADMIN_OK), anon_views={v: (200, "[]") for v in pc.ADMIN_VIEWS},
+                      token=_token(QA), qa_read=lambda path: (200, "[]"))
         self.d.update(kw)
         self.sent = []
 
@@ -51,6 +65,14 @@ class Fake:
         return "t0"
 
     def alert_rows(self, u, since): return self.d["rows"]
+
+    # CAS-2207
+    def admin_page(self): return self.d["admin_page"]
+    def anon_admin_views(self): return self.d["anon_views"]
+    def qa_access_token(self): return self.d["token"]
+
+    def qa_read(self, path, token):
+        return self.d["qa_read"](path)
 
 
 class ProdCheck(unittest.TestCase):
@@ -134,6 +156,88 @@ class ProdCheck(unittest.TestCase):
         fresh = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)).isoformat()
         self.assertEqual(pc.run(Fake(published=fresh), "abc123", QA), 0)
         self.assertEqual(pc.run(Fake(published=fresh), "zzz", QA), 1)
+
+    def test_admin_signed_out_pass(self):
+        ok, msg = pc.check_admin_signed_out(Fake())
+        self.assertTrue(ok, msg)
+
+    def test_admin_signed_out_fails_when_data_shown(self):
+        for page in (ADMIN_OK.replace(' class="hide"', ""),
+                     ADMIN_OK.replace("</main>", "<table><tr><td>a@b.com</td></tr></table></main>"),
+                     ADMIN_OK.replace("</main>", '<div class="card"><div class="v">42</div></div></main>'),
+                     ADMIN_OK.replace("Admin sign-in.", "")):
+            self.assertFalse(pc.check_admin_signed_out(Fake(admin_page=(200, page)))[0], page)
+        self.assertFalse(pc.check_admin_signed_out(Fake(admin_page=(500, "")))[0])
+        shown = {v: (200, "[]") for v in pc.ADMIN_VIEWS}
+        shown["admin_members"] = (200, '[{"user_id": "x"}]')
+        self.assertFalse(pc.check_admin_signed_out(Fake(anon_views=shown))[0])
+        shown["admin_members"] = (503, "")
+        self.assertFalse(pc.check_admin_signed_out(Fake(anon_views=shown))[0])
+        shown["admin_members"] = (401, "denied")
+        self.assertTrue(pc.check_admin_signed_out(Fake(anon_views=shown))[0])
+
+    def test_admin_signed_out_against_local_fixture(self):
+        import http.server
+        import threading
+
+        def serve(page):
+            class H(http.server.BaseHTTPRequestHandler):
+                def do_GET(self):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html")
+                    self.end_headers()
+                    self.wfile.write(page.encode())
+
+                def log_message(self, *a):
+                    pass
+            srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            return srv
+
+        class Live(pc.LiveIO):
+            def __init__(self, url):
+                self.admin_url = url
+
+            def anon_admin_views(self):
+                return {v: (200, "[]") for v in pc.ADMIN_VIEWS}
+
+        bad = ADMIN_OK.replace("</main>", "<table><tr><td>member@example.org</td></tr></table></main>")
+        for page, want in ((ADMIN_OK, True), (bad, False)):
+            srv = serve(page)
+            try:
+                io = Live("http://127.0.0.1:%d" % srv.server_address[1])
+                self.assertEqual(pc.check_admin_signed_out(io)[0], want)
+            finally:
+                srv.shutdown()
+
+    def test_admin_nonadmin_refused(self):
+        self.assertTrue(pc.check_admin_nonadmin_refused(Fake(), QA)[0])
+        with self.assertRaises(pc.Blocked) as cm:
+            pc.check_admin_nonadmin_refused(Fake(token=""), QA)
+        self.assertIn("PROD_QA_ACCESS_TOKEN", str(cm.exception))
+        with self.assertRaises(pc.Blocked):  # expired token: production does not accept it
+            pc.check_admin_nonadmin_refused(Fake(qa_read=lambda p: (401, "expired")), QA)
+        with self.assertRaises(pc.SetupError):
+            pc.check_admin_nonadmin_refused(Fake(token=_token(C1)), QA)
+        listed = lambda p: (200, '[{"user_id": "%s"}]' % QA) if p.startswith("analytics_admins") else (200, "[]")
+        self.assertFalse(pc.check_admin_nonadmin_refused(Fake(qa_read=listed), QA)[0])
+        leaks = lambda p: (200, '[{"user_id": "x"}]') if p.startswith("admin_members") else (200, "[]")
+        self.assertFalse(pc.check_admin_nonadmin_refused(Fake(qa_read=leaks), QA)[0])
+
+    def test_blocked_is_never_pass(self):
+        import contextlib
+        import io as _io
+        fresh = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)).isoformat()
+        out = _io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = pc.run(Fake(published=fresh, token=""), "abc123", QA)
+        self.assertEqual(code, 1)
+        self.assertIn("BLOCKED admin-nonadmin-refused", out.getvalue())
+        self.assertNotIn("PASS admin-nonadmin-refused", out.getvalue())
+
+    def test_workflow_passes_the_qa_token_secret(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "prod-check.yml"), encoding="utf-8") as fh:
+            self.assertIn("secrets.PROD_QA_ACCESS_TOKEN", fh.read())
 
     def test_workflow_only_dispatch(self):
         path = os.path.join(ROOT, ".github", "workflows", "prod-check.yml")

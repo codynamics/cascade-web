@@ -29,6 +29,12 @@ FUNCTIONS = {
     "membership-verify": ("OPTIONS", range(200, 300)),
     "membership-notifications": ("OPTIONS", tuple(range(200, 300)) + (405,)),
 }
+# CAS-2207: the admin site (code in the separate repo codynamics/cascade-admin; this repo only looks at it from
+# outside, read-only). Override with --admin-url / CASCADE_ADMIN_URL to point the page check at a local fixture.
+ADMIN_SITE = "https://cascade-admin.pages.dev"
+ADMIN_VIEWS = ("admin_members", "admin_member_emails", "admin_cascades")
+ADMIN_TOKEN_SECRET = "PROD_QA_ACCESS_TOKEN"
+EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 MAX_CATALOGUE_HOURS = 30
 ALERT_WAIT_SECONDS = 600
@@ -118,6 +124,92 @@ class SetupError(Exception):
     """The check's own setup is wrong (not a release defect)."""
 
 
+class Blocked(Exception):
+    """The check could not run because something it needs is absent. Reported BLOCKED, never PASS."""
+
+
+def _data_rows(status, body):
+    """(status, body) of a REST read -> number of rows shown, or None when the answer is not a row list."""
+    if status != 200:
+        return None
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return None
+    return len(data) if isinstance(data, list) else None
+
+
+def _refused(status, body):
+    """True when a read showed nothing: 401/403/404, or 200 with zero rows. Anything else is not a clear refusal."""
+    if status in (401, 403, 404):
+        return True
+    return _data_rows(status, body) == 0
+
+
+def check_admin_signed_out(io):
+    """ADMIN-008. Covers ad-signin (the page loads and shows its sign-in step) and ad-members (member data is
+    not shown to a signed-out visitor, in the served page and from the member views as anon). It does not look
+    at the Dashboard, Movie data or System health tabs."""
+    status, html = io.admin_page()
+    if status != 200:
+        return False, "admin site answered %s, not 200" % status
+    body = re.sub(r"<script\b.*?</script>|<style\b.*?</style>", "", html, flags=re.S | re.I)
+    problems = []
+    if 'id="login"' not in body or "Admin sign-in" not in body:
+        problems.append("no sign-in step in the page")
+    if not re.search(r'<div[^>]*\bid="app"[^>]*\bclass="[^"]*\bhide\b', body):
+        problems.append("the signed-in area is not hidden")
+    emails = [e for e in EMAIL_RE.findall(body) if e.lower() != "you@example.com"]
+    if emails:
+        problems.append("the page shows %d email address(es)" % len(emails))
+    if re.search(r"<td\b", body):
+        problems.append("the page shows table rows")
+    if re.search(r'class="v"[^>]*>\s*\d', body):
+        problems.append("the page shows a figure")
+    shown = []
+    for view, (st, text) in sorted(io.anon_admin_views().items()):
+        if not _refused(st, text):
+            shown.append("%s=%s" % (view, "%s rows" % _data_rows(st, text) if _data_rows(st, text) else "status %s" % st))
+    if shown:
+        problems.append("anon read of member views not refused: " + ", ".join(shown))
+    if problems:
+        return False, "; ".join(problems)
+    return True, "admin site loads, shows its sign-in step, shows no member data or figures; %d member views give anon nothing" % len(ADMIN_VIEWS)
+
+
+def _jwt_sub(token):
+    import base64
+    try:
+        part = token.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))).get("sub")
+    except Exception:
+        return None
+
+
+def check_admin_nonadmin_refused(io, qa_user):
+    """ADMIN-009. Covers ad-signin only: the production QA account (not an admin) is not in analytics_admins and
+    the admin member views give it no rows. Needs the secret PROD_QA_ACCESS_TOKEN (an access token for that
+    account); without it the case is Blocked."""
+    token = io.qa_access_token()
+    if not token:
+        raise Blocked("%s is not set; cannot sign in as the production QA account" % ADMIN_TOKEN_SECRET)
+    if _jwt_sub(token) != qa_user:
+        raise SetupError("%s is not an access token for the QA user %s" % (ADMIN_TOKEN_SECRET, qa_user))
+    st, text = io.qa_read("analytics_admins?select=user_id&user_id=eq.%s" % qa_user, token)
+    if _data_rows(st, text) is None:
+        raise Blocked("%s was not accepted by production (status %s); it may have expired" % (ADMIN_TOKEN_SECRET, st))
+    if _data_rows(st, text):
+        return False, "the QA account IS listed in analytics_admins - it must not be an admin"
+    shown = []
+    for view in ADMIN_VIEWS:
+        st, text = io.qa_read("%s?select=*&limit=1" % view, token)
+        if not _refused(st, text):
+            shown.append("%s=%s" % (view, "%s rows" % _data_rows(st, text) if _data_rows(st, text) else "status %s" % st))
+    if shown:
+        return False, "non-admin QA account was not refused: " + ", ".join(shown)
+    return True, "QA account is not an admin and the admin member views give it no rows"
+
+
 def check_alert(io, qa_user, wait=ALERT_WAIT_SECONDS, poll=30):
     """One hits_stream test alert to qa_user only; ledger row, push stamp and email stamp within `wait` s."""
     prefs = io.channel_prefs(qa_user) or {}
@@ -148,6 +240,8 @@ def run(io, release, qa_user):
         ("catalogue-age", lambda: check_catalogue_age(io)),
         ("edge-functions", lambda: check_functions(io)),
         ("health-and-uptime", lambda: check_health_and_uptime(io)),
+        ("admin-signed-out", lambda: check_admin_signed_out(io)),
+        ("admin-nonadmin-refused", lambda: check_admin_nonadmin_refused(io, qa_user)),
         ("test-alert", lambda: check_alert(io, qa_user)),
     ]
     failed = 0
@@ -156,6 +250,10 @@ def run(io, release, qa_user):
             ok, detail = fn()
         except SetupError as e:
             print("SETUP-ERROR %s - %s" % (name, e))
+            failed += 1
+            continue
+        except Blocked as e:
+            print("BLOCKED %s - %s" % (name, e))
             failed += 1
             continue
         except Exception as e:
@@ -175,9 +273,12 @@ class LiveIO:
         self.repo = env.get("GITHUB_REPOSITORY", "LCP2/cascade-web")
         self.clock, self.sleep = time.time, time.sleep
         self.out_dir = os.path.join(env.get("RUNNER_TEMP", "/tmp"), "prod-check")
+        self.admin_url = (env.get("CASCADE_ADMIN_URL") or ADMIN_SITE).rstrip("/")
+        self.qa_token = (env.get("PROD_QA_ACCESS_TOKEN") or "").strip()
 
     def _fetch(self, url, headers=None, method="GET", timeout=30):
-        req = urllib.request.Request(url, headers=headers or {}, method=method)
+        # CAS-2207: the admin site's host refuses urllib's default agent string (403), so name the check.
+        req = urllib.request.Request(url, headers={"User-Agent": "cascade-prod-check", **(headers or {})}, method=method)
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8")
 
@@ -186,6 +287,35 @@ class LiveIO:
 
     def _rest(self, path):
         return json.loads(self._fetch(self.url + path, self._auth())[1])
+
+    def _status(self, url, headers=None):
+        """GET -> (status, body); an HTTP error status is an answer, not an exception."""
+        try:
+            return self._fetch(url, headers)
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode("utf-8", "replace")
+
+    def admin_page(self):
+        return self._status(self.admin_url + "/")
+
+    def _anon_key(self):
+        cfg = self._fetch(SITE + "/config.js")[1]
+        at = cfg.find(PROD_REF)
+        m = re.search(r'SUPABASE_ANON_KEY\s*:\s*"([^"]+)"', cfg[at:] if at >= 0 else cfg)
+        if not m:
+            raise RuntimeError("no production anon key in config.js")
+        return m.group(1)
+
+    def anon_admin_views(self):
+        key = self._anon_key()
+        h = {"apikey": key, "Authorization": "Bearer " + key}
+        return {v: self._status("%s/rest/v1/%s?select=*&limit=1" % (self.url, v), h) for v in ADMIN_VIEWS}
+
+    def qa_access_token(self):
+        return self.qa_token
+
+    def qa_read(self, path, token):
+        return self._status("%s/rest/v1/%s" % (self.url, path), {"apikey": self._anon_key(), "Authorization": "Bearer " + token})
 
     def site_version(self):
         return json.loads(self._fetch(SITE + "/version.json")[1])
@@ -268,8 +398,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--release", required=True, help="commit that was released")
     p.add_argument("--qa-user", default="", help="production QA account user id (uuid)")
+    p.add_argument("--admin-url", default="", help="admin site address (default %s); point at a local fixture to test" % ADMIN_SITE)
     a = p.parse_args(argv)
-    return run(LiveIO(), a.release, a.qa_user)
+    io = LiveIO()
+    if a.admin_url:
+        io.admin_url = a.admin_url.rstrip("/")
+    return run(io, a.release, a.qa_user)
 
 
 if __name__ == "__main__":

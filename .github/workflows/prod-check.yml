@@ -50,6 +50,8 @@ jobs:
           APNS_AUTH_KEY: ${{ secrets.APNS_AUTH_KEY }}
           APNS_BUNDLE_ID: ${{ secrets.APNS_BUNDLE_ID }}
           GITHUB_TOKEN: ${{ github.token }}
+          # CAS-2207: access token for the NON-admin production QA account (ADMIN-009); absent = BLOCKED, never PASS
+          PROD_QA_ACCESS_TOKEN: ${{ secrets.PROD_QA_ACCESS_TOKEN }}
           CASCADE_ENV: production
         run: |
           set -o pipefail
