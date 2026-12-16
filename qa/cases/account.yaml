@@ -166,3 +166,14 @@
   refs:
     - tests/js/cas1165-splash-about-removed.test.mjs
     - #aboutScreen
+- id: ACCT-018
+  part: A
+  title: Help articles Your services and Alerts match the list editor and the Alerts screen
+  how: unit
+  area:
+    - m-help
+  expect:
+    - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section
+  refs:
+    - tests/js/cas2235-help-services-alerts.test.mjs
+    - "#helpScreen"

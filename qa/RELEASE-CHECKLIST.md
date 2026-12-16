@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-298 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+299 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -22,6 +22,8 @@
   - sign-out clears the in-memory stars, no device copy of stars exists, and a new account shows none
 - [ ] **ACCT-017** About carries the data credits and the retired splash About page is gone _(unit, auto)_
   - About shows the data credits; no stale About page remains
+- [ ] **ACCT-018** Help articles Your services and Alerts match the list editor and the Alerts screen _(unit, auto)_
+  - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section
 - [ ] **ADMIN-001** Admin views render for an admin and are hidden from everyone else _(unit, auto)_
   - admin-only views are not reachable for a normal account
 - [ ] **ADMIN-002** Members list, member activity and onboarding views return every member to an admin and nothing to anyone else _(unit, auto)_
