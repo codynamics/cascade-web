@@ -53,17 +53,20 @@ test("CAS-2104 AC3: no alert text anywhere; the bell exists only where alerts ar
   await expect(page.locator('#oaList .oarow[data-style="Comedy"] .oarowhead .oabell')).toHaveCount(0);
 });
 
-test("CAS-2104 AC4: collapsed and opened header of the same genre share background, radius and outline", async ({ page }) => {
+test("CAS-2104 AC4: collapsed and opened header of the same genre share the header background; the opened genre is the CAS-2176 box", async ({ page }) => {
   await seedAndOpenTaste(page);
   const row = page.locator('#oaList .oarow[data-style="Comedy"]');
   const look = () => row.evaluate(r => {
-    const cs = getComputedStyle(r), hs = getComputedStyle(r.querySelector(".oarowwrap"));
-    return { bg: cs.backgroundColor, radius: cs.borderRadius, outline: cs.boxShadow, outlineStyle: cs.outline, headBg: hs.backgroundColor };
+    const hs = getComputedStyle(r.querySelector(".oarowwrap"));
+    return { headBg: hs.backgroundColor };
   });
   const closed = await look();
   await row.locator(".oarowleft").click();
   await expect(row).toHaveClass(/oa-open/);
   expect(await look()).toEqual(closed);
+  // CAS-2176 (two-box open genre) replaced the closed card's own fill/outline with the .oagbox box.
+  const box = await row.locator(".oagbox").evaluate(b => { const cs = getComputedStyle(b); return { border: cs.borderTopWidth, radius: cs.borderTopLeftRadius }; });
+  expect(box).toEqual({ border: "1px", radius: "14px" });
 });
 
 test("CAS-2104 AC5: opened genre — Lists row, Alerts switches, sub-genres suggestion → rated → others", async ({ page }) => {
