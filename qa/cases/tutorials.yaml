@@ -72,8 +72,10 @@
     - m-tutorials
   expect:
     - ring on the target, arrow tip on the target, bubble on screen and clear of it, nothing moves 500 ms after the bubble shows, no step skipped. Any ticket that adds, removes or changes a tour step updates tests/e2e/tutorial-geometry.spec.mjs in the same commit
+    - "CAS-2212: a member with 13+ genre rows still gets the score-suggestions step ringing only the box heading and intro (#scoreAdjustTop), target, ring and bubble inside the screen, bubble clear of the header tabs, with and without suggestions"
   refs:
     - tests/e2e/tutorial-geometry.spec.mjs
+    - tests/e2e/CAS-2212-score-step-many-genres.spec.mjs
     - tutorialReposition()
 - id: TUT-005
   part: A

@@ -315,6 +315,7 @@
   - each <b> name in a step's text is visible on screen at that step, so copy describing a removed control fails; four documented exemptions (an example list name, a closed-menu row, an icon glyph, a conditional button) are listed in the spec
 - [ ] **TUT-GEO** Every tour step lands on its target and holds still (390x844) _(browser, auto)_
   - ring on the target, arrow tip on the target, bubble on screen and clear of it, nothing moves 500 ms after the bubble shows, no step skipped. Any ticket that adds, removes or changes a tour step updates tests/e2e/tutorial-geometry.spec.mjs in the same commit
+  - CAS-2212: a member with 13+ genre rows still gets the score-suggestions step ringing only the box heading and intro (#scoreAdjustTop), target, ring and bubble inside the screen, bubble clear of the header tabs, with and without suggestions
 - [ ] **TUT-RING** Tutorial ring is centred on its target at 390x844, on every step of every tour (CAS-1943) _(browser, auto)_
   - after each step settles, the centre of the ring (#tutHole, or the union of the multi-target rings) is within 2px of the centre of the union of the step's target rects, on all six tours
 - [ ] **TUT-RING-INSET** Tutorial ring stays centred with a 47px top safe-area inset (CAS-1943) _(browser, auto)_

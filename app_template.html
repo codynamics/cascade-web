@@ -21925,8 +21925,8 @@ function scoreAdjustBoxHTML(listHTML){
   const nG=tasteRecs().length, sug=nG>0 ? `<p class="sabsug">✦ Suggestions in ${nG} genre${nG===1?"":"s"} — marked in gold below.</p>` : "";
   const more=sabOpen ? `<p class="sabbody">With films, the devil is in the detail. You may love <b>Action with Thriller</b> but not <b>Action with Fantasy</b>.</p>
     <p class="sabbody">So Cascade studies the films you've rated genre by genre and sub-genre by sub-genre, and adjusts each film's score.</p>` : "";
-  return `<div class="kycard" id="scoreAdjustBox"><button type="button" class="kyhdbtn" onclick="sabToggle()" aria-expanded="${sabOpen}"><span class="kyhd">Score adjustments</span><span class="oachev" aria-hidden="true"></span></button>
-    <p class="sabbody">Cascade moves film scores up or down to suit you, based on what you rate.</p>${more}${sug}${listHTML||""}</div>`;
+  return `<div class="kycard" id="scoreAdjustBox"><div id="scoreAdjustTop"><button type="button" class="kyhdbtn" onclick="sabToggle()" aria-expanded="${sabOpen}"><span class="kyhd">Score adjustments</span><span class="oachev" aria-hidden="true"></span></button>
+    <p class="sabbody">Cascade moves film scores up or down to suit you, based on what you rate.</p>${more}${sug}</div>${listHTML||""}</div>`;
 }
 window.sabToggle=()=>{ sabOpen=!sabOpen; renderAgentsScreen(); };
 window.kyToggle=()=>{ kyOpen=!kyOpen; renderAgentsScreen(); };
@@ -28071,7 +28071,7 @@ const TOURS = {
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, center:true},
     {html:TUT_P("As you rate films, Cascade suggests adjusting public scores to suit you. You choose whether to apply or skip each one."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
-      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#scoreAdjustBox"], trail:["#agentsBtn"]},
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#scoreAdjustTop"], trail:["#agentsBtn"]},
     {html:TUT_P("Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming."),
       // CAS-2128: CAS-2104 removed .oarowalerts; the alert chips only exist inside an open genre row, so open one.
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); tasteTourOpenNow(); },
