@@ -121,6 +121,18 @@ jobs:
           set -o pipefail
           npx playwright test -c tests/e2e-deployed/playwright.config.mjs 2>&1 | tee smoke.log
 
+      # CAS-2228: dry run only, deletes nothing. Lists lee+qaloop-* / lee+qa-hand-* staging accounts older than 7 days.
+      - name: List leftover QA accounts (dry run)
+        if: always()
+        continue-on-error: true
+        env:
+          DEPLOYED_ENV: staging
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node tests/e2e-deployed/stale-accounts.mjs | tee stale-accounts.txt
+          cat stale-accounts.txt >> "$GITHUB_STEP_SUMMARY"
+
       # CAS-2186: how many real sign-in codes this run asked for (each spec prints its own count).
       - name: Sign-in codes requested this run
         if: always()
