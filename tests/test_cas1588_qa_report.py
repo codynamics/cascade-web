@@ -321,3 +321,53 @@ class Cas2043UnmappedSpec(unittest.TestCase):
                 json.dump({"build": 1, "commit": "prev000"}, fh)
             with mock.patch.dict(os.environ, {"QA_TESTED_COMMIT": "d59b35c1234567890"}):
                 self.assertEqual(qa_report.build_info(d), (1, "d59b35c"))
+
+
+class Cas2224EngineFileNames(unittest.TestCase):
+    """CAS-2224: the engine report names each test's file, so one failing file fails only the cases that ref it."""
+    CASES = [
+        {"id": "E-1", "how": "unit", "part": "A", "area": ["watch"], "refs": ["tests/js/a.test.mjs"]},
+        {"id": "E-2", "how": "unit", "part": "A", "area": ["watch"], "refs": ["tests/js/b.test.mjs"]},
+    ]
+
+    def run_reporter(self, files):
+        """Run the real reporter over throwaway test files; -> parsed [(file, title, state)] (paths made relative to ROOT)."""
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=ROOT) as d:
+            paths = []
+            for name, body in files.items():
+                p = os.path.join(d, name)
+                with open(p, "w", encoding="utf-8") as fh:
+                    fh.write("import test from 'node:test';\nimport assert from 'node:assert';\n" + body)
+                paths.append(p)
+            out = os.path.join(d, "r.xml")
+            subprocess.run(["node", "--test", "--test-reporter=./tests/js/reporters/junit-file.mjs",
+                            f"--test-reporter-destination={out}"] + paths, cwd=ROOT, capture_output=True)
+            tests = qa_report.parse_report(out)
+        return [(os.path.basename(f), t, st) for f, t, st in tests]
+
+    def test_reporter_writes_the_file_of_every_test(self):
+        got = self.run_reporter({"x.test.mjs": "test('ok', () => {});\ntest('bad', () => assert.fail('no'));\n"})
+        self.assertEqual(sorted((f, t, st) for f, t, st in got), [("x.test.mjs", "bad", "fail"), ("x.test.mjs", "ok", "pass")])
+
+    def test_one_failing_file_fails_only_its_cases(self):
+        tests = [("tests/js/a.test.mjs", "moves", "fail"), ("tests/js/b.test.mjs", "stays", "pass")]
+        got = {c["id"]: st for c, st, _d in qa_report.case_results(self.CASES, PROFILE, {"engine": "failure"}, tests)}
+        self.assertEqual(got, {"E-1": "fail", "E-2": "pass"})
+
+    def test_unmapped_failing_file_is_named_in_job_engine(self):
+        args = mock.Mock(workflow="qa", env=None, point=None, blocked=False)
+        tests = [("tests/js/a.test.mjs", "moves", "pass"), ("tests/js/zzz.test.mjs", "boom", "fail")]
+        rows = qa_report.make_case_rows(args, {"engine": "failure"}, self.CASES, "b", "c", "u", tests)
+        job = [r for r in rows if r["case_id"] == "JOB-engine"]
+        self.assertEqual(len(job), 1)
+        self.assertEqual(job[0]["result"], "Fail")
+        self.assertIn("tests/js/zzz.test.mjs", job[0]["detail"])
+
+    def test_report_without_file_names_never_passes_a_failed_job(self):
+        tests = [("test", "moves", "fail"), ("test", "stays", "pass")]  # the old built-in shape: classname only
+        for _c, st, _d in qa_report.case_results(self.CASES, PROFILE, {"engine": "failure"}, tests):
+            self.assertNotEqual(st, "pass")
+        for _c, st, _d in qa_report.case_results(self.CASES, PROFILE, {"engine": "failure"}, []):
+            self.assertNotEqual(st, "pass")

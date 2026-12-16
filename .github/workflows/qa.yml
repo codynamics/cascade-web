@@ -136,7 +136,7 @@ jobs:
           # CAS-2184: this copy's clock replaces the script's first one, and the script's trailing clock-matrix runner is dropped.
           CMD="${CMD%% && node tests/js/run-clock-matrix.mjs*}"
           CMD="${CMD/tests\/js\/clocks\/utc-0730.mjs/tests/js/clocks/$CLOCK.mjs}"
-          CMD="${CMD/node --test/node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=qa-reports/engine-$CLOCK.xml}"
+          CMD="${CMD/node --test/node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tests/js/reporters/junit-file.mjs --test-reporter-destination=qa-reports/engine-$CLOCK.xml}"
           echo "Engine suite clock: $CLOCK"
           grep -c "clocks/$CLOCK.mjs" <<< "$CMD" > /dev/null || { echo "clock $CLOCK not applied"; exit 1; }
           eval "$CMD" 2>&1 | tee engine-$CLOCK.log
@@ -298,7 +298,7 @@ jobs:
           set -o pipefail
           mkdir -p qa-reports
           CMD=$(node -p "require('./package.json').scripts['test:scheduler']")
-          CMD="${CMD/node --test/node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=qa-reports/scheduler.xml}"
+          CMD="${CMD/node --test/node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tests/js/reporters/junit-file.mjs --test-reporter-destination=qa-reports/scheduler.xml}"
           eval "$CMD" 2>&1 | tee scheduler.log
 
       - name: Upload per-test report (CAS-1710)
