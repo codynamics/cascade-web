@@ -4799,9 +4799,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .kyneed{margin:10px 0 0;font-size:14px;line-height:1.4}.kyneed b{color:#fff}
   .kytrainbtn{display:block;width:100%;margin:12px 0 4px;padding:12px;border:1px solid #5ed0be;border-radius:12px;background:rgba(94,208,190,.08);color:#5ed0be;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
   .sabsug{margin:10px 0 0;font-size:14px;font-weight:600;color:#f2d27a}
-  .kystrip{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0;padding:10px 14px;border:1px solid rgba(94,208,190,.45);background:rgba(94,208,190,.08);border-radius:12px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
-  .kystrip{--kyc:#ff7a6b;border-color:var(--kyc);background:color-mix(in srgb,var(--kyc) 8%,transparent)}
-  .kystrip .kylbl{font-weight:700;color:var(--kyc);white-space:nowrap}.kystrip .kytrain{font-weight:700;color:#5ed0be;white-space:nowrap}
+  /* CAS-2196: the one Cascade line on Watch */
+  .cline{display:flex;align-items:center;gap:8px;margin:10px 0;padding:9px 12px;border:1px solid rgba(94,208,190,.5);background:rgba(94,208,190,.08);color:#5ed0be;border-radius:12px;font-size:13.5px}
+  .cline[data-state="suggest"]{border-color:rgba(232,196,90,.55);background:rgba(232,196,90,.08);color:#f2d27a}
+  .cline .clt{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cline .cla{flex:none;white-space:nowrap;background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+  .cline .clx{flex:none;background:none;border:0;padding:0 2px;color:#8b95a5;font-size:16px;line-height:1;cursor:pointer}
   .kylvbar{position:relative;display:block;flex:1;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
   .kylvfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
   .kylvdiv{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.28)}
@@ -11904,7 +11907,7 @@ function watchEnsureStageNonEmpty(){
 let watchTopKySigSeen = null;
 function watchTopKySig(){
   if(!oneAgentCriteria()) return "";
-  return knowsYouStripHTML(watchMoodSel)+"|"+(trainAvailable()?"1":"0")+(watchMoodSel==="train" ? "|"+trainRatedCount() : "");
+  return cascadeLineHTML()+"|"+(trainAvailable()?"1":"0")+(watchMoodSel==="train" ? "|"+trainRatedCount() : "");
 }
 function renderWatchTop(){
   const el=$("watchTop"); if(!el) return;
@@ -11973,7 +11976,7 @@ function renderWatchTop(){
   // move the row — only a changed selection brings the selected chip into view.
   const prevSel=prevRow ? prevRow.dataset.sel : null;
   watchTopKySigSeen = watchTopKySig();
-  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${oneAgentCriteria() ? knowsYouStripHTML(watchMoodSel) : ""}${oneAgentCriteria() && watchMoodSel==="train" ? "" : stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? trainBannerHTML() : ""}`;
+  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${cascadeLineHTML()}${oneAgentCriteria() && watchMoodSel==="train" ? "" : stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? trainBannerHTML() : ""}`;
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();
@@ -21915,15 +21918,40 @@ function knowsYouCardHTML(){
     <div class="kylevel" style="color:${knowsYouLevelColor(k.overall)}">${esc(k.level)}</div>
     ${knowsYouLevelBarHTML(k.overall, 10)}${need}${more}</div>`;
 }
-// The strip under the Me list's subtitle on Watch — only while overall is under 40%.
-function knowsYouStripHTML(listId){
-  const own=oaOwnLists();
-  if(!own.length || own[0].id!==listId) return "";
-  const k=knowsYou();
-  if(k.overall>=40) return "";
-  const col=knowsYouLevelColor(k.overall);
-  return `<button type="button" class="kystrip" id="knowsYouStrip" style="--kyc:${col}" onclick="knowsYouOpenTrain()"><span class="kylbl">${esc(k.level)}</span>${knowsYouLevelBarHTML(k.overall, 6)}<span class="kytrain">Train ›</span></button>`;
+// CAS-2196: the one Cascade line under the list chips on Watch, replacing the knows-you strip and the Watch
+// learned-something / reminder cards. At most one state: (a) suggestions waiting -> Taste, (b) under Knows you well
+// and Train not selected -> Train Cascade. ✕ hides it on every list and device until the state's sig changes
+// (view.cascadeLineHidden).
+let cascadeLineHidden="";
+function cascadeLineState(){
+  if(!oneAgentCriteria()) return null;
+  const recs=tasteRecs();
+  if(recs.length){
+    const keys=[]; recs.forEach(r=>r.keys.forEach(k=>keys.push(k.key))); keys.sort();
+    return {state:"suggest", sig:"s:"+keys.join(","), left:keys.length+(keys.length===1?" suggestion":" suggestions"), action:"‹ Review in Taste"};
+  }
+  if(watchMoodSel!=="train" && trainAvailable()){
+    const k=knowsYou();
+    return {state:"train", sig:"t:"+k.level+":"+((trainBatch&&trainBatch.at)||""), left:k.level, action:"Train Cascade ›"};
+  }
+  return null;
 }
+function cascadeLineHTML(){
+  const st=cascadeLineState();
+  if(!st || st.sig===cascadeLineHidden) return "";
+  return `<div class="cline" id="cascadeLine" data-state="${st.state}"><span class="clt">${esc(st.left)}</span><button type="button" class="cla" onclick="cascadeLineOpen()">${esc(st.action)}</button><button type="button" class="clx" aria-label="Dismiss" onclick="cascadeLineDismiss()">✕</button></div>`;
+}
+window.cascadeLineOpen=()=>{
+  const st=cascadeLineState(); if(!st) return;
+  logEvent("cascade_line_open",{state:st.state});
+  if(st.state==="suggest") window.openAgentsScreen(); else window.openTrainCascade();
+};
+window.cascadeLineDismiss=()=>{
+  const st=cascadeLineState(); if(!st) return;
+  cascadeLineHidden=st.sig; pushViewField("cascadeLineHidden", st.sig);
+  logEvent("cascade_line_dismiss",{state:st.state});
+  renderWatchTop();
+};
 // CAS-2110: Train Cascade — a system list (not a member list: never in "Listed in", the list sheet, Taste or the own
 // lists) that Cascade rebuilds itself after every rating, to learn the member's taste. Shown only while the knows-you
 // score is under 40%. Pure selection first, then the thin app glue.
@@ -27815,6 +27843,7 @@ function rnudgeCardHTML(kind, adjText, knowsPct){
 }
 function rnudgeSync(){
   const slot=$("rnudgeSlot"); if(!slot) return;
+  slot.innerHTML=""; return;   // CAS-2196: Watch no longer shows the learned-something / reminder cards (the Cascade line replaces them)
   const a=window.CascadeAuth;
   const signedIn=!!(a && a.enabled && a.status==="signed-in" && a.user);
   if(!signedIn){ slot.innerHTML=""; return; }
@@ -31159,6 +31188,7 @@ function acctFetchKeepalive(init){
     genresNever.clear();   // CAS-2106
     Object.keys(starredBy).forEach(k=>delete starredBy[k]);   // Lee, 27 Nov 2026: the next account must not inherit this one's stars
     tutSeenMap={};   // CAS-1534
+    cascadeLineHidden="";   // CAS-2196
     rnudgeMap={rem:0, taste:""}; rnudgeVisit=null; rnudgeVisitGone=false;   // CAS-1566
     reviewPromptSessionsCount=0; reviewSessionBumpPending=false; reviewSessionsPushPending=false; reviewPromptAskedVer=null;
     Object.assign(agentState, loadAgentState());
@@ -32460,6 +32490,7 @@ function acctFetchKeepalive(init){
       tutAdoptSeen(v.tutSeen);   // CAS-1534
       rnudgeAdopt(v.rnudge);     // CAS-1566
       knowsAdopt(v.knows);       // CAS-2111
+      cascadeLineHidden = typeof v.cascadeLineHidden==="string" ? v.cascadeLineHidden : "";   // CAS-2196
       // CAS-1222: a bump queued before this load resolved is replayed ON TOP of the account's real count,
       // never trusting this session's bare local default — see bumpReviewPromptSessionCount's own comment.
       // CAS-1243 round 2: computed here, but the write itself rides piggyback on the next real view-field

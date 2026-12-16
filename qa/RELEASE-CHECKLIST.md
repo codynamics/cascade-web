@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-291 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+292 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -98,6 +98,11 @@
 - [ ] **FIRSTRUN-CAS2195** Film card: the Watched button is renamed Rate (CAS-2195) _(browser, auto)_
   - an unrated film card button reads Rate; once a verdict is set it reads the verdict (for example Enjoyed)
   - the Watched scope label and the Moving Watched tag are unchanged
+- [ ] **WATCH-CAS2196** Watch: one Cascade line replaces the knows-you strip and learned-something card (CAS-2196) _(browser, auto)_
+  - with suggestions waiting the line is gold, reads 'N suggestions' and '‹ Review in Taste' on every list including Releases; the action opens Taste
+  - with none waiting and under Knows you well it is teal, shows the level name and 'Train Cascade ›'; tapping selects Train, where no teal line shows
+  - the cross hides the line on every list and after a reload; a new suggestion, a new Train batch or a new level brings it back
+  - no knows-you strip and no learned-something or reminder card on Watch
 - [ ] **INV-001** Invite arrival is recorded and a recipient sees the film and one question _(browser, auto)_
   - a ?inv=<token>#/film/<id> link shows the film and one Yes/No question on one screen
 - [ ] **INV-002** Sending an invite creates a real invites record, to one or several friends _(browser, auto)_
@@ -239,11 +244,11 @@
   - setting Horror to Never removes every film with Horror from Cinema releases; Database search still finds Horror films
   - switching Horror on in a list clears its Never and it moves out of the group
   - Never survives reload and a sign-in on a second device
-- [ ] **TASTE-CAS2108** How well Cascade knows you (CAS-2108): Taste card with per-genre bars and a Me strip while under 40%; the strip percentage and Train chip update live after a rating, without leaving the list (CAS-2160) _(browser, auto)_
+- [ ] **TASTE-CAS2108** How well Cascade knows you (CAS-2108): Taste card with per-genre bars and the Cascade line on Watch while under 40% (CAS-2196) _(browser, auto)_
   - the top of Taste shows 'How well Cascade knows you' collapsed: the level name in its colour, a four-step bar and (under 40%) a 'Rate films in A, B and C' line, with no %; tapping the header opens one bar per genre on in an own list, highest first, plus a Train Cascade button while it is available (CAS-2175)
   - a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre
-  - on Watch, under the Me list's subtitle, the level name, a four-step level bar and 'Train ›' show only while the overall is under 40%, with no percentage (CAS-2174)
-  - the strip is its own row: the gap between the list chips and the strip matches the gap between the strip and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)
+  - on Watch, under the list chips, the Cascade line shows the level name and 'Train Cascade ›' only while the overall is under 40%, nothing is waiting in Taste and Train is not the selected list, with no percentage (CAS-2196)
+  - the line is its own row: the gap between the list chips and the line matches the gap between the line and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)
 - [ ] **TASTE-CAS2110** Train Cascade (CAS-2110): a list Cascade builds to learn your taste, hidden from 40% _(browser, auto)_
   - while 'How well Cascade knows you' is under 40%, a purple-outlined 'Train Cascade' chip ends the list chips; at 40%+ it is gone
   - it holds one batch of up to 40 unrated streaming films (at most 6 per genre, no box-office floor); every card shows '◎ Teaches Cascade: <Genre>' (CAS-2194)
@@ -271,10 +276,10 @@
   - the ? beside SCORE ADJUSTMENTS opens and closes a helper panel; the intro paragraph and legend are gone
   - Cinema / Rent / Stream are compact pills with a coloured dot, coloured only when on; film chips are muted grey with a teal or orange dot
   - the genre name, LISTS, ALERTS and SCORE ADJUSTMENTS start at the same left edge (within 1px) at 390px with no horizontal overflow (CAS-2183)
-- [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, knows-you strip as level + coloured bar, two-line 'Cascade learned something' card _(browser, auto)_
+- [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, level on the Cascade line, no learned-something card (CAS-2196) _(browser, auto)_
   - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider
-  - the knows-you strip shows the level name in the level colour and a bar with three dividers; no % anywhere
-  - the 'Cascade learned something' card is two lines, has no icon and no See Taste button; tapping it or the › opens Taste, the cross dismisses
+  - the Cascade line shows the level name and 'Train Cascade ›'; no % anywhere
+  - Watch never shows a 'Cascade learned something' or knows-you reminder card
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
   - the Introduction to Cascade shows every number 1 to 20 for a signed-in member, with and without suggestions: no step number is skipped (CAS-2178)
@@ -410,10 +415,8 @@
   - never in a visit that already showed a tutorial or banner
   - events taste_reminder_shown and taste_reminder_dismiss are recorded
 - [ ] **FIRSTDAYS-007** Taste card after 10+ ratings and a real adjustment of 5+ points _(browser, auto)_
-  - with 10 skewed ratings the card says "Your agent has learned something" and names the strongest adjustment (the app's own text)
-  - See Taste opens the Taste screen (alerts and learning only, CAS-1594)
-  - shown once, whether it was opened or dismissed
-  - events taste_card_shown, taste_card_open and taste_card_dismiss are recorded
+  - with 10 skewed ratings Watch shows no learned-something card; the Cascade line says '‹ Review in Taste' (CAS-2196)
+  - tapping Review in Taste opens the Taste screen (alerts and learning only, CAS-1594) and records cascade_line_open
   - with 10 ratings and no 5-point adjustment no card shows
 - [ ] **FIRSTDAYS-008** Day +7 first-week recap email "Your first week with <agent>" _(unit, auto)_
   - merged into the 17:00 email with no push

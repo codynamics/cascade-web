@@ -142,3 +142,17 @@
     - "the Watched scope label and the Moving Watched tag are unchanged"
   refs:
     - tests/e2e/CAS-2195-rate-label.spec.mjs
+- id: WATCH-CAS2196
+  part: A
+  title: "Watch: one Cascade line replaces the knows-you strip and learned-something card (CAS-2196)"
+  how: browser
+  area:
+    - watch
+    - taste
+  expect:
+    - "with suggestions waiting the line is gold, reads 'N suggestions' and '‹ Review in Taste' on every list including Releases; the action opens Taste"
+    - "with none waiting and under Knows you well it is teal, shows the level name and 'Train Cascade ›'; tapping selects Train, where no teal line shows"
+    - "the cross hides the line on every list and after a reload; a new suggestion, a new Train batch or a new level brings it back"
+    - "no knows-you strip and no learned-something or reminder card on Watch"
+  refs:
+    - tests/e2e/CAS-2196-cascade-line.spec.mjs

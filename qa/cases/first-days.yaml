@@ -98,10 +98,8 @@
     - firstdays
     - taste
   expect:
-    - "with 10 skewed ratings the card says \"Your agent has learned something\" and names the strongest adjustment (the app's own text)"
-    - "See Taste opens the Taste screen (alerts and learning only, CAS-1594)"
-    - "shown once, whether it was opened or dismissed"
-    - "events taste_card_shown, taste_card_open and taste_card_dismiss are recorded"
+    - "with 10 skewed ratings Watch shows no learned-something card; the Cascade line says '‹ Review in Taste' (CAS-2196)"
+    - "tapping Review in Taste opens the Taste screen (alerts and learning only, CAS-1594) and records cascade_line_open"
     - "with 10 ratings and no 5-point adjustment no card shows"
   refs:
     - "tests/e2e/CAS-2002-firstdays.spec.mjs::FIRSTDAYS-007"

@@ -72,39 +72,21 @@ async function tasteCardDay(page, skew){
   return adj;
 }
 
-test("FIRSTDAYS-007: 10 skewed ratings -> the Taste card names the strongest adjustment; See Taste opens Taste; shown once; events recorded", async ({ page }) => {
+// CAS-2196: Watch no longer shows the learned-something card; the one Cascade line carries the suggestions instead.
+test("FIRSTDAYS-007: 10 skewed ratings -> no Taste card on Watch; the Cascade line says Review in Taste and opens Taste", async ({ page }) => {
   const adj = await tasteCardDay(page, true);
   expect(adj && Math.abs(adj.pts)).toBeGreaterThanOrEqual(5);
-  const card = page.locator("#rnudgeSlot .rnudge");
-  await expect(card).toHaveAttribute("data-k", "taste");
-  await expect(card.locator(".t")).toHaveText("Cascade learned something");
-  await expect(card.locator(".s")).toHaveText(adj.text);
-  expect(await events(page, "taste_card_shown")).toBe(1);
-
-  await card.locator(".go").click();
+  await expect(page.locator('.rnudge[data-k="taste"]')).toHaveCount(0);
+  const line = page.locator("#cascadeLine");
+  await expect(line).toHaveAttribute("data-state", "suggest");
+  await expect(line.locator(".cla")).toHaveText("‹ Review in Taste");
+  await line.locator(".cla").click();
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
-  expect(await events(page, "taste_card_open")).toBe(1);
-
-  // Shown once: it is retired for good, so a later re-render or a new visit does not bring it back.
-  await page.evaluate(() => { closeAgentsScreen(); rnudgeVisit = null; rnudgeVisitGone = false; rnudgeSync(); });
-  await expect(page.locator("#rnudgeSlot .rnudge")).toHaveCount(0);
-  expect(await events(page, "taste_card_shown")).toBe(1);
-});
-
-test("FIRSTDAYS-007: dismissing the Taste card records taste_card_dismiss and it never returns", async ({ page }) => {
-  await tasteCardDay(page, true);
-  const card = page.locator("#rnudgeSlot .rnudge");
-  await expect(card).toHaveAttribute("data-k", "taste");
-  await card.locator(".x").click();
-  await expect(card).toHaveCount(0);
-  expect(await events(page, "taste_card_dismiss")).toBe(1);
-  await page.evaluate(() => { rnudgeVisit = null; rnudgeVisitGone = false; rnudgeSync(); });
-  await expect(page.locator("#rnudgeSlot .rnudge")).toHaveCount(0);
-  expect(await events(page, "taste_card_shown")).toBe(1);
+  expect(await events(page, "cascade_line_open")).toBe(1);
 });
 
 test("FIRSTDAYS-007 negative: 10 ratings with no 5-point adjustment show no Taste card", async ({ page }) => {
   await tasteCardDay(page, false);
-  await expect(page.locator("#rnudgeSlot .rnudge")).toHaveCount(0);
+  await expect(page.locator(".rnudge")).toHaveCount(0);
   expect(await events(page, "taste_card_shown")).toBe(0);
 });
