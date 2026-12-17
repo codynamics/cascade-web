@@ -21,7 +21,7 @@ const NEW = [
   null,
   "Seen it? Say what you thought. Every rating teaches Cascade your taste. The more films you rate, the better Cascade gets at picking films you'll love.",
   "This is Taste. What Cascade has learned from your ratings lives here.",
-  "As you rate films, Cascade suggests adjusting public scores to suit you. You choose whether to apply or skip each one.",
+  "As you rate films, Cascade adjusts public scores to suit you, automatically. You can change any adjustment yourself in Taste.",
   "Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming.",
   "That's the introduction. You can replay it any time from Tutorials in the menu.",
 ];

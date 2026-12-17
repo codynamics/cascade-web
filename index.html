@@ -4852,10 +4852,6 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .trainbanner .tbt{font-size:14.5px;font-weight:700;color:#fff;line-height:1.3}
   .trainbanner .tbb{font-size:13px;line-height:1.4;margin-top:2px}
   .trainbanner .tbn{font-size:13px;font-weight:500;color:var(--dim);margin-left:6px}
-  .trainpaused{margin:8px 0 12px;padding:16px;border-radius:14px;border:1.5px dashed rgba(232,196,90,.7);background:rgba(232,196,90,.05)}
-  .trainpaused .tpt{font-size:16px;font-weight:700;color:#f2d27a;line-height:1.3}
-  .trainpaused .tpb{font-size:13.5px;line-height:1.4;margin-top:6px}
-  .trainpaused .tpbtn{margin-top:12px;padding:10px 16px;border:0;border-radius:10px;background:#f2d27a;color:#1a1a1a;font:700 14px/1 var(--font-body);cursor:pointer}
   .r-teach{font-size:12px;font-weight:600;color:#a9a4ff}
   .mrow.r-gem{flex:0 0 100%}
   .gemtag{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.3;color:#7fe3ff;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.55)}
@@ -16814,7 +16810,7 @@ const HELP_ARTICLES = [
    body:"Your services — the ones you've told Cascade you actually pay for — shape almost everything you see: what a list shows when it's scoped to them, what a film's own “where to watch” line says, and what the notify and listing screens show you. They're the lens nearly every screen in the app looks through.\n\nEach list has one STREAMING ON section in its editor: My services, Any service, one named service, or Services I don't have (to see what's on a service you haven't signed up to). There's also one account-wide switch, “Only show films on my services”, in My Streaming Services. While it's on, a list set to My services shows only films on your services. A list set to Any service also lists films on services you don't have, even with that switch on. A list set to one service shows only what's included on that service, and Cinema and Rental stay empty for that list.\n\nMembership is the one thing that doesn't look through it. What you pay for Cascade itself is flat, whether you've told it about one service or ten — your services describe what you can watch, never what Cascade charges you to help you find it."},
   {slug:"your-taste", title:"Your taste", refs:["#agentsBtn","openAgentsScreen()","openTrainCascade()"],
    summary:"What Cascade learns from your ratings, score adjustments, alerts per genre and how well it knows you.",
-   body:"Taste is where Cascade shows what it has learned about you. It learns from your ratings — Wow, Enjoyed, So-so, Disliked and Never — genre by genre and sub-genre by sub-genre. A genre you set to Never is left out.\n\nWhen it spots a pattern, it suggests a change to film scores in a genre, marked in gold. Open the genre and tap Apply to accept it or Skip to leave it. Once applied, a film's score moves up or down to suit you, and its card shows how far, such as “▲5 from your taste”, next to the public score.\n\nEach genre also has its own alerts: Cinema, Rent and Stream. Switch one on and you're told when a film in that genre reaches that window.\n\nHow well Cascade knows you shows how much it has to go on, from Just getting to know you up to Knows you deeply. While it is under Knows you well, a Train Cascade chip appears in Watch with films to rate that teach it the most."},
+   body:"Taste is where Cascade shows what it has learned about you. It learns from your ratings — Wow, Enjoyed, So-so, Disliked and Never — genre by genre and sub-genre by sub-genre. A genre you set to Never is left out.\n\nWhen it spots a pattern, it moves film scores in that genre up or down to suit you, automatically. Open a genre to see its adjustments, tap any step to set one yourself, or tap Auto to hand it back. A film's card shows how far, such as “▲5 from your taste”, next to the public score.\n\nEach genre also has its own alerts: Cinema, Rent and Stream. Switch one on and you're told when a film in that genre reaches that window.\n\nHow well Cascade knows you shows how much it has to go on, from Just getting to know you up to Knows you deeply. While it is under Knows you well, a Train Cascade chip appears in Watch with films to rate that teach it the most."},
   {slug:"moving", title:"Alerts", refs:["#movingScreen"],
    summary:"What the NEW, CHANGED, SOON and REMINDER chips mean, and the Period choice.",
    body:"Alerts is where Cascade tells you what's happened lately. The line above a film shows a chip, the reason and how long ago. There are four chips. NEW is a film's first appearance for a given list — something it's never found before. CHANGED is a film the list already had that has moved to a different window. SOON means a film opens in cinemas soon, and REMINDER means it's past its opening weekend — nothing about the film has changed, it's a nudge. A film is never counted as both NEW and CHANGED at once.\n\nPeriod chooses how far back to look — Today, Week, 2 weeks or Month. It starts on Today, and Alerts shows only what falls inside that period, measured back from right now."},
@@ -22165,11 +22161,9 @@ function trainBannerHTML(){
   const rated=Math.min(TRAIN_REPLACE_RATED, trainRatedCount());
   const counter=paused ? "" : ` <span class="tbn" id="trainRated">${rated} of ${TRAIN_REPLACE_RATED} rated</span>`;
   const bodyTxt=paused ? "" : `${n||TRAIN_MAX} streaming films picked to learn your taste. Rate any you've seen — after 10, Cascade picks a fresh set.`;
-  const card=paused ? `<div class="trainpaused" id="trainPaused"><div class="tpt">✦ Cascade has learned from your ratings</div><div class="tpb">Review its suggestions in Taste, then it will pick more films to rate.</div><button type="button" class="tpbtn" onclick="trainReviewInTaste()">‹ Review in Taste</button></div>` : "";
+  const card="";
   return `<div class="trainbanner" id="trainBanner"><div class="tbic" aria-hidden="true">◎</div><div><div class="tbt">${esc(trainBannerTitleShown)}${counter}</div>${bodyTxt?`<div class="tbb">${esc(bodyTxt)}</div>`:""}</div></div>${card}`;
 }
-// CAS-2197: the current Taste screen is #agentsScreen (openAgentsScreen); openTasteScreen is the retired one.
-window.trainReviewInTaste=()=>{ window.openAgentsScreen(); };
 // CAS-2197: when Watch is shown again with Train selected and paused, decide again. Only ever acts while paused,
 // so a batch on screen is never replaced.
 function trainRecheckIfPaused(){
@@ -28084,7 +28078,7 @@ const TOURS = {
     {html:TUT_P("This is Taste. What Cascade has learned from your ratings lives here."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, center:true},
-    {html:TUT_P("As you rate films, Cascade suggests adjusting public scores to suit you. You choose whether to apply or skip each one."),
+    {html:TUT_P("As you rate films, Cascade adjusts public scores to suit you, automatically. You can change any adjustment yourself in Taste."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#scoreAdjustTop"], trail:["#agentsBtn"]},
     {html:TUT_P("Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming."),
