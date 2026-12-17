@@ -8529,11 +8529,14 @@ function oneScoreTextHTML(m){
   const {main} = mainOtherCombos(m);
   const adj = value - pub;
   const sign = adj >= 0 ? "+" : "−";
-  const bits = parts.map(p => {
+  // CAS-2287: parts that round to 0 explain nothing, so they are left out; a score no part moves says so.
+  const moving = parts.filter(p => Math.round(p.points) !== 0);
+  if(!adj && !moving.length) return `<span class="qonetext">Score ${value} = Public; your ratings don't move it</span>`;
+  const bits = moving.map(p => {
     const n = Math.round(p.points);
     return `${esc(main)} + ${esc(p.other)} (${n>=0?"+":"−"}${Math.abs(n)})`;
   }).join(", ");
-  return `<span class="qonetext">Score ${value} = Public ${pub} ${sign}${Math.abs(adj)} from your ratings on ${bits}</span>`;
+  return `<span class="qonetext">Score ${value} = Public ${pub} ${sign}${Math.abs(adj)} from your ratings${bits ? " on " + bits : ""}</span>`;
 }
 function sortMoviesBy(a,b,key){
   switch(key){
