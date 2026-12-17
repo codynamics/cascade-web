@@ -31,8 +31,10 @@
     - m-settings
   expect:
     - "#languagesScreen opens from Settings and the choice applies to the listing"
+    - "the note at the foot of Languages is one sentence naming Styles, How far back and Age rating as set per list from Edit list, and never mentions new cascades or system defaults"
   refs:
     - "tests/e2e/CAS-1916-svc-003.spec.mjs"
+    - tests/js/cas2272-languages-note.test.mjs
     - "#languagesScreen"
     - "#settingsScreen"
 - id: SVC-004

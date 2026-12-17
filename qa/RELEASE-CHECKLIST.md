@@ -230,6 +230,7 @@
   - the streaming total never double-counts a film on two services
 - [ ] **SVC-003** Language settings screen opens and saves _(browser, auto)_
   - #languagesScreen opens from Settings and the choice applies to the listing
+  - the note at the foot of Languages is one sentence naming Styles, How far back and Age rating as set per list from Edit list, and never mentions new cascades or system defaults
 - [ ] **SVC-004** Settings foot shows the version line (CAS-1585, CAS-1600, CAS-1602) and never overflows sideways _(browser, auto)_
   - a muted centred line at the foot of Settings, for example "Cascade 1.0.0 (build N) · Staging"; production shows nothing after the build number
   - the numbers match the running build's BUILD_INFO on the web and in the iOS app (iOS half is checked by Lee on the device)
