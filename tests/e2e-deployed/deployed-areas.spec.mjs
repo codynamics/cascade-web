@@ -12,6 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { OTP_RE } from "./otp.mjs";
 import { recordVerify, expectMembershipClosed } from "./signup-diag.mjs";
+import { stateFile, loadState, saveState, clearState } from "./area-state.mjs";
 import { allowanceError, allowanceCall, waitForCodeBox, recordOtpCall, codesLine } from "./allowance.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
@@ -22,7 +23,9 @@ const MS = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET"];
 const emailBlocked = MS.some(k => !process.env[k]);
 // Fresh address each run (plus-addressing delivers to the same mailbox). Never lee+c1, never a production address.
 const RUN_ID = Date.now().toString(36);
-const AREAS_EMAIL = `lee+cqa-areas-${RUN_ID}@codynamics.com.au`;
+let AREAS_EMAIL = `lee+cqa-areas-${RUN_ID}@codynamics.com.au`;   // CAS-2268: replaced by the first worker's address when a later worker takes over
+const STATE = stateFile();
+const ACTION_TIMEOUT = 30_000;   // CAS-2268: one stuck click/fill fails in 30 s (named in the error), not at the 5 minute test limit
 const TUTORIAL_TIMEOUT = 90_000;
 // CAS-2186: every sign-in code request this spec makes, counted for the end-of-run line and checked for the provider's
 // daily allowance being used up (then stop at once and say so; the workflow records the cases Blocked).
@@ -106,16 +109,24 @@ async function openMenu(page, label){
 }
 const visibleText = (page, sel) => page.locator(sel).first().innerText();
 
-test.describe.serial("real site: every app area", () => {
+// CAS-2268: NOT serial. A failed area is that area's own failure and the later areas still run. Playwright restarts the
+// worker after a failure, so the one signed-in account is handed on through area-state.mjs (one sign-up, one set of codes).
+// Order is still file order (one worker, not fully parallel): banners before any tutorial, REAL-999 last.
+test.describe("real site: every app area", () => {
   test.setTimeout(5 * 60_000);
   let page, context, ownHost;
   const problems = [];
   let listsAtStart = "";
+  let finished = false;
 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(10 * 60_000);
-    context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    const prior = loadState(STATE);
+    if(prior && prior.signupError) throw new Error(prior.signupError);   // sign-up failed once: no account, never try again
+    context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", ...(prior ? { storageState: prior.storage } : {}) });
+    context.setDefaultTimeout(ACTION_TIMEOUT);
     page = await context.newPage();
+    if(prior){ AREAS_EMAIL = prior.email; problems.push(...prior.problems); otpCalls.push(...prior.otpCalls); listsAtStart = prior.listsAtStart; }
     ownHost = new URL(URL_).host;
     const supaHost = (() => { try{ return new URL(process.env.SUPABASE_URL || "").host; }catch(e){ return ""; } })();
     const mine = u => { try{ const h = new URL(u).host; return h === ownHost || (supaHost && h === supaHost); }catch(e){ return false; } };
@@ -127,6 +138,14 @@ test.describe.serial("real site: every app area", () => {
       }
     });
     page.on("requestfailed", r => { const t = (r.failure() || {}).errorText || ""; if(mine(r.url()) && !/ERR_ABORTED|cancelled/i.test(t)) problems.push(`request failed: ${new URL(r.url()).pathname} ${t}`); });
+    if(prior){
+      await page.goto(URL_);
+      await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
+      await page.waitForFunction(() => window.CascadeAuth && window.CascadeAuth.status === "signed-in", null, { timeout: 60_000 });
+      await expect.poll(() => page.locator("#groups .card, #groups .stub").count(), { message: "RESUME: the signed-in account shows no list after a restart", timeout: 60_000 }).toBeGreaterThan(0);
+      return;
+    }
+    try{
     await cleanUp();
     await page.goto(URL_);
     await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
@@ -190,11 +209,33 @@ test.describe.serial("real site: every app area", () => {
       const r = await window.CascadeAuth.client.from("cascades").select("id", { count: "exact", head: true });
       return r.error ? -1 : (r.count || 0);
     }), { message: "SIGNUP: the account has no saved cascade 30s after sign-up", timeout: 30_000, intervals: [2_000] }).toBeGreaterThan(0);
+    }catch(e){
+      saveState(STATE, { signupError: String((e && e.message) || e), email: AREAS_EMAIL });
+      throw e;
+    }
+    await persist();
+  });
+
+  // The account, its session and what has been counted so far, for the next worker (see area-state.mjs).
+  async function persist(){
+    if(!page) return;
+    saveState(STATE, { email: AREAS_EMAIL, storage: await context.storageState(), problems, otpCalls, listsAtStart });
+  }
+  // CAS-2268: whatever a failed area left open (menu, sheet, tutorial) is closed before the next area starts; the next
+  // worker also loads a fresh page. Best effort: a stuck page must not hide the area's own failure.
+  test.afterEach(async () => {
+    try{ await toWatch(page); }catch(e){}
+    try{ await persist(); }catch(e){}
   });
 
   test.afterAll(async () => {
     console.log(codesLine("areas spec", otpCalls));
-    try{ await cleanUp(); }catch(e){ console.log(`[areas] clean-up failed: ${e.message}`); }
+    // afterAll also runs when a worker stops after a failed area; only the last area (REAL-999) or a failed sign-up ends the run.
+    const st = loadState(STATE);
+    if(finished || (st && st.signupError)){
+      try{ await cleanUp(); }catch(e){ console.log(`[areas] clean-up failed: ${e.message}`); }
+      clearState(STATE);
+    }
     await context?.close();
   });
 
@@ -377,6 +418,7 @@ test.describe.serial("real site: every app area", () => {
   });
 
   test("REAL-999 no page errors or failed requests to the site's own hosts during the area cases", async () => {
+    finished = true;
     expect(problems, `ERRORS on the deployed site:\n${problems.join("\n")}`).toEqual([]);
   });
 });
