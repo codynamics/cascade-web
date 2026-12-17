@@ -16638,17 +16638,27 @@ window.prefLangSearchClear=()=>{
   renderLangChips();
 };
 window.prefToggleLangMore=()=>{ langMoreOpen=!langMoreOpen; renderLangChips(); };
+// CAS-2280: Database's "Where it lists" panels sit under the Languages screen; once a language changes,
+// repaint the rows already drawn so a panel that said "isn't one of your languages" gives its normal answer
+// with no reload. `code` limits it to that language's films; omitted repaints every drawn row.
+function oamWilRepaintDrawn(code){
+  if(typeof findRowsCache==="undefined" || !$("findList") || !oneAgentCriteria()) return;
+  const rows=findRowsCache.slice(0, findShown).filter(m=>!code || langCanon(m.language)===code);
+  oamWilMemoRun(()=>{ rows.forEach(m=>oamWilRepaint(m.tmdb_id)); });
+}
 window.prefToggleLang=code=>{
   const on=tbLangSet();
   on.has(code) ? on.delete(code) : on.add(code);
   tasteBase.langs = tbStore(on, LANG_OPTS);
   saveTasteBase();
   renderLangChips();
+  oamWilRepaintDrawn(code);
 };
 window.prefLangSetAll=all=>{
   tasteBase.langs = all ? [] : null;
   saveTasteBase();
   renderLangChips();
+  oamWilRepaintDrawn();
 };
 function renderLanguages(){
   $("languagesBody").innerHTML=`
@@ -23726,6 +23736,13 @@ function oamWilRankInMood(m, mood, c, stageKey){
 }
 function oamWilCase(m, c){
   const id=m.tmdb_id;
+  // CAS-2280: a film in a language the Languages screen has off never reaches any list (oamStagePool drops it
+  // on passesTasteBase before hand-added films are even considered), so say that — and offer no Add button,
+  // which could never make it appear.
+  if(m.language && !passesTasteBase(m)){
+    return {sentence:`<span class="wilnot">Not listed.</span> It's in ${esc(langName(langCanon(m.language)))}, which isn't one of your languages.`,
+      buttons:[{label:"Open Languages", primary:true, action:"openLanguages()"}]};
+  }
   const moods=oamMoodsForFilm(id, c);
   if(moods.length){
     const shown=moods.filter(mood=>oamFilmShownInMood(id, mood, c));
@@ -23757,6 +23774,11 @@ function oamWilCase(m, c){
       const name=esc(moodDisplayName(cutMood));
       return {sentence:`<span class="wilnot">Not shown.</span> It's in ${name}'s rules but ranks ${oamOrdinal(cut.rank)}, below its best ${cut.n}.`,
         buttons:[{label:`Add it to ${name}`, primary:true, action:`oamAddIn(${id},'${escA(cutMood.id)}')`}]};
+    }
+    // CAS-2280: a rated film its list leaves out because of the list's watched setting — adding it by hand
+    // would not make it appear either, so no button.
+    if(watched.has(id)){
+      return {sentence:`<span class="wilnot">Not listed.</span> You've watched it.`, buttons:[]};
     }
     // Reason 3: something else is keeping it off the page (held status, search) — still correctly "not
     // shown", just without a specific explanation to give.

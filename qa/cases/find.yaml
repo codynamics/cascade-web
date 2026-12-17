@@ -88,3 +88,15 @@
   refs:
     - tests/js/cas2241-search-example.test.mjs
     - "#findSearchTip"
+- id: FIND-CAS2280
+  part: A
+  title: Database "Where it lists" gives the language reason and the watched reason (CAS-2280)
+  how: unit
+  area:
+    - database
+  expect:
+    - "with Languages set to English only, a Korean film (Parasite) says it is in Korean, which isn't one of your languages, with one Open Languages button and no Add it to button; turning Korean on gives its normal answer without a reload"
+    - "a rated film its list leaves out says You've watched it."
+    - "no catalogue film that fails the Languages setting is offered an Add it to button"
+  refs:
+    - tests/js/cas2280-wil-language-reason.test.mjs

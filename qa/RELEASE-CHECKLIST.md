@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-310 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+311 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -76,6 +76,10 @@
   - the search box hint is not wider than the input's content box, and the comma tip shows under the box before typing without overlapping the service chips
 - [ ] **FIND-008** The Database search example shown on screen returns films _(unit, auto)_
   - the comma example in the tip under the search box (Nolan, Damon) and in the Database tutorial are the same, and typing it into Database returns at least one film
+- [ ] **FIND-CAS2280** Database "Where it lists" gives the language reason and the watched reason (CAS-2280) _(unit, auto)_
+  - with Languages set to English only, a Korean film (Parasite) says it is in Korean, which isn't one of your languages, with one Open Languages button and no Add it to button; turning Korean on gives its normal answer without a reload
+  - a rated film its list leaves out says You've watched it.
+  - no catalogue film that fails the Languages setting is offered an Add it to button
 - [ ] **FIRSTRUN-001** First-run flow never leaves a painted step hidden behind the app _(browser, auto)_
   - ?oneagent=setup opens #oafScreen and every step stays visible and tappable
   - handing control back mid-flow keeps the open class on #oafScreen
