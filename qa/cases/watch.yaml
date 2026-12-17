@@ -295,3 +295,16 @@
     - "only content people or the film data supply (film titles, list and friend names, service names and prices in the save line, genre lists, synopsis) may shorten; the genre names in the list editor are a known fault (CAS-2238)"
   refs:
     - tests/e2e/CAS-2237-phone-clipped-labels.spec.mjs
+- id: WATCH-CAS2257
+  part: A
+  title: "Watch: film card menus (Alert, Add to list, Rate) stay on screen at phone widths (CAS-2257)"
+  how: browser
+  area:
+    - watch
+    - alerts-inapp
+  expect:
+    - "at 390, 375 and 320px wide and at text scales 1.12 and 1.6, the Alert, Add to list and Rate menus on an Upcoming and a Streaming film are fully inside the screen, and no row's text is cut off (it wraps instead)"
+    - "the Alert menu reads 'Announced · next week · opening · opening weekend' in full"
+    - "Alerts tutorial step 2: the ring is fully on screen and still centred on the button and menu"
+  refs:
+    - tests/e2e/CAS-2257-card-menus-fit.spec.mjs

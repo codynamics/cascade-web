@@ -1247,9 +1247,20 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      CAS-439: Lists sits in the MIDDLE of the row, so neither row edge lines up with its button — .al-c gets
      no left/right of its own; positionPanel() sets pop.style.left in JS, anchored to the Lists button itself
      (clamped so a content-width panel can't run off the row's right edge on a narrow phone). */
-  .cpop.al-l{left:0;width:max-content;max-width:min(280px,calc(100vw - 32px))}
-  .cpop.al-r{right:0;width:max-content;max-width:min(280px,calc(100vw - 32px))}
-  .cpop.al-c{width:max-content;max-width:min(280px,calc(100vw - 32px))}
+  /* CAS-2257: the cap was 100vw-based, but vw is PRE-zoom (html zoom:var(--ui-scale)) and the row starts
+     ~124px in beside the poster, so a 280px menu drew 127..441px on a 390px screen. The cap is now the row's
+     own width (the containing block of this absolutely-positioned panel — same zoomed space as the panel), so
+     the panel can never pass the row's edges; text that does not fit wraps (see the .cpop rules below). */
+  .cpop.al-l{left:0;width:max-content;max-width:min(280px,100%)}
+  .cpop.al-r{right:0;width:max-content;max-width:min(280px,100%)}
+  .cpop.al-c{width:max-content;max-width:min(280px,100%)}
+  /* CAS-2257: inside a card menu a row's text wraps onto a second line rather than being cut off. */
+  .cpop .nopt .nol{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .cpop .nopt .nosub{white-space:normal}
+  .cpop .cseg{height:auto;min-height:40px;padding-top:4px;padding-bottom:4px}
+  .cpop .cseg .cl{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+  .cpop .cseg{min-width:0}
+  .cpop.oamlpop{min-width:min(200px,100%)}
   /* CAS-278: the five answers run TOP TO BOTTOM, best first, so the list is read as a scale. Across a row
      they cannot be: five labels plus a close button on a 360px phone is about 40px of text each, and the
      old four already needed the icon stacked over the label to survive it. Down the column every label is

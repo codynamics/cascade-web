@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-304 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+305 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -374,6 +374,10 @@
 - [ ] **WATCH-CAS2237** Phone width (CAS-2237): no button, chip, tab or switch label and no search hint is cut off on any main screen at 390px _(browser, auto)_
   - at 390px the closed film card (Alert, Can Watch, each hand-picked level, Add to list, Rate and each rating word), the open card, Alerts, Database, Taste (closed and one genre open), the list editor with each section open, Settings, Status tracking, Notification Settings, My Streaming Services, Friends, Movie Invites, Recommend Cascade, Tutorials, Help, About and Account show every fixed label whole and every search hint fits its box
   - only content people or the film data supply (film titles, list and friend names, service names and prices in the save line, genre lists, synopsis) may shorten; the genre names in the list editor are a known fault (CAS-2238)
+- [ ] **WATCH-CAS2257** Watch: film card menus (Alert, Add to list, Rate) stay on screen at phone widths (CAS-2257) _(browser, auto)_
+  - at 390, 375 and 320px wide and at text scales 1.12 and 1.6, the Alert, Add to list and Rate menus on an Upcoming and a Streaming film are fully inside the screen, and no row's text is cut off (it wraps instead)
+  - the Alert menu reads 'Announced · next week · opening · opening weekend' in full
+  - Alerts tutorial step 2: the ring is fully on screen and still centred on the button and menu
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_
