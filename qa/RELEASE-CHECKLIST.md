@@ -23,7 +23,7 @@
 - [ ] **ACCT-017** About carries the data credits and the retired splash About page is gone _(unit, auto)_
   - About shows the data credits; no stale About page remains
 - [ ] **ACCT-018** Help articles Your services and Alerts match the list editor and the Alerts screen _(unit, auto)_
-  - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section; no Help article or the Status tracking intro says Watch On, and the Alert article names Alert and Can Watch
+  - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section; no Help article or the Status tracking intro says Watch On, and the Alert article names Alert and Can Watch; the Your taste article names all six Rate-menu answers (Wow!, Watch Again, Enjoyed, So-so, Disliked, Will never)
 - [ ] **ACCT-019** An interrupted film upload followed by a reload still loads the account's films _(unit, auto)_
   - with film admissions still waiting to upload, a reload loads the account's film records plus the waiting ones, with no duplicates and the account's admission date and score kept
 - [ ] **ADMIN-001** Admin views render for an admin and are hidden from everyone else _(unit, auto)_
