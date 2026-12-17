@@ -79,6 +79,8 @@ function measure(page){
       text: document.getElementById("tutText").textContent.trim().slice(0, 50),
       cardOpacity: Number(getComputedStyle(document.getElementById("tutCard")).opacity),
       ringCentre: rings.length ? c(union(rings)) : null,
+      ringBox: rings.length ? union(rings) : null,
+      vw: document.documentElement.clientWidth,
       targetCentre: live.length ? c(union(live)) : null,
       ringCount: rings.length, html, bolds,
     };
@@ -191,6 +193,9 @@ for(const key of TOUR_KEYS){
               faults.push(`${lbl}: ring centre is off its target by (${dx.toFixed(1)}, ${dy.toFixed(1)}) px, over ${CENTRE_TOL}px; ring ${JSON.stringify(m.ringCentre)} target ${JSON.stringify(m.targetCentre)} of ${m.sel}`);
           }
         }
+        // CAS-2257: on the Alerts tour the ring (step 2 wraps the Alert menu) must sit fully on screen.
+        if(key === "alerts" && m.ringBox && (m.ringBox.x < -1 || m.ringBox.x + m.ringBox.w > m.vw + 1))
+          faults.push(`${lbl}: ring runs off the screen: ${Math.round(m.ringBox.x)} to ${Math.round(m.ringBox.x + m.ringBox.w)} of ${m.vw}px`);
         // Copy: a control the text names in bold must be on screen right now.
         for(const label of m.bolds){
           if(NOT_A_SCREEN_CONTROL[`${key}:${label}`]) continue;

@@ -308,3 +308,4 @@
     - "Alerts tutorial step 2: the ring is fully on screen and still centred on the button and menu"
   refs:
     - tests/e2e/CAS-2257-card-menus-fit.spec.mjs
+    - tests/e2e/tutorial-ring.spec.mjs
