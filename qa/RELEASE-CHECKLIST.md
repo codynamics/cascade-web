@@ -303,7 +303,7 @@
 - [ ] **TASTE-CAS2243** Taste (CAS-2243): Cascade applies adjustments automatically; coloured steps, Set by you / Auto, weekly activity, nav dot, heart left of the genre _(browser, auto)_
   - no 'to review', Apply or Skip anywhere on Taste; the selected step is teal for a raise, orange for a lowering and grey at 0, and the value on the right matches
   - tapping a step shows a 'Set by you · Auto ↺' chip and a white outline on that step; tapping the chip hands the value back to Cascade's
-  - the Score adjustments card says '✦ N score adjustments in the last 7 days' (hidden at 0); a genre row adds '+X this week' or '−X this week'; the Taste tab shows a small dot with no number until Taste is opened
+  - the Score adjustments card says '✦ N score adjustments in the last 7 days' (hidden at 0); a genre row adds 'N adjustments this week' (CAS-2264: a count, never plus/minus points; the sentence reads 'Cascade adjusts scores up or down based on what you rate.'; the Watch learned card's bar stays inside the card); the Taste tab shows a small dot with no number until Taste is opened
   - the orange heart sits left of a favourite genre's name, which stays white; the ? helper explains raised, lowered and set by you
 - [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, level on the Cascade line, no learned-something card (CAS-2196) _(browser, auto)_
   - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider

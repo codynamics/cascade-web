@@ -103,7 +103,8 @@ test("CAS-2243: activity — N counts non-overridden combos whose step moved sin
     const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
     E.adjHist = [{d: iso(old), v: {[key]: 10}}];
     const a = E.adjActivity();
-    assert.equal(a.n, 1); assert.ok(a.byGenre["Science Fiction"] < 0); assert.ok(a.sig);
+    assert.equal(a.n, 1); assert.equal(a.byGenre["Science Fiction"], 1);   // CAS-2264: a count of adjustments, not points
+     assert.ok(a.sig);
     c.combo[key] = 5;   // set by the member: no longer counted
     assert.equal(E.adjActivity().n, 0);
     E.adjHist = [];

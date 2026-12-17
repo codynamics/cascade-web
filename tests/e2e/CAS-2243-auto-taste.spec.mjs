@@ -95,8 +95,8 @@ test("CAS-2243: a 7-day-old history that differs on 3 combos gives the card line
   await page.evaluate(() => updateAgentNavDot());
   await expect(page.locator("#agentsBtn .oabadge")).toHaveCount(0);
   expect(await page.evaluate(() => tasteSeenAdj.length > 0)).toBe(true);
-  // the Action row carries the weekly total (8 - 6 + 12 = +14)
-  await expect(page.locator('#oaList .oarow[data-style="Action"] .oawk')).toHaveText("+14 this week");
+  // CAS-2264: the Action row counts adjustments (3 combos moved a step), not points
+  await expect(page.locator('#oaList .oarow[data-style="Action"] .oawk')).toHaveText("3 adjustments this week");
 });
 
 test("CAS-2243: no change in 7 days hides the line and the dot", async ({ page }) => {

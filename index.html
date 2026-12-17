@@ -3972,7 +3972,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oacstep.on.neg{background:rgba(240,160,96,.18);color:#ffb27a;border-color:rgba(240,160,96,.55)}
   .oacstep.on.set{box-shadow:inset 0 0 0 2px #fff}
   .oasetchip{display:inline-block;margin:6px 0 0;padding:3px 10px;border:1px solid rgba(255,255,255,.4);border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-  .oawk.up{color:#7af0dc} .oawk.down{color:#ffb27a}
+  .oawk{color:#cfcaf5;font-weight:600}
   .oacstep:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
   .oacval{flex:0 0 40px;width:40px;font-size:12.5px;font-weight:800;color:var(--ink);text-align:right}
   .oacval-empty{color:var(--faint);font-weight:600}
@@ -4844,6 +4844,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .cline.cnews .cns{margin-top:4px;font-size:13px;line-height:1.4;color:#b9b5dc}
   .cline.cnews .cnr{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13.5px}
   .cline.cnews .cnr b{flex:none;font-weight:700}
+  .cline.cnews .cnr .kylvbar{flex:1 1 auto;min-width:0;width:auto;max-width:100%}   /* CAS-2264: the bar takes what's left and stays inside the card */
   .cline .cla{flex:none;white-space:nowrap;background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer}
   .cline .clx{flex:none;background:none;border:0;padding:0 2px;color:#8b95a5;font-size:16px;line-height:1;cursor:pointer}
   .kylvbar{position:relative;display:block;flex:1;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
@@ -14031,10 +14032,8 @@ function adjActivity(){
   const now=adjLearnedNow(c), P=oneAgentProfile();
   Object.keys(now).forEach(k=>{
     const was=typeof base.v[k]==="number" ? base.v[k] : 0, g=P.pairs[k].primary;
-    if(oaComboNearestStep({points:now[k]})!==oaComboNearestStep({points:was})) out.keys.push(k);
-    out.byGenre[g]=(out.byGenre[g]||0)+(now[k]-was);
+    if(oaComboNearestStep({points:now[k]})!==oaComboNearestStep({points:was})){ out.keys.push(k); out.byGenre[g]=(out.byGenre[g]||0)+1; }   // CAS-2264: adjustments per genre, not points
   });
-  Object.keys(out.byGenre).forEach(g=>{ out.byGenre[g]=Math.round(out.byGenre[g]); });
   out.n=out.keys.length; out.keys.sort();
   // CAS-2250: the signature describes the changes (combination @ step), never the day.
   out.sig=out.n ? out.keys.map(k=>k+"@"+oaComboNearestStep({points:now[k]})).join(",") : "";
@@ -21855,7 +21854,7 @@ function oaRowHTML(c, style, verdictCount, weekDelta){
   const L=oaGenreLists(c, style);
   const using=[...L.fav, ...L.incl];
   const listPart = !using.length ? "" : using.length<=2 ? ` · ${using.map(m=>esc(m.name||"List")).join(", ")}` : ` · ${using.length} lists`;
-  const wk = weekDelta ? ` · <b class="oawk ${weekDelta>0?"up":"down"}">${weekDelta>0?"+"+weekDelta:"−"+(-weekDelta)} this week</b>` : "";
+  const wk = weekDelta>0 ? ` · <b class="oawk">${weekDelta} adjustment${weekDelta===1?"":"s"} this week</b>` : "";
   const head=`
     <div class="oarowwrap">
       <div class="oarowhead">
@@ -21936,7 +21935,7 @@ function scoreAdjustBoxHTML(listHTML){
   const more=sabOpen ? `<p class="sabbody">With films, the devil is in the detail. You may love <b>Action with Thriller</b> but not <b>Action with Fantasy</b>.</p>
     <p class="sabbody">So Cascade studies the films you've rated genre by genre and sub-genre by sub-genre, and adjusts each film's score.</p>` : "";
   return `<div class="kycard" id="scoreAdjustBox"><div id="scoreAdjustTop"><button type="button" class="kyhdbtn" onclick="sabToggle()" aria-expanded="${sabOpen}"><span class="kyhd">Score adjustments</span><span class="oachev" aria-hidden="true"></span></button>
-    <p class="sabbody">Cascade moves film scores up or down to suit you, based on what you rate.</p>${more}${sug}</div>${listHTML||""}</div>`;
+    <p class="sabbody">Cascade adjusts scores up or down based on what you rate.</p>${more}${sug}</div>${listHTML||""}</div>`;
 }
 window.sabToggle=()=>{ sabOpen=!sabOpen; renderAgentsScreen(); };
 window.kyToggle=()=>{ kyOpen=!kyOpen; renderAgentsScreen(); };
