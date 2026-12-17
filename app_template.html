@@ -23708,6 +23708,9 @@ function oamWilMoodGateReason(m, c, main){
     // people) are checked whether or not this film's genre happens to be ticked in it.
     if(!oamKeywordOn(mood) && !oamMoodStyles(mood, c).includes(main)) continue;
     if(mood.cinemaOnly && !(m.cinema_release && m.cinema_date)) continue;
+    // CAS-2281: a search-phrase list is only a candidate reason for a film that matches its phrase; a film
+    // that doesn't match simply isn't that list's business, so skip it and let the next answer speak.
+    if(oamKeywordOn(mood) && !filmMatchesSearch(m, mood.people)) continue;
     const name=esc(moodDisplayName(mood));
     const age=oamFilmAge(m);
     if(mood.ages && mood.ages.length && age && !mood.ages.includes(age)){
@@ -23719,9 +23722,6 @@ function oamWilMoodGateReason(m, c, main){
     }
     if(mood.years && !releasedSince(m, yearsCutoff(mood.years))){
       return `<span class="wilnot">Not shown in ${name}:</span> it's older than this list's last ${esc(String(mood.years))} years.`;
-    }
-    if(oamKeywordOn(mood) && !filmMatchesSearch(m, mood.people)){
-      return `<span class="wilnot">Not shown in ${name}:</span> it doesn't match this list's "${esc("PEOPLE")}" filter.`;
     }
   }
   return null;
