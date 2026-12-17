@@ -4,7 +4,7 @@
 // card, Continue. Only reading uses page.evaluate. A harness that drove the flow by calling flowPriority()
 // pickStarter() directly would still pass with every button on the page unwired, which is most of what an
 // end-to-end suite is for.
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 export const PRESET_NAMES = {
@@ -45,9 +45,76 @@ export function withActiveMember(script){
 `;
 }
 
+/** CAS-2259: an uncaught error or unhandled promise rejection inside the app fails the test it happened in.
+ * Until now the signed-in specs only printed pageerrors, so "reading 'cascade_id'" sat on staging with every gate
+ * green. Installed by gotoFresh (every helper boot path goes through it), once per page.
+ *
+ * Two kinds of ignored error, each with a reason:
+ *  - NETWORK_NOISE: global patterns for errors that come only from requests the tests block or abort on purpose.
+ *    Flaky by nature (they depend on timing), so there is no "must still happen" check on them.
+ *  - KNOWN_APP_ERRORS: real app errors already raised as a Bug, listed per spec + test title with the ticket key.
+ *    The test FAILS if a listed error no longer happens in the test it is listed for, so the entry gets removed
+ *    when the bug is fixed instead of silently hiding the next one. */
+export const NETWORK_NOISE = [
+  // WebKit reports a fetch aborted by a navigation (gotoFresh does two page.goto) or refused because the test
+  // blocks the host (config.js 404, TMDB/YouTube images) as an unhandled "Fetch API cannot load ... access
+  // control checks" rejection. Network noise, not a throw from app code (CAS-885, CAS-2054).
+  { match: /Fetch API cannot load/, reason: "fetch aborted by a navigation or blocked on purpose by the test" },
+];
+export const KNOWN_APP_ERRORS = [
+  // { spec: "CAS-NNNN.spec.mjs", test: "part of the test title", match: /message/, bug: "CAS-NNNN", reason: "..." }
+];
+
+/** Pure core of the check, so it can be proven without a real failing test: feeds on pageerror values and
+ * reports every one that is not ignored. `report(text)` is called per unexpected error; `staleKnown()` lists the
+ * KNOWN_APP_ERRORS entries for this spec/test that never happened. */
+export function createAppErrorCheck({ spec, title, report, seen = new Set(), noise = NETWORK_NOISE, known = KNOWN_APP_ERRORS }){
+  const mine = known.filter(k => k.spec === spec && title.includes(k.test));
+  return {
+    onError(err){
+      const message = String((err && err.message) || err);
+      if(noise.some(n => n.match.test(message))) return;
+      const hit = mine.find(k => k.match.test(message));
+      if(hit){ seen.add(hit); return; }
+      const stack = String((err && err.stack) || "").split("\n").map(s => s.trim()).filter(Boolean)
+        .filter(s => s !== message && !s.startsWith(message))[0] || "(no stack)";
+      report(`app threw an uncaught error: ${message}\n  first stack line: ${stack}`);
+    },
+    staleKnown(){ return mine.filter(k => !seen.has(k)); },
+  };
+}
+
+const watchedPages = new WeakSet();
+const openWatched = new WeakMap(); // testInfo -> { open: number, check: [] }
+
+function watchAppErrors(page){
+  if(watchedPages.has(page)) return;
+  watchedPages.add(page);
+  let info;
+  try{ info = test.info(); }catch(e){ return; } // not inside a test: nothing to fail
+  const spec = info.file.split(/[\\/]/).pop();
+  let group = openWatched.get(info);
+  if(!group){ group = { open: 0, seen: new Set() }; openWatched.set(info, group); }
+  group.open += 1;
+  const check = createAppErrorCheck({
+    spec, title: info.title, seen: group.seen,
+    report: text => { try{ expect.soft(text, "CAS-2259 uncaught app error").toBe("no uncaught error"); }catch(e){} },
+  });
+  page.on("pageerror", e => check.onError(e));
+  page.on("close", () => {
+    group.open -= 1;
+    if(group.open > 0) return;
+    // the last page of the test has closed: every listed known error must have happened on some page of it
+    for(const k of check.staleKnown()){
+      try{ expect.soft(k.bug, `CAS-2259 ${k.spec}: known error ${k.bug} (${k.match}) no longer happens - remove it from KNOWN_APP_ERRORS`).toBe("still happening"); }catch(e){}
+    }
+  });
+}
+
 /** The raw navigation freshApp does, with no opinion on config.js — cas317.spec.mjs needs this bare, since
  * it registers its own config.js/esm.sh routes and a route added later always wins over one added earlier. */
 export async function gotoFresh(page){
+  watchAppErrors(page);
   await page.goto("/index.html");
   // CAS-1798: empty the first page's in-memory usage log as well as storage. A signed-in first page auto-starts the
   // one-agent flow (afterSignIn) and logs onbstep_shown "oaf_welcome"; on navigating away its pagehide rewrites that

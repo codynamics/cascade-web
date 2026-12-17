@@ -64,6 +64,7 @@
   refs:
     - tests/e2e/smoke.spec.mjs
     - tests/e2e/helpers.mjs
+    - tests/e2e/CAS-2259-app-errors-fail.spec.mjs
 - id: FIRSTRUN-006
   part: A
   title: Account-integrity, device-storage and server-first suites pass against local Supabase
