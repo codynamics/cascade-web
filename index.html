@@ -28198,7 +28198,7 @@ const TOURS = {
     {html:TUT_P("Cascade adjusts scores automatically as you watch and rate movies. A dot on <b>Taste</b> tells you when it has made some.", "Tap any step to set it yourself, or tap <b>Auto</b> to hand it back."),
       before(){ closeSettings(); openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
-      sel:["#scoreAdjustBox"], trail:["#agentsBtn"]},
+      sel:["#scoreAdjustTop"], trail:["#agentsBtn"]},
     {html:TUT_P("That's it. Cascade checks the whole catalogue overnight and reports every morning."),
       before(){ oaOpenStyle=null; oaOrderSnapshot=null; closeSettings(); showAgentsHome(); }, center:true},
   ]},
