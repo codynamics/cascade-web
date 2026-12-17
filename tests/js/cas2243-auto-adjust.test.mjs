@@ -109,3 +109,38 @@ test("CAS-2243: activity — N counts non-overridden combos whose step moved sin
     E.adjHist = [];
   }));
 });
+
+// CAS-2250: the "learned more" signature describes the changes (combination @ step), never the day.
+test("CAS-2250: signature has no date; dismissed card/dot stay hidden next day and when a change leaves the window", () => {
+  const A = (...e) => ({n: e.length, sig: e.join(",")});
+  const seen = A("Action|Crime@5", "Action|Thriller@-5").sig;
+  assert.equal(E.adjHasNew(A("Action|Crime@5", "Action|Thriller@-5"), seen), false);   // (1) next day, nothing new: same signature
+  assert.equal(E.adjHasNew(A("Action|Crime@5"), seen), false);                          // (2) an older change left the 7-day window
+  assert.equal(E.adjHasNew({n:0, sig:""}, seen), false);
+  assert.equal(E.adjHasNew(A("Action|Crime@5", "Drama|Thriller@5"), seen), true);       // (3) a new combination changed step
+  assert.equal(E.adjHasNew(A("Action|Crime@10", "Action|Thriller@-5"), seen), true);    // (4) a listed combination moved further
+  assert.equal(E.adjHasNew(A("Action|Crime@5"), ""), true);                             // never dismissed
+});
+
+test("CAS-2250 (5): a value stored in the old date format does not break anything", () => {
+  const legacy = "2026-12-17:Action|Adventure,Action|Crime";
+  const A = (...e) => ({n: e.length, sig: e.join(",")});
+  assert.equal(E.adjHasNew(A("Action|Adventure@5", "Action|Crime@-5"), legacy), false);
+  assert.equal(E.adjHasNew(A("Action|Adventure@5", "Drama|Thriller@5"), legacy), true);
+  assert.equal(E.adjHasNew(A("Action|Crime@5"), 42), true);   // non-string stored value
+});
+
+test("CAS-2250: real adjActivity signature carries no date and is stable across days", () => {
+  withVerdicts(dislikes(6), () => withAgent(agent(), () => {
+    const key = "Science Fiction|Thriller";
+    const old = new Date(); old.setDate(old.getDate()-7);
+    const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    E.adjHist = [{d: iso(old), v: {[key]: 10}}];
+    const a = E.adjActivity();
+    assert.ok(!/\d{4}-\d{2}-\d{2}/.test(a.sig) && /@-?\d+/.test(a.sig));
+    const next = new Date(); next.setDate(next.getDate()-1); E.adjHist = [{d: iso(next.setDate(next.getDate()-6) && next), v: {[key]: 10}}];
+    assert.equal(E.adjActivity().sig, a.sig);
+    assert.equal(E.adjHasNew(E.adjActivity(), a.sig), false);
+    E.adjHist = [];
+  }));
+});

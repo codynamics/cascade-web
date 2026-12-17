@@ -14029,8 +14029,19 @@ function adjActivity(){
   });
   Object.keys(out.byGenre).forEach(g=>{ out.byGenre[g]=Math.round(out.byGenre[g]); });
   out.n=out.keys.length; out.keys.sort();
-  out.sig=out.n ? adjDayISO()+":"+out.keys.join(",") : "";
+  // CAS-2250: the signature describes the changes (combination @ step), never the day.
+  out.sig=out.n ? out.keys.map(k=>k+"@"+oaComboNearestStep({points:now[k]})).join(",") : "";
   return out;
+}
+// True when `a` holds a combination at a step the member had not been shown when `seen` was stored.
+// A value in the old "YYYY-MM-DD:key,key" form has no steps, so its combinations count as seen at any step.
+function adjHasNew(a, seen){
+  if(!(a && a.n>0 && a.sig)) return false;
+  const s=typeof seen==="string" ? seen : "";
+  if(s===a.sig) return false;
+  const body=s.replace(/^\d{4}-\d{2}-\d{2}:/,""), legacy=body!==s;
+  const have=new Set(body.split(",").filter(Boolean));
+  return a.sig.split(",").some(e=>!(have.has(e) || (legacy && have.has(e.slice(0,e.lastIndexOf("@"))))));
 }
 let tutSampleRecs = null;   // CAS-2061: tutorial-only sample recommendation; while set, nothing below may save
 // CAS-2243: no pending suggestions any more — Cascade applies learned adjustments automatically.
@@ -21947,7 +21958,7 @@ let cascadeNewsSeen="";
 function cascadeNewsState(){
   if(!oneAgentCriteria()) return null;
   const a=adjActivity();
-  if(!(a.n>0) || a.sig===cascadeNewsSeen) return null;
+  if(!adjHasNew(a, cascadeNewsSeen)) return null;
   return {n:a.n, sig:a.sig};
 }
 function cascadeLineState(){
@@ -22606,7 +22617,7 @@ function updateAgentNavDot(){
   const c = oneAgentCriteria();
   if(c) adjRecordToday();
   const act = c ? adjActivity() : {n:0, sig:""};
-  const show = act.n>0 && act.sig!==tasteSeenAdj;   // CAS-2243: a dot, no number
+  const show = adjHasNew(act, tasteSeenAdj);   // CAS-2243: a dot, no number
   let badge = btn.querySelector(".oabadge");
   if(show){
     if(!badge){ badge=document.createElement("span"); badge.className="oabadge"; btn.appendChild(badge); }
@@ -25271,8 +25282,8 @@ window.openAgentsScreen=()=>{
   if($("findScreen").classList.contains("open")) closeFindScreen();   // CAS-1186: mutually exclusive with Find too
   { const oc=oneAgentCriteria();
     if(oc){   // CAS-2243: opening Taste marks today's adjustments seen (view.tasteSeenAdj)
-      adjRecordToday(); const sg=adjActivity().sig;
-      if(sg && sg!==tasteSeenAdj){ tasteSeenAdj=sg; pushViewField("tasteSeenAdj", sg); }
+      adjRecordToday(); const ac=adjActivity(), sg=ac.sig;
+      if(adjHasNew(ac, tasteSeenAdj)){ tasteSeenAdj=sg; pushViewField("tasteSeenAdj", sg); }
       updateAgentNavDot(); } }
   { const oc=oneAgentCriteria(); oaScreenOrder = oc ? oaComputeOrder(oc) : null; }   // Lee, 2026-11-22
   { const oc=oneAgentCriteria(); oaScreenUnused = oc ? oaComputeUnused(oc) : null; oaUnusedOpen=false; kyOpen=false; sabOpen=false; }   // CAS-2088

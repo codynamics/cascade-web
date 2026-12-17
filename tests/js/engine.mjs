@@ -335,7 +335,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // already fall back to — exported directly so a test can assert the v2/non-v2 gate itself.
   oneAgentCriteria,
   // CAS-1479: Taste recommendations (engine side) — applied values, day-one seed, per-genre apply/skip.
-  tasteSeedApplied, tasteRecs, oneAppliedPoints, updateAgentNavDot, adjActivity, adjRecordToday, adjLearnedNow, get adjHist(){ return adjHist; }, set adjHist(v){ adjHist=v; }, get tasteSeenAdj(){ return tasteSeenAdj; }, set tasteSeenAdj(v){ tasteSeenAdj=v; },
+  tasteSeedApplied, tasteRecs, oneAppliedPoints, updateAgentNavDot, adjActivity, adjHasNew, adjRecordToday, adjLearnedNow, get adjHist(){ return adjHist; }, set adjHist(v){ adjHist=v; }, get tasteSeenAdj(){ return tasteSeenAdj; }, set tasteSeenAdj(v){ tasteSeenAdj=v; },
   // CAS-1338: oneScoreBoxHTML/oneScoreTextHTML are the v2 agent's single score box (collapsed card) and
   // its expanded-card sentence companion — exported so a test can assert their markup directly, the same
   // convention matchBadgeHTML/publicLozengeHTML above use.
