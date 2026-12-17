@@ -153,6 +153,7 @@ const NOT_A_SCREEN_CONTROL = {
   "alerts:Week": "a Period option; the options sit in the picker's closed listbox, only the current one (Today) shows (CAS-2027)",
   "alerts:2 weeks": "a Period option inside the picker's closed listbox (CAS-2027)",
   "alerts:Month": "a Period option inside the picker's closed listbox (CAS-2027)",
+  "agent:Auto": "the \"Set by you · Auto ↺\" chip only exists on a step row the member has set themselves; a fresh tour account has none (CAS-2261)",
   "database:Add it to…": "only offered on a result that is missing from a list (CAS-1744 covers the conditional button)",
 };
 
