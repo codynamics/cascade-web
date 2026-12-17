@@ -310,3 +310,14 @@
   refs:
     - tests/e2e/CAS-2257-card-menus-fit.spec.mjs
     - tests/e2e/tutorial-ring.spec.mjs
+- id: WATCH-CAS2266
+  part: A
+  title: "Watch: an open card menu is not closed by a background refresh (CAS-2266)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "with the Alert, Add to list, Rate or services menu open on a film card, a background repaint leaves that menu open in the same place, and an answer tapped afterwards is saved"
+    - "new data for the open film shows once the menu is closed; other cards keep updating while it is open; nothing is left open afterwards"
+  refs:
+    - tests/e2e/CAS-2266-menu-survives-repaint.spec.mjs

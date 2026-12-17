@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-306 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+307 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -381,6 +381,9 @@
   - at 390, 375 and 320px wide and at text scales 1.12 and 1.6, the Alert, Add to list and Rate menus on an Upcoming and a Streaming film are fully inside the screen, and no row's text is cut off (it wraps instead)
   - the Alert menu reads 'Announced · next week · opening · opening weekend' in full
   - Alerts tutorial step 2: the ring is fully on screen and still centred on the button and menu
+- [ ] **WATCH-CAS2266** Watch: an open card menu is not closed by a background refresh (CAS-2266) _(browser, auto)_
+  - with the Alert, Add to list, Rate or services menu open on a film card, a background repaint leaves that menu open in the same place, and an answer tapped afterwards is saved
+  - new data for the open film shows once the menu is closed; other cards keep updating while it is open; nothing is left open afterwards
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_

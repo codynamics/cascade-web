@@ -11064,6 +11064,7 @@ function closeWatchPanel(){
   document.querySelectorAll(".card.popopen").forEach(c=>c.classList.remove("popopen"));   // CAS-684
   document.removeEventListener("keydown", watchPanelKey, true);
   document.removeEventListener("pointerdown", watchPanelOutsideClose, true);   // CAS-751
+  if(watchPatchHeld) setTimeout(catchUpHeldCards,0);   // CAS-2266: after any new panel has opened, so it is not replaced
   if(oamListDirty!=null){
     const d=oamListDirty; oamListDirty=null;
     keepRowInPlace(d, ()=>repaintAfterOpinion(d));
@@ -29415,10 +29416,26 @@ function markWatchNavigated(){ watchSettledNavKey = null; }
 // position, same DOM node unless its OWN content actually changed, poster never cleared. A film that
 // would newly join or leave the list is left alone either way (decision 3: that only happens at the next
 // navigation); this only ever updates a row that is already there.
+// CAS-2266: a card with a menu open (Alert / Add to list / Rate panels, or the services list) is never replaced by a
+// background repaint — the replace would take the menu with it. It is held back here and patched by
+// catchUpHeldCards() once the menu is gone, however it closed.
+let watchPatchHeld=false;
+function cardMenuOpen(row){
+  return !!(row.querySelector(".cpop") || row.classList.contains("popopen") || row.querySelector(".ctl.open, .wtw.open"));
+}
+function catchUpHeldCards(){
+  if(!watchPatchHeld) return;
+  if([...document.querySelectorAll('#groups [id^="card-"]')].some(cardMenuOpen)) return;
+  watchPatchHeld=false;
+  reconcilePatchSettledList();
+}
+// the services list toggles inline (no close hook), so catch up after any tap that may have closed it
+document.addEventListener("click", ()=>{ if(watchPatchHeld) setTimeout(catchUpHeldCards,0); });
 function reconcilePatchSettledList(){
   const wrap=$("groups");
   wrap.querySelectorAll('[id^="card-"]').forEach(row=>{
     const id=Number(row.id.slice(5)); if(!isFinite(id)) return;
+    if(cardMenuOpen(row)){ watchPatchHeld=true; return; }
     const m=MOVIES.find(x=>x.tmdb_id===id); if(!m) return;
     const t=document.createElement("template");
     t.innerHTML=(showsStub(m)?stubHTML(m):cardHTML(m, isFresh(m), {inWatch:true})).trim();
