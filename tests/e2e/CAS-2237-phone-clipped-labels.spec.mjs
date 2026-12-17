@@ -3,6 +3,11 @@
 // box between the text and the control's edge that hides the overflow (overflow hidden/clip, ellipsis included),
 // or an input/textarea whose placeholder is wider than its content box. Scroll rows (overflow auto/scroll)
 // are not hiding anything - the person can scroll them - so they do not count.
+// CAS-2260: the same walk also fails, naming the screen and the element, when a visible menu, card, button, bar or
+// label is drawn outside the screen (left < 0 or right > the screen width) and is not inside a row the person
+// can scroll sideways, and it now opens the film card menus (Alert, Add to list, Rate on an Upcoming and a
+// Streaming film), a card's services menu, the "Cascade learned more about you" card, the Train Cascade line,
+// and Taste with a genre open, ratings listed and one step set by the member.
 import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
 
@@ -101,6 +106,55 @@ function scanClipped(rootSel, supplied) {
   return { hits: out, checked };
 }
 
+// Runs inside the page: returns [{ text, why, tag }] for every visible element under `rootSel` drawn outside the
+// screen. An element's drawn box is cut to every ancestor that clips sideways (hidden / clip / auto / scroll), so a
+// child inside a sideways-scrolling row, or hidden by a clipping parent, is not "drawn" outside the screen; the clip
+// box itself is still checked as its own element. A clip box as wide as the screen
+// (the page, a full-screen layer) does not count: what it hides is exactly what runs off the screen.
+function scanOffscreen(rootSel) {
+  const root = document.querySelector(rootSel);
+  if (!root) return { hits: [], checked: 0 };
+  const vw = document.documentElement.clientWidth;
+  const out = [];
+  let checked = 0;
+  const seen = new Set();
+  const nodes = [root, ...root.querySelectorAll("*")];
+  for (const el of nodes) {
+    if (["SCRIPT", "STYLE", "TEMPLATE", "OPTION", "PATH", "CIRCLE", "LINE", "RECT", "POLYGON", "G", "DEFS", "USE"].includes(el.tagName.toUpperCase())) continue;
+    let shown = true;
+    for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) { shown = false; break; }
+    }
+    if (!shown) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    let left = r.left, right = r.right;
+    for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.overflowX !== "visible") {
+        const pr = p.getBoundingClientRect();
+        // a clip box as wide as the screen (body, a full-screen layer) only hides the very overflow this walk is for
+        if (pr.left <= 1 && pr.right >= vw - 1) continue;
+        left = Math.max(left, pr.left); right = Math.min(right, pr.right);
+      }
+    }
+    if (right - left <= 0) continue;
+    checked++;
+    if (left < -1 || right > vw + 1) {
+      const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join(" ").replace(/\s+/g, " ").trim();
+      const tag = el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : "");
+      const text = own.slice(0, 40) || tag;
+      const why = `drawn outside the screen (${Math.round(left)}px to ${Math.round(right)}px, screen is ${vw}px wide)`;
+      const key = text + "|" + tag;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ text, why, tag });
+    }
+  }
+  return { hits: out, checked };
+}
+
 const found = [];
 // Measurement only: shut every screen layer so the next screen opens on a clean page.
 async function closeAll(page) {
@@ -115,6 +169,9 @@ async function scan(page, screen, rootSel) {
   // a walk that looked at nothing proves nothing
   if (checked === 0) found.push(`${screen}: nothing was measured under ${rootSel}`);
   for (const h of hits) found.push(`${screen}: "${h.text}" - ${h.why} [${h.tag}]`);
+  // CAS-2260: and nothing visible may be drawn outside the screen
+  const off = await page.evaluate(([f, sel]) => new Function("return " + f)()(sel), [scanOffscreen.toString(), rootSel]);
+  for (const h of off.hits) found.push(`${screen}: "${h.text}" - ${h.why} [${h.tag}]`);
   return hits;
 }
 
@@ -159,6 +216,78 @@ test("CAS-2237: no fixed label or placeholder is cut off at 390px on any main sc
   await page.evaluate(() => { const c = document.querySelector("#groups .card[data-id], #groups .card"); const id = c && (c.dataset.id || c.dataset.cid); if (id) toggleExpand(Number(id)); });
   await scan(page, "Watch listing (open card)", "#groups");
 
+  // ---- CAS-2260: film card menus (Alert, Add to list, Rate) and the services menu, Upcoming + Streaming film ----
+  for (const kind of ["Upcoming", "Streaming"]) {
+    for (const menu of ["notify", "list", "rate", "services"]) {
+      const res = await page.evaluate(([kind, menu]) => {
+        oneAgentCriteria = () => ({ styles: {} });
+        oamFilmHandTouched = () => false;
+        oamMoodsForFilm = () => [];
+        // films come from the real listing, so each has the services bar a person sees
+        const today = new Date().toISOString().slice(0, 10);
+        window.__listed = window.__listed || [...document.querySelectorAll("#groups .card")].map(c => Number(c.dataset.id || c.dataset.cid || (/card-(\d+)/.exec(c.id) || [])[1])).filter(Boolean)
+          .map(id => MOVIES.find(m => m.tmdb_id === id)).filter(Boolean);
+        const upcoming = m => !!m.cinema_date && m.cinema_date > today;
+        const film = kind === "Upcoming" ? (window.__listed.find(upcoming) || MOVIES.find(upcoming))
+          : window.__listed.find(m => !upcoming(m) && (m.offers || []).some(o => o.type === "sub"));
+        if (!film) return { err: `no ${kind} film in the listing` };
+        document.getElementById("groups")?.remove();
+        const host = document.createElement("div");
+        host.id = "groups";
+        host.innerHTML = cardHTML(film);
+        document.body.prepend(host);
+        if (menu === "services") {
+          const tog = host.querySelector(".cap.captog");
+          // an unreleased film has no services bar until it reaches a service, so only a Streaming film must have one
+          if (!tog) return kind === "Upcoming" ? { skip: true } : { err: `${kind} film has no services menu to open` };
+          tog.click();
+          return { ok: !!host.querySelector(".wtw.open") || "services menu did not open" };
+        }
+        const sel = { notify: ".ctl.notify", list: ".ctl[onclick*='openOamListPanel']", rate: ".ctl[onclick*='openWatchPanel']" }[menu];
+        const btn = host.querySelector(".actions " + sel);
+        if (!btn) return { err: `${kind} film card has no ${menu} control` };
+        btn.click();
+        return { ok: !!host.querySelector(".cpop") || `${menu} menu did not open` };
+      }, [kind, menu]);
+      const name = `${kind} card, ${menu} menu open`;
+      if (res.skip) continue;
+      if (res.err) found.push(`${name}: "${res.err}" - cannot be measured [-]`);
+      else if (res.ok !== true) found.push(`${name}: "${res.ok}" - cannot be measured [-]`);
+      else await scan(page, name, "#groups");
+    }
+  }
+
+  // ---- CAS-2260: the learned card, then the Train Cascade line -------------------------------------------
+  await page.evaluate(() => {
+    const LEARNED = { "Action|Adventure": 8, "Action|Thriller": -6, "Action|Crime": 12 };
+    const mk = (id, name, o) => ({ v2: true, id, name, handOnly: false, watched: false, cinemaOnly: false, styles: [], favs: [],
+      topShare: null, ages: [], awards: "any", years: 0, show: "all", sort: "score", in: [], out: [], svc: null, people: "", ...o });
+    const rel = watchMoods.find(m => m && m.id === "releases") || mk("releases", "Cinema releases", { cinemaOnly: true });
+    watchMoods = [rel, mk("me", "Me", { styles: ["Action"], favs: [] })];
+    window.oneAgentProfile = () => ({ baseline: 0, pairs: Object.fromEntries(Object.keys(LEARNED).map(k => [k, { primary: k.split("|")[0], other: k.split("|")[1], sum: 1, n: 3 }])) });
+    window.oneComboAdj = key => (key in LEARNED ? LEARNED[key] : 0);
+    oneAgentCriteria().combo = {};
+    const x = new Date(); x.setDate(x.getDate() - 7);
+    const d = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+    adjHist = [{ d, v: { "Action|Adventure": 0, "Action|Thriller": 0, "Action|Crime": 0 } }];
+    cascadeNewsSeen = "";
+    saveCascades();
+    window.CascadePersistence.pushViewField = () => {};
+    const orig = knowsYou;
+    knowsYou = () => ({ ...orig(), overall: 10, level: "Just getting to know you" });
+    watchMoodSel = "me";
+    render();
+  });
+  if (await page.locator("#cascadeNews").count()) await scan(page, "Watch learned card", "#cascadeNews");
+  else found.push('Watch learned card: "#cascadeNews" - the learned card did not show [-]');
+  await page.evaluate(() => { cascadeNewsDismiss(); render(); });
+  if (await page.locator("#cascadeLine").count()) await scan(page, "Watch Train Cascade line", "#cascadeLine");
+  else found.push('Watch Train Cascade line: "#cascadeLine" - the Train Cascade line did not show [-]');
+
+  // the card, menu and learned-card states above were seeded by hand: start the screens below from a clean page
+  await page.reload();
+  await guestOnboarded(page);
+
   // ---- Alerts, Database ---------------------------------------------------------------------------------
   await page.locator("#movingBtn").click();
   await expect(page.locator("#movingScreen")).toHaveClass(/open/);
@@ -175,6 +304,23 @@ test("CAS-2237: no fixed label or placeholder is cut off at 390px on any main sc
   await scan(page, "Taste (closed)", "#agentsScreen");
   const genre = await page.evaluate(() => { const b = document.querySelector("#agentsScreen .oarowleft"); if (!b) return null; b.click(); return b.textContent.trim(); });
   if (genre) await scan(page, "Taste (one genre open)", "#agentsScreen");
+  // CAS-2260: a genre open with its ratings listed and one step set by the member.
+  await page.evaluate(() => {
+    const act = MOVIES.filter(m => (m.genres || [])[0] === "Action").slice(0, 3);
+    act.forEach(m => setOpinion(m.tmdb_id, WATCH_STEPS[0].key));
+    oaShowAllAdj = true;
+    if (oaOpenStyle !== "Action") oaToggleStyle("Action");
+    renderAgentsScreen();
+  });
+  await page.waitForTimeout(250);
+  const stepped = await page.evaluate(() => {
+    const b = document.querySelector("#oaAdjustSection .oacstep:not(.on)");
+    if (!b) return false;
+    oaComboStep(b);
+    return true;
+  });
+  if (!stepped) found.push('Taste (genre open, ratings listed, one step set): "step button" - no step to set [-]');
+  else await scan(page, "Taste (genre open, ratings listed, one step set)", "#agentsScreen");
   await page.evaluate(() => { document.querySelector("#agentsScreen .osback")?.click(); });
 
   // ---- the list editor, each section open --------------------------------------------------------------
@@ -225,6 +371,6 @@ test("CAS-2237: no fixed label or placeholder is cut off at 390px on any main sc
     if (k) known.add(k); else fresh.push(f);
   }
   const gone = KNOWN_FAULTS.filter(k => !known.has(k)).map(k => `${k.bug}: "${k.text}" on ${k.screen} no longer reproduces - delete it from KNOWN_FAULTS`);
-  expect(fresh, `cut-off labels:\n${fresh.join("\n")}`).toEqual([]);
+  expect(fresh, `cut-off or off-screen:\n${fresh.join("\n")}`).toEqual([]);
   expect(gone).toEqual([]);
 });

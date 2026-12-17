@@ -293,6 +293,7 @@
   expect:
     - "at 390px the closed film card (Alert, Can Watch, each hand-picked level, Add to list, Rate and each rating word), the open card, Alerts, Database, Taste (closed and one genre open), the list editor with each section open, Settings, Status tracking, Notification Settings, My Streaming Services, Friends, Movie Invites, Recommend Cascade, Tutorials, Help, About and Account show every fixed label whole and every search hint fits its box"
     - "only content people or the film data supply (film titles, list and friend names, service names and prices in the save line, genre lists, synopsis) may shorten; the genre names in the list editor are a known fault (CAS-2238)"
+    - "CAS-2260: the same walk also fails, naming the screen and the element, when any visible menu, card, button, bar or label is drawn outside the screen (unless it sits in a sideways-scrolling row), and it also opens the Alert, Add to list and Rate menus and the services menu on an Upcoming and a Streaming film card, the 'Cascade learned more about you' card, the Train Cascade line, and Taste with a genre open, ratings listed and one step set by the member"
   refs:
     - tests/e2e/CAS-2237-phone-clipped-labels.spec.mjs
 - id: WATCH-CAS2257
