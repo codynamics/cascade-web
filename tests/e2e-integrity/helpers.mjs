@@ -220,10 +220,18 @@ export async function signInFromSplash(page, email){
   await page.locator("#authEmail").fill(email);
   await page.locator("#authContinue").click();
   await expect(page.locator("#authVerify")).toBeVisible({ timeout: 30_000 });
-  const code = await fetchOtp(email);
-  await page.locator("#authCode").fill(code);
-  await page.locator("#authVerifyBtn").click();
-  await expect(page.locator("#authModal.open")).toBeHidden({ timeout: 30_000 });
+  // CAS-2278: a user holds one live magic-link code, so two contexts signing in as the same user at once
+  // (server-first AC5) can each mint a code that voids the other's before it is typed. Mint a fresh code and
+  // retry instead of waiting out the full 30s on a code that was already replaced.
+  for(let attempt = 1; attempt <= 4; attempt++){
+    const code = await fetchOtp(email);
+    await page.locator("#authCode").fill(code);
+    await page.locator("#authVerifyBtn").click();
+    const closed = await expect(page.locator("#authModal.open")).toBeHidden({ timeout: attempt < 4 ? 8_000 : 30_000 })
+      .then(() => true, () => false);
+    if(closed) break;
+    if(attempt === 4) await expect(page.locator("#authModal.open")).toBeHidden({ timeout: 1_000 });
+  }
   await expect.poll(() => page.evaluate(() => window.CascadeAuth.status), { timeout: 30_000 }).toBe("signed-in");
 }
 
