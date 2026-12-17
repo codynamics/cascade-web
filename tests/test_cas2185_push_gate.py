@@ -72,7 +72,10 @@ class GateConditionTests(unittest.TestCase):
                 self.assertFalse(evaluate(expr, results(**{job: bad}), False), f"{job}={bad}")
 
     def test_on_failure_names_a_timed_out_job(self):
-        text = open(os.path.join(ROOT, ".github", "workflows", "qa.yml"), encoding="utf-8").read()
+        # CAS-2254: CAS-2246 moved the step into ci/determine_failed_jobs.sh; qa.yml must still call it
+        qa = open(os.path.join(ROOT, ".github", "workflows", "qa.yml"), encoding="utf-8").read()
+        self.assertIn("ci/determine_failed_jobs.sh", qa)
+        text = open(os.path.join(ROOT, "ci", "determine_failed_jobs.sh"), encoding="utf-8").read()
         self.assertIn('"$result" = "cancelled"', text)
         self.assertIn("(timed out)", text)
 
