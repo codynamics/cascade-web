@@ -114,6 +114,7 @@
   - with new score adjustments this week and not yet dismissed, a purple card shows instead of the Train line on every list: title, 'It made N score adjustments this week, from your ratings.', level name and level bar, a cross, no Train link
   - the cross hides it on every list and after a reload and the usual line (level name, bar, 'Train Cascade ›') shows; a new day's changes bring the card back
   - the card and the Train line are never shown together; no 'Review in Taste' text on Watch
+  - at 390, 375 and 320px the level name, the level bar and the cross stay inside the card for every level name (CAS-2256)
 - [ ] **WATCH-CAS2248** Watch: the Train Cascade line fits at phone width (CAS-2248) _(browser, auto)_
   - at 390px the level name (not cut off), Train Cascade › and the cross are on one row and the level bar is on its own row below, all inside the box
   - at 375px and 320px the button and the cross stay inside the box; the name may end in an ellipsis
