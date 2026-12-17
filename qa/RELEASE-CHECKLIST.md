@@ -255,6 +255,7 @@
 - [ ] **TASTE-CAS2102** Gem for you (CAS-2102): tag on unrated, least-seen, high own-score films within a list _(browser, auto)_
   - a member list shows a cyan '◆ Gem for you · high taste score, few have seen it' tag under the People/Critics line on at least one card
   - Cinema releases and Train Cascade never show the tag
+  - CAS-2282: a closed card shows the Gem tag, the Train tag and the taste line (▲N or ▼N from your taste) even with no award mark or badge; a closed card with none of those has no empty row
 - [ ] **TASTE-CAS2104** Taste redesign (CAS-2104): own-list genres only, Favourites first, one card style, Lists and Alerts rows, activity-ordered sub-genres _(browser, auto)_
   - Taste lists exactly the genres on in the member's own lists (Cinema releases never adds one); a rated genre in no own list is only inside the collapsed Genres in none of your lists group
   - Favourite genres come first, then by rating count, ties A-Z

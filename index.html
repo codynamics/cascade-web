@@ -5147,7 +5147,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card:not(.expanded) .qpub.inrow{display:none}
   .ctop.hasmatch .mrow.r-scores .qpub.inrow{order:2;margin-left:auto}
   .card:not(.expanded) .ctop.hasmatch .mrow.r-scores > .m{display:none}
-  .card:not(.expanded) .ctop.hasmatch .mrow.r-scores:not(:has(.oscmark,.condbadge,.attrib)){display:none}
+  /* CAS-2282: the row also holds the taste line (r-prov), the Train tag (r-teach) and the Gem tag (r-gem), so it is
+     hidden only when it would be empty (no award mark, badge, attribution or any of those three) */
+  .card:not(.expanded) .ctop.hasmatch .mrow.r-scores:not(:has(.oscmark,.condbadge,.attrib,.r-prov,.r-teach,.r-gem)){display:none}
   .card:not(.expanded) .ctop.hasmatch{grid-template-areas:"title" "meta" "syn" "scores"}
   .card:not(.expanded) .ctop.hasmatch .synopsis{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
     margin:2px 0 0;padding-right:50px;font-size:12.5px;line-height:1.4;color:var(--dim)}
@@ -5161,6 +5163,19 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card.cinfo:not(.expanded):has(.ctop.hasmatch){contain-intrinsic-size:auto 200px}
   /* CAS-2098: signed-in cinfo card whose row wraps to two lines (badge + Gross or inferred Budget): real 257px at 390x844 */
   .card.cinfo:not(.expanded).densecinfo:has(.ctop.hasmatch){contain-intrinsic-size:auto 228px}
+  /* CAS-2282: a closed card whose scores row now shows the taste line (r-prov), Train tag (r-teach) or Gem tag (r-gem) with no badge.
+     Real heights at 390x844: plain 219 / 232 / 248 (prov / teach / gem), prov+teach 258, prov+gem 274; densescores +27 on those bases
+     (252 / 266 / 282 / 291 / 307). Authored value = real minus the ~24px (plain) or ~27px (dense) zoom gap measured for CAS-1036. */
+  .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-prov){contain-intrinsic-size:auto 195px}
+  .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-teach){contain-intrinsic-size:auto 208px}
+  .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-gem){contain-intrinsic-size:auto 224px}
+  .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-prov):has(.ctop.hasmatch .r-scores .r-teach){contain-intrinsic-size:auto 234px}
+  .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-prov):has(.ctop.hasmatch .r-scores .r-gem){contain-intrinsic-size:auto 250px}
+  .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-prov){contain-intrinsic-size:auto 225px}
+  .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-teach){contain-intrinsic-size:auto 239px}
+  .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-gem){contain-intrinsic-size:auto 255px}
+  .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-prov):has(.ctop.hasmatch .r-scores .r-teach){contain-intrinsic-size:auto 264px}
+  .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-prov):has(.ctop.hasmatch .r-scores .r-gem){contain-intrinsic-size:auto 280px}
   /* with People and Critics gone, an awards mark and a badge share one line, so a badge no longer wraps */
   /* CAS-1878: wrap, not nowrap - at the largest text size (--ui-scale 1.6) the awards mark + badge + Public
      no longer fit one 117px line and the row (overflow:hidden) clipped them; at normal size they fit, so wrap changes nothing. */

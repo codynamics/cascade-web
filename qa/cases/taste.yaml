@@ -267,8 +267,10 @@
   expect:
     - "a member list shows a cyan '◆ Gem for you · high taste score, few have seen it' tag under the People/Critics line on at least one card"
     - "Cinema releases and Train Cascade never show the tag"
+    - "CAS-2282: a closed card shows the Gem tag, the Train tag and the taste line (▲N or ▼N from your taste) even with no award mark or badge; a closed card with none of those has no empty row"
   refs:
     - tests/e2e/CAS-2102.spec.mjs
+    - tests/e2e/CAS-2282-closed-card-taste-line.spec.mjs
 - id: TASTE-CAS2152
   part: A
   title: "Gem for you (CAS-2152): no Gem tags for a member who has rated nothing"
