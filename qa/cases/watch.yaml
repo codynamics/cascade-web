@@ -321,3 +321,14 @@
     - "new data for the open film shows once the menu is closed; other cards keep updating while it is open; nothing is left open afterwards"
   refs:
     - tests/e2e/CAS-2266-menu-survives-repaint.spec.mjs
+- id: WATCH-CAS2267
+  part: A
+  title: "Watch: a card menu opened low on the screen shows every answer (CAS-2267)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "at 390x844 and 375x667, tapping Alert, Add to list or Rate on a film whose button is on screen opens a menu whose last row (for Rate, Will never) is on screen or reachable by scrolling inside the menu, which shows it has more"
+    - "the menu and its button never go under the sticky bars; a menu that already fits does not move the page; press-and-slide across the answers still picks one"
+  refs:
+    - tests/e2e/CAS-2267-menu-fits-screen.spec.mjs

@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-307 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+308 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -384,6 +384,9 @@
 - [ ] **WATCH-CAS2266** Watch: an open card menu is not closed by a background refresh (CAS-2266) _(browser, auto)_
   - with the Alert, Add to list, Rate or services menu open on a film card, a background repaint leaves that menu open in the same place, and an answer tapped afterwards is saved
   - new data for the open film shows once the menu is closed; other cards keep updating while it is open; nothing is left open afterwards
+- [ ] **WATCH-CAS2267** Watch: a card menu opened low on the screen shows every answer (CAS-2267) _(browser, auto)_
+  - at 390x844 and 375x667, tapping Alert, Add to list or Rate on a film whose button is on screen opens a menu whose last row (for Rate, Will never) is on screen or reachable by scrolling inside the menu, which shows it has more
+  - the menu and its button never go under the sticky bars; a menu that already fits does not move the page; press-and-slide across the answers still picks one
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_

@@ -1241,6 +1241,14 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     display:flex;align-items:center;gap:5px;background:#0e1626;border:1px solid rgba(255,255,255,.16);
     border-radius:12px;padding:4px;box-shadow:0 14px 34px rgba(0,0,0,.7)}
   .cpop.pop-down{bottom:auto;top:calc(100% + 8px)}
+  /* CAS-2267: a menu taller than the room left on screen scrolls inside itself; the edge shadows show which end has more */
+  .cpop.pop-scroll{overflow-y:auto;overscroll-behavior:contain;
+    background:linear-gradient(#0e1626 30%,rgba(14,22,38,0)) center top/100% 28px no-repeat local,
+      linear-gradient(rgba(14,22,38,0),#0e1626 70%) center bottom/100% 28px no-repeat local,
+      radial-gradient(farthest-side at 50% 0,rgba(255,255,255,.35),rgba(255,255,255,0)) center top/100% 10px no-repeat scroll,
+      radial-gradient(farthest-side at 50% 100%,rgba(255,255,255,.35),rgba(255,255,255,0)) center bottom/100% 10px no-repeat scroll,
+      #0e1626}
+  .cpop.pop-scroll>*{flex-shrink:0}
   /* CAS-374/CAS-428: every card panel is content-width now — only as wide as its rows need — and
      edge-aligned under the chip that opens it: .al-l under Notify (the row's left edge), .al-r under Watched
      (the right). The old full-row .kpop chrome went with the Agent "move" panel it belonged to.
@@ -11042,6 +11050,27 @@ function positionPanel(pop, anchorBtn){
     stickyBottom(document.getElementById("ymSticky")),
     stickyBottom(pop.closest(".ablock")?.querySelector(".grouphead.sub")));
   if(pop.getBoundingClientRect().top < occluded+8) pop.classList.add("pop-down");
+  // CAS-2267: a menu flipped down can run past the bottom of the screen (first film, page at the top). Move
+  // the page up by just the missing amount — never further than keeps the row's own button clear of the sticky
+  // bars — and, if that still isn't enough, cap the menu's height so it scrolls inside itself (.pop-scroll
+  // shows shadows at whichever end has more). A menu that already fits is left alone and the page doesn't move.
+  if(pop.classList.contains("pop-down")){
+    const room=window.innerHeight-8;
+    let pr=pop.getBoundingClientRect();
+    if(pr.bottom>room){
+      const spare=Math.max(0, pop.parentElement.getBoundingClientRect().top-(occluded+8));
+      const move=Math.min(pr.bottom-room, spare);
+      if(move>0.5){
+        scrollBy(0, move);
+        if(watchPanelAnchorY!=null) watchPanelAnchorY=scrollY;   // CAS-315/647: the snap-back must not undo this
+        pr=pop.getBoundingClientRect();
+      }
+      if(pr.bottom>room){
+        pop.style.maxHeight=Math.max(80, room-pr.top)+"px";
+        pop.classList.add("pop-scroll");
+      }
+    }
+  }
   if(anchorBtn){
     const row=pop.parentElement;
     const max=Math.max(0, row.clientWidth - pop.offsetWidth);
