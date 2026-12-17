@@ -76,8 +76,18 @@ test("CAS-2243: a 7-day-old history that differs on 3 combos gives the card line
   const dot = page.locator("#agentsBtn .oabadge");
   await expect(dot).toHaveCount(1);
   expect(((await dot.innerText()) || "").trim()).toBe("");
-  const box = await dot.boundingBox();
-  expect(Math.round(box.width)).toBe(10);
+  // The app zooms the whole page by --ui-scale (CAS-157), so a 10px dot draws at 10 * zoom. Check the dot's own CSS
+  // size (10px, round) and that it draws at exactly that size times the zoom.
+  const geo = await dot.evaluate(el => {
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    return { w: parseFloat(cs.width), h: parseFloat(cs.height), radius: cs.borderTopLeftRadius, zoom, drawnW: r.width, drawnH: r.height };
+  });
+  expect(Math.round(geo.w)).toBe(10);
+  expect(Math.round(geo.h)).toBe(10);
+  expect(geo.radius).toMatch(/^(50%|[5-9]\d*(\.\d+)?px)$/);
+  expect(Math.abs(geo.drawnW - 10 * geo.zoom)).toBeLessThan(0.6);
+  expect(Math.abs(geo.drawnH - geo.drawnW)).toBeLessThan(0.6);
   await page.locator("#agentsBtn").click();
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
   await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveText("✦ 3 score adjustments in the last 7 days");
