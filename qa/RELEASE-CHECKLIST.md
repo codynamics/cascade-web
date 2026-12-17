@@ -594,6 +594,7 @@
   - no sideways scroll, nothing clipped, no console error
 - [ ] **TASTE-003** Agent behaviour suite passes (node and python halves) _(agent-suite, auto)_
   - npm run test:agents exits 0 - every PASS/FAIL line in qa-agents-report.txt is PASS or an agreed SKIP
+  - the node half has 29 tests; ADM-5 and VRD-1 to VRD-3 check the automatic Taste behaviour (CAS-2243): ratings move the learned value and score at once, a value the member set holds, Auto takes the current learned value
 - [ ] **TASTE-005** Review: Taste screen at 390x844 - sliders and genre levels read right _(claude, manual)_
   - on staging at 390x844 the Taste screen shows each genre with its level control fully on screen, nothing clipped or overlapping
   - setting a level and Never shows the matching state and plain copy; no agent name, no invented count or urgency

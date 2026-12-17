@@ -33,6 +33,7 @@
     - agent
   expect:
     - npm run test:agents exits 0 - every PASS/FAIL line in qa-agents-report.txt is PASS or an agreed SKIP
+    - "the node half has 29 tests; ADM-5 and VRD-1 to VRD-3 check the automatic Taste behaviour (CAS-2243): ratings move the learned value and score at once, a value the member set holds, Auto takes the current learned value"
   refs:
     - tests/js/run-agent-suite.mjs
     - tests/js/agents.test.mjs
