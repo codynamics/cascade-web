@@ -177,3 +177,13 @@
   refs:
     - tests/js/cas2235-help-services-alerts.test.mjs
     - "#helpScreen"
+- id: ACCT-019
+  part: A
+  title: An interrupted film upload followed by a reload still loads the account's films
+  how: unit
+  area:
+    - m-account
+  expect:
+    - with film admissions still waiting to upload, a reload loads the account's film records plus the waiting ones, with no duplicates and the account's admission date and score kept
+  refs:
+    - tests/js/cas2258-agent-films-pending-upsert-many.test.mjs

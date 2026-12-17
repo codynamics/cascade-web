@@ -30901,11 +30901,28 @@ function acctFetchKeepalive(init){
     const store = window.CascadeAccountStore;
     if(!store) return remoteRows||[];
     const pending = new Map();   // key -> the row this device still owes, or null for a queued delete
+    // CAS-2258: an "upsert_many" op carries `items` (each its own match+fields) and no top-level `match`,
+    // so it overlays as its separate rows. With ignoreDuplicates the account's row wins when it already
+    // exists (agent_films' admitted_at/admission_score are frozen history, CAS-1218) — such an item only
+    // fills a gap (soft), it never replaces the loaded row.
+    const soft = new Set();
     store.queue.filter(op => op.table===table).forEach(op => {
-      pending.set(keyOf(op.match), op.kind==="delete" ? null : Object.assign({}, op.match, op.fields));
+      if(op.kind==="upsert_many"){
+        (op.items||[]).forEach(it => {
+          const k = keyOf(it.match);
+          pending.set(k, Object.assign({}, it.match, it.fields));
+          if(op.ignoreDuplicates) soft.add(k); else soft.delete(k);
+        });
+        return;
+      }
+      const k = keyOf(op.match);
+      pending.set(k, op.kind==="delete" ? null : Object.assign({}, op.match, op.fields));
+      soft.delete(k);
     });
-    const kept = (remoteRows||[]).filter(r => !pending.has(keyOf(r)));
-    return [...kept, ...[...pending.values()].filter(Boolean)];
+    const remoteKeys = new Set((remoteRows||[]).map(keyOf));
+    const kept = (remoteRows||[]).filter(r => { const k = keyOf(r); return !pending.has(k) || soft.has(k); });
+    const owed = [...pending.entries()].filter(([k, row]) => row && !(soft.has(k) && remoteKeys.has(k))).map(([, row]) => row);
+    return [...kept, ...owed];
   }
   // ---- shape mapping: local Cascade <-> table row --------------------------
   // criteria (jsonb) carries the whole local Cascade minus the columns stored on their own
@@ -32977,7 +32994,8 @@ function acctFetchKeepalive(init){
       // same way for "upsert_many" — the batched admission seam's own op shape.
       const plain = queue.map(op => ({ id: op.id, table: op.table, kind: op.kind, match: op.match,
                                         fields: op.fields, expectUpdatedAt: op.expectUpdatedAt,
-                                        onConflict: op.onConflict, items: op.items }));
+                                        onConflict: op.onConflict, items: op.items,
+                                        ignoreDuplicates: op.ignoreDuplicates }));
       localStorage.setItem(opQueueKey(), JSON.stringify(plain));
     }catch(e){}
   }

@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-305 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+306 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -24,6 +24,8 @@
   - About shows the data credits; no stale About page remains
 - [ ] **ACCT-018** Help articles Your services and Alerts match the list editor and the Alerts screen _(unit, auto)_
   - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section
+- [ ] **ACCT-019** An interrupted film upload followed by a reload still loads the account's films _(unit, auto)_
+  - with film admissions still waiting to upload, a reload loads the account's film records plus the waiting ones, with no duplicates and the account's admission date and score kept
 - [ ] **ADMIN-001** Admin views render for an admin and are hidden from everyone else _(unit, auto)_
   - admin-only views are not reachable for a normal account
 - [ ] **ADMIN-002** Members list, member activity and onboarding views return every member to an admin and nothing to anyone else _(unit, auto)_
