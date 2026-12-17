@@ -77,3 +77,14 @@
   refs:
     - tests/e2e/CAS-2234.spec.mjs
     - "#findSearchTip"
+- id: FIND-008
+  part: A
+  title: The Database search example shown on screen returns films
+  how: unit
+  area:
+    - database
+  expect:
+    - "the comma example in the tip under the search box (Nolan, Damon) and in the Database tutorial are the same, and typing it into Database returns at least one film"
+  refs:
+    - tests/js/cas2241-search-example.test.mjs
+    - "#findSearchTip"

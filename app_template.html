@@ -25659,7 +25659,7 @@ function renderFindScreen(){
       </div>
       <button class="ca-btn" id="findSearchBtn" type="button" onclick="runFindSearch()">Search</button>
     </div>
-    <div class="findtip" id="findSearchTip">Use commas to combine, like Nolan, Bale</div>
+    <div class="findtip" id="findSearchTip">Use commas to combine, like Nolan, Damon</div>
     ${findSvcFiltHTML()}
     <div class="flabel" id="findCount"></div>
     <div id="findListWrap"></div>`;
@@ -28169,7 +28169,7 @@ const TOURS = {
       before(){ closeSettings(); openFindScreen(); tutFindSearch(""); }, after(){ tutFindSearch(""); setFindSvc(null); showAgentsHome(); },
       // CAS-1746: only the Database tab is this step's target (it used to ring all four tabs, then fade three).
       sel:["#findBtn"]},
-    {html:TUT_P("Search by title, actor or director.", "Separate words with commas to combine them, like \"Nolan, Caine\"."),
+    {html:TUT_P("Search by title, actor or director.", "Separate words with commas to combine them, like \"Nolan, Damon\"."),
       before(){ tutFindSearch("Nolan", true); }, sel:["#findSearchInput"], trail:["#findBtn"]},
     {html:TUT_P("Searched for something? Narrow the results to one of your streaming services."),
       before(){ tutFindSearch("Nolan"); }, sel:["#findSvcFilt"], trail:["#findBtn"], needsServices:true},

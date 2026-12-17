@@ -24,7 +24,7 @@ for (const [name, width, height] of [["390px", 390, 844], ["desktop", 1280, 800]
 
     const tip = page.locator("#findSearchTip");
     await expect(tip).toBeVisible();
-    await expect(tip).toHaveText("Use commas to combine, like Nolan, Bale");
+    await expect(tip).toHaveText("Use commas to combine, like Nolan, Damon");
     const ib = await input.boundingBox(), tb = await tip.boundingBox();
     expect(tb.y).toBeGreaterThanOrEqual(ib.y + ib.height - 1);
     const chips = page.locator("#findSvcFilt");
