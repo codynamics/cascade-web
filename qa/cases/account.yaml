@@ -173,9 +173,10 @@
   area:
     - m-help
   expect:
-    - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section
+    - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section; no Help article or the Status tracking intro says Watch On, and the Alert article names Alert and Can Watch
   refs:
     - tests/js/cas2235-help-services-alerts.test.mjs
+    - tests/js/cas2271-help-alert-wording.test.mjs
     - "#helpScreen"
 - id: ACCT-019
   part: A
