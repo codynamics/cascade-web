@@ -29,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # CAS-2284: the gate reads earlier runs' job results
 
 concurrency:
   # one account, one address: two runs at once would delete each other's account
@@ -53,9 +54,14 @@ jobs:
           python-version: "3.12"
       - name: Does this push need the real-site check?
         id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            python ci/smoke_gate.py "${{ github.event.before }}" "${{ github.sha }}" | tee -a "$GITHUB_OUTPUT"
+            # CAS-2284: compared with the last commit whose check ran to an end, not just the previous commit; the reason says which
+            python ci/smoke_gate.py "${{ github.event.before }}" "${{ github.sha }}" 2> gate-reason.txt | tee -a "$GITHUB_OUTPUT"
+            cat gate-reason.txt
+            { echo "Real-site gate: $(cat gate-reason.txt)"; } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "run=true" | tee -a "$GITHUB_OUTPUT"
           fi

@@ -6,8 +6,14 @@ does not need it. Anything not named here runs it: if unsure about a path, run t
 
     python ci/smoke_gate.py <before-sha> <after-sha>     # prints run=true|false and why; exit 0 always
 
+CAS-2284: the push is compared with the last staging commit whose deployed-smoke job really ran the check to an end
+(pass or fail), NOT with the commit just before it - that one's run may have been cancelled, replaced or skipped.
+In CI the lookup uses the GitHub API (needs GH_TOKEN and GITHUB_REPOSITORY); any failure to look up runs the check.
+
 In CI the output line `run=...` is appended to $GITHUB_OUTPUT by the workflow.
 """
+import json
+import os
 import re
 import subprocess
 import sys
@@ -62,8 +68,59 @@ def _index_stamp_only(before, after):
     return stripped(before) == stripped(after)
 
 
-def decide(before, after):
-    """Any doubt (unknown base, git error) runs the check."""
+CHECK_JOB = "deployed-smoke"
+CHECK_STEP = "Real-user check on the deployed staging site"
+ENDED = ("success", "failure")
+MAX_RUNS = 30
+
+
+def _gh_json(path):
+    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def check_ran_to_an_end(jobs):
+    """True when the deployed-smoke job's real-site step finished with pass or fail (not cancelled, skipped or never reached)."""
+    for job in jobs:
+        if job.get("name") != CHECK_JOB:
+            continue
+        for step in job.get("steps") or []:
+            if step.get("name") == CHECK_STEP and step.get("conclusion") in ENDED:
+                return True
+    return False
+
+
+def last_checked_commit(after, get_json=_gh_json, repo=None):
+    """Newest earlier staging commit whose real-site check ran to an end, or None. Raises on any lookup trouble."""
+    repo = repo or os.environ["GITHUB_REPOSITORY"]
+    runs = get_json(f"repos/{repo}/actions/workflows/deployed-smoke.yml/runs?branch=staging&per_page={MAX_RUNS}")
+    for run in runs.get("workflow_runs", []):
+        sha = run.get("head_sha")
+        if not sha or sha == after or run.get("status") != "completed":
+            continue
+        jobs = get_json(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100").get("jobs", [])
+        if check_ran_to_an_end(jobs):
+            return sha
+    return None
+
+
+def decide(before, after, lookup=None):
+    """Any doubt (unknown base, lookup or git error) runs the check.
+
+    With a lookup (CAS-2284) the base is the last commit whose check ran to an end; without one it is `before`."""
+    if lookup is not None:
+        try:
+            base = lookup(after)
+        except Exception as e:  # noqa: BLE001 - fail open: run the check
+            return True, f"could not look up the last completed real-site check ({type(e).__name__}) - running the check"
+        if not base:
+            return True, "no earlier completed real-site check found - running the check"
+        try:
+            _git("merge-base", "--is-ancestor", base, after)
+        except Exception:  # noqa: BLE001
+            return True, f"last completed check {base[:7]} is not an ancestor of {after[:7]} - running the check"
+        run, why = decide(base, after)
+        return run, f"compared with {base[:7]}, the last commit whose real-site check ran to an end: {why}"
     if not before or set(before) == {"0"}:
         return True, "no earlier commit to compare with - running the check"
     try:
@@ -78,7 +135,11 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     before = argv[0] if argv else ""
     after = argv[1] if len(argv) > 1 else "HEAD"
-    run, why = decide(before, after)
+    lookup = last_checked_commit if os.environ.get("GITHUB_ACTIONS") and os.environ.get("GH_TOKEN") else None
+    if lookup is None and os.environ.get("GITHUB_ACTIONS"):
+        run, why = True, "no token to look up earlier real-site checks - running the check"
+    else:
+        run, why = decide(before, after, lookup)
     print(f"run={'true' if run else 'false'}")
     print(f"reason={why}", file=sys.stderr)
     return 0
