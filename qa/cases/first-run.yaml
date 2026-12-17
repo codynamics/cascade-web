@@ -158,6 +158,17 @@
     - "no knows-you strip and no learned-something or reminder card on Watch"
   refs:
     - tests/e2e/CAS-2196-cascade-line.spec.mjs
+- id: WATCH-CAS2248
+  part: A
+  title: "Watch: the Train Cascade line fits at phone width (CAS-2248)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "at 390px the level name (not cut off), Train Cascade › and the cross are on one row and the level bar is on its own row below, all inside the box"
+    - "at 375px and 320px the button and the cross stay inside the box; the name may end in an ellipsis"
+  refs:
+    - tests/e2e/CAS-2248-cascade-line-fits.spec.mjs
 - id: WATCH-CAS2244
   part: A
   title: "Watch: 'Cascade learned more about you' card replaces the Train line (CAS-2244)"
