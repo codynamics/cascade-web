@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-302 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+303 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -106,10 +106,14 @@
   - the Watched scope label and the Moving Watched tag are unchanged
   - at 390px and 402px a closed card shows the whole label on all three buttons (Alert or Can Watch, Add to list, Rate), the same height, filling the row (CAS-2227, CAS-2233)
 - [ ] **WATCH-CAS2196** Watch: one Cascade line replaces the knows-you strip and learned-something card (CAS-2196) _(browser, auto)_
-  - with suggestions waiting the line is gold, reads 'N suggestions' and '‹ Review in Taste' on every list including Releases; the action opens Taste
+  - there is no suggestions state and no '‹ Review in Taste' anywhere on Watch (CAS-2243, CAS-2244)
   - with none waiting and under Knows you well it is teal, shows the level name and 'Train Cascade ›'; tapping selects Train, where no teal line shows
   - the cross hides the line on every list and after a reload; a new suggestion, a new Train batch or a new level brings it back
   - no knows-you strip and no learned-something or reminder card on Watch
+- [ ] **WATCH-CAS2244** Watch: 'Cascade learned more about you' card replaces the Train line (CAS-2244) _(browser, auto)_
+  - with new score adjustments this week and not yet dismissed, a purple card shows instead of the Train line on every list: title, 'It made N score adjustments this week, from your ratings.', level name and level bar, a cross, no Train link
+  - the cross hides it on every list and after a reload and the usual line (level name, bar, 'Train Cascade ›') shows; a new day's changes bring the card back
+  - the card and the Train line are never shown together; no 'Review in Taste' text on Watch
 - [ ] **INV-001** Invite arrival is recorded and a recipient sees the film and one question _(browser, auto)_
   - a ?inv=<token>#/film/<id> link shows the film and one Yes/No question on one screen
 - [ ] **INV-002** Sending an invite creates a real invites record, to one or several friends _(browser, auto)_

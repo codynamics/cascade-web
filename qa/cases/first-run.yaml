@@ -152,9 +152,22 @@
     - watch
     - taste
   expect:
-    - "with suggestions waiting the line is gold, reads 'N suggestions' and '‹ Review in Taste' on every list including Releases; the action opens Taste"
+    - "there is no suggestions state and no '‹ Review in Taste' anywhere on Watch (CAS-2243, CAS-2244)"
     - "with none waiting and under Knows you well it is teal, shows the level name and 'Train Cascade ›'; tapping selects Train, where no teal line shows"
     - "the cross hides the line on every list and after a reload; a new suggestion, a new Train batch or a new level brings it back"
     - "no knows-you strip and no learned-something or reminder card on Watch"
   refs:
     - tests/e2e/CAS-2196-cascade-line.spec.mjs
+- id: WATCH-CAS2244
+  part: A
+  title: "Watch: 'Cascade learned more about you' card replaces the Train line (CAS-2244)"
+  how: browser
+  area:
+    - watch
+    - taste
+  expect:
+    - "with new score adjustments this week and not yet dismissed, a purple card shows instead of the Train line on every list: title, 'It made N score adjustments this week, from your ratings.', level name and level bar, a cross, no Train link"
+    - "the cross hides it on every list and after a reload and the usual line (level name, bar, 'Train Cascade ›') shows; a new day's changes bring the card back"
+    - "the card and the Train line are never shown together; no 'Review in Taste' text on Watch"
+  refs:
+    - tests/e2e/CAS-2244-watch-news.spec.mjs

@@ -4825,7 +4825,14 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-2196: the one Cascade line on Watch */
   .cline{display:flex;align-items:center;gap:8px;margin:10px 0;padding:9px 12px;border:1px solid rgba(94,208,190,.5);background:rgba(94,208,190,.08);color:#5ed0be;border-radius:12px;font-size:13.5px}
   .cline[data-state="suggest"]{border-color:rgba(232,196,90,.55);background:rgba(232,196,90,.08);color:#f2d27a}
-  .cline .clt{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cline .clt{flex:none;max-width:55%;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cline .kylvbar{flex:1;min-width:70px}
+  .cline.cnews{display:block;position:relative;padding:14px 38px 14px 16px;border-radius:14px;border:1px solid rgba(124,92,255,.45);background:linear-gradient(135deg,rgba(124,92,255,.22),rgba(124,92,255,.08));color:#fff}
+  .cline.cnews .clx{position:absolute;top:10px;right:12px;font-size:18px}
+  .cline.cnews .cnt{font-size:15px;font-weight:800}
+  .cline.cnews .cns{margin-top:4px;font-size:13px;line-height:1.4;color:#b9b5dc}
+  .cline.cnews .cnr{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13.5px}
+  .cline.cnews .cnr b{flex:none;font-weight:700}
   .cline .cla{flex:none;white-space:nowrap;background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;cursor:pointer}
   .cline .clx{flex:none;background:none;border:0;padding:0 2px;color:#8b95a5;font-size:16px;line-height:1;cursor:pointer}
   .kylvbar{position:relative;display:block;flex:1;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
@@ -21934,13 +21941,17 @@ function knowsYouCardHTML(){
 // and Train not selected -> Train Cascade. ✕ hides it on every list and device until the state's sig changes
 // (view.cascadeLineHidden).
 let cascadeLineHidden="";
+// CAS-2244: state (a) is gone. New adjustments (CAS-2243's count, a sig not yet in view.cascadeNewsSeen) show a
+// "learned" card INSTEAD of the line; otherwise the Train line. Never both.
+let cascadeNewsSeen="";
+function cascadeNewsState(){
+  if(!oneAgentCriteria()) return null;
+  const a=adjActivity();
+  if(!(a.n>0) || a.sig===cascadeNewsSeen) return null;
+  return {n:a.n, sig:a.sig};
+}
 function cascadeLineState(){
   if(!oneAgentCriteria()) return null;
-  const recs=tasteRecs();
-  if(recs.length){
-    const keys=[]; recs.forEach(r=>r.keys.forEach(k=>keys.push(k.key))); keys.sort();
-    return {state:"suggest", sig:"s:"+keys.join(","), left:"Suggestions in "+recs.length+(recs.length===1?" genre":" genres"), action:"‹ Review in Taste"};
-  }
   if(watchMoodSel!=="train" && trainAvailable()){
     const k=knowsYou();
     return {state:"train", sig:"t:"+k.level+":"+((trainBatch&&trainBatch.at)||""), left:k.level, action:"Train Cascade ›"};
@@ -21948,14 +21959,27 @@ function cascadeLineState(){
   return null;
 }
 function cascadeLineHTML(){
+  const nw=cascadeNewsState();
+  if(nw){
+    const k=knowsYou();
+    return `<div class="cline cnews" id="cascadeNews"><button type="button" class="clx" aria-label="Dismiss" onclick="cascadeNewsDismiss()">✕</button><div class="cnt">✦ Cascade learned more about you</div><div class="cns">It made ${nw.n} score adjustment${nw.n===1?"":"s"} this week, from your ratings.</div><div class="cnr"><b style="color:${knowsYouLevelColor(k.overall)}">${esc(k.level)}</b>${knowsYouLevelBarHTML(k.overall, 6)}</div></div>`;
+  }
   const st=cascadeLineState();
   if(!st || st.sig===cascadeLineHidden) return "";
-  return `<div class="cline" id="cascadeLine" data-state="${st.state}"><span class="clt">${esc(st.left)}</span><button type="button" class="cla" onclick="cascadeLineOpen()">${esc(st.action)}</button><button type="button" class="clx" aria-label="Dismiss" onclick="cascadeLineDismiss()">✕</button></div>`;
+  const k=knowsYou();
+  return `<div class="cline" id="cascadeLine" data-state="${st.state}"><span class="clt" style="color:${knowsYouLevelColor(k.overall)}">${esc(st.left)}</span>${knowsYouLevelBarHTML(k.overall, 6)}<button type="button" class="cla" onclick="cascadeLineOpen()">${esc(st.action)}</button><button type="button" class="clx" aria-label="Dismiss" onclick="cascadeLineDismiss()">✕</button></div>`;
 }
+window.cascadeNewsDismiss=()=>{
+  const nw=cascadeNewsState(); if(!nw) return;
+  cascadeNewsSeen=nw.sig; pushViewField("cascadeNewsSeen", nw.sig);
+  logEvent("cascade_news_dismiss",{n:nw.n});
+  renderWatchTop();
+  landingSnapAt=0; landingSnapshotSave([true]);
+};
 window.cascadeLineOpen=()=>{
   const st=cascadeLineState(); if(!st) return;
   logEvent("cascade_line_open",{state:st.state});
-  if(st.state==="suggest") window.openAgentsScreen(); else window.openTrainCascade();
+  window.openTrainCascade();
 };
 window.cascadeLineDismiss=()=>{
   const st=cascadeLineState(); if(!st) return;
@@ -31260,7 +31284,7 @@ function acctFetchKeepalive(init){
     genresNever.clear();   // CAS-2106
     Object.keys(starredBy).forEach(k=>delete starredBy[k]);   // Lee, 27 Nov 2026: the next account must not inherit this one's stars
     tutSeenMap={};   // CAS-1534
-    cascadeLineHidden="";   // CAS-2196
+    cascadeLineHidden=""; cascadeNewsSeen="";   // CAS-2196, CAS-2244
     adjHist=[]; tasteSeenAdj="";   // CAS-2243
     rnudgeMap={rem:0, taste:""}; rnudgeVisit=null; rnudgeVisitGone=false;   // CAS-1566
     reviewPromptSessionsCount=0; reviewSessionBumpPending=false; reviewSessionsPushPending=false; reviewPromptAskedVer=null;
@@ -32564,6 +32588,7 @@ function acctFetchKeepalive(init){
       rnudgeAdopt(v.rnudge);     // CAS-1566
       knowsAdopt(v.knows);       // CAS-2111
       cascadeLineHidden = typeof v.cascadeLineHidden==="string" ? v.cascadeLineHidden : "";   // CAS-2196
+      cascadeNewsSeen = typeof v.cascadeNewsSeen==="string" ? v.cascadeNewsSeen : "";   // CAS-2244
       adjHist = Array.isArray(v.adjHist) ? v.adjHist.filter(e=>e && typeof e.d==="string" && e.v && typeof e.v==="object").slice(-8) : [];   // CAS-2243
       tasteSeenAdj = typeof v.tasteSeenAdj==="string" ? v.tasteSeenAdj : "";
       // CAS-1222: a bump queued before this load resolved is replayed ON TOP of the account's real count,
