@@ -164,6 +164,31 @@ async function closeAll(page) {
     if (typeof lockBodyScroll === "function") lockBodyScroll(false);
   });
 }
+// CAS-2269: wait for a screen's own open state, never a fixed time. A screen that never opens is named and fails the walk.
+async function waitOpen(page, screen, rootSel) {
+  try {
+    await page.waitForFunction(sel => {
+      const el = document.querySelector(sel);
+      if (!el || !el.classList.contains("open")) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+    }, rootSel, { timeout: 10000 });
+    // settled: its box has stopped moving across two frames
+    await page.evaluate(sel => new Promise(res => {
+      const el = document.querySelector(sel); let last = "", same = 0, n = 0;
+      const tick = () => {
+        const r = el.getBoundingClientRect(), k = [r.left, r.top, r.width, r.height].join();
+        same = k === last ? same + 1 : 0; last = k;
+        if (same >= 2 || ++n > 120) res(); else requestAnimationFrame(tick);
+      };
+      tick();
+    }), rootSel);
+    return true;
+  } catch (e) {
+    found.push(`${screen}: "${rootSel}" - the screen never opened, so it was not measured [-]`);
+    return false;
+  }
+}
 async function scan(page, screen, rootSel) {
   const { hits, checked } = await page.evaluate(([f, sel, supplied]) => new Function("return " + f)()(sel, supplied), [scanClipped.toString(), rootSel, SUPPLIED_CONTENT]);
   // a walk that looked at nothing proves nothing
@@ -312,7 +337,8 @@ test("CAS-2237: no fixed label or placeholder is cut off at 390px on any main sc
     if (oaOpenStyle !== "Action") oaToggleStyle("Action");
     renderAgentsScreen();
   });
-  await page.waitForTimeout(250);
+  await expect.poll(() => page.evaluate(() => !!document.querySelector("#oaAdjustSection .oacstep:not(.on)")),
+    { message: "Taste (genre open, ratings listed): the sub-genre steps never listed", timeout: 10000 }).toBe(true).catch(() => {});
   const stepped = await page.evaluate(() => {
     const b = document.querySelector("#oaAdjustSection .oacstep:not(.on)");
     if (!b) return false;
@@ -351,7 +377,7 @@ test("CAS-2237: no fixed label or placeholder is cut off at 390px on any main sc
   ];
   for (const [name, key, sel] of menu) {
     await page.evaluate(k => window.navMenuGo(k), key);
-    await page.waitForTimeout(250);
+    if (sel && !(await waitOpen(page, name, sel))) { await closeAll(page); continue; }
     const root = sel || await page.evaluate(() => { const o = [...document.querySelectorAll(".uscreen.open, .modal.open, .sheet.open, .onbstep.open, #recommendScreen.open")].pop(); return o ? "#" + o.id : "body"; });
     await scan(page, name, root);
     await closeAll(page);
@@ -360,7 +386,7 @@ test("CAS-2237: no fixed label or placeholder is cut off at 390px on any main sc
   for (const [name, row, sel] of [["Status tracking", "Status tracking", "#wwScreen"], ["Notification Settings", "Notification Settings", "#notifyScreen"]]) {
     await page.evaluate(() => window.navMenuGo("settings"));
     await page.locator("#settingsScreen .urow", { hasText: row }).click();
-    await page.waitForTimeout(250);
+    if (!(await waitOpen(page, name, sel))) { await closeAll(page); continue; }
     await scan(page, name, sel);
     await closeAll(page);
   }
