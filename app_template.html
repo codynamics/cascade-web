@@ -8819,12 +8819,24 @@ function releaseDateOf(m){
   const wd=m.window_dates||{};
   return wd.pvod || wd.rental || wd.included_streaming || null;
 }
+// CAS-2279: the window dates are the day Cascade first SAW the film in a window, not a release date. Without a
+// cinema date the fallback is only printed as a day when it falls in the film's own year; for an older film
+// the label says the film's year alone, and with no year there is no label.
+function releasedLabelOf(m){
+  const rel=releaseDateOf(m);
+  if(!rel) return null;
+  if(m.cinema_date) return {rel, text:fmtDay(rel)};
+  const y=m.year ? String(m.year) : "";
+  if(!y) return null;
+  if(rel.slice(0,4)===y) return {rel, text:fmtDay(rel)};
+  return {rel:y+"-01-01", text:y, yearOnly:true};
+}
 function bandHTML(m, svcLine, showStar=false){
   const id=m.tmdb_id;
   const cur=curSlot(m);
   const cin=cinemaState(m);
-  const rel=releaseDateOf(m);
-  const relHTML = rel ? `<span class="reldate"><span class="rellbl">${rel>=TODAY?"Releasing":"Released"}</span><b>${fmtDay(rel)}</b></span>` : "";
+  const relL=releasedLabelOf(m);
+  const relHTML = relL ? `<span class="reldate"><span class="rellbl">${!relL.yearOnly && relL.rel>=TODAY?"Releasing":"Released"}</span><b>${relL.text}</b></span>` : "";
   const segs=WINDOW_SLOTS.map((key,i)=>{
     // Lee, 2026-10-23: dots only between the release date and the lozenge — nothing after it, so the star
     // reads as its own control instead of the end of the dot trail.

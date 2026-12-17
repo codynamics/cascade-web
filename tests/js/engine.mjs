@@ -270,7 +270,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // CAS-702: the one default-sort constant, and the raw comparator dispatch, so a test can assert the
   // rendered order against an independently-run comparator rather than re-deriving sortForKey's branches.
   DEFAULT_SORT, sortForKey,
-  fmtDay, fmtDate, bandHTML, windowsLineHTML, savingsHTML,
+  fmtDay, fmtDate, bandHTML, releasedLabelOf, windowsLineHTML, savingsHTML,
   // CAS-1119: cardTopHTML is the expanded card's whole "about this film" block (poster..director/cast),
   // shared verbatim with filmPageHTML (the invite/share-link page) — exported together so a test can assert
   // the invite page's rendered top literally contains the same cardTopHTML(m) output, not a re-derived copy.

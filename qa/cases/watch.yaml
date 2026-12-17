@@ -345,3 +345,15 @@
     - "closed cards and cards whose score has not moved keep the same height"
   refs:
     - tests/e2e/CAS-2270-score-box-synopsis.spec.mjs
+- id: WATCH-CAS2279
+  part: A
+  title: "Film card 'Released' label: cinema date, same-year first-seen date, or the film's year (CAS-2279)"
+  how: browser
+  area:
+    - watch
+    - database
+  expect:
+    - "a film with an Australian cinema date (Mission: Impossible - Fallout) says 'Released 2 Aug 18', closed and open"
+    - "a film with no cinema date whose first-seen date falls in its own year shows that day"
+    - "an older film with no cinema date (Hell or High Water) says 'Released 2016' in Watch and Database, closed and open, and never a 2026 day"
+    - "a film with no cinema date and no year shows no Released label; the timeline row keeps its height and alignment at 390x844"

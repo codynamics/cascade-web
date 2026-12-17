@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-309 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+310 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -392,6 +392,11 @@
 - [ ] **WATCH-CAS2270** Watch: on an open film card the score box never covers the synopsis (CAS-2270) _(browser, auto)_
   - with the score moved up or down by your taste, no line of the synopsis on an open card sits under the score box or its dashed outline, at 390x844 and 320x568
   - closed cards and cards whose score has not moved keep the same height
+- [ ] **WATCH-CAS2279** Film card 'Released' label: cinema date, same-year first-seen date, or the film's year (CAS-2279) _(browser, auto)_
+  - a film with an Australian cinema date (Mission: Impossible - Fallout) says 'Released 2 Aug 18', closed and open
+  - a film with no cinema date whose first-seen date falls in its own year shows that day
+  - an older film with no cinema date (Hell or High Water) says 'Released 2016' in Watch and Database, closed and open, and never a 2026 day
+  - a film with no cinema date and no year shows no Released label; the timeline row keeps its height and alignment at 390x844
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_
