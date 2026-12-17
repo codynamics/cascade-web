@@ -1,4 +1,4 @@
-// CAS-2198: paused Train shows only the banner and the gold card; chip-to-banner gap is 10px. 390x844.
+// CAS-2198: chip-to-banner gap is 10px. 390x844.
 import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
 
@@ -16,18 +16,6 @@ async function seed(page) {
     render();
   });
 }
-
-test("CAS-2198 AC2: paused Train has no empty-state message", async ({ page }) => {
-  await seed(page);
-  await page.evaluate(() => {
-    const genres = knowsYou().genres.filter(x => x.pct < 40).map(x => x.genre);
-    window.tasteRecs = () => genres.map(style => ({ style, keys: [{ key: style + "|X", other: "X", from: 0, to: 1 }] }));
-    setWatchMood("train");
-  });
-  await expect(page.locator("#trainPaused")).toBeVisible();
-  await expect(page.locator("#trainBanner")).toBeVisible();
-  await expect(page.getByText("No Train Cascade films here right now.")).toHaveCount(0);
-});
 
 test("CAS-2198 AC3: the chip-to-banner gap is 10px", async ({ page }) => {
   await seed(page);

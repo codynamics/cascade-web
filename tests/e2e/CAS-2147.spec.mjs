@@ -21,13 +21,14 @@ async function seedAndOpenTaste(page){
         setOpinion(id, "enjoyed");
       }
     });
+    // CAS-2243: no suggestions any more; rated sub-genres give the opened genre titled rows.
+    ["Action", "Science Fiction"].forEach(g => ["Drama", "Comedy", "Thriller"].forEach(o => {
+      const id = -2147000 - (n++);
+      MOVIES.push({ tmdb_id: id, title: `CAS-2147 fixture ${id}`, genres: [g, o], status: ["included_streaming"] });
+      setOpinion(id, "enjoyed");
+    }));
     saveCascades();
-    // Suggestions in two genres, several sub-genres each (so an open genre is tall).
-    window.__recs = [
-      { style: "Action", keys: ["Drama", "Comedy", "Thriller", "Crime", "Adventure"].map((o, i) => ({ key: "Action|" + o, other: o, from: 0, to: -5 - i })) },
-      { style: "Science Fiction", keys: ["Drama", "Comedy", "Thriller", "Crime", "Adventure"].map((o, i) => ({ key: "Science Fiction|" + o, other: o, from: 0, to: -5 - i })) },
-    ];
-    window.tasteRecs = () => { const c = oneAgentCriteria(); const done = k => (c.applied && k.key in c.applied) || (c.skipped && k.key in c.skipped); return window.__recs.filter(r => !r.keys.every(done)); };
+    invalidateComputeCaches();
     renderAgentsScreen();
   });
   await page.locator("#agentsBtn").click();

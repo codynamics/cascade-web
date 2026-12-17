@@ -64,30 +64,3 @@ test("CAS-2085 AC1: a pair whose applied value equals the learned value gives no
   });
 });
 
-test("CAS-2085 AC2: an unapplied recommendation gives the card, text names the pair, N = |to - from|, nav dot count matches", () => {
-  withVerdicts(dislikes(2), () => {
-    const c = agent();
-    withAgent(c, () => {
-      E.tasteSeedApplied(c);
-      dislikes(12).forEach(([m]) => { E.MOVIES.push(m); E.watched.add(m.tmdb_id); E.disliked.add(m.tmdb_id); });
-      E.invalidateComputeCaches();
-      const recs = E.tasteRecs();
-      assert.ok(recs.length >= 1, "Taste has a recommendation");
-      const k = recs[0].keys[0];
-      const n = Math.round(Math.abs(k.to - k.from));
-      const adj = E.rnudgeBestAdjustment();
-      assert.ok(adj);
-      assert.equal(Math.abs(adj.pts), n);
-      assert.equal(adj.sig, `${k.key}:${k.to}`);
-      assert.match(adj.text, new RegExp(`${n} from your ratings`));
-      assert.match(adj.text, /^Sci-Fi|^Science Fiction|^Sci/);
-      assert.equal(decide(adj), n >= E.RNUDGE_MIN_PTS ? "taste" : null);
-      // same signature already shown/retired: not again; legacy boolean true: treated as none seen; different signature: again
-      assert.equal(decide(adj, { rem: 0, taste: adj.sig }), null);
-      if(n >= E.RNUDGE_MIN_PTS){
-        assert.equal(decide(adj, { rem: 0, taste: true }), "taste");
-        assert.equal(decide(adj, { rem: 0, taste: "Other|Pair:3" }), "taste");
-      }
-    });
-  });
-});

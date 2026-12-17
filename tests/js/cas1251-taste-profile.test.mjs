@@ -116,14 +116,14 @@ test("CAS-1293: You (tasteMatch) against the AC1 fixture — Public adjusted by 
     const v = genres => { const t = E.tasteMatch(scoredFilm(genres, 70)); return t ? [t.value, round4(t.conf), t.films] : null; };
     // Only Action|Thriller (n=2, sum=2.5) among the three pairs {Action,Thriller},{Action,Crime},
     // {Thriller,Crime} was ever judged. lean=(2.5+4*0.2687)/6=0.5958; d=0.5958-0.2687=0.3271;
-    // adj=20*0.3271=6.54 -> round(70+6.54)=77.
-    assert.deepEqual(v(["Action","Thriller","Crime"]), [77, 0.3333, 2]);
+    // adj=25*0.3271=8.18 -> round(70+8.18)=78 (CAS-2243: 25x both ways).
+    assert.deepEqual(v(["Action","Thriller","Crime"]), [78, 0.3333, 2]);
     // A single judged style, with no judged partner, forms no pair: no adjustment at all, not "no You" —
     // You falls back to the film's own Public score.
     assert.deepEqual(v(["Horror"]), [70, 0, 0]);
     // Horror|Thriller is the only pair here (n=1, sum=-1). lean=(-1+4*0.2687)/5=0.0149;
     // d=0.0149-0.2687=-0.2537; adj=45*-0.2537=-11.42 -> round(70-11.42)=59.
-    assert.deepEqual(v(["Thriller","Horror"]), [59, 0.2, 1]);
+    assert.deepEqual(v(["Thriller","Horror"]), [64, 0.2, 1]);
     // Comedy alone forms no pair either.
     assert.deepEqual(v(["Comedy"]), [70, 0, 0]);
     // No judged style at all: still no pair, same fallback to Public.
@@ -146,7 +146,7 @@ test("CAS-1293: You tracks the Cascade score as its base, by design — same com
     // CAS-1293 replaces CAS-1260/1265's "You ignores the Cascade score" — You v3 is the Public score
     // itself, adjusted: the Action|Thriller pair's adj here is a fixed +6.54 (see the AC1 test above), so
     // a lower Public simply shifts the result down, and a high enough Public clamps at 99.
-    assert.equal(E.tasteMatch(scoredFilm(["Action","Thriller","Crime"], 40)).value, 47);
+    assert.equal(E.tasteMatch(scoredFilm(["Action","Thriller","Crime"], 40)).value, 48);
     assert.equal(E.tasteMatch(scoredFilm(["Action","Thriller","Crime"], 95)).value, 99);
   });
 });

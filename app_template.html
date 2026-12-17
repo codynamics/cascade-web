@@ -463,7 +463,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     min-width:16px;height:16px;border-radius:9px;display:grid;place-items:center;padding:0 4px;line-height:1}
   /* CAS-1340: the Agent nav chip's own gold dot — lit while any style has a combo adjusted since the
      account's v2 agent last had its Score adjustments section marked seen (updateAgentNavDot). */
-  .oabadge{position:absolute;top:-7px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;
+  .oabadge{position:absolute;top:-5px;right:-4px;width:10px;height:10px;padding:0;border-radius:50%;
     background:var(--gold);color:#161000;font-size:11px;font-weight:900;display:grid;place-items:center;line-height:1;
     box-shadow:0 0 0 2px var(--panel2,#0b1020);animation:oabadgepulse 2s ease-out infinite}
   @keyframes oabadgepulse{0%{box-shadow:0 0 0 2px var(--panel2,#0b1020),0 0 0 2px rgba(255,213,74,.6)}
@@ -3724,7 +3724,6 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oarow{background:transparent;border:0;border-radius:0;margin:0;padding:0;box-shadow:none;border-top:1px solid rgba(255,255,255,.08)}
   .oarow:first-child{border-top:0}
   .oarow .oarowwrap{border-radius:0}
-  .oarow.oa-changed:not(.oa-open){background:rgba(232,196,90,.05)}
   .oarow.oa-open .oarowwrap{border-radius:11px 11px 0 0}
   .oarow .oarowhead{border-bottom:0}
   .oaheart{color:#ff8a3d;font-size:.9em}
@@ -3761,7 +3760,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oahelp .hlg{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
   .oahelp .hlg span{display:flex;align-items:center;gap:8px}
   .oahelp .cur{flex:none;width:24px;height:16px;border-radius:5px;background:#8b6cff}
-  .oahelp .sw{flex:none;width:24px;height:16px;border-radius:5px;box-sizing:border-box;border:2px dashed var(--gold)}
+  .oahelp .sw{flex:none;width:24px;height:16px;border-radius:5px;box-sizing:border-box}
+  .oahelp .sw.up{background:rgba(94,234,212,.35);border:1px solid rgba(94,234,212,.55)} .oahelp .sw.down{background:rgba(240,160,96,.35);border:1px solid rgba(240,160,96,.55)} .oahelp .sw.set{border:2px solid #fff}
   .oatop{margin:0 -10px;padding:2px 10px 12px;border-bottom:1px solid rgba(124,92,255,.3)}
   /* CAS-1367: the tick sits outside the row's own <button> (a checkbox can't legally nest inside one) in a
      thin flex wrapper, so the button keeps native keyboard/activation behaviour for the rest of the row. */
@@ -3956,25 +3956,19 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oacsteps{flex:1;display:flex;gap:3px;min-width:0}
   .oacstep{flex:1 1 0;min-width:0;padding:7px 0;border-radius:6px;border:0;background:rgba(255,255,255,.07);color:var(--faint);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
   .oacstep:first-child{flex:1.7 1 0}
-  .oacstep.on{background:#8b6cff;color:#fff}
+  .oacstep.on{background:#3a3f55;color:#fff;border:1px solid rgba(255,255,255,.18)}
+  .oacstep.on.pos{background:rgba(94,234,212,.18);color:#7af0dc;border-color:rgba(94,234,212,.55)}
+  .oacstep.on.neg{background:rgba(240,160,96,.18);color:#ffb27a;border-color:rgba(240,160,96,.55)}
+  .oacstep.on.set{box-shadow:inset 0 0 0 2px #fff}
+  .oasetchip{display:inline-block;margin:6px 0 0;padding:3px 10px;border:1px solid rgba(255,255,255,.4);border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+  .oawk.up{color:#7af0dc} .oawk.down{color:#ffb27a}
   .oacstep:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
   .oacval{flex:0 0 40px;width:40px;font-size:12.5px;font-weight:800;color:var(--ink);text-align:right}
   .oacval-empty{color:var(--faint);font-weight:600}
-  .oacval.up{color:#5eead4} .oacval.down{color:#f0a060}
+  .oacval.up{color:#7af0dc} .oacval.down{color:#ffb27a}
   /* Lee, 27 Nov 2026: the agent's proposals live in the sub-genre rows. Current = the solid purple step (unchanged);
      proposed = a flashing gold dashed outline on the nearest step, with the exact proposed value flashing gold on the
      right. A legend with Skip / Apply replaces the "Recent recommendations" box. */
-  @keyframes oapropPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,213,74,0);border-color:rgba(255,213,74,1)}50%{box-shadow:0 0 0 3px rgba(255,213,74,.35);border-color:rgba(255,213,74,.45)}}
-  @keyframes oapropTxt{0%,100%{opacity:1}50%{opacity:.45}}
-  .oacstep.prop{border:2px dashed var(--gold);color:var(--gold);padding:5px 0;animation:oapropPulse 1.6s ease-in-out infinite}
-  .oacstep.on.prop{color:#fff}
-  .oacval.prop{color:var(--gold);animation:oapropTxt 1.6s ease-in-out infinite}
-  .oaprop{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:10px 0 0}
-  .oaprop .oasugtag{margin:0 auto 0 0}
-  .oaprop button{border-radius:7px;font:inherit;font-size:12px;padding:6px 11px;cursor:pointer}
-  .oaprop .sk{background:none;border:1px solid rgba(255,255,255,.18);color:var(--ink)}
-  .oaprop .ap{background:var(--gold);border:0;color:#161000;font-weight:800}
-  @media (prefers-reduced-motion:reduce){.oacstep.prop,.oacval.prop{animation:none}}
   .oacchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .oacchip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:12px;background:transparent;
     border:1px solid rgba(255,255,255,.08);color:#9a98b8}
@@ -4827,7 +4821,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .kyhdbtn[aria-expanded="true"] .oachev::before{transform:translateY(2px) rotate(-135deg)}
   .kyneed{margin:10px 0 0;font-size:14px;line-height:1.4}.kyneed b{color:#fff}
   .kytrainbtn{display:block;width:100%;margin:12px 0 4px;padding:12px;border:1px solid #5ed0be;border-radius:12px;background:rgba(94,208,190,.08);color:#5ed0be;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-  .sabsug{margin:10px 0 0;font-size:14px;font-weight:600;color:#f2d27a}
+  .sabsug{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
   /* CAS-2196: the one Cascade line on Watch */
   .cline{display:flex;align-items:center;gap:8px;margin:10px 0;padding:9px 12px;border:1px solid rgba(94,208,190,.5);background:rgba(94,208,190,.08);color:#5ed0be;border-radius:12px;font-size:13.5px}
   .cline[data-state="suggest"]{border-color:rgba(232,196,90,.55);background:rgba(232,196,90,.08);color:#f2d27a}
@@ -13797,7 +13791,7 @@ function youScore({pub, pairs, b}){
     s += lean * w; n += w;
   });
   const d = n ? s/n - b : 0;
-  const adj = d < 0 ? 45*d : 20*d;
+  const adj = 25*d;
   const value = Math.max(1, Math.min(99, Math.round(pub + adj)));
   return {value, adj, n};
 }
@@ -13891,11 +13885,8 @@ function oneComboAdj(key){
 // [key], 0 when absent), not the learned one — Pixel keeps learning (oneComboAdj), but nothing moves in a list
 // until the person applies it (tasteApply). A criteria object not yet seeded (no appliedSeeded flag) keeps
 // today's learned behaviour, so no list moves before tasteSeedApplied has run.
-function oneAppliedPoints(c, key){
-  if(!c || !c.appliedSeeded) return oneComboAdj(key);
-  const v = (c.applied || {})[key];
-  return typeof v === "number" ? v : 0;
-}
+// CAS-2243: automatic — every non-overridden combo scores at its learned value; c.applied/c.skipped are no longer read.
+function oneAppliedPoints(c, key){ return oneComboAdj(key); }
 // The real arithmetic behind oneScore/oneScoreParts, parameterised by the criteria object the CALLER
 // already has (matchesCriteria's v2 branch passes its own `c`; the exported single-argument wrappers
 // below fall back to oneAgentCriteria()). "never" combos are not numeric, so they are never an override —
@@ -13922,13 +13913,7 @@ function oneScorePartsFor(m, c){
     // CAS-1479: a pair whose applied value matches its learned value reads its real verdict stats (so the
     // day-one seed moves no score); a pair whose applied value differs is stood in for by a synthetic pair
     // whose lean, once youScore scales it, gives exactly the applied points.
-    const pairs = keys.map(({key}) => {
-      const pr=P.pairs[key], n = pr?pr.n:0, sum = pr?pr.sum:0;
-      const applied = oneAppliedPoints(c, key);
-      if(applied === oneComboAdj(key)) return {sum, n};
-      const lean = P.baseline + (applied < 0 ? applied/45 : applied/20);
-      return {sum: lean*(n+TASTE_K) - TASTE_K*P.baseline, n};
-    });
+    const pairs = keys.map(({key}) => { const pr=P.pairs[key]; return {sum: pr?pr.sum:0, n: pr?pr.n:0}; });
     const ys = youScore({pub, pairs, b:P.baseline});
     value = ys.value; adj = ys.adj;
   } else {
@@ -14000,34 +13985,49 @@ function tasteSeedApplied(c){
   // carries the flag in memory and persists it with its next real save, so a clean load writes nothing.
   return seeded;
 }
-let tutSampleRecs = null;   // CAS-2061: tutorial-only sample recommendation; while set, nothing below may save
-function tasteRecs(){
-  if(tutSampleRecs) return tutSampleRecs;
-  const c = oneAgentCriteria();
-  if(!c) return [];
-  const P = oneAgentProfile();
-  const combo = c.combo || {}, applied = c.applied || {}, skipped = c.skipped || {};
-  const byStyle = {};
-  Object.keys(P.pairs).forEach(key => {
-    const ov = combo[key];
-    if(typeof ov === "number" || ov === "never") return;
-    if(P.pairs[key].n < TASTE_REC_MIN_VERDICTS) return;
-    const learned = oneComboAdj(key);
-    const from = typeof applied[key] === "number" ? applied[key] : 0;
-    // CAS-2173: nothing is reported until the learned value reaches a different step than the current one.
-    if(oaComboNearestStep({points:learned}) === oaComboNearestStep({points:from})) return;
-    if(typeof skipped[key] === "number" && oaComboNearestStep({points:learned}) === oaComboNearestStep({points:skipped[key]})) return;
-    const pr = P.pairs[key];
-    (byStyle[pr.primary] = byStyle[pr.primary] || []).push({key, other: pr.other, from, to: learned});
-  });
-  // CAS-1594: recommendations are for sub-genres only; a genre whose only advice was a bar change has none.
-  // CAS-2104: suggestions in genres that are in none of the member's own lists are ignored everywhere.
-  const used = oaUsedGenres();
-  const out = Object.keys(byStyle).filter(style => used.has(style) && !genreIsNever(style)).map(style => ({style, keys: byStyle[style]}));
-  const mag = r => r.keys.reduce((a,k) => a + Math.abs(k.to - k.from), 0);
-  out.sort((a,b) => mag(b) - mag(a));
+// ---- CAS-2243: activity — a daily history of learned values (view.adjHist) and what changed in the last 7 days ----
+let adjHist=[], tasteSeenAdj="";
+function adjDayISO(d){ const x=d||new Date(); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+// {key: learned} for every combo with at least one verdict that the member has not set themselves.
+function adjLearnedNow(c){
+  const P=oneAgentProfile(), combo=(c&&c.combo)||{}, out={};
+  Object.keys(P.pairs).forEach(k=>{ if(P.pairs[k].n>0 && !(typeof combo[k]==="number"||combo[k]==="never")) out[k]=oneComboAdj(k); });
   return out;
 }
+// At most one entry per day, written on the first render of the day; the last 8 are kept.
+function adjRecordToday(){
+  const c=oneAgentCriteria(); if(!c) return;
+  const day=adjDayISO();
+  if(adjHist.length && adjHist[adjHist.length-1].d>=day) return;
+  const v=adjLearnedNow(c); if(!Object.keys(v).length) return;
+  adjHist=adjHist.concat([{d:day, v}]).slice(-8);
+  pushViewField("adjHist", adjHist);
+}
+// The entry to compare with: the latest one at least 7 days old, else the oldest one.
+function adjBaseEntry(){
+  if(!adjHist.length) return null;
+  const cut=new Date(); cut.setDate(cut.getDate()-7); const cutISO=adjDayISO(cut);
+  const old=adjHist.filter(e=>e.d<=cutISO);
+  return old.length ? old[old.length-1] : adjHist[0];
+}
+function adjActivity(){
+  const c=oneAgentCriteria(), out={n:0, sig:"", keys:[], byGenre:{}};
+  if(!c) return out;
+  const base=adjBaseEntry(); if(!base) return out;
+  const now=adjLearnedNow(c), P=oneAgentProfile();
+  Object.keys(now).forEach(k=>{
+    const was=typeof base.v[k]==="number" ? base.v[k] : 0, g=P.pairs[k].primary;
+    if(oaComboNearestStep({points:now[k]})!==oaComboNearestStep({points:was})) out.keys.push(k);
+    out.byGenre[g]=(out.byGenre[g]||0)+(now[k]-was);
+  });
+  Object.keys(out.byGenre).forEach(g=>{ out.byGenre[g]=Math.round(out.byGenre[g]); });
+  out.n=out.keys.length; out.keys.sort();
+  out.sig=out.n ? adjDayISO()+":"+out.keys.join(",") : "";
+  return out;
+}
+let tutSampleRecs = null;   // CAS-2061: tutorial-only sample recommendation; while set, nothing below may save
+// CAS-2243: no pending suggestions any more — Cascade applies learned adjustments automatically.
+function tasteRecs(){ return []; }
 // CAS-2143: Taste keeps your place. oaAnchorFor(el) records an element on the Taste screen (a genre row, or a
 // sub-genre row inside it) and where it sits in the viewport; oaKeepAnchor(a, fn) runs a re-render and then
 // scrolls #agentsScreen (the scroller) by however far that element moved, synchronously, so nothing visibly jumps.
@@ -14081,31 +14081,7 @@ function tasteAfterChange(anchor){
     if(typeof renderAgentsScreen === "function") renderAgentsScreen();
   });
 }
-function tasteApplyNoSave(style){
-  if(tutSampleRecs) return false;
-  const c = oneAgentCriteria(); if(!c) return false;
-  const rec = tasteRecs().find(r => r.style === style); if(!rec) return false;
-  c.applied = c.applied || {};
-  rec.keys.forEach(k => { c.applied[k.key] = k.to; });
-  return true;
-}
-function tasteSkipNoSave(style){
-  if(tutSampleRecs) return false;
-  const c = oneAgentCriteria(); if(!c) return false;
-  const rec = tasteRecs().find(r => r.style === style); if(!rec) return false;
-  c.skipped = c.skipped || {};
-  rec.keys.forEach(k => { c.skipped[k.key] = k.to; });
-  return true;
-}
-function tasteLegendBtn(style){ const row = oaRowEl(style); return row ? row.querySelector(".oaprop") : null; }
-function tasteApply(style){ const a = oaAnchorBelow(style, tasteLegendBtn(style)); if(tasteApplyNoSave(style)) tasteAfterChange(a); }
-function tasteSkip(style){ const a = oaAnchorBelow(style, tasteLegendBtn(style)); if(tasteSkipNoSave(style)) tasteAfterChange(a); }
-function tasteApplyAll(){
-  const a = oaAnchorFirstVisible();
-  let any = false;
-  tasteRecs().forEach(r => { if(tasteApplyNoSave(r.style)) any = true; });
-  if(any) tasteAfterChange(a);
-}
+function tasteLegendBtn(){ return null; }
 // oneTopPct(style, score): the share of this style's SCORED catalogue (Public ≥ 0) that clears `score` —
 // the "shows you the top N%" line barAdvice's own card reads alongside the raise/lower suggestion. Named
 // distinctly from the existing (unrelated) topPct(v) — the Mission rating-bar's own vote percentile.
@@ -21847,22 +21823,20 @@ function oaOpenBodyHTML(c, style){
 // CAS-2104: every genre row is the same rounded card open or closed. Header: name + orange ♥ if a Favourite in any
 // own list; "N ratings · <list names>" ("· N lists" when more than two); a gold bell only when alerts are on; a
 // gold dashed tag when Cascade has suggestions to review.
-function oaRowHTML(c, style, verdictCount, changed){
+function oaRowHTML(c, style, verdictCount, weekDelta){
   const open = oaOpenStyle===style;
   const alertsOn = oaAlertsOn(c, style);
   const name=oneAgentShortName(style);
   const L=oaGenreLists(c, style);
   const using=[...L.fav, ...L.incl];
   const listPart = !using.length ? "" : using.length<=2 ? ` · ${using.map(m=>esc(m.name||"List")).join(", ")}` : ` · ${using.length} lists`;
-  const rec = changed ? tasteRecs().find(r=>r.style===style) : null;
-  const nRec = rec ? rec.keys.length : 0;
+  const wk = weekDelta ? ` · <b class="oawk ${weekDelta>0?"up":"down"}">${weekDelta>0?"+"+weekDelta:"−"+(-weekDelta)} this week</b>` : "";
   const head=`
     <div class="oarowwrap">
       <div class="oarowhead">
         <button type="button" class="oarowleft" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}">
-          <span class="oastyname">${esc(name)}${L.fav.length?` <span class="oaheart" aria-label="Favourite">♥</span>`:""}</span>
-          <span class="oarowfilms">${verdictCount} rating${verdictCount===1?"":"s"}${listPart}</span>
-          ${nRec&&!open?`<span class="oasugtag">✦ ${nRec} suggestion${nRec===1?"":"s"} to review</span>`:""}
+          <span class="oastyname">${L.fav.length?`<span class="oaheart" aria-label="Favourite">♥</span> `:""}${esc(name)}</span>
+          <span class="oarowfilms">${verdictCount} rating${verdictCount===1?"":"s"}${listPart}${wk}</span>
         </button>
         ${alertsOn?`<span class="oabell" role="img" aria-label="Alerts on">🔔</span>`:""}
         <button type="button" class="oachev" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}" aria-label="${open?"Close":"Open"} ${escA(name)}"></button>
@@ -21870,7 +21844,7 @@ function oaRowHTML(c, style, verdictCount, changed){
     </div>`;
   // CAS-2176: open = box 1 (header, lists, alerts) + box 2 (#oaAdjustSection).
   const inner = open ? `<div class="oagbox">${head}${oaOpenBodyHTML(c, style)}</div>${oaAdjustSectionHTML(c, style)}` : head;   // CAS-2205: one panel
-  return `<div role="listitem" class="oarow${changed?" oa-changed":""}${open?" oa-open":""}" data-style="${escA(style)}">${inner}</div>`;
+  return `<div role="listitem" class="oarow${open?" oa-open":""}" data-style="${escA(style)}">${inner}</div>`;
 }
 // CAS-2108: "How well Cascade knows you". Pure: films = [{genres}], ownGenres = Set of genres on in an own list,
 // never = Set, pairN = {"Main|Other": ratings in that pair}, favs = Set of Favourite genres.
@@ -21933,7 +21907,7 @@ window.knowsYouOpenTrain=()=>{ if(typeof window.openTrainCascade==="function") w
 // CAS-2147: the "Score adjustments" explainer box between the knows-you card and Cascade's suggestions.
 function scoreAdjustBoxHTML(listHTML){
   // CAS-2175: collapsed by default (memory only); the suggestions line shows in both states.
-  const nG=tasteRecs().length, sug=nG>0 ? `<p class="sabsug">✦ Suggestions in ${nG} genre${nG===1?"":"s"} — marked in gold below.</p>` : "";
+  const nA=adjActivity().n, sug=nA>0 ? `<p class="sabsug">✦ <b>${nA} score adjustment${nA===1?"":"s"}</b> in the last 7 days</p>` : "";
   const more=sabOpen ? `<p class="sabbody">With films, the devil is in the detail. You may love <b>Action with Thriller</b> but not <b>Action with Fantasy</b>.</p>
     <p class="sabbody">So Cascade studies the films you've rated genre by genre and sub-genre by sub-genre, and adjusts each film's score.</p>` : "";
   return `<div class="kycard" id="scoreAdjustBox"><div id="scoreAdjustTop"><button type="button" class="kyhdbtn" onclick="sabToggle()" aria-expanded="${sabOpen}"><span class="kyhd">Score adjustments</span><span class="oachev" aria-hidden="true"></span></button>
@@ -22178,13 +22152,13 @@ let tasteRecsOpen=false;
 // CAS-2175: the Cascade's suggestions summary card (and its Apply all) is gone from Taste; proposals are reviewed per genre.
 window.tasteToggleRecs=()=>{ tasteRecsOpen=!tasteRecsOpen; renderAgentsScreen(); };
 window.tasteCloseRecs=()=>{ tasteRecsOpen=false; renderAgentsScreen(); };
-window.tasteApply=tasteApply; window.tasteSkip=tasteSkip; window.tasteApplyAll=tasteApplyAll;
 function renderOneAgentScreen(c){
   const counts=oaVerdictCounts();
   const order=oaOrder(c);
-  const changedMain=new Set(tasteRecs().map(r=>r.style));
+  adjRecordToday();
+  const act=adjActivity();
   const unused=oaScreenUnused||oaComputeUnused(c);
-  const rowOf=style=>oaRowHTML(c, style, counts[style]||0, changedMain.has(style));
+  const rowOf=style=>oaRowHTML(c, style, counts[style]||0, act.byGenre[style]||0);
   const rows=order.filter(g=>!unused.has(g)).map(rowOf).join("");
   const unusedOrder=order.filter(g=>unused.has(g));
   const unusedHTML=!unusedOrder.length ? "" : `<div class="oaunused${oaUnusedOpen?" open":""}" id="oaUnused">
@@ -22439,7 +22413,7 @@ function oaComboStats(c, style){
     const ov = combo[key];
     const never = ov==="never";
     const overridden = typeof ov==="number";
-    const points = overridden ? ov : oneAppliedPoints(c, key);   // CAS-1479: rows show/drag the applied value
+    const points = overridden ? ov : oneComboAdj(key);   // CAS-2243: automatic — the learned value
     return {key, other, n, filmCount:filmCounts[key], learned, override:ov, overridden, never, points};
   });
 }
@@ -22475,31 +22449,27 @@ function oaComboNearestStep(r){
   OA_COMBO_STEPS.forEach(v=>{ if(Math.abs(v-r.points) < Math.abs(best-r.points)) best=v; });
   return best;
 }
-function oaComboStepsHTML(style, r, p){
+function oaStepSign(v){ return v>0 ? "pos" : v<0 ? "neg" : "zero"; }
+function oaComboStepsHTML(style, r){
   const cur = (r.n===0 && !r.overridden && !r.never) ? null : oaComboNearestStep(r);
-  const prop = p ? oaComboNearestStep({points:p.to}) : null;   // Lee, 27 Nov: the proposal's step flashes gold
-  const btn=(val,label)=>`<button type="button" class="oacstep${cur===val?" on":""}${prop===val?" prop":""}" data-style="${escA(style)}" data-key="${escA(r.key)}" data-step="${val}" onclick="oaComboStep(this)" aria-pressed="${cur===val}" aria-label="${escA(style)}, ${escA(r.other)}: ${val==="never"?"never list":val>0?"plus "+val:val<0?"minus "+(-val):"no change"}">${label}</button>`;
+  const set = r.overridden || r.never;
+  const btn=(val,label)=>`<button type="button" class="oacstep${cur===val?" on "+(val==="never"?"never":oaStepSign(val)):""}${cur===val&&set?" set":""}" data-style="${escA(style)}" data-key="${escA(r.key)}" data-step="${val}" onclick="oaComboStep(this)" aria-pressed="${cur===val}" aria-label="${escA(style)}, ${escA(r.other)}: ${val==="never"?"never list":val>0?"plus "+val:val<0?"minus "+(-val):"no change"}">${label}</button>`;
   return `<span class="oacsteps" role="group" aria-label="${escA(style)}, ${escA(r.other)} score adjustment">${btn("never","Never")}${OA_COMBO_STEPS.map(v=>btn(v, v>0?"+"+v:v<0?"−"+(-v):"0")).join("")}</span>`;
 }
-function oaComboValueHTML(r, p){
-  if(p) return `<span class="oacval prop">${oaFmtPoints(p.to)}</span>`;   // Lee, 27 Nov: the exact proposed value
-  // CAS-1594: always the actual value (a learned value need not be a step, e.g. -30); green up, amber down.
+function oaComboValueHTML(r){
+  // CAS-1594: always the actual value (a learned value need not be a step, e.g. -30). CAS-2243: teal up, orange down, 0 neutral.
   const text = r.never ? "Never" : r.points>0 ? `+${r.points}` : r.points<0 ? `−${-r.points}` : "0";
   return `<span class="oacval${r.never?" down":(r.points>0?" up":r.points<0?" down":"")}">${text}</span>`;
 }
 // Left column (104px) of an overridden (or "never") row — replaces the liked/not link entirely.
 function oaOverrideLeftHTML(r){
-  const learnedText = oaFmtPoints(r.learned);
-  const useLink = `<button type="button" class="oaclink oacuse" onclick="oaUseLearned('${escA(r.key)}')">use ${learnedText}</button>`;
-  if(r.never || Math.abs(r.learned-r.override)>=5){
-    return `<span class="oacleft oacset">Set by you · your ratings say ${learnedText} · ${useLink}</span>`;
-  }
-  return `<span class="oacleft oacset">Set by you · <button type="button" class="oaclink oacuse" onclick="oaUseLearned('${escA(r.key)}')">let Cascade decide</button></span>`;
+  return `<button type="button" class="oasetchip" onclick="oaUseLearned('${escA(r.key)}')">Set by you · Auto ↺</button>`;
 }
-function oaComboRowHTML(c, style, r, p){
+function oaComboRowHTML(c, style, r){
   const films = (r.n>0 || r.overridden || r.never) ? oaComboFilms(r.key) : [];
   const liked = films.filter(f=>f.good).length, notN = films.length-liked;
-  const leftHTML = (r.overridden || r.never) ? oaOverrideLeftHTML(r)
+  const chipHTML = (r.overridden || r.never) ? oaOverrideLeftHTML(r) : "";
+  const leftHTML = (r.overridden || r.never) ? ""
     : (r.n===0 ? `<span class="oacleft oacnoverdict">no ratings yet</span>`
        : `<button type="button" class="oacleft oaclink" onclick="oaToggleComboFilms('${escA(r.key)}')">${liked} liked · ${notN} not <span aria-hidden="true">›</span></button>`);
   const rowEmpty = r.n===0 && !r.overridden && !r.never;
@@ -22507,9 +22477,9 @@ function oaComboRowHTML(c, style, r, p){
   const chipsHTML = chipsOpen ? `<div class="oacchips">${films.map(f=>
       `<span class="oacchip ${f.good?"up":"down"}">${esc(f.title)} · ${esc((OPINIONS.find(o=>o.key===f.kind)||{}).lbl||f.kind)}</span>`).join("")}</div>` : "";
   return `<div class="oacrow${rowEmpty?" oacrow-empty":""}" data-key="${escA(r.key)}">
-      <div class="oactitle">${esc(oneAgentShortName(style))}, ${esc(oneAgentShortName(r.other))}${leftHTML}</div>
+      <div class="oactitle">${esc(oneAgentShortName(style))}, ${esc(oneAgentShortName(r.other))}${leftHTML}</div>${chipHTML}
       <div class="oacline2">
-        <span class="oacright">${oaComboStepsHTML(style, r, p)}${oaComboValueHTML(r, p)}</span>
+        <span class="oacright">${oaComboStepsHTML(style, r)}${oaComboValueHTML(r)}</span>
       </div>
       ${chipsHTML}
     </div>`;
@@ -22577,25 +22547,11 @@ function oaChangeLogHTML(c, style){
 }
 window.oaLogToggled=(el)=>{ oaLogOpen=el.open; };
 window.oaLogMore=()=>{ oaLogShown+=10; oaLogOpen=true; renderAgentsScreen(); };
-// Lee, 27 Nov 2026: this genre's pending proposals, by combo key ({from, to}), from tasteRecs().
-function oaPendingFor(style){
-  const rec = tasteRecs().find(r=>r.style===style), out = {};
-  if(rec) rec.keys.forEach(k=>{ out[k.key] = k; });
-  return out;
-}
-// The legend that replaced the "Recent recommendations" box: what the two marks mean, and Skip / Apply for this genre.
-function oaProposalLegendHTML(c, style){
-  const rec = tasteRecs().find(r=>r.style===style);
-  if(!rec) return "";
-  const n = rec.keys.length;
-  return `<div class="oaprop"><span class="oasugtag">✦ ${n} to review</span><button type="button" class="sk" onclick="tasteSkip('${escA(style)}')">Skip</button><button type="button" class="ap" onclick="tasteApply('${escA(style)}')">Apply</button></div>`;
-}
 function oaAdjustSectionHTML(c, style){
   const name = oneAgentShortName(style);
   const rows = oaComboStats(c, style).sort(oaComboSort);
-  const pend = oaPendingFor(style);
   // CAS-2104: suggestion first, then anything rated (including ones at 0) or hand-set, the rest behind a link.
-  const tier = r => pend[r.key] ? 0 : (r.n>0 || r.overridden || r.never) ? 1 : 2;
+  const tier = r => (r.n>0 || r.overridden || r.never) ? 1 : 2;
   const listed = rows.filter(r=>tier(r)<2).sort((a,b)=>tier(a)-tier(b));
   const others = rows.filter(r=>tier(r)===2);
   let shown = oaShowAllAdj ? [...listed, ...others] : listed;
@@ -22614,9 +22570,8 @@ function oaAdjustSectionHTML(c, style){
   // CAS-1349: wrapped in one #oaAdjustSection container (heading through rows) so the v2 guided tour can
   // spotlight the whole section as a single anchor, same as tutUnionRect does for a multi-element step.
   return `<div class="oaadjust" id="oaAdjustSection"><div class="oaadjhdr"><div class="oasechdr">SUB-GENRES</div><button type="button" class="oahelpbtn" aria-label="What are score adjustments?" aria-expanded="${oaAdjHelpStyle===style}" onclick="oaToggleAdjHelp('${escA(style)}')">?</button></div>
-    ${oaProposalLegendHTML(c, style)}
-    ${oaAdjHelpStyle===style ? `<div class="oahelp" role="note"><p>Cascade adjusts ${esc(name)} film scores up or down depending on their sub-genre. As you rate more films, it reassesses each combination and suggests a new adjustment.</p><div class="hlg"><span><i class="cur" aria-hidden="true"></i>Your current adjustment</span><span><i class="sw" aria-hidden="true"></i>Cascade's suggestion</span></div><p>Apply takes all of Cascade's suggestions for ${esc(name)}. Skip keeps yours. Tap any step to set it yourself.</p></div>` : ""}
-    <div class="oaclist">${shown.map(r=>oaComboRowHTML(c, style, r, pend[r.key])).join("")}</div>
+    ${oaAdjHelpStyle===style ? `<div class="oahelp" role="note"><p>Cascade works out an adjustment for each pair of genres from the films you've rated, compared with how you rate films in general. It updates them automatically as you rate.</p><div class="hlg"><span><i class="sw up" aria-hidden="true"></i>raised</span><span><i class="sw down" aria-hidden="true"></i>lowered</span><span><i class="sw set" aria-hidden="true"></i>set by you</span></div><p>Tap any step to set it yourself. Tap Auto to hand it back to Cascade.</p></div>` : ""}
+    <div class="oaclist">${shown.map(r=>oaComboRowHTML(c, style, r)).join("")}</div>
     ${showAllHTML}</div>`;
 }
 // CAS-1457: the Agent nav chip's gold count badge — pure DOM sync, called from both the full render() and
@@ -22625,11 +22580,12 @@ function updateAgentNavDot(){
   const btn = typeof $==="function" ? $("agentsBtn") : null;
   if(!btn || !btn.classList) return;
   const c = oneAgentCriteria();
-  const n = c ? tasteRecs().length : 0;   // CAS-1479: genres with a recommendation, no longer agentSeenAt
+  if(c) adjRecordToday();
+  const act = c ? adjActivity() : {n:0, sig:""};
+  const show = act.n>0 && act.sig!==tasteSeenAdj;   // CAS-2243: a dot, no number
   let badge = btn.querySelector(".oabadge");
-  if(n>0){
+  if(show){
     if(!badge){ badge=document.createElement("span"); badge.className="oabadge"; btn.appendChild(badge); }
-    badge.textContent=String(n);
   } else if(badge) badge.remove();
   // CAS-1345 Part 3 / Lee, 2026-11-20: a v2 account's one agent lives in "Taste"; every other account keeps "Agents".
   const label = "Taste";
@@ -25290,10 +25246,10 @@ window.openAgentsScreen=()=>{
   if($("movingScreen").classList.contains("open")) closeMovingScreen();
   if($("findScreen").classList.contains("open")) closeFindScreen();   // CAS-1186: mutually exclusive with Find too
   { const oc=oneAgentCriteria();
-    if(oc){ oaVisitCutoff=oc.agentSeenAt||0;
-      // CAS-1218 server-first: only stamp agentSeenAt when there is something new to clear — opening Agent with
-      // nothing changed must write nothing.
-      if(oaChangedGenres(oc, oaVisitCutoff).size){ oc.agentSeenAt=Date.now(); saveCascades(); updateAgentNavDot(); } } }
+    if(oc){   // CAS-2243: opening Taste marks today's adjustments seen (view.tasteSeenAdj)
+      adjRecordToday(); const sg=adjActivity().sig;
+      if(sg && sg!==tasteSeenAdj){ tasteSeenAdj=sg; pushViewField("tasteSeenAdj", sg); }
+      updateAgentNavDot(); } }
   { const oc=oneAgentCriteria(); oaScreenOrder = oc ? oaComputeOrder(oc) : null; }   // Lee, 2026-11-22
   { const oc=oneAgentCriteria(); oaScreenUnused = oc ? oaComputeUnused(oc) : null; oaUnusedOpen=false; kyOpen=false; sabOpen=false; }   // CAS-2088
   renderAgentsScreen();
@@ -28215,10 +28171,10 @@ const TOURS = {
       sel:["#oaAdjustSection .oasechdr","#oaAdjustSection .oacsteps"], trail:["#agentsBtn"], ringPad:6},
     // CAS-2061: shows a tutorial-only sample recommendation (never saved) in the real UI; replaces the old
     // "Agent recommendations" step.
-    {html:TUT_P("Cascade will begin to recommend adjustments as you watch and rate movies. A badge on <b>Taste</b> tells you when there are some.", "Open the genre to review them, then <b>Apply</b> or <b>Skip</b>."),
-      before(){ closeSettings(); openAgentsScreen(); tasteSampleShow(); },
-      after(){ tasteSampleClear(); oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
-      tasteSample:true, sel:[".oarow.oa-open .oaprop"], trail:["#agentsBtn"]},
+    {html:TUT_P("Cascade adjusts scores automatically as you watch and rate movies. A dot on <b>Taste</b> tells you when it has made some.", "Tap any step to set it yourself, or tap <b>Auto</b> to hand it back."),
+      before(){ closeSettings(); openAgentsScreen(); },
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
+      sel:["#scoreAdjustBox"], trail:["#agentsBtn"]},
     {html:TUT_P("That's it. Cascade checks the whole catalogue overnight and reports every morning."),
       before(){ oaOpenStyle=null; oaOrderSnapshot=null; closeSettings(); showAgentsHome(); }, center:true},
   ]},
@@ -31305,6 +31261,7 @@ function acctFetchKeepalive(init){
     Object.keys(starredBy).forEach(k=>delete starredBy[k]);   // Lee, 27 Nov 2026: the next account must not inherit this one's stars
     tutSeenMap={};   // CAS-1534
     cascadeLineHidden="";   // CAS-2196
+    adjHist=[]; tasteSeenAdj="";   // CAS-2243
     rnudgeMap={rem:0, taste:""}; rnudgeVisit=null; rnudgeVisitGone=false;   // CAS-1566
     reviewPromptSessionsCount=0; reviewSessionBumpPending=false; reviewSessionsPushPending=false; reviewPromptAskedVer=null;
     Object.assign(agentState, loadAgentState());
@@ -32607,6 +32564,8 @@ function acctFetchKeepalive(init){
       rnudgeAdopt(v.rnudge);     // CAS-1566
       knowsAdopt(v.knows);       // CAS-2111
       cascadeLineHidden = typeof v.cascadeLineHidden==="string" ? v.cascadeLineHidden : "";   // CAS-2196
+      adjHist = Array.isArray(v.adjHist) ? v.adjHist.filter(e=>e && typeof e.d==="string" && e.v && typeof e.v==="object").slice(-8) : [];   // CAS-2243
+      tasteSeenAdj = typeof v.tasteSeenAdj==="string" ? v.tasteSeenAdj : "";
       // CAS-1222: a bump queued before this load resolved is replayed ON TOP of the account's real count,
       // never trusting this session's bare local default — see bumpReviewPromptSessionCount's own comment.
       // CAS-1243 round 2: computed here, but the write itself rides piggyback on the next real view-field

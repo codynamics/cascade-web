@@ -74,16 +74,16 @@ function oneAgent(overrides){
 
 // ---- AC1: oneScore's main-keyed learned adjustment gates admission at the bar ----------------------------
 
-test("CAS-1337 AC1: a learned Science Fiction|Thriller adjustment of -7 moves the bar by exactly that much", () => {
+test("CAS-1337 AC1: a learned Science Fiction|Thriller adjustment of -4 moves the bar by exactly that much", () => {
   // Two "disliked" verdicts (weight -1 each) on a Sci-fi/Thriller film is the exact fixture that makes
-  // today's You v3 arithmetic (TASTE_K=4, asymmetric 45x-down scaling), applied to this one main-keyed
-  // pair against its own baseline, round to -7 — worked by hand against engine.mjs's own exported youScore.
+  // today's You v3 arithmetic (TASTE_K=4, 25x scaling both ways, CAS-2243), applied to this one main-keyed
+  // pair against its own baseline, round to -4 — worked by hand against engine.mjs's own exported youScore.
   const evidence = [scoredFilm(["Science Fiction","Thriller"], 50), scoredFilm(["Science Fiction","Thriller"], 50)];
   withTasteFixture(evidence.map(m => [m, "disliked"]), () => {
     const c = oneAgent({ styles: { "Science Fiction": {bar:80, al:{cinema:false,rent:false,stream:false}} } });
-    const admit = scoredFilm(["Science Fiction","Thriller"], 87);
-    const reject = scoredFilm(["Science Fiction","Thriller"], 86);
-    assert.equal(E.oneScore(admit, c), 80, "Public 87 - 7 should land exactly on the bar");
+    const admit = scoredFilm(["Science Fiction","Thriller"], 84);
+    const reject = scoredFilm(["Science Fiction","Thriller"], 83);
+    assert.equal(E.oneScore(admit, c), 80, "Public 84 - 4 should land exactly on the bar");
     assert.equal(E.matchesCriteria(admit, c), true);
     assert.equal(E.oneScore(reject, c), 79);
     assert.equal(E.matchesCriteria(reject, c), false);

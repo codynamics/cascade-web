@@ -72,25 +72,23 @@ test("CAS-2104 AC4: collapsed and opened header of the same genre share the head
   expect(box.radius).toBe("12px");
 });
 
-test("CAS-2104 AC5: opened genre — Lists row, Alerts switches, sub-genres suggestion → rated → others", async ({ page }) => {
+test("CAS-2104 AC5: opened genre — Lists row, Alerts switches, sub-genres rated → others", async ({ page }) => {
   await seedAndOpenTaste(page);
-  // One suggestion on Comedy (Comedy|Drama) and one rated Comedy sub-genre (Comedy|Romance); the rest are unrated.
+  // CAS-2243: no suggestions any more. One rated Comedy sub-genre (Comedy|Romance); the rest are unrated.
   await page.evaluate(() => {
     const m = { tmdb_id: -2104900, title: "CAS-2104 combo film", genres: ["Comedy", "Romance"], status: ["included_streaming"] };
     MOVIES.push(m); setOpinion(m.tmdb_id, "enjoyed");
-    window.tasteRecs = () => [{ style: "Comedy", keys: [{ key: "Comedy|Drama", other: "Drama", from: 0, to: -10 }] }];
     renderAgentsScreen();
   });
   const row = page.locator('#oaList .oarow[data-style="Comedy"]');
-  await expect(row.locator(".oasugtag")).toContainText("1 suggestion to review");
+  await expect(row.locator(".oasugtag")).toHaveCount(0);
   await row.locator(".oarowleft").click();
   await expect(row.locator(".oalistsrow")).toContainText("Partner");
   await expect(row.locator(".oalistsrow .oachip")).toHaveCount(0);   // plain text, not chips
   await expect(row.locator(".oaalertsrow .oachip")).toHaveCount(3);
   const order = () => row.locator(".oacrow").evaluateAll(rs => rs.map(r => r.dataset.key));
   const listed = await order();
-  expect(listed[0]).toBe("Comedy|Drama");                  // suggestion first
-  expect(listed).toContain("Comedy|Romance");              // then rated
+  expect(listed).toContain("Comedy|Romance");              // rated ones are listed first
   const link = row.locator(".oacshowall");
   await expect(link).toContainText("Show the others (");
   await link.click();

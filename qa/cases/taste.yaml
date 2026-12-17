@@ -151,6 +151,19 @@
     - "'✦ Cascade has suggestions — marked in gold below.' shows only while there are suggestions; no 'Cascade's suggestions' card and no Apply all on Taste"
   refs:
     - tests/e2e/CAS-2175-taste-top.spec.mjs
+- id: TASTE-CAS2243
+  part: A
+  title: "Taste (CAS-2243): Cascade applies adjustments automatically; coloured steps, Set by you / Auto, weekly activity, nav dot, heart left of the genre"
+  how: browser
+  area:
+    - taste
+  expect:
+    - "no 'to review', Apply or Skip anywhere on Taste; the selected step is teal for a raise, orange for a lowering and grey at 0, and the value on the right matches"
+    - "tapping a step shows a 'Set by you · Auto ↺' chip and a white outline on that step; tapping the chip hands the value back to Cascade's"
+    - "the Score adjustments card says '✦ N score adjustments in the last 7 days' (hidden at 0); a genre row adds '+X this week' or '−X this week'; the Taste tab shows a small dot with no number until Taste is opened"
+    - "the orange heart sits left of a favourite genre's name, which stays white; the ? helper explains raised, lowered and set by you"
+  refs:
+    - tests/e2e/CAS-2243-auto-taste.spec.mjs
 - id: TASTE-CAS2176
   part: A
   title: "Taste open genre (CAS-2176): two boxes, suggestions with Skip/Apply in Score adjustments, ? helper, muted film chips, compact coloured alert pills"

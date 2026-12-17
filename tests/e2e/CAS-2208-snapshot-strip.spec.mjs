@@ -17,10 +17,9 @@ const FAKE_SUPABASE = `
     from: () => chain(), rpc: async () => ({ data: null, error: null }),
   }; } };
 `;
-const STUB_RECS = recKeys => {
-  window.__recKeys = recKeys;
-  window.trainAvailable = () => false;   // CAS-2213: the strip's "Train Cascade" state would otherwise show in "none" too
-  window.tasteRecs = () => window.__recKeys.length ? [{ style: "Action", keys: window.__recKeys.map(x => ({ key: "Action|" + x, other: x, from: 0, to: -5 })) }] : [];
+// CAS-2243: no suggestions any more, so the strip shows only in its Train Cascade state ("train"); "none" hides it by making Train unavailable.
+const STUB_STATE = state => {
+  if (state === "none") window.trainAvailable = () => false;   // CAS-2213: the strip's "Train Cascade" state would otherwise show in "none" too
 };
 
 async function capture(browser, state) {
@@ -29,12 +28,12 @@ async function capture(browser, state) {
   await guestOnboarded(page);
   await page.waitForFunction(() => typeof landingSnapshotCapture === "function" && !!document.querySelector("#groups .group .list .card"), null, { timeout: 60_000 });
   const snap = await page.evaluate(([state, stub]) => {
-    new Function("recKeys", "(" + stub + ")(recKeys)")(state === "none" ? [] : ["Drama"]);
+    new Function("state", "(" + stub + ")(state)")(state);
     cascadeLineHidden = ""; window.CascadePersistence.pushViewField = () => {};
     render();
     if (state === "dismissed") document.querySelector("#cascadeLine .clx").click();
     return { snap: landingSnapshotCapture(), cascades: JSON.stringify(cascades) };
-  }, [state, STUB_RECS.toString()]);
+  }, [state, STUB_STATE.toString()]);
   await ctx.close();
   return snap;
 }
@@ -67,25 +66,24 @@ async function settle(page, snapshot, state, cascadesJson) {
   release();
   await page.waitForFunction(() => typeof MOVIES !== "undefined" && Array.isArray(MOVIES) && MOVIES.length > 0, null, { timeout: 60_000 });
   await page.evaluate(([state, stub, cj]) => {
-    new Function("recKeys", "(" + stub + ")(recKeys)")(state === "none" ? [] : ["Drama"]);
+    new Function("state", "(" + stub + ")(state)")(state);
     cascades.splice(0, cascades.length, ...JSON.parse(cj));   // CAS-2213: the held fake account has no agent of its own; give it the guest's, so the list has films
-    cascadesReady = true; cascadeLineHidden = state === "dismissed" ? tasteRecsSig() : "";
-    function tasteRecsSig() { return "s:Action|Drama"; }
+    cascadesReady = true; cascadeLineHidden = state === "dismissed" ? cascadeLineState().sig : "";
     render();
-  }, [state, STUB_RECS.toString(), cascadesJson]);
+  }, [state, STUB_STATE.toString(), cascadesJson]);
   await expect(page.locator("#groups .snapview")).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator("#watchTop.snaptop")).toHaveCount(0);
   return { before, after: await tops(), live: await page.locator("#cascadeLine").count() };
 }
 
-for (const state of ["suggest", "none", "dismissed"]) {
+for (const state of ["train", "none", "dismissed"]) {
   test(`CAS-2208 (${state}): stage panel and first film row move by no more than 1px at hand-over`, async ({ page, browser }) => {
     const real = await capture(browser, state);
     expect(real.snap, "a snapshot was captured").toBeTruthy();
-    expect(real.snap.html.top, "the strip's text stays out of the snapshot").not.toMatch(/Review in Taste|Suggestions in/);
-    expect(/clph/.test(real.snap.html.top), "placeholder only when the strip was showing").toBe(state === "suggest");
+    expect(real.snap.html.top, "the strip's text stays out of the snapshot").not.toMatch(/Review in Taste|Suggestions in|Train Cascade ›/);
+    expect(/clph/.test(real.snap.html.top), "placeholder only when the strip was showing").toBe(state === "train");
     const r = await settle(page, real.snap, state, real.cascades);
-    expect(r.live).toBe(state === "suggest" ? 1 : 0);
+    expect(r.live).toBe(state === "train" ? 1 : 0);
     expect(Math.abs(r.after.stage - r.before.stage), `stage ${r.before.stage} -> ${r.after.stage}`).toBeLessThanOrEqual(1);
     expect(Math.abs(r.after.card - r.before.card), `card ${r.before.card} -> ${r.after.card}`).toBeLessThanOrEqual(1);
   });

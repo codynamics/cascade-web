@@ -2555,27 +2555,29 @@ async function openStyleGrid(page){
   await expect(page.locator(".tmap")).toBeVisible();
 }
 
-test("CAS-1269 AC1: the agent recommends a sub-genre score adjustment, and Apply sets it", async ({ page }) => {
-  // CAS-1594 retired the minimum-score (bar) recommendation: recommendations are sub-genre only. This keeps
-  // the card's review -> Apply path with one stubbed Drama recommendation carrying a sub-genre adjustment.
+test("CAS-1269 AC1: a member-set sub-genre score adjustment sticks, and Auto hands it back (CAS-2243: no Apply, learned values apply automatically)", async ({ page }) => {
+  // CAS-1594 retired the minimum-score (bar) recommendation: adjustments are sub-genre only. CAS-2243 removed suggestions
+  // and Apply; a step tap on a rated Drama|Comedy row sets it, and the "Set by you · Auto" chip gives it back.
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
   await makeAgentWideOpen(page);
-  await page.evaluate(() => {
-    window.tasteRecs = () => [{ style: "Drama", keys: [{ key: "Drama|Comedy", other: "Comedy", from: 0, to: -10 }] }];
-  });
+  await pushTasteFixture(page, 95, ["Drama", "Comedy"], "enjoyed", 1);
+  await page.evaluate(() => invalidateComputeCaches());
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
 
   await expect(page.locator(".tkrec")).toHaveCount(0);   // CAS-2175
-  await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveCount(1);
-  // CAS-1609: the proposal is reviewed inside the Drama genre row, then applied from its legend.
   await page.locator('#oaList .oarow[data-style="Drama"] .oarowleft').click();
-  await expect(page.locator('#oaAdjustSection .oacstep.prop[data-step="-10"]')).toHaveCount(1);
   await expect(page.locator("#oaAdjustSection")).not.toContainText("Minimum score");
-  await page.locator(".oaprop .ap").click();
-  expect(await page.evaluate(() => oneAgentCriteria().applied["Drama|Comedy"])).toBe(-10);
+  await expect(page.locator(".oaprop")).toHaveCount(0);
+  const step = page.locator('#oaAdjustSection .oacstep[data-key="Drama|Comedy"][data-step="-10"]');
+  await expect(step).toHaveCount(1);
+  await step.click();
+  expect(await page.evaluate(() => oneAgentCriteria().combo["Drama|Comedy"])).toBe(-10);
+  await expect(page.locator('#oaAdjustSection .oacstep.on.set[data-key="Drama|Comedy"][data-step="-10"]')).toHaveCount(1);
+  await page.locator("#oaAdjustSection .oasetchip").first().click();
+  expect(await page.evaluate(() => "Drama|Comedy" in oneAgentCriteria().combo)).toBe(false);
 });
 
 // CAS-1400 AC2/AC3/AC4: the v2 mood sheet's Genre | Keyword tabs. Genre rows are one line each under a

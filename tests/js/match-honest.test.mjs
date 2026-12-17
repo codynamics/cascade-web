@@ -114,9 +114,9 @@ test("CAS-1263 AC1: the You lozenge — green at 50 and over, orange below, whit
     assert.ok(sure.includes("<b>99</b><small>You</small>"));
     assert.ok(!sure.includes("opacity"));
     assert.match(E.matchBadgeHTML(scoredFilm(["Action","Thriller"], 80)), /^<span class="qyou for c2" /);
-    const against = E.matchBadgeHTML(scoredFilm(["Horror","Mystery"], 80));
+    const against = E.matchBadgeHTML(scoredFilm(["Horror","Mystery"], 60));   // CAS-2243: 25x -> adj -29, so Public 60 (not 80) is still below 50
     assert.match(against, /^<span class="qyou against c3" /);
-    assert.ok(against.includes("<b>28</b><small>You</small>"));
+    assert.ok(against.includes("<b>31</b><small>You</small>"));
     assert.ok(!against.includes("mbars"));
     assert.match(E.matchBadgeHTML(scoredFilm(["Action","Comedy"], 80)), /^<span class="qyou for c1" /);
     // No badge at all when the film itself has no Public score — tasteMatch(m) is null regardless of

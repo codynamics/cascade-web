@@ -58,8 +58,8 @@ function withTasteFixture(assignments, fn){
 }
 
 test("CAS-1293 AC1: youScore against the ticket's own four worked cases", () => {
-  assert.equal(E.youScore({pub:86, pairs:[{sum:-2.5,n:5},{sum:1,n:2}], b:0.6}).value, 66);
-  assert.equal(E.youScore({pub:72, pairs:[{sum:8,n:8}], b:0.6}).value, 77);
+  assert.equal(E.youScore({pub:86, pairs:[{sum:-2.5,n:5},{sum:1,n:2}], b:0.6}).value, 75);   // CAS-2243: 25x both ways (was 45x down, 20x up)
+  assert.equal(E.youScore({pub:72, pairs:[{sum:8,n:8}], b:0.6}).value, 79);
   const noPairs = E.youScore({pub:80, pairs:[], b:0.6});
   assert.equal(noPairs.value, 80);
   assert.equal(noPairs.adj, 0);
@@ -71,13 +71,13 @@ test("CAS-1293 AC1: youScore against the ticket's own four worked cases", () => 
 test("CAS-1392 AC1: an unjudged pair alongside a judged one softens the adjustment towards neutral", () => {
   const b = 0.670097215245237;
   const diluted = E.youScore({pub:79, pairs:[{sum:0,n:0},{sum:-3.5,n:4}], b});
-  assert.equal(diluted.value, 62);
-  assert.ok(diluted.adj > -18 && diluted.adj < -17);
+  assert.equal(diluted.value, 69);
+  assert.ok(diluted.adj > -10 && diluted.adj < -9);
 });
 
 test("CAS-1392 AC2: a film whose only pair is judged is unchanged", () => {
   const b = 0.670097215245237;
-  assert.equal(E.youScore({pub:79, pairs:[{sum:-3.5,n:4}], b}).value, 44);
+  assert.equal(E.youScore({pub:79, pairs:[{sum:-3.5,n:4}], b}).value, 60);
 });
 
 test("CAS-1392 AC3: every pair unjudged leaves the Public score untouched", () => {
@@ -97,10 +97,10 @@ test("CAS-1293 AC2: a consistently So-so combination scores well below Public; a
   for(let i = 0; i < 5; i++) assignments.push([scoredFilm(["Drama","Crime"], 70), "soso"]);
   withTasteFixture(assignments, () => {
     const soso = E.tasteMatch(scoredFilm(["Drama","Crime"], 70));
-    assert.equal(soso.value, 30);
+    assert.equal(soso.value, 48);
     assert.ok(70 - soso.value >= 20, "So-so combination must score at least 20 below its Public");
     const wow = E.tasteMatch(scoredFilm(["Action","Comedy"], 70));
-    assert.equal(wow.value, 77);
+    assert.equal(wow.value, 79);
     assert.ok(wow.value > 70, "the Wow combination must score above its Public");
   });
 });

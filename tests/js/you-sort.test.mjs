@@ -78,8 +78,8 @@ test("CAS-1264 AC1: sortMoviesBy(\"you\") ranks higher You first, no-You last, t
     const c80 = scoredFilm(["Action","Comedy"], 70);
     const c40 = scoredFilm(["Drama","Crime"], 65);
     const cNull = { tmdb_id: 90100999, genres: ["Documentary"], status: ["included_streaming"] };
-    assert.equal(E.tasteMatch(c80).value, 73);
-    assert.equal(E.tasteMatch(c40).value, 59);
+    assert.equal(E.tasteMatch(c80).value, 74);
+    assert.equal(E.tasteMatch(c40).value, 62);
     assert.equal(E.tasteMatch(cNull), null, "no Public score at all: still no You");
 
     const order = [cNull, c40, c80].sort((a, b) => E.sortMoviesBy(a, b, "you"));

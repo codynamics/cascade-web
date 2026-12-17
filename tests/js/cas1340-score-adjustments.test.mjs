@@ -78,14 +78,14 @@ function oneAgent(overrides){
 }
 // ---- AC1: an overridden row's value/left text, and "use <learned>" clearing the override -------------------
 
-test("CAS-1340 AC1: an override >=5 from learned shows '±0' underlined and 'your ratings say <learned> · use <learned>'; use clears it", () => {
+test("CAS-1340 AC1 (CAS-2243): an override shows the 'Set by you · Auto ↺' chip; tapping it clears the override", () => {
   // Same fixture tests/js/cas1337-one-agent.test.mjs's own AC1 uses (two disliked Sci-fi/Thriller verdicts),
-  // which that ticket already proved makes oneComboAdj("Science Fiction|Thriller") round to -7 — reusing a
+  // which that ticket already proved makes oneComboAdj("Science Fiction|Thriller") round to -4 (CAS-2243's 25x) — reusing a
   // value an existing, passing test already pins means this test isn't quietly trusting its own arithmetic.
   const evidence = [scoredFilm(["Science Fiction","Thriller"], 50), scoredFilm(["Science Fiction","Thriller"], 50)];
   withTasteFixture(evidence.map(m => [m, "disliked"]), () => {
     const key = "Science Fiction|Thriller";
-    assert.equal(E.oneComboAdj(key), -7, "test setup: this fixture's learned value");
+    assert.equal(E.oneComboAdj(key), -4, "test setup: this fixture's learned value");
     withCascades([oneAgent({ combo: { [key]: 0 },
         styles: { "Science Fiction": { bar:70, al:{cinema:false,rent:false,stream:false} } } })], () => {
       const c = E.cascades[0];
@@ -93,28 +93,19 @@ test("CAS-1340 AC1: an override >=5 from learned shows '±0' underlined and 'you
       const row = rows.find(r => r.key === key);
       assert.ok(row, "the combo appears as a row");
       assert.equal(row.overridden, true);
-      assert.equal(row.learned, -7);
+      assert.equal(row.learned, -4);
       const valueHTML = E.oaComboValueHTML(row);
       assert.ok(valueHTML.includes(">0<"), "override 0 renders as 0 (CAS-1594)");
       const leftHTML = E.oaOverrideLeftHTML(row);
-      assert.ok(leftHTML.includes("Set by you") && leftHTML.includes("your ratings say −7")
-        && leftHTML.includes("use −7"), `left text: ${leftHTML}`);
+      assert.ok(leftHTML.includes("Set by you · Auto ↺") && leftHTML.includes("oaUseLearned"), `chip: ${leftHTML}`);
       // CAS-1594: the step buttons replace the bar; the override 0 is the highlighted step.
       const stepsHTML = E.oaComboStepsHTML("Science Fiction", row);
-      assert.ok(/class="oacstep on"[^>]*data-step="0"/.test(stepsHTML), stepsHTML);
+      assert.ok(/class="oacstep on zero set"[^>]*data-step="0"/.test(stepsHTML), stepsHTML);
 
       E.oaUseLearned(key);
       assert.equal(c.combo[key], undefined, "use <learned> deletes the override");
     });
   });
-});
-
-test("CAS-1340 AC1b: an override within 5 of learned shows 'let Cascade decide' instead", () => {
-  const r = { key:"Drama|Comedy", other:"Comedy", learned:10, override:8, overridden:true, never:false,
-    points:8, n:3, filmCount:3 };
-  const leftHTML = E.oaOverrideLeftHTML(r);
-  assert.ok(leftHTML.includes("Set by you") && leftHTML.includes("let Cascade decide"), leftHTML);
-  assert.ok(!leftHTML.includes("your ratings say"), "the close-override branch skips the learned comparison clause");
 });
 
 // ---- AC2 (CAS-1351): dragging a combo to the far left saves "never" and the admission gate drops its films ---

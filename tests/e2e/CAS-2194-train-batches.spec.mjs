@@ -1,5 +1,5 @@
 // CAS-2194: Train Cascade is one streaming batch of up to 40, stored in view.train, replaced only when Train is opened
-// after 10 are rated (or 7 days / none left), paused while suggestions wait. 390x844, member under 40%.
+// after 10 are rated (or 7 days / none left). 390x844, member under 40%.
 import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
 
@@ -56,19 +56,6 @@ test("CAS-2194 AC2: opening Train shows no stage boxes and the new-batch banner;
   const overlap = b2.ids.filter(id => oldUnrated.includes(id));
   expect(overlap.length).toBeLessThan(Math.max(1, oldUnrated.length));
   await expect(page.locator(".stgroups")).toHaveCount(0);
-});
-
-test("CAS-2194 AC3: every Train genre with a pending suggestion shows the paused card and no film cards", async ({ page }) => {
-  await seed(page);
-  await page.evaluate(() => {
-    const genres = knowsYou().genres.filter(x => x.pct < 40).map(x => x.genre);
-    window.tasteRecs = () => genres.map(style => ({ style, keys: [{ key: style + "|X", other: "X", from: 0, to: 1 }] }));
-    setWatchMood("train");
-  });
-  await expect(page.locator("#trainPaused")).toContainText("Cascade has learned from your ratings");
-  await expect(page.locator("#trainPaused .tpbtn")).toContainText("Review in Taste");
-  await expect(page.locator("#list .card, .card[id^=\"card-\"]")).toHaveCount(0);
-  expect(await page.evaluate(() => trainState().items.length)).toBe(0);
 });
 
 test("CAS-2194 AC4: the batch survives the saved view being adopted again", async ({ page }) => {

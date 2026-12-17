@@ -1,5 +1,5 @@
 // CAS-2205: Taste — genres nested inside Score adjustments, one panel per opened genre, quieter knows-you card,
-// suggestion counts are genres everywhere.
+// CAS-2243: the Taste dot and the activity line count adjustments, not suggestions.
 import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
 
@@ -13,26 +13,35 @@ async function seed(page) {
     const rel = watchMoods.find(m => m && m.id === "releases") || mk("releases", "Cinema releases", { cinemaOnly: true });
     watchMoods = [rel, mk("me", "Me", { styles: ["Action", "Drama", "Comedy"], favs: ["Action"] })];
     saveCascades();
-    const k = (s, o) => ({ key: s + "|" + o, other: o, from: 0, to: -5 });
-    window.tasteRecs = () => [
-      { style: "Action", keys: [k("Action", "Thriller"), k("Action", "Adventure"), k("Action", "Crime")] },
-      { style: "Drama", keys: [k("Drama", "Romance")] },
-      { style: "Comedy", keys: [k("Comedy", "Romance")] },
-    ];
+    // CAS-2243: rated sub-genre films + an 8-day-old history entry far from today's values, so every learned key counts as changed.
+    let n = 0;
+    [["Action", "Thriller"], ["Action", "Adventure"], ["Action", "Crime"], ["Drama", "Romance"], ["Comedy", "Romance"]].forEach(gs => {
+      const id = -2205000 - (n++);
+      MOVIES.push({ tmdb_id: id, title: `CAS-2205 fixture ${id}`, genres: gs, status: ["included_streaming"] });
+      setOpinion(id, "wow");
+    });
+    invalidateComputeCaches();
+    const now = adjLearnedNow(oneAgentCriteria()), old = new Date(); old.setDate(old.getDate() - 8);
+    adjHist = [{ d: adjDayISO(old), v: Object.fromEntries(Object.keys(now).map(k => [k, now[k] > 0 ? -50 : 50])) }];
+    tasteSeenAdj = "";
     watchMoodSel = "me";
     render();
     if (typeof updateAgentNavDot === "function") updateAgentNavDot();
   });
 }
 
-test("CAS-2205: genres nested in Score adjustments, one open panel, genre counts everywhere", async ({ page }) => {
+test("CAS-2205: genres nested in Score adjustments, one open panel, adjustment dot and line", async ({ page }) => {
   await seed(page);
   // (a)
-  await expect(page.locator("#cascadeLine .clt")).toContainText("Suggestions in 3 genres");
-  await expect(page.locator("#agentsBtn .oabadge")).toHaveText("3");
+  const nAdj = await page.evaluate(() => adjActivity().n);
+  expect(nAdj).toBeGreaterThan(0);
+  await expect(page.locator('#cascadeLine[data-state="suggest"]')).toHaveCount(0);
+  await expect(page.locator("#agentsBtn .oabadge")).toHaveCount(1);
+  await expect(page.locator("#agentsBtn .oabadge")).toHaveText("");   // a dot, no digits
   await page.locator("#agentsBtn").click();
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
-  await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveText("✦ Suggestions in 3 genres — marked in gold below.");
+  await expect(page.locator("#agentsBtn .oabadge")).toHaveCount(0);    // opening Taste marks the adjustments seen
+  await expect(page.locator("#scoreAdjustBox .sabsug")).toHaveText(`✦ ${nAdj} score adjustment${nAdj === 1 ? "" : "s"} in the last 7 days`);
   // (b)
   await expect(page.locator(".kylevel")).toHaveCount(0);
   await expect(page.locator(".sabtitle")).toHaveCount(0);
@@ -50,7 +59,7 @@ test("CAS-2205: genres nested in Score adjustments, one open panel, genre counts
   await expect(row).toHaveClass(/oa-open/);
   await expect(row.locator(".oaalertsrow")).toHaveCount(1);
   await expect(row.locator("#oaAdjustSection .oasechdr")).toHaveText("SUB-GENRES");
-  await expect(row.locator("#oaAdjustSection .oasugtag")).toHaveText("✦ 3 to review");
+  await expect(row.locator("#oaAdjustSection .oasugtag")).toHaveCount(0);
   // (f)
   await page.locator("#scoreAdjustBox .kyhdbtn").click();
   await expect(page.locator("#oaList")).toBeVisible();

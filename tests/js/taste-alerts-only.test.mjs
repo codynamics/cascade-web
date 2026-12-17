@@ -63,17 +63,6 @@ test("CAS-2104 (c): alerts on = a bell badge only; no 'Alerts on' / 'No alerts' 
   });
 });
 
-test("CAS-1594 (d): tasteRecs never proposes a bar change and tasteApply leaves st.bar unchanged", () => {
-  withCascades([oneAgent({ styles: { Drama: { bar:70, al:al() } } })], () => {
-    const c = E.cascades[0];
-    E.tasteRecs().forEach(r => { assert.equal(r.bar, undefined); assert.ok(r.keys.length > 0, "every rec has a sub-genre change"); });
-    c.applied = {};
-    E.tasteApply("Drama");
-    E.tasteApplyAll();
-    assert.equal(c.styles.Drama.bar, 70);
-  });
-});
-
 test("CAS-1594 (e): the -10 step sets that combo's override to -10; Never marks it never", () => {
   withCascades([oneAgent({ styles: { Adventure: { bar:60, al:al() } } })], () => {
     const c = E.cascades[0];
@@ -84,11 +73,11 @@ test("CAS-1594 (e): the -10 step sets that combo's override to -10; Never marks 
     E.oaComboStep({ dataset:{ style:"Adventure", key, step:"-10" } });
     assert.equal(c.combo[key], -10);
     const after = E.oaComboStats(c, "Adventure").find(r => r.key === key);
-    assert.ok(/class="oacstep on"[^>]*data-step="-10"/.test(E.oaComboStepsHTML("Adventure", after)));
+    assert.ok(/class="oacstep on neg set"[^>]*data-step="-10"/.test(E.oaComboStepsHTML("Adventure", after)));
     E.oaComboStep({ dataset:{ style:"Adventure", key, step:"never" } });
     assert.equal(c.combo[key], "never");
     const never = E.oaComboStats(c, "Adventure").find(r => r.key === key);
-    assert.ok(/class="oacstep on"[^>]*data-step="never"/.test(E.oaComboStepsHTML("Adventure", never)));
+    assert.ok(/class="oacstep on never set"[^>]*data-step="never"/.test(E.oaComboStepsHTML("Adventure", never)));
   });
 });
 

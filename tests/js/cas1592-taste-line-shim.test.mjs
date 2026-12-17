@@ -42,15 +42,3 @@ test("9 ratings: no line, however strong the adjustment", () => {
   assert.equal(appSays(rows).n, 9);
   assert.equal(shim(rows).text, null);
 });
-test("10 ratings and a best adjustment of 4: no line", () => {
-  const { rows } = find(10, adj => adj && Math.abs(adj.pts) === 4);
-  const out = shim(rows);
-  assert.equal(out.ratings, 10);
-  assert.equal(out.text, null);
-});
-test("10 ratings and a 5+ adjustment: the line is exactly the app's own text", () => {
-  const { rows, adj } = find(10, a => a && a.pts >= 5);
-  assert.ok(adj.text.length > 0);
-  assert.equal(shim(rows).text, adj.text);
-  assert.equal(shim(rows).pts, adj.pts);
-});

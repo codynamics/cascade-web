@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-301 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+302 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -290,6 +290,11 @@
   - no large level headline; the level name is bold at the start of the line under the knows-you bar
   - the genre list sits inside the Score adjustments box and stays visible when it is collapsed
   - an opened genre is one panel: header, lists, alerts, divider, then SUB-GENRES with '✦ N to review', Skip and Apply
+- [ ] **TASTE-CAS2243** Taste (CAS-2243): Cascade applies adjustments automatically; coloured steps, Set by you / Auto, weekly activity, nav dot, heart left of the genre _(browser, auto)_
+  - no 'to review', Apply or Skip anywhere on Taste; the selected step is teal for a raise, orange for a lowering and grey at 0, and the value on the right matches
+  - tapping a step shows a 'Set by you · Auto ↺' chip and a white outline on that step; tapping the chip hands the value back to Cascade's
+  - the Score adjustments card says '✦ N score adjustments in the last 7 days' (hidden at 0); a genre row adds '+X this week' or '−X this week'; the Taste tab shows a small dot with no number until Taste is opened
+  - the orange heart sits left of a favourite genre's name, which stays white; the ? helper explains raised, lowered and set by you
 - [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, level on the Cascade line, no learned-something card (CAS-2196) _(browser, auto)_
   - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider
   - the Cascade line shows the level name and 'Train Cascade ›'; no % anywhere

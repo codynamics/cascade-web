@@ -73,17 +73,14 @@ async function tasteCardDay(page, skew){
   return adj;
 }
 
-// CAS-2196: Watch no longer shows the learned-something card; the one Cascade line carries the suggestions instead.
-test("FIRSTDAYS-007: 10 skewed ratings -> no Taste card on Watch; the Cascade line says Review in Taste and opens Taste", async ({ page }) => {
+// CAS-2196: Watch no longer shows the learned-something card. CAS-2243: no suggestions any more (learned values apply
+// automatically), so the Cascade line never says "Review in Taste".
+test("FIRSTDAYS-007: 10 skewed ratings -> no Taste card on Watch and no 'Review in Taste' Cascade line", async ({ page }) => {
   const adj = await tasteCardDay(page, true);
   expect(adj && Math.abs(adj.pts)).toBeGreaterThanOrEqual(5);
   await expect(page.locator('.rnudge[data-k="taste"]')).toHaveCount(0);
-  const line = page.locator("#cascadeLine");
-  await expect(line).toHaveAttribute("data-state", "suggest");
-  await expect(line.locator(".cla")).toHaveText("‹ Review in Taste");
-  await line.locator(".cla").click();
-  await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
-  expect(await events(page, "cascade_line_open")).toBe(1);
+  await expect(page.locator('#cascadeLine[data-state="suggest"]')).toHaveCount(0);
+  await expect(page.locator("#cascadeLine .cla")).not.toHaveText("‹ Review in Taste");
 });
 
 test("FIRSTDAYS-007 negative: 10 ratings with no 5-point adjustment show no Taste card", async ({ page }) => {

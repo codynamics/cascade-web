@@ -127,12 +127,12 @@ test("CAS-1293: You for unjudged films against the every-style fixture", () => {
     // CAS-1293: value = clamp(round(Public + adj)), adj built from every judged PAIR among the
     // candidate's (deduped) styles, each pair's lean smoothed towards T.pairBaseline (here 0.2458).
     const cases = [
-      [["Animation","Family","Comedy","Adventure"], [61, 0.75, 12]],
-      [["Action","Thriller"], [89, 0.6, 6]],
-      [["Drama","Crime","History"], [88, 0.75, 12]],
+      [["Animation","Family","Comedy","Adventure"], [70, 0.75, 12]],
+      [["Action","Thriller"], [91, 0.6, 6]],
+      [["Drama","Crime","History"], [89, 0.75, 12]],
       // Only the Action|Thriller pair among these three styles was ever judged together: same evidence
       // as the ["Action","Thriller"] case above, since Thriller|Comedy and Action|Comedy never were.
-      [["Thriller","Comedy","Action"], [89, 0.6, 6]],
+      [["Thriller","Comedy","Action"], [91, 0.6, 6]],
     ];
     cases.forEach(([genres, expected]) => {
       const t = E.tasteMatch(scoredFilm(genres, 80));

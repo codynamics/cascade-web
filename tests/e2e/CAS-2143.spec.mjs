@@ -1,4 +1,4 @@
-// CAS-2143: Taste keeps your place. Opening a genre (while another is open), Apply, Skip and a sub-genre step tap
+// CAS-2143: Taste keeps your place. Opening a genre (while another is open) and a sub-genre step tap
 // must not move what the member tapped: the anchor's viewport top stays within 2px, and the sub-genre order holds.
 import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
@@ -22,13 +22,14 @@ async function seedAndOpenTaste(page){
         setOpinion(id, "enjoyed");
       }
     });
+    // CAS-2243: no suggestions any more; rated sub-genres make an open genre tall (rated rows are listed without "Show the others").
+    ["Action", "Science Fiction"].forEach(g => ["Drama", "Comedy", "Thriller", "Crime", "Adventure"].forEach(o => {
+      const id = -2143000 - (n++);
+      MOVIES.push({ tmdb_id: id, title: `CAS-2143 fixture ${id}`, genres: [g, o], status: ["included_streaming"] });
+      setOpinion(id, "enjoyed");
+    }));
     saveCascades();
-    // Suggestions in two genres, several sub-genres each (so an open genre is tall).
-    window.__recs = [
-      { style: "Action", keys: ["Drama", "Comedy", "Thriller", "Crime", "Adventure"].map((o, i) => ({ key: "Action|" + o, other: o, from: 0, to: -5 - i })) },
-      { style: "Science Fiction", keys: ["Drama", "Comedy", "Thriller", "Crime", "Adventure"].map((o, i) => ({ key: "Science Fiction|" + o, other: o, from: 0, to: -5 - i })) },
-    ];
-    window.tasteRecs = () => { const c = oneAgentCriteria(); const done = k => (c.applied && k.key in c.applied) || (c.skipped && k.key in c.skipped); return window.__recs.filter(r => !r.keys.every(done)); };
+    invalidateComputeCaches();
     renderAgentsScreen();
   });
   await page.locator("#agentsBtn").click();
@@ -64,28 +65,13 @@ async function openScienceFiction(page){
   await expect(row(page, "Science Fiction").locator(".oacrow").first()).toBeVisible();
 }
 
-for (const act of ["Apply", "Skip"]) {
-  test(`CAS-2143 AC2/3: ${act} inside an open genre keeps the first sub-genre row and the order`, async ({ page }) => {
-    await seedAndOpenTaste(page);
-    await openScienceFiction(page);
-    const ord = await subKeys(page, "Science Fiction");
-    expect(ord.length).toBeGreaterThan(2);
-    const btn = row(page, "Science Fiction").locator(act === "Apply" ? ".oaprop .ap" : ".oaprop .sk");
-    await btn.scrollIntoViewIfNeeded();
-    const before = await firstSubTop(page, "Science Fiction");
-    await row(page, "Science Fiction").locator(act === "Apply" ? ".oaprop .ap" : ".oaprop .sk").click();
-    await expect(row(page, "Science Fiction").locator(".oaprop")).toHaveCount(0);   // the suggestion was handled
-    const after = await firstSubTop(page, "Science Fiction");
-    expect(Math.abs(after - before)).toBeLessThanOrEqual(2);
-    expect(await subKeys(page, "Science Fiction")).toEqual(ord);
-  });
-}
-
+// CAS-2243: the Apply/Skip cases are gone with the suggestions (learned values apply automatically).
 test("CAS-2143 AC3: a sub-genre step tap keeps the first sub-genre row and the order", async ({ page }) => {
   await seedAndOpenTaste(page);
   await openScienceFiction(page);
   const ord = await subKeys(page, "Science Fiction");
-  const step = row(page, "Science Fiction").locator(".oacrow").nth(2).locator('.oacstep[data-step="10"]');
+  expect(ord.length).toBeGreaterThan(2);
+  const step =row(page, "Science Fiction").locator(".oacrow").nth(2).locator('.oacstep[data-step="10"]');
   await step.scrollIntoViewIfNeeded();
   const before = await firstSubTop(page, "Science Fiction");
   await step.click();
