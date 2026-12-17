@@ -5208,6 +5208,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .qone.up .qghost{top:16px} .qone.down .qghost{top:0}
   .qone.up .qpub small{color:#5eead4;opacity:1} .qone.down .qpub small{color:#f0a060;opacity:1}
   .card:not(.expanded) .qonetext{display:none}
+  /* CAS-2270: on an open card whose score has moved, the box (or its dashed outline) ends 52px below the title's top
+     while a one-line title's synopsis starts about 47px below it, so the first line sat under it. Start the synopsis 6px
+     lower; the box, outline, title and genre line stay where they are, and the width is not narrowed. */
+  .card.expanded .ctop:has(.qone.up,.qone.down) .synopsis{padding-top:6px}
   .ctop.hasmatch .mrow.r-scores .qonetext{order:5;flex:1 1 100%;font:500 12px/1.4 var(--font-body);color:var(--dim)}
   .card:not(.expanded) .wline{display:block;flex:1 1 0;min-width:0;margin:0}
   .card:not(.expanded) .wline:last-of-type{min-width:9px}

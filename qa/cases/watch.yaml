@@ -332,3 +332,15 @@
     - "the menu and its button never go under the sticky bars; a menu that already fits does not move the page; press-and-slide across the answers still picks one"
   refs:
     - tests/e2e/CAS-2267-menu-fits-screen.spec.mjs
+
+- id: WATCH-CAS2270
+  part: A
+  title: "Watch: on an open film card the score box never covers the synopsis (CAS-2270)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "with the score moved up or down by your taste, no line of the synopsis on an open card sits under the score box or its dashed outline, at 390x844 and 320x568"
+    - "closed cards and cards whose score has not moved keep the same height"
+  refs:
+    - tests/e2e/CAS-2270-score-box-synopsis.spec.mjs
