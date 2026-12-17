@@ -36,6 +36,16 @@ class WorkflowsParse(unittest.TestCase):
                     with self.subTest(workflow=os.path.basename(path), job=name):
                         self.assertEqual(job.get("runs-on"), "ubuntu-24.04")
 
+    def test_deployed_smoke_job_limit_covers_install_and_check(self):
+        """CAS-2283 - the job limit must be at least the install step's limit plus the check step's limit."""
+        path = os.path.join(ROOT, ".github", "workflows", "deployed-smoke.yml")
+        with open(path, encoding="utf-8") as f:
+            job = yaml.safe_load(f)["jobs"]["deployed-smoke"]
+        steps = {s.get("id"): s for s in job["steps"] if s.get("id")}
+        install, check = steps["install"]["timeout-minutes"], steps["smoke"]["timeout-minutes"]
+        self.assertGreaterEqual(job["timeout-minutes"], install + check,
+                                "job limit is smaller than install limit + check limit")
+
     def test_unittest_jobs_install_pyyaml_when_tests_import_yaml(self):
         """CAS-1561 — a job running `python -m unittest ... <dir>` over a folder whose tests
         import yaml must `pip install pyyaml` in that job."""

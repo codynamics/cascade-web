@@ -64,7 +64,10 @@ jobs:
     needs: gate
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # CAS-2283: must cover the install step's worst case (32, below) + the real-user check's own limit (30, below)
+    # + 10 for checkout, npm ci, the record step and the rest = 72. Was 30, so one retried install cut the check short.
+    # tests/test_workflows_parse.py fails if this is ever smaller than install + check.
+    timeout-minutes: 72
     environment: ${{ inputs.environment || 'staging' }}
     steps:
       - name: Staging only
@@ -78,6 +81,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -90,6 +94,20 @@ jobs:
         run: node tests/lint/build-fresh.mjs
       # CAS-2091: bounded and retried like the nightly's install. If it still fails, the real-site checks are
       # recorded Not run (infrastructure) and the job then fails with a clear message, not as a test failure.
+      # CAS-2283: cached the way qa.yml caches them (browser binary + apt archive, keyed on package-lock.json), so a
+      # normal install only re-checks them and takes seconds.
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ubuntu-24.04-playwright-${{ hashFiles('package-lock.json') }}
+      - name: Allow caching the apt archive
+        run: sudo chown "$(whoami)" /var/cache/apt/archives
+      - name: Cache apt archives (webkit OS dependencies)
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}
       - name: Install the browser (bounded, retried)
         id: install
         continue-on-error: true
@@ -107,6 +125,7 @@ jobs:
       - name: Real-user check on the deployed staging site
         id: smoke
         if: steps.install.outcome == 'success' && steps.fresh.outcome == 'success'
+        timeout-minutes: 30   # CAS-2283: the check's own limit, counted in the job limit above
         env:
           DEPLOYED_ENV: staging
           DEPLOYED_URL: https://cascade-web-3x1.pages.dev/
