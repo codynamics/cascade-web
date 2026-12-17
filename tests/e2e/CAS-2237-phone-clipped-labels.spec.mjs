@@ -8,6 +8,9 @@
 // can scroll sideways, and it now opens the film card menus (Alert, Add to list, Rate on an Upcoming and a
 // Streaming film), a card's services menu, the "Cascade learned more about you" card, the Train Cascade line,
 // and Taste with a genre open, ratings listed and one step set by the member.
+// CAS-2274: the same walk also fails, naming the screen, the text and the covering element, when one visible line of
+// text is covered by another element that paints something (text, a border or a background) by more than 2px in both
+// directions. It also opens a film card with the score moved up and one with the score moved down.
 import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
 
@@ -155,6 +158,104 @@ function scanOffscreen(rootSel) {
   return { hits: out, checked };
 }
 
+// CAS-2274: things that are meant to sit on top of other things. Each entry says what may cover and why; `layer`
+// entries only exempt a cover that sits in a layer which does not itself contain the text (so an open screen never
+// excuses the text inside it). `text` narrows an entry to text inside that selector. Never a whole screen.
+const COVER_EXEMPT = [
+  { cover: ".qghost", text: ".qpub, .qpub *", reason: "the score number sits inside its own dashed outline on purpose" },
+  { cover: ".qpub", text: ".qghost, .qghost *", reason: "the score number sits inside its own dashed outline on purpose" },
+  { layer: ".cpop, .wtw.open, .menu.open, .dropdown.open", reason: "an open film card menu is drawn over the card it belongs to" },
+  { layer: ".sheet.open, .modal.open, .uscreen.open, #watchSheet.open, #onbStep.open, .overlay.open", reason: "an open sheet, screen or dialog is drawn over the page beneath it" },
+];
+
+// Runs inside the page: returns { hits: [{ text, why, tag }], checked } for every visible line of text under `rootSel`
+// that another visible element (neither its ancestor nor its descendant) that paints something overlaps by more than
+// 2px both ways. Every box is cut to the ancestors that hide or scroll overflow (what has scrolled out of a box is
+// hidden, not covered; the page itself is not cut, so the whole page is checked). A box that cuts its text with an ellipsis is cut to its content box, since
+// the text ends before the padding and a plain Range rectangle would report it as reaching in.
+function scanCovered(rootSel, exempt) {
+  const root = document.querySelector(rootSel);
+  if (!root) return { hits: [], checked: 0 };
+  const SKIP = new Set(["SCRIPT", "STYLE", "TEMPLATE", "OPTION", "NOSCRIPT", "HEAD", "TITLE", "META", "LINK"]);
+  const shownMemo = new Map();
+  const shown = el => {
+    if (!el || el === document.documentElement) return true;
+    if (shownMemo.has(el)) return shownMemo.get(el);
+    const cs = getComputedStyle(el);
+    const ok = !(cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) && shown(el.parentElement);
+    shownMemo.set(el, ok);
+    return ok;
+  };
+  const px = v => parseFloat(v) || 0;
+  const clip = (r, start) => {
+    let l = r.left, t = r.top, rt = r.right, b = r.bottom;
+    for (let p = start; p && p !== document.documentElement && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      const ox = cs.overflowX !== "visible", oy = cs.overflowY !== "visible";
+      if (!ox && !oy) continue;
+      const pr = p.getBoundingClientRect();
+      const ell = cs.textOverflow === "ellipsis";
+      if (ox) { l = Math.max(l, pr.left + px(cs.borderLeftWidth) + (ell ? px(cs.paddingLeft) : 0)); rt = Math.min(rt, pr.right - px(cs.borderRightWidth) - (ell ? px(cs.paddingRight) : 0)); }
+      if (oy) { t = Math.max(t, pr.top + px(cs.borderTopWidth) + (ell ? px(cs.paddingTop) : 0)); b = Math.min(b, pr.bottom - px(cs.borderBottomWidth) - (ell ? px(cs.paddingBottom) : 0)); }
+    }
+    return l < rt && t < b ? { left: l, top: t, right: rt, bottom: b } : null;
+  };
+  const alpha = c => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return c === "transparent" ? 0 : 1; const a = m[1].split(/[ ,\/]+/).filter(Boolean); return a.length > 3 ? Number(a[3]) : 1; };
+  const paintsBox = (el, cs) => {
+    if (["IMG", "CANVAS", "VIDEO", "INPUT", "TEXTAREA", "SELECT", "svg"].includes(el.tagName)) return true;
+    if (alpha(cs.backgroundColor) > 0 || (cs.backgroundImage && cs.backgroundImage !== "none")) return true;
+    return ["Top", "Right", "Bottom", "Left"].some(s => px(cs["border" + s + "Width"]) > 0 && !["none", "hidden"].includes(cs["border" + s + "Style"]) && alpha(cs["border" + s + "Color"]) > 0);
+  };
+  const tagOf = el => el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : "");
+  const texts = [], painters = [];
+  for (const el of [root, ...root.querySelectorAll("*")]) {
+    if (SKIP.has(el.tagName.toUpperCase()) || !shown(el)) continue;
+    if (el.tagName !== "svg" && el.closest("svg")) continue;
+    const cs = getComputedStyle(el);
+    if (paintsBox(el, cs)) {
+      const r = el.getBoundingClientRect();
+      const c = r.width > 0 && r.height > 0 ? clip(r, el.parentElement) : null;
+      if (c) painters.push({ el, rect: c, kind: "box" });
+    }
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.nodeValue.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const text = n.nodeValue.replace(/\s+/g, " ").trim();
+      for (const r of range.getClientRects()) {
+        if (r.width <= 0 || r.height <= 0) continue;
+        const c = clip(r, el);
+        if (!c) continue;
+        texts.push({ el, rect: c, text });
+        painters.push({ el, rect: c, kind: "text", text });
+      }
+    }
+  }
+  const exempted = (t, p) => exempt.some(x => {
+    if (x.layer) { const layer = p.el.closest(x.layer); return !!layer && !layer.contains(t.el); }
+    return !!p.el.closest(x.cover) && (!x.text || !!t.el.closest(x.text));
+  });
+  const fixedBar = el => { for (let p = el; p && p !== document.documentElement; p = p.parentElement) { const pos = getComputedStyle(p).position; if (pos === "fixed" || pos === "sticky") return true; } return false; };
+  const out = [], seen = new Set();
+  for (const t of texts) {
+    for (const p of painters) {
+      if (p.el === t.el || p.el.contains(t.el) || t.el.contains(p.el)) continue;
+      const ox = Math.min(t.rect.right, p.rect.right) - Math.max(t.rect.left, p.rect.left);
+      const oy = Math.min(t.rect.bottom, p.rect.bottom) - Math.max(t.rect.top, p.rect.top);
+      if (ox <= 2 || oy <= 2) continue;
+      // a sticky or fixed bar drawn over content scrolled beneath it is what such a bar is for
+      if (fixedBar(p.el) && !fixedBar(t.el)) continue;
+      if (exempted(t, p)) continue;
+      const cover = tagOf(p.el);
+      const key = t.text + "|" + cover;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ text: t.text.slice(0, 40), why: `covered by ${p.kind === "text" ? "the text \"" + p.text.slice(0, 30) + "\" of " : ""}${cover} (${Math.round(ox)}px across, ${Math.round(oy)}px down)`, tag: tagOf(t.el) });
+    }
+  }
+  return { hits: out, checked: texts.length };
+}
+
 const found = [];
 // Measurement only: shut every screen layer so the next screen opens on a clean page.
 async function closeAll(page) {
@@ -197,6 +298,9 @@ async function scan(page, screen, rootSel) {
   // CAS-2260: and nothing visible may be drawn outside the screen
   const off = await page.evaluate(([f, sel]) => new Function("return " + f)()(sel), [scanOffscreen.toString(), rootSel]);
   for (const h of off.hits) found.push(`${screen}: "${h.text}" - ${h.why} [${h.tag}]`);
+  // CAS-2274: and no line of text may be covered by another element that paints something
+  const cov = await page.evaluate(([f, sel, ex]) => new Function("return " + f)()(sel, ex), [scanCovered.toString(), rootSel, COVER_EXEMPT]);
+  for (const h of cov.hits) found.push(`${screen}: "${h.text}" - ${h.why} [${h.tag}]`);
   return hits;
 }
 
@@ -240,6 +344,33 @@ test("CAS-2237: no fixed label or placeholder is cut off at 390px on any main sc
   await scan(page, "Watch listing (closed cards)", "#groups");
   await page.evaluate(() => { const c = document.querySelector("#groups .card[data-id], #groups .card"); const id = c && (c.dataset.id || c.dataset.cid); if (id) toggleExpand(Number(id)); });
   await scan(page, "Watch listing (open card)", "#groups");
+
+  // ---- CAS-2274: an open film card whose score the member's taste has moved up, and one moved down -------------
+  for (const [name, adj] of [["score moved up", 6], ["score moved down", -6]]) {
+    const shown = await page.evaluate(adj => {
+      window.CascadePersistence = Object.assign(window.CascadePersistence || {}, { accountActive: () => true });
+      oneAgentCriteria = () => ({ styles: {} });
+      window.oneScoreParts = m => {
+        const pub = Math.max(1, Math.min(93, Math.round(cascadeScore(m))));
+        return { value: pub + adj, public: pub, adj, parts: [] };
+      };
+      oamFilmHandTouched = () => false;
+      oamMoodsForFilm = () => [];
+      // twelve films with a synopsis and a score box, titles of every length, so the line beside the box is measured
+      const probe = document.createElement("div");
+      const films = MOVIES.filter(m => cascadeScore(m) >= 1).slice(0, 120).filter(m => { probe.innerHTML = cardHTML(m); return !!probe.querySelector(".qone .qpub") && !!probe.querySelector(".synopsis"); }).slice(0, 12);
+      if (!films.length) return false;
+      document.getElementById("groups")?.remove();
+      const host = document.createElement("div");
+      host.id = "groups";
+      host.innerHTML = films.map(cardHTML).join("");
+      document.body.prepend(host);
+      host.querySelectorAll(".card").forEach(c => c.classList.add("expanded"));
+      return true;
+    }, adj);
+    if (!shown) found.push(`Watch open card (${name}): "card" - no film with a synopsis and a score box to open [-]`);
+    else await scan(page, `Watch open card (${name})`, "#groups");
+  }
 
   // ---- CAS-2260: film card menus (Alert, Add to list, Rate) and the services menu, Upcoming + Streaming film ----
   for (const kind of ["Upcoming", "Streaming"]) {
@@ -399,4 +530,36 @@ test("CAS-2237: no fixed label or placeholder is cut off at 390px on any main sc
   const gone = KNOWN_FAULTS.filter(k => !known.has(k)).map(k => `${k.bug}: "${k.text}" on ${k.screen} no longer reproduces - delete it from KNOWN_FAULTS`);
   expect(fresh, `cut-off or off-screen:\n${fresh.join("\n")}`).toEqual([]);
   expect(gone).toEqual([]);
+});
+
+// CAS-2274 AC2: the check itself. Text under a bordered box fails; text cut with an ellipsis beside one passes.
+test("CAS-2274: the covered-text check fails on text under a bordered box and passes on ellipsis text beside one", async ({ page }) => {
+  await page.setContent(`<style>
+    body{margin:0;font:16px/20px sans-serif}
+    #under{position:relative;width:300px;height:60px}
+    #under p{margin:0;position:absolute;left:0;top:0}
+    #under .box{position:absolute;left:0;top:0;width:60px;height:40px;border:2px solid #f00}
+    #beside{position:relative;width:200px;height:40px}
+    #beside .cut{position:absolute;left:0;top:0;width:100px;padding-right:50px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    #beside .box{position:absolute;left:100px;top:0;width:50px;height:40px;border:2px solid #f00;box-sizing:border-box}
+    #sticky{position:relative;width:300px;height:40px}
+    #sticky p{margin:0}
+    #sticky .bar{position:sticky;top:0;height:20px;margin-top:-20px;background:#eee}
+  </style>
+  <div id="under"><p>Covered words here</p><div class="box"></div></div>
+  <div id="beside"><div class="cut">A long title that is cut off with an ellipsis</div><div class="box"></div></div>
+  <div id="sticky"><p>Under the bar</p><div class="bar">Bar</div></div>`);
+  const run = (sel, ex) => page.evaluate(([f, sel, ex]) => new Function("return " + f)()(sel, ex), [scanCovered.toString(), sel, ex]);
+  const under = await run("#under", []);
+  expect(under.checked).toBeGreaterThan(0);
+  expect(under.hits.map(h => h.text), "text under a bordered box").toEqual(["Covered words here"]);
+  expect(under.hits[0].why).toContain("div.box");
+  const beside = await run("#beside", []);
+  expect(beside.checked).toBeGreaterThan(0);
+  expect(beside.hits, "ellipsis text beside a bordered box").toEqual([]);
+  // an exemption is named and narrow: it frees only the cover it names
+  const freed = await run("#under", [{ cover: ".box", text: "p", reason: "test" }]);
+  expect(freed.hits).toEqual([]);
+  const notFreed = await run("#under", [{ cover: ".other", reason: "test" }]);
+  expect(notFreed.hits.length).toBe(1);
 });
