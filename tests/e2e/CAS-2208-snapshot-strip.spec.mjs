@@ -62,7 +62,17 @@ async function settle(page, snapshot, state, cascadesJson) {
     const t = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : null; };
     return { stage: t("#watchTop .stgroups"), card: t("#groups .card") };
   });
-  const before = await tops();
+  // CAS-2276: record 'before' only once the page's fonts have loaded and two readings in a row agree, so a late font swap
+  // is not counted as a hand-over jump. The 1px limit below is unchanged.
+  await page.evaluate(() => document.fonts.ready);
+  let before = await tops();
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(100);
+    const next = await tops();
+    const same = next.stage === before.stage && next.card === before.card;
+    before = next;
+    if (same) break;
+  }
   release();
   await page.waitForFunction(() => typeof MOVIES !== "undefined" && Array.isArray(MOVIES) && MOVIES.length > 0, null, { timeout: 60_000 });
   await page.evaluate(([state, stub, cj]) => {
