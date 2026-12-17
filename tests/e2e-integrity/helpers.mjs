@@ -161,7 +161,10 @@ export function recordRestRequests(page){
     const url = req.url();
     if(!url.startsWith(prefix)) return;
     const table = url.slice(prefix.length).split("?")[0];
-    const entry = { method: req.method(), table, startedAt: Date.now(), finishedAt: null };
+    // CAS-2285: keep each write's body so a test can say what a request carried, not only which table it hit.
+    let body = null;
+    if(req.method() !== "GET"){ try{ body = req.postData(); }catch(e){ body = null; } }
+    const entry = { method: req.method(), table, startedAt: Date.now(), finishedAt: null, body };
     requests.push(entry);
     req.response().then(() => { entry.finishedAt = Date.now(); }).catch(() => {});
   });
@@ -180,6 +183,23 @@ export function restWrites(requests, table){
   return requests.filter(r => r.method !== "GET" && (
     table === undefined ? !DEVICE_TELEMETRY_TABLES.includes(r.table) : r.table === table
   ));
+}
+
+/** CAS-2285: the keys of a merge_user_prefs_view request's patch (null if the request is not that rpc, or its body
+ * cannot be read as {p_patch:{...}}). */
+export function viewPatchKeys(r){
+  if(!r || r.table !== "rpc/merge_user_prefs_view" || typeof r.body !== "string") return null;
+  try{
+    const p = JSON.parse(r.body).p_patch;
+    return p && typeof p === "object" && !Array.isArray(p) ? Object.keys(p) : null;
+  }catch(e){ return null; }
+}
+
+/** CAS-2285: CAS-2020's landing snapshot is the one legitimate write after a load settles: a
+ * merge_user_prefs_view request whose patch has landing_snapshot as its ONLY key. Allowed by body, never by name. */
+export function isLandingSnapshotWrite(r){
+  const keys = viewPatchKeys(r);
+  return !!keys && keys.length === 1 && keys[0] === "landing_snapshot";
 }
 
 /** The one-time code a real sign-in would have emailed — fetched via the admin API instead of standing up

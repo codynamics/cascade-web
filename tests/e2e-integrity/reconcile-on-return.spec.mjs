@@ -7,7 +7,7 @@
 import { test, expect } from "@playwright/test";
 import {
   admin, createTestUser, seedCascades, seedUserPrefs, seedNotifyPrefs, testEmail, testRefCode,
-  recordRestRequests, restWrites, gotoIntegrityFresh, signInFromSplash,
+  recordRestRequests, restWrites, gotoIntegrityFresh, signInFromSplash, isLandingSnapshotWrite, viewPatchKeys,
 } from "./helpers.mjs";
 import { settleListing } from "../e2e/helpers.mjs";
 
@@ -104,7 +104,13 @@ test("AC1: a verdict, Watch On, a pin, the email switch, a moving_seen change an
     // B, already open and idle, reconciles once — every change above must arrive, and B must send
     // nothing but GETs to do it.
     const requestsB = recordRestRequests(pageB);
-    await pageB.evaluate(() => window.CascadePersistence.reconcileOnReturn());
+    // CAS-2285: force B's landing snapshot save (CAS-2020, 500 ms debounce) to land while B reconciles, so every run
+    // meets the slow-runner case instead of only some. Forgetting what was last sent makes the next save go out.
+    await pageB.evaluate(() => {
+      landingSnapSent = null; landingSnapAt = 0;
+      landingSnapshotSave([true]);
+      return window.CascadePersistence.reconcileOnReturn();
+    });
 
     await expect.poll(() => pageB.evaluate((id) => opinionOf(id), filmId), { timeout: 15_000 }).toBe("liked");
     await expect.poll(() => pageB.evaluate((id) => {
@@ -119,7 +125,11 @@ test("AC1: a verdict, Watch On, a pin, the email switch, a moving_seen change an
     await expect.poll(() => pageB.evaluate(() => friends.some(f => f.name === "New Friend")),
       { timeout: 15_000 }).toBe(true);
 
-    expect(restWrites(requestsB), `B's own reconcile must send zero non-GET requests: ${JSON.stringify(restWrites(requestsB))}`)
+    // CAS-2285: the only write allowed is CAS-2020's landing snapshot - a merge_user_prefs_view request whose patch
+    // holds landing_snapshot and nothing else. The bodies are printed so a failure shows what B really sent.
+    const writesB = restWrites(requestsB);
+    expect(writesB.filter(r => !isLandingSnapshotWrite(r)),
+      `B's own reconcile must send zero non-GET requests (bar a landing_snapshot-only patch); sent: ${JSON.stringify(writesB.map(r => ({ table: r.table, keys: viewPatchKeys(r), body: r.body && r.body.slice(0, 300) })))}`)
       .toEqual([]);
   } finally {
     await ctxA.close();
@@ -276,6 +286,7 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
   // landing list saves {list, stage counts, top 5 cards} to view.landing_snapshot through merge_user_prefs_view
   // (debounced, so it lands inside this window only sometimes: Nightly QA saw it as a flaky POST). Allow exactly that
   // one rpc here; any other write, and every write before the fan-out settled (asserted above), still fails.
-  expect(restWrites(requests).filter(r => r.table !== "rpc/merge_user_prefs_view"),
+  // CAS-2285: "exactly that" is now judged by the body, not the name: the patch must hold landing_snapshot only.
+  expect(restWrites(requests).filter(r => !isLandingSnapshotWrite(r)),
     "still nothing non-GET once the fan-out has fully settled (bar the CAS-2020 landing snapshot)").toEqual([]);
 });
