@@ -29471,7 +29471,14 @@ function landingSnapshotCapture(){
     if(!n.classList.contains("cline")){ n.remove(); return; }
     const ph=document.createElement("div");
     ph.className="cline clph"; ph.setAttribute("aria-hidden","true");
-    ph.innerHTML='<span class="clt">&nbsp;</span><button type="button" class="cla" tabindex="-1">&nbsp;</button><button type="button" class="clx" tabindex="-1">✕</button>';
+    if(n.classList.contains("cnews")){
+      // CAS-2255: the learned card wraps its text, so reserve the height it really had at save time
+      ph.classList.add("cnews"); ph.style.height=Math.round(n.getBoundingClientRect().height)+"px";
+    } else {
+      // CAS-2255: the line's level bar sits on its own row (CAS-2248), so the placeholder carries the (text-free) bar too
+      const bar=n.querySelector(".kylvbar");
+      ph.innerHTML='<span class="clt">&nbsp;</span>'+(bar?bar.outerHTML:"")+'<button type="button" class="cla" tabindex="-1">&nbsp;</button><button type="button" class="clx" tabindex="-1">✕</button>';
+    }
     n.replaceWith(ph);
   });
   const listFn=n=>{
