@@ -16,11 +16,22 @@ const OBSERVATION_KEYS = ["cascade_cascades", "cascade_watched", "cascade_dislik
   "cascade_notifyprefs", "cascade_prefs", "cascade_ux", "cascade_taste_base", "cascade_watch_prefs",
   "cascade_moving_seen", "cascade_" + "occ" + "asions", "cascade_onb_answers"];
 
+// CAS-2286: when this times out the error names which of the four loads was not ready (a bare
+// waitForFunction timeout only says "Timeout 30000ms exceeded").
+const ACCOUNT_LOAD_FLAGS = ["userPrefsReady", "notifyPrefsReady", "filmWatchReady", "agentFilmsReady"];
 async function waitForAccountLoads(page){
-  await page.waitForFunction(() => {
-    const cp = window.CascadePersistence;
-    return cp && cp.userPrefsReady && cp.notifyPrefsReady && cp.filmWatchReady && cp.agentFilmsReady;
-  }, { timeout: 30_000 });
+  try{
+    await page.waitForFunction((flags) => {
+      const cp = window.CascadePersistence;
+      return !!cp && flags.every(f => cp[f]);
+    }, ACCOUNT_LOAD_FLAGS, { timeout: 30_000 });
+  }catch(err){
+    const notReady = await page.evaluate((flags) => {
+      const cp = window.CascadePersistence;
+      return cp ? flags.filter(f => !cp[f]) : ["CascadePersistence (not defined)"];
+    }, ACCOUNT_LOAD_FLAGS).catch(() => ["(page unreachable)"]);
+    throw new Error(`account loads not ready after 30s: ${notReady.join(", ")}; ${String(err && err.message || err).split("\n")[0]}`);
+  }
 }
 
 /** Every localStorage/sessionStorage key on the page right now, and which of them DEVICE_KEY_ALLOWLIST
