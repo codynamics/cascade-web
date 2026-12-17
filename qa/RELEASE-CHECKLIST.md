@@ -453,6 +453,7 @@
   - with 10 skewed ratings Watch shows no learned-something card; the Cascade line says '‹ Review in Taste' (CAS-2196)
   - tapping Review in Taste opens the Taste screen (alerts and learning only, CAS-1594) and records cascade_line_open
   - with 10 ratings and no 5-point adjustment no card shows
+  - the 5-point adjustment is the strongest learned one (Cascade applies adjustments automatically, CAS-2243); it feeds the one-time alert-email line (FIRSTDAYS-013), not a card on Watch (CAS-2247)
 - [ ] **FIRSTDAYS-008** Day +7 first-week recap email "Your first week with <agent>" _(unit, auto)_
   - merged into the 17:00 email with no push
   - lists films alerted and up to 5 still to decide (newest first, with the Watch On / Watched buttons), rating count as one text line
@@ -473,7 +474,7 @@
   - Watched: Wow!, Watch Again, Enjoyed, So-so, Disliked
   - an email button is a signed one-tap link to alert-answer that records the answer, shows a confirmation page with "Open in Cascade", and records the answer in the app
 - [ ] **FIRSTDAYS-013** Taste line in an alert email (CAS-1592): once, with See Taste, never an extra email or push _(unit, auto)_
-  - with 10 or more Watched ratings AND a strongest genre-pair adjustment of 5 points or more, the next alert email already going out (recap included) carries once "<agent> has learned something", the app's own line (for example "Sci-fi with Thriller is up 6 from your ratings") and a "See Taste" link (cmp=taste_line)
+  - with 10 or more Watched ratings AND a strongest learned genre-pair adjustment of 5 points or more (not one the member set themselves), the next alert email already going out (recap included) carries once "<agent> has learned something", the app's own line (for example "Sci-fi with Thriller is up 6 from your ratings") and a "See Taste" link (cmp=taste_line)
   - it never causes an extra email or a push, and the following day's email does not repeat it
   - no rating prompts
 - [ ] **FIRSTDAYS-014** Negative: with 9 ratings, or a best adjustment of 4, no taste line appears _(unit, auto)_

@@ -27851,15 +27851,27 @@ function rnudgeDecide(o){
 function rnudgeRatingsCount(){
   let n=0; watched.forEach(id=>{ if(WATCH_STEPS.some(s=>s.key===opinionOf(id))) n++; }); return n;
 }
-// The adjustment the Taste card reports: the first recommendation tasteRecs() lists (already sorted by
-// magnitude) and its largest key. Null when Taste has no recommendation.
+// The adjustment the learned-something line reports (CAS-2247): the strongest learned adjustment (oneComboAdj) among
+// combinations the member has not set themselves. Rules kept from the old suggestion list: at least
+// TASTE_REC_MIN_VERDICTS ratings in the pair, the genre is used in one of the member's own lists, genre not Never.
+// Null when nothing qualifies.
 function rnudgeBestAdjustment(){
-  const rec=tasteRecs()[0]; if(!rec || !rec.keys.length) return null;
-  const k=rec.keys.reduce((a,b)=>Math.abs(b.to-b.from)>Math.abs(a.to-a.from)?b:a);
-  const pts=Math.round(k.to-k.from); if(!pts) return null;
+  const c=oneAgentCriteria(); if(!c) return null;
+  const P=oneAgentProfile(), combo=c.combo||{}, used=oaUsedGenres();
+  let best=null;
+  Object.keys(P.pairs).forEach(key=>{
+    const pr=P.pairs[key], ov=combo[key];
+    if(typeof ov==="number" || ov==="never") return;
+    if(pr.n<TASTE_REC_MIN_VERDICTS) return;
+    if(!used.has(pr.primary) || genreIsNever(pr.primary)) return;
+    const to=oneComboAdj(key); if(!to) return;
+    if(!best || Math.abs(to)>Math.abs(best.to)) best={key, to, style:pr.primary, other:pr.other};
+  });
+  if(!best) return null;
+  const pts=best.to;
   const nm=g=>(typeof tasteShortName==="function" ? tasteShortName(g) : g);
-  return {pts, style:rec.style, sig:`${k.key}:${k.to}`,
-    text:`${nm(rec.style)} with ${nm(k.other)} is ${pts>0?"up":"down"} ${Math.abs(pts)} from your ratings`};
+  return {pts, style:best.style, sig:`${best.key}:${best.to}`,
+    text:`${nm(best.style)} with ${nm(best.other)} is ${pts>0?"up":"down"} ${Math.abs(pts)} from your ratings`};
 }
 function rnudgeCardHTML(kind, adjText, knowsPct){
   const rem=kind==="reminder";

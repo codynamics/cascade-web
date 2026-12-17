@@ -58,9 +58,31 @@ test("CAS-2085 AC1: a pair whose applied value equals the learned value gives no
     withAgent(c, () => {
       E.tasteSeedApplied(c);
       assert.equal(E.tasteRecs().length, 0);
-      assert.equal(E.rnudgeBestAdjustment(), null);
-      assert.notEqual(decide(E.rnudgeBestAdjustment()), "taste");
+      assert.notEqual(decide(E.rnudgeBestAdjustment()), "taste");   // CAS-2247: a small learned value is reported but is under RNUDGE_MIN_PTS
     });
   });
 });
 
+
+test("CAS-2085 AC2 (CAS-2247): the learned adjustment gives the card; text names the pair, N = |learned|, signature = key:learned", () => {
+  withVerdicts(dislikes(12), () => {
+    const c = agent();
+    withAgent(c, () => {
+      assert.equal(E.tasteRecs().length, 0, "tasteRecs stays empty");
+      const adj = E.rnudgeBestAdjustment();
+      assert.ok(adj, "a learned adjustment is reported");
+      const key = adj.sig.slice(0, adj.sig.lastIndexOf(":"));
+      assert.equal(E.oneComboAdj(key), adj.pts, "the points are the learned value for the signature's key");
+      const n = Math.abs(adj.pts);
+      assert.equal(adj.sig, `${key}:${adj.pts}`);
+      assert.match(adj.text, new RegExp(`${n} from your ratings`));
+      assert.match(adj.text, /^Sci-Fi|^Science Fiction|^Sci/);
+      assert.equal(decide(adj), n >= E.RNUDGE_MIN_PTS ? "taste" : null);
+      assert.equal(decide(adj, { rem: 0, taste: adj.sig }), null);
+      if(n >= E.RNUDGE_MIN_PTS){
+        assert.equal(decide(adj, { rem: 0, taste: true }), "taste");
+        assert.equal(decide(adj, { rem: 0, taste: "Other|Pair:3" }), "taste");
+      }
+    });
+  });
+});
