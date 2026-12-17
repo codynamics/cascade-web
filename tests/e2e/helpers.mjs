@@ -60,6 +60,9 @@ export const NETWORK_NOISE = [
   // blocks the host (config.js 404, TMDB/YouTube images) as an unhandled "Fetch API cannot load ... access
   // control checks" rejection. Network noise, not a throw from app code (CAS-885, CAS-2054).
   { match: /Fetch API cannot load/, reason: "fetch aborted by a navigation or blocked on purpose by the test" },
+  // CAS-2275: the same WebKit rejection arrives without the "Fetch API cannot load" prefix when a request to the
+  // local Supabase (e.g. the agent_films upsert) is still in flight as the test reloads the page.
+  { match: /^\S+ due to access control checks\.?$/, reason: "in-flight request cut off by a reload (WebKit message, no prefix)" },
 ];
 export const KNOWN_APP_ERRORS = [
   // { spec: "CAS-NNNN.spec.mjs", test: "part of the test title", match: /message/, bug: "CAS-NNNN", reason: "..." }
