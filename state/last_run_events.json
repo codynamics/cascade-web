@@ -1,41 +1,28 @@
 [
   {
-    "tmdb_id": 1003596,
-    "title": "Avengers: Doomsday",
+    "tmdb_id": 1765072,
+    "title": "You Can See Everything",
     "kind": "arrived",
-    "new_window": "in_cinema",
-    "label": "In Cinema",
-    "services": [],
-    "detected": "2026-12-16"
+    "new_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "services": [
+      "Apple TV Store",
+      "Amazon Video",
+      "Fetch TV"
+    ],
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 1003596,
-    "title": "Avengers: Doomsday",
+    "tmdb_id": 1765072,
+    "title": "You Can See Everything",
     "kind": "left",
-    "lost_window": "upcoming",
-    "label": "Upcoming",
-    "detected": "2026-12-16"
-  },
-  {
-    "tmdb_id": 1170608,
-    "title": "Dune: Part Three",
-    "kind": "arrived",
-    "new_window": "in_cinema",
+    "lost_window": "in_cinema",
     "label": "In Cinema",
-    "services": [],
-    "detected": "2026-12-16"
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 1170608,
-    "title": "Dune: Part Three",
-    "kind": "left",
-    "lost_window": "upcoming",
-    "label": "Upcoming",
-    "detected": "2026-12-16"
-  },
-  {
-    "tmdb_id": 1477104,
-    "title": "Shaun the Sheep: The Beast of Mossy Bottom",
+    "tmdb_id": 1375646,
+    "title": "Colony",
     "kind": "arrived",
     "new_window": "rental",
     "label": "Standard Rental (~$7)",
@@ -44,89 +31,211 @@
       "Apple TV Store",
       "Amazon Video"
     ],
-    "detected": "2026-12-16"
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 1477104,
-    "title": "Shaun the Sheep: The Beast of Mossy Bottom",
+    "tmdb_id": 1375646,
+    "title": "Colony",
     "kind": "left",
-    "lost_window": "pvod",
-    "label": "Premium Buy/Rent (~$30)",
-    "detected": "2026-12-16"
+    "lost_window": "released",
+    "label": "Released (no AU offer)",
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 972533,
-    "title": "Last Breath",
-    "kind": "left",
-    "lost_window": "included_streaming",
-    "label": "Included Streaming",
-    "detected": "2026-12-16"
-  },
-  {
-    "tmdb_id": 316152,
-    "title": "Free State of Jones",
-    "kind": "left",
-    "lost_window": "included_streaming",
-    "label": "Included Streaming",
-    "detected": "2026-12-16"
-  },
-  {
-    "tmdb_id": 1760638,
-    "title": "You Can't Leave",
+    "tmdb_id": 1697911,
+    "title": "Drummer Boy",
     "kind": "arrived",
     "new_window": "rental",
     "label": "Standard Rental (~$7)",
     "services": [
+      "Apple TV Store",
       "Amazon Video"
     ],
-    "detected": "2026-12-16"
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 1760638,
-    "title": "You Can't Leave",
+    "tmdb_id": 1697911,
+    "title": "Drummer Boy",
     "kind": "left",
     "lost_window": "in_cinema",
     "label": "In Cinema",
-    "detected": "2026-12-16"
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 552269,
-    "title": "Joe Bell",
+    "tmdb_id": 270303,
+    "title": "It Follows",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Amazon Prime Video",
+      "Amazon Prime Video with Ads"
+    ],
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 270303,
+    "title": "It Follows",
+    "kind": "left",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 369972,
+    "title": "First Man",
     "kind": "left",
     "lost_window": "included_streaming",
     "label": "Included Streaming",
-    "detected": "2026-12-16"
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 476275,
-    "title": "Ferrari: Race to Immortality",
+    "tmdb_id": 1096831,
+    "title": "Maserati: The Brothers",
     "kind": "left",
-    "lost_window": "included_streaming",
-    "label": "Included Streaming",
-    "detected": "2026-12-16"
+    "lost_window": "in_cinema",
+    "label": "In Cinema",
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 776526,
-    "title": "Rita Moreno: Just a Girl Who Decided to Go for It",
-    "kind": "left",
-    "lost_window": "included_streaming",
+    "tmdb_id": 511424,
+    "title": "My Sailor, My Love",
+    "kind": "arrived",
+    "new_window": "included_streaming",
     "label": "Included Streaming",
-    "detected": "2026-12-16"
+    "services": [
+      "SBS On Demand"
+    ],
+    "detected": "2026-12-17"
   },
   {
-    "tmdb_id": 599950,
-    "title": "Sid & Judy",
+    "tmdb_id": 511424,
+    "title": "My Sailor, My Love",
     "kind": "left",
-    "lost_window": "included_streaming",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1316416,
+    "title": "Siko Siko",
+    "kind": "arrived",
+    "new_window": "included_streaming",
     "label": "Included Streaming",
-    "detected": "2026-12-16"
+    "services": [
+      "Shahid VIP"
+    ],
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1316416,
+    "title": "Siko Siko",
+    "kind": "left",
+    "lost_window": "released",
+    "label": "Released (no AU offer)",
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1057888,
+    "title": "Dry Leaf",
+    "kind": "left",
+    "lost_window": "in_cinema",
+    "label": "In Cinema",
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1170841,
+    "title": "Seeking Haven for Mr. Rambo",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Shahid VIP"
+    ],
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1170841,
+    "title": "Seeking Haven for Mr. Rambo",
+    "kind": "left",
+    "lost_window": "released",
+    "label": "Released (no AU offer)",
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1173720,
+    "title": "Hobal",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Shahid VIP"
+    ],
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1173720,
+    "title": "Hobal",
+    "kind": "left",
+    "lost_window": "released",
+    "label": "Released (no AU offer)",
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1654730,
+    "title": "Qashmou",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Shahid VIP"
+    ],
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1654730,
+    "title": "Qashmou",
+    "kind": "left",
+    "lost_window": "released",
+    "label": "Released (no AU offer)",
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 589346,
+    "title": "Zero Distance",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Shahid VIP"
+    ],
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 589346,
+    "title": "Zero Distance",
+    "kind": "left",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-17"
+  },
+  {
+    "tmdb_id": 1002574,
+    "title": "Lovely Jackson",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Filmzie"
+    ],
+    "detected": "2026-12-17"
   },
   {
     "tmdb_id": 1002574,
     "title": "Lovely Jackson",
     "kind": "left",
-    "lost_window": "included_streaming",
-    "label": "Included Streaming",
-    "detected": "2026-12-16"
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-17"
   }
 ]

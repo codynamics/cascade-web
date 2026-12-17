@@ -1,35 +1,39 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "tmdb": {
-    "calls": 10217,
-    "errors": 0,
+    "calls": 10211,
+    "errors": 1,
     "not_found": 0,
-    "status_counts": {}
+    "status_counts": {
+      "other": 1
+    }
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 280,
-    "remaining_monthly_credits": 2220,
-    "calls": 70,
+    "quota_used": 350,
+    "remaining_monthly_credits": 2150,
+    "calls": 71,
     "errors": 0,
     "mismatch": 0,
     "mismatch_ids": [],
     "quarantined": 34
   },
   "oscarbase": {
-    "calls": 31,
+    "calls": 32,
     "errors": 1
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 11,
-        "matched": 8,
-        "unmatched": 3,
+        "fetched": 16,
+        "matched": 11,
+        "unmatched": 5,
         "unmatched_titles": [
           "Disney's Hexed",
           "Festive Fun with Peppa Cinema Experience",
-          "The Happiest Cell (Vietnamese, Eng Sub)"
+          "Athimanoharam (Malayalam, Eng Sub)",
+          "The Happiest Cell (Vietnamese, Eng Sub)",
+          "Peppa Meets The Baby Cinema Experience"
         ],
         "ignored": false
       },
@@ -44,11 +48,11 @@
           "Spider-Man: (Brand New) Brand New Day",
           "Home Alone",
           "Mayan Chapter 1 - Beyond the Shadows",
-          "Godzilla Minus Zero / Minus Color",
-          "Love Actually",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
-          "The Happiest Cell",
+          "Godzilla Minus Zero / Minus Color",
           "Elf",
+          "Love Actually",
+          "The Happiest Cell",
           "Arthur Christmas",
           "Home Alone 2 - Lost In New York",
           "Mamma Mia",
