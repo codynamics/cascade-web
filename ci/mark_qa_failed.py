@@ -19,21 +19,29 @@ Fails soft per ticket (logs and continues) so one odd ticket can't fail the whol
 non-zero if nothing could be processed at all.
 """
 import os, sys
-from jira_common import api, shipped_keys, skip_done, transition_by_name
+from jira_common import api, shipped_keys, skip_done, status_of, transition_by_name, failing_test_owners
 
 RANGE_FROM = os.environ["RANGE_FROM"]
 RANGE_TO = os.environ.get("RANGE_TO", "HEAD")
 RUN_URL = os.environ["RUN_URL"]
 FAILED_JOBS = os.environ.get("FAILED_JOBS") or "(unknown)"
 FAILURE_DETAIL = os.environ.get("FAILURE_DETAIL") or "(no failure detail captured)"
+BY_JOB = os.environ.get("FAILURE_BY_JOB") or ""  # CAS-2242: "job=>detail@@job=>detail"
 
 
-def report(key):
+def report(key, extra="", owner_test=None):
+    if owner_test:
+        # CAS-2242: this ticket was not in the push, but it owns a failing test
+        intro = ("*QA failed* on staging: a test that belongs to this ticket is failing, in a run "
+                 "triggered by another ticket's push.\n\n"
+                 f"* Failing test: {{{{{owner_test}}}}}\n")
+    else:
+        intro = "*QA failed* on staging for this ticket's push.\n\n"
     body = (
-        "*QA failed* on staging for this ticket's push.\n\n"
+        intro +
         f"* Failed job(s): {FAILED_JOBS}\n"
         "* First failing line: {{" + FAILURE_DETAIL + "}}\n"
-        f"* Run: {RUN_URL}\n\n"
+        f"* Run: {RUN_URL}\n\n" + extra +
         "Requeued to Ready for Dev with needs-cc-web. Per CC_AUTONOMY.md's diagnose-before-retry "
         "step: before touching code, confirm this ticket's own diff actually caused the failure "
         "(and check whether an existing ticket already tracks the real cause) rather than re-pushing blind."
@@ -50,17 +58,65 @@ def report(key):
     return transition_by_name(key, "Ready for Dev")
 
 
+def failed_job_names():
+    """Job names in FAILED_JOBS ("e2e, lint (timed out)"); [] when unknown."""
+    names = [n.replace("(timed out)", "").strip() for n in FAILED_JOBS.split(",")]
+    return [n for n in names if n and not n.startswith("(")]
+
+
+def attribute(pushed):
+    """CAS-2242: (other_owners {key: test line}, explained) from the per-job failure detail.
+
+    other_owners: tickets outside the push that own a failing test. explained: True only when
+    every failed job names at least one ticket and none of those is a pushed ticket."""
+    by_job = failing_test_owners(BY_JOB)
+    other = {}
+    for job, keys in by_job.items():
+        for k in keys:
+            if k not in pushed and k not in other:
+                other[k] = job
+    jobs = failed_job_names()
+    explained = bool(jobs) and all(
+        by_job.get(j) and not any(k in pushed for k in by_job[j]) for j in jobs)
+    return other, explained
+
+
 def main():
-    keys = shipped_keys(RANGE_FROM, RANGE_TO)
-    if not keys:
+    raw = shipped_keys(RANGE_FROM, RANGE_TO)
+    pushed = set(raw)
+    other, explained = attribute(pushed)
+    if not raw and not other:
         print("No CAS-NN keys in the pushed range; nothing to mark failed.")
         return
-    keys = skip_done(keys)
+    keys = skip_done(raw)
+
+    # Tickets outside the push that own a failing test: only a QA Running one is requeued.
+    notes, ok_other, moved = [], 0, 0
+    for k, job in other.items():
+        status = status_of(k)
+        if status == "qa running":
+            moved += 1
+            ok_other += report(k, owner_test=f"{k} test in the {job} job")
+            notes.append(f"* {k} owns the failing test ({job}); it was in QA Running, so it was sent back to Ready for Dev.\n")
+        else:
+            shown = status or "status unreadable"
+            print(f"  {k}: owns a failing test but is {shown}; not moved")
+            notes.append(f"* {k} owns the failing test ({job}); it is {shown}, so it was not moved.\n")
+    extra = ""
+    if notes:
+        extra = "Failing test owner(s):\n" + "".join(notes)
+        if explained:
+            extra += ("Every failing job is explained by other tickets' tests, so this failure is "
+                      "not from this ticket's own diff.\n")
+        extra += "\n"
+
     if not keys:
-        print("Every ticket in the range is already Done; nothing to mark failed.")
+        print("Every ticket in the range is already Done (or none pushed); nothing more to mark failed.")
+        if moved and ok_other == 0:
+            sys.exit(1)
         return
     print(f"Reporting failure + requeuing {len(keys)} ticket(s): {', '.join(keys)}")
-    ok = sum(report(k) for k in keys)
+    ok = sum(report(k, extra) for k in keys)
     print(f"Done: {ok}/{len(keys)} transitioned.")
     if ok == 0:
         sys.exit(1)

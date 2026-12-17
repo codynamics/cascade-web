@@ -55,12 +55,39 @@ def shipped_keys(range_from, range_to="HEAD"):
     return sorted(keys, key=lambda k: int(k.split("-")[1]))
 
 
-def is_done(key):
-    """True if the ticket is already Done (CAS-2236: such tickets are never moved backwards)."""
+def status_of(key):
+    """Lower-cased status name of a ticket, or None if it cannot be read."""
     st, body = api("GET", f"/rest/api/3/issue/{key}?fields=status")
     if st != 200 or not isinstance(body, dict):
-        return False
-    return body["fields"]["status"]["name"].lower() == "done"
+        return None
+    return body["fields"]["status"]["name"].lower()
+
+
+def is_done(key):
+    """True if the ticket is already Done (CAS-2236: such tickets are never moved backwards)."""
+    return status_of(key) == "done"
+
+
+def failing_test_owners(by_job):
+    """CAS-2242: which ticket owns each failing test.
+
+    by_job is qa.yml's FAILURE_BY_JOB: "job=>detail@@job=>detail". The CAS key is read from the
+    failing spec's file name or test title in that job's captured detail. Returns
+    {job: [keys in order of appearance]}; a job with no readable key (lint, build-check, a
+    timeout, a log tail) maps to [] and is never attributed to another ticket."""
+    owners = {}
+    for part in (by_job or "").split("@@"):
+        job, sep, detail = part.partition("=>")
+        job = job.strip()
+        if not sep or not job:
+            continue
+        keys = []
+        for k in re.findall(r"CAS-\d+", detail, flags=re.I):
+            k = k.upper()
+            if k not in keys:
+                keys.append(k)
+        owners[job] = keys
+    return owners
 
 
 def skip_done(keys):
