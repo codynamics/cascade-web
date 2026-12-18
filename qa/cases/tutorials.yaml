@@ -125,7 +125,7 @@
   area:
     - tut-database
   expect:
-    - "play the Database tutorial to the Where it lists step: the outlined result carries a Show in Watch or Add it to… button whenever any result does, and the step text only promises a button when a result has one"
+    - "play the Database tutorial to the Where it lists step: the outlined result carries a Show in Watch, Add to a list or Open Languages button whenever any result does, and the step text only promises a button when a result has one"
   refs:
     - tests/e2e/CAS-1744.spec.mjs
 - id: TUT-030

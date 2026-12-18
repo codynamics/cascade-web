@@ -335,7 +335,7 @@
 - [ ] **TUT-028** Watch tutorial rings sit over visible targets and no stale ring remains (CAS-1739) _(browser, auto)_
   - every Watch step, at 390x844 and desktop width: each ring and trail outline is inside the app column over a target that is visible in its scrolling strip, and only the current step's targets and trail are outlined
 - [ ] **TUT-029** Database tutorial step 4 spotlights a Where it lists panel with the button its text names (CAS-1744) _(browser, auto)_
-  - play the Database tutorial to the Where it lists step: the outlined result carries a Show in Watch or Add it to… button whenever any result does, and the step text only promises a button when a result has one
+  - play the Database tutorial to the Where it lists step: the outlined result carries a Show in Watch, Add to a list or Open Languages button whenever any result does, and the step text only promises a button when a result has one
 - [ ] **TUT-030** Database tutorial rings only each step's own targets, never other nav tabs (CAS-1746) _(browser, auto)_
   - play the Database tutorial: step 1 rings only the Database tab (not Taste, Alerts or Watch), and at every step no other nav tab carries a ring
 - [ ] **TUT-031** Tutorials rows show Started / ✓ Watched from the tour's own progress _(browser, auto)_

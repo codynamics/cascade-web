@@ -23819,7 +23819,7 @@ function oamWilCase(m, c){
   const {main, keys} = mainOtherCombos(m);
   if(main===undefined){
     return {sentence:notListed("It has no score yet."),
-      buttons:[{label:"Add to a list by hand", action:`oamWilAddToMood(${id})`}]};
+      buttons:[{label:"Add to a list", action:`oamWilAddToMood(${id})`}]};
   }
   const name=oneAgentShortName(main);
   const style=(c.styles||{})[main];
@@ -23836,14 +23836,14 @@ function oamWilCase(m, c){
   const score=oneScoreFor(m,c);
   if(score===-1){
     return {sentence:notListed("It has no score yet."),
-      buttons:[{label:"Add to a list by hand", action:`oamWilAddToMood(${id})`}]};
+      buttons:[{label:"Add to a list", action:`oamWilAddToMood(${id})`}]};
   }
   if(score<style.bar){
     const x=oneTopPct(main, style.bar), y=oneTopPct(main, score);
     return {sentence:notListed(`${esc(name)} lists Top ${x}% (score ${style.bar}+). This scores ${score}.`),
       buttons:[
         {label:`Widen ${esc(name)} to Top ${y}%`, primary:true, action:`oamWilWidenGenre(${id},'${escA(main)}',${score})`},
-        {label:"Add to a list by hand", action:`oamWilAddToMood(${id})`}
+        {label:"Add to a list", action:`oamWilAddToMood(${id})`}
       ]};
   }
   if(watched.has(id)){
@@ -23861,7 +23861,7 @@ function oamWilCase(m, c){
   // CAS-1370: before blaming the genre, check whether some mood actually has it ticked and is excluding
   // the film on ages/awards/years alone — that is the true reason, not "none of your moods include".
   const gate=oamWilMoodGateReason(m, c, main);
-  if(gate) return {sentence:gate, buttons:[{label:"Add to a list by hand", action:`oamWilAddToMood(${id})`}]};
+  if(gate) return {sentence:gate, buttons:[{label:"Add to a list", action:`oamWilAddToMood(${id})`}]};
   return {sentence:`Not in a list. Cascade scores it, but none of your lists include ${esc(name)}.`,
     buttons:[{label:"Add to a list", action:`oamWilAddToMood(${id})`}]};
 }
@@ -28267,11 +28267,11 @@ const TOURS = {
     // CAS-1744: the panel's buttons depend on the film (a Premium film has none), so the spotlight goes to the
     // first result whose panel carries a button this step names, and the copy says "when a result has a button".
     {html:TUT_P("This shows which of your lists the film is in, or why it isn't. When a result has a button, tap it: <b>Show in Watch</b> jumps to the list.",
-      "If a film isn't in a list you'd expect, its button offers a fix, like <b>Add it to…</b>."),
+      "If a film isn't in a list you'd expect, its button offers a fix, like <b>Add to a list</b> or <b>Open Languages</b>."),
       before(){ tutFindSearch("Nolan"); },
       get sel(){
         const wrap=$("findListWrap"); if(!wrap) return ["#findListWrap .wilpanel"];
-        const pick=[...wrap.querySelectorAll(".wilpanel")].find(p=>[...p.querySelectorAll(".wilbtn")].some(b=>/^(Show in Watch|Add it to)/.test(b.textContent.trim())));
+        const pick=[...wrap.querySelectorAll(".wilpanel")].find(p=>[...p.querySelectorAll(".wilbtn")].some(b=>/^(Show in Watch|Add it to|Add to a list|Open Languages)/.test(b.textContent.trim())));
         if(!pick) return ["#findListWrap .wilpanel"];
         wrap.querySelectorAll("[data-tutwil]").forEach(e=>e.removeAttribute("data-tutwil"));
         pick.setAttribute("data-tutwil","1"); return ["#findListWrap .wilpanel[data-tutwil]"]; },
