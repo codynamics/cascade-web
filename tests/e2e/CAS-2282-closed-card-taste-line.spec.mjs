@@ -20,7 +20,7 @@ async function rowDisplay(page, inner) {
 
 test("CAS-2282: closed card with a taste change and no badge shows the taste line", async ({ page }) => {
   await guestOnboarded(page);
-  expect(await rowDisplay(page, `<div class="mrow r-prov up">▲5 from your taste · public score 92</div>`)).not.toBe("none");
+  expect(await rowDisplay(page, `<div class="mrow r-prov up">▲5 Action · Drama · public score 92</div>`)).not.toBe("none");
 });
 
 test("CAS-2282: closed card with a Gem tag or a Train tag keeps its row", async ({ page }) => {

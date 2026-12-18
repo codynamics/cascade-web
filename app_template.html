@@ -8517,7 +8517,10 @@ function oneProvenanceHTML(m){
   if(value === -1) return teach;
   const adj = value - pub;
   if(!adj) return teach;
-  return `<div class="mrow r-prov ${adj>0?"up":"down"}">${adj>0?"▲":"▼"}${Math.abs(adj)} from your taste · public score ${pub}</div>${teach}`;
+  // CAS-2288: names the film's one sub-genre (first two genres), the same pair Taste shows.
+  const sub = mainOtherCombos(m).keys[0];
+  const subName = sub ? `${esc(oneAgentShortName(mainOtherCombos(m).main))} · ${esc(oneAgentShortName(sub.other))} · ` : "";
+  return `<div class="mrow r-prov ${adj>0?"up":"down"}">${adj>0?"▲":"▼"}${Math.abs(adj)} ${subName}public score ${pub}</div>${teach}`;
 }
 // CAS-1338 §7: the open card's companion to oneScoreBoxHTML — the box itself hides on expand, and this
 // spells the same oneScoreParts(m) out as a sentence listing every style-combination part behind the
@@ -13977,32 +13980,19 @@ function oneScorePartsFor(m, c){
   const {main, keys} = mainOtherCombos(m);
   if(pub < 0) return {value:-1, public:pub, adj:0, parts:[]};
   if(main===undefined || !keys.length) return {value: Math.max(1,Math.min(99,Math.round(pub))), public:pub, adj:0, parts:[]};
+  // CAS-2288: a film's adjustment is its ONE sub-genre's (first two genres) — exactly the number Taste shows
+  // for that row. No blending across pairs (this replaces the CAS-1392 neutral dilution).
   const P = oneAgentProfile();
   const combo = (c && c.combo) || {};
-  const parts = keys.map(({other, key}) => {
-    const pr = P.pairs[key];
-    const n = pr ? pr.n : 0;
-    const ov = combo[key];
-    const overridden = typeof ov === "number";
-    return {other, points: overridden ? ov : oneAppliedPoints(c, key), n, overridden};
-  });
-  const hasOverride = parts.some(p => p.overridden);
-  let value, adj;
-  if(!hasOverride){
-    // CAS-1479: a pair whose applied value matches its learned value reads its real verdict stats (so the
-    // day-one seed moves no score); a pair whose applied value differs is stood in for by a synthetic pair
-    // whose lean, once youScore scales it, gives exactly the applied points.
-    const pairs = keys.map(({key}) => { const pr=P.pairs[key]; return {sum: pr?pr.sum:0, n: pr?pr.n:0}; });
-    const ys = youScore({pub, pairs, b:P.baseline});
-    value = ys.value; adj = ys.adj;
-  } else {
-    let wsum=0, wtot=0;
-    // CAS-1392: an unjudged, non-overridden pair dilutes the override blend the same way youScore()
-    // dilutes the learned path — weight TASTE_K instead of its real n:0.
-    parts.forEach(p => { const w = p.overridden ? Math.max(4,p.n) : (p.n===0 ? TASTE_K : p.n); wsum += p.points*w; wtot += w; });
-    adj = wtot ? wsum/wtot : 0;
-    value = Math.max(1, Math.min(99, Math.round(pub + adj)));
-  }
+  const {other, key} = keys[0];
+  const pr = P.pairs[key];
+  const n = pr ? pr.n : 0;
+  const ov = combo[key];
+  const overridden = typeof ov === "number";
+  const points = overridden ? ov : oneAppliedPoints(c, key);
+  const parts = [{other, points, n, overridden}];
+  const adj = points;
+  const value = Math.max(1, Math.min(99, Math.round(pub + adj)));
   return {value, public:pub, adj, parts};
 }
 function oneScoreFor(m, c){ return oneScorePartsFor(m, c).value; }
@@ -22566,7 +22556,7 @@ function oaStepSign(v){ return v>0 ? "pos" : v<0 ? "neg" : "zero"; }
 function oaComboStepsHTML(style, r){
   const cur = (r.n===0 && !r.overridden && !r.never) ? null : oaComboNearestStep(r);
   const set = r.overridden || r.never;
-  const btn=(val,label)=>`<button type="button" class="oacstep${cur===val?" on "+(val==="never"?"never":oaStepSign(val)):""}${cur===val&&set?" set":""}" data-style="${escA(style)}" data-key="${escA(r.key)}" data-step="${val}" onclick="oaComboStep(this)" aria-pressed="${cur===val}" aria-label="${escA(style)}, ${escA(r.other)}: ${val==="never"?"never list":val>0?"plus "+val:val<0?"minus "+(-val):"no change"}">${label}</button>`;
+  const btn=(val,label)=>`<button type="button" class="oacstep${cur===val?" on "+(val==="never"?"never":oaStepSign(val)):""}${cur===val&&set?" set":""}" data-style="${escA(style)}" data-key="${escA(r.key)}" data-step="${val}" onclick="oaComboStep(this)" aria-pressed="${cur===val}" aria-label="${escA(style)}, ${escA(r.other)}: ${val==="never"?"never list":val>0?"plus "+val:val<0?"minus "+(-val):"no change"}">${cur===val && !set && val!=="never" ? (r.points>0?"+"+r.points:r.points<0?"−"+(-r.points):"0") : label}</button>`;   // CAS-2288: the highlighted step shows the row's exact value
   return `<span class="oacsteps" role="group" aria-label="${escA(style)}, ${escA(r.other)} score adjustment">${btn("never","Never")}${OA_COMBO_STEPS.map(v=>btn(v, v>0?"+"+v:v<0?"−"+(-v):"0")).join("")}</span>`;
 }
 function oaComboValueHTML(r){
@@ -22592,7 +22582,7 @@ function oaComboRowHTML(c, style, r){
   return `<div class="oacrow${rowEmpty?" oacrow-empty":""}" data-key="${escA(r.key)}">
       <div class="oactitle">${esc(oneAgentShortName(style))}, ${esc(oneAgentShortName(r.other))}${leftHTML}</div>${chipHTML}
       <div class="oacline2">
-        <span class="oacright">${oaComboStepsHTML(style, r)}${oaComboValueHTML(r)}</span>
+        <span class="oacright">${oaComboStepsHTML(style, r)}</span>
       </div>
       ${chipsHTML}
     </div>`;

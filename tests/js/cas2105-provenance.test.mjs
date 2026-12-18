@@ -36,14 +36,14 @@ test("CAS-2105 AC1: adjusted up shows green ▲N with the public score", () => {
   withCascades([oneAgent({ combo:{ "Action|Horror": 5 } })], () => {
     const html = E.oneProvenanceHTML(scoredFilm(["Action","Horror"], 70));
     assert.match(html, /r-prov up/);
-    assert.ok(html.includes("▲5 from your taste · public score 70"));
+    assert.ok(html.includes("▲5 Action · Horror · public score 70"));
   });
 });
 test("CAS-2105 AC1: adjusted down shows amber ▼N", () => {
   withCascades([oneAgent({ combo:{ "Action|Horror": -9 } })], () => {
     const html = E.oneProvenanceHTML(scoredFilm(["Action","Horror"], 74));
     assert.match(html, /r-prov down/);
-    assert.ok(html.includes("▼9 from your taste · public score 74"));
+    assert.ok(html.includes("▼9 Action · Horror · public score 74"));
   });
 });
 test("CAS-2105 AC1: no adjustment shows no line", () => {

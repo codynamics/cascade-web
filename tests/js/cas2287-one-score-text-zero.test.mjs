@@ -41,17 +41,18 @@ test("CAS-2287 AC1: every part 0 and score = Public reads the new sentence", () 
 
 test("CAS-2287 AC2: a moving score lists only the parts that move it", () => {
   withCascades([agent({ "Western|Documentary": 0, "Western|Comedy": -6 })], () => {
-    const html = E.oneScoreTextHTML(scoredFilm(["Western","Documentary","Comedy"], 80));
+    // CAS-2288: only the film's one sub-genre (first two genres) counts, so the other pair is never listed.
+    const html = E.oneScoreTextHTML(scoredFilm(["Western","Comedy","Documentary"], 80));
     assert.ok(html.includes("from your ratings on Western + Comedy (−"), html);
     assert.ok(!html.includes("Documentary"), html);
     assert.ok(!html.includes("(+0)"), html);
   });
 });
 
-test("CAS-2287 AC2b: parts that cancel out are still listed", () => {
+test("CAS-2287 AC2b: (CAS-2288) the one sub-genre pair is listed with its value", () => {
   withCascades([agent({ "Western|Documentary": 3, "Western|Comedy": -3 })], () => {
     const html = E.oneScoreTextHTML(scoredFilm(["Western","Documentary","Comedy"], 80));
-    assert.ok(html.includes("Western + Documentary (+3)") && html.includes("Western + Comedy (−3)"), html);
+    assert.ok(html.includes("Western + Documentary (+3)") && !html.includes("Comedy"), html);
   });
 });
 

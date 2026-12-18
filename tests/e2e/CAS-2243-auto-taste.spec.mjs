@@ -43,14 +43,12 @@ test("CAS-2243: no review controls; steps are coloured by sign; value text match
   await expect(body).not.toContainText("Skip");
   const pos = row.locator('.oacrow[data-key="Action|Adventure"]');
   const posStep = pos.locator(".oacstep.on");
-  await expect(posStep).toHaveText("+10");
+  await expect(posStep).toHaveText("+8");   // CAS-2288: the highlighted step shows the exact value
   expect(await posStep.evaluate(el => getComputedStyle(el).borderTopColor)).toBe("rgba(94, 234, 212, 0.55)");
-  expect(await pos.locator(".oacval").evaluate(el => getComputedStyle(el).color)).toBe("rgb(122, 240, 220)");
-  await expect(pos.locator(".oacval")).toHaveText("+8");
+  await expect(pos.locator(".oacval")).toHaveCount(0);
   const neg = row.locator('.oacrow[data-key="Action|Thriller"]');
-  await expect(neg.locator(".oacstep.on")).toHaveText("−5");
+  await expect(neg.locator(".oacstep.on")).toHaveText("−6");
   expect(await neg.locator(".oacstep.on").evaluate(el => getComputedStyle(el).borderTopColor)).toBe("rgba(240, 160, 96, 0.55)");
-  expect(await neg.locator(".oacval").evaluate(el => getComputedStyle(el).color)).toBe("rgb(255, 178, 122)");
   await expect(page.locator(".oacstep.prop")).toHaveCount(0);
 });
 
@@ -65,8 +63,7 @@ test("CAS-2243: setting a step shows Set by you · Auto ↺; the chip hands it b
   expect(await r.locator(".oacstep.on").evaluate(el => getComputedStyle(el).boxShadow)).toContain("255, 255, 255");
   await r.locator(".oasetchip").click();
   await expect(r.locator(".oasetchip")).toHaveCount(0);
-  await expect(r.locator(".oacstep.on")).toHaveText("+10");
-  await expect(r.locator(".oacval")).toHaveText("+8");
+  await expect(r.locator(".oacstep.on")).toHaveText("+8");
   expect(await page.evaluate(() => "Action|Adventure" in oneAgentCriteria().combo)).toBe(false);
 });
 

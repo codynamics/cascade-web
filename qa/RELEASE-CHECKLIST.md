@@ -307,7 +307,7 @@
   - the genre list sits inside the Score adjustments box and stays visible when it is collapsed
   - an opened genre is one panel: header, lists, alerts, divider, then SUB-GENRES with '✦ N to review', Skip and Apply
 - [ ] **TASTE-CAS2243** Taste (CAS-2243): Cascade applies adjustments automatically; coloured steps, Set by you / Auto, weekly activity, nav dot, heart left of the genre _(browser, auto)_
-  - no 'to review', Apply or Skip anywhere on Taste; the selected step is teal for a raise, orange for a lowering and grey at 0, and the value on the right matches
+  - no 'to review', Apply or Skip anywhere on Taste; the selected step is teal for a raise, orange for a lowering and grey at 0, and the highlighted step shows the row's exact value (CAS-2288: no separate value on the right; a film's card line names its first-two-genre pair with that same number)
   - tapping a step shows a 'Set by you · Auto ↺' chip and a white outline on that step; tapping the chip hands the value back to Cascade's
   - the Score adjustments card says '✦ N score adjustments in the last 7 days' (hidden at 0); a genre row adds 'N adjustments this week' (CAS-2264: a count, never plus/minus points; the sentence reads 'Cascade adjusts scores up or down based on what you rate.'; the Watch learned card's bar stays inside the card); the Taste tab shows a small dot with no number until Taste is opened
   - the orange heart sits left of a favourite genre's name, which stays white; the ? helper explains raised, lowered and set by you
