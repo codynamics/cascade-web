@@ -2,11 +2,26 @@
 
     python ci/qa_round.py open --candidate 1.2.0 [--build N --commit X]   closes any open round first
     python ci/qa_round.py close
+    python ci/qa_round.py rollover --tag v1.0.11 --sha 2997995   CAS-2303: after a production promote; closes every open round,
+                                                                 opens exactly one ("after v1.0.11 · staging 2997995"); safe to run twice
 Reads QA_DATABASE_URL. Unlike qa_report this is run by a person, so a missing secret is an error (exit 1).
 """
 import argparse
 import os
 import sys
+
+
+def rollover_candidate(tag, sha):
+    return f"after {tag} \u00b7 staging {sha}"
+
+
+def rollover(cur, tag, sha, build=None, commit=None):
+    """Close every open round and open exactly one new one. Returns (closed ids, new id)."""
+    cur.execute("update qa_rounds set closed_at = now() where closed_at is null returning id")
+    closed = [r[0] for r in cur.fetchall()]
+    cur.execute("insert into qa_rounds (candidate, build, commit, note) values (%s, %s, %s, %s) returning id",
+                (rollover_candidate(tag, sha), build, commit or sha, "opened by promote (CAS-2303)"))
+    return closed, cur.fetchone()[0]
 
 
 def main(argv=None):
@@ -18,6 +33,9 @@ def main(argv=None):
     o.add_argument("--commit")
     o.add_argument("--note")
     sub.add_parser("close")
+    r = sub.add_parser("rollover")
+    r.add_argument("--tag", required=True)
+    r.add_argument("--sha", required=True)
     args = ap.parse_args(argv)
     dsn = os.environ.get("QA_DATABASE_URL", "").strip()
     if not dsn:
@@ -26,6 +44,11 @@ def main(argv=None):
     import psycopg
     with psycopg.connect(dsn, connect_timeout=15) as conn:
         cur = conn.cursor()
+        if args.cmd == "rollover":
+            closed, new_id = rollover(cur, args.tag, args.sha)
+            print(f"qa_round: closed round(s) {closed}, opened round {new_id}")
+            conn.commit()
+            return 0
         cur.execute("update qa_rounds set closed_at = now() where closed_at is null returning id")
         closed = [r[0] for r in cur.fetchall()]
         if closed:

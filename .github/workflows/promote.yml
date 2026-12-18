@@ -139,6 +139,25 @@ jobs:
           RELEASE_VERSION: ${{ steps.ver.outputs.version }}
         run: python ci/close_shipped.py
 
+      # CAS-2303: a production release starts a new QA round. Never fails the promote: main is already
+      # live by now, so a missing secret or an unreachable QA database only logs a warning.
+      - name: Roll the QA round over (close the open round, open one for the next candidate)
+        if: ${{ inputs.rollback_to == '' }}
+        continue-on-error: true
+        env:
+          QA_DATABASE_URL: ${{ secrets.QA_DATABASE_URL }}
+        run: |
+          set -uo pipefail
+          if [ -z "$QA_DATABASE_URL" ]; then
+            echo "::warning::QA_DATABASE_URL is not set - QA round not rolled over"
+            exit 0
+          fi
+          tag=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
+          git fetch origin staging
+          sha=$(git rev-parse --short=7 origin/staging)
+          pip install --quiet "psycopg[binary]"
+          python ci/qa_round.py rollover --tag "${tag:-none}" --sha "$sha"
+
   # CAS-973: email someone the moment this workflow breaks, instead of leaving it to be
   # noticed by whoever next opens the Actions tab.
   alert:
