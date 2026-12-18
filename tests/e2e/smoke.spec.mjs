@@ -782,7 +782,7 @@ test("Watch Cinema tab leads with Upcoming; the Streaming tab does not (CAS-750)
 // chip was set. AC4-6 (the search box widening past tab/window and clearing restoring the prior rows)
 // tested Watch's own search box, which CAS-1247 removed from Watch entirely (Find is where search lives
 // now) — gone with it, per that ticket's own instruction, rather than left pointed at a dead control.
-test("CAS-1180: a watched film shows as a stub when its own chip is on (AC1, AC3)", async ({ page }) => {
+test("CAS-1180: a rated film's visibility in a list follows the list's rated setting (AC1, AC3; CAS-2293)", async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
@@ -791,50 +791,47 @@ test("CAS-1180: a watched film shows as a stub when its own chip is on (AC1, AC3
   await page.locator(".stagestop", { hasText: "Streaming" }).click();
   await disableMineOnlyOnCurrentTab(page);
   await settleListing(page);
-  // A one-agent account's only list, Cinema releases, carries Include watched ON (moodWatchedSel gives it every
-  // verdict key), so a film with a verdict never leaves it — AC1's "no Watched chip on" premise does not hold on
-  // landing. Put the Streaming tab at that premise, the same direct-state idiom the chip-on step below uses.
-  await page.evaluate(() => { watchWatchedSel[watchTab].clear(); render(); });
+  // CAS-2293: "Include films I've watched" is gone; a list holds a rated film only when the film's verdict is in
+  // the list's own `rated` setting, and then shows it as a FULL card (never a stub). Put the list at the
+  // "no verdicts" premise first, driving the same live state the settings sheet writes.
+  const setRated = (keys) => page.evaluate((k) => { oamMutateMood(currentOamMood().id, m => { m.rated = k; }); render(); }, keys);
+  await setRated([]);
   await settleListing(page);
 
   const filmId = await page.evaluate(() => {
     // Picked from the rows the Streaming tab actually shows, not any listed streaming film: the default
     // "Top scores" mood keeps only the best 10 per stage, so a listed film outside that top 10 can never
-    // render, chip or no chip (which is what made this test fail after the 2026-10-16 catalogue refresh).
+    // render (which is what made this test fail after the 2026-10-16 catalogue refresh).
     const film = watchVisibleRows().rows.find(m => primaryStatus(m) === "included_streaming");
     setOpinion(film.tmdb_id, "enjoyed");
-    watchHeldOpen[watchTab].clear();   // AC1: the held-this-visit hold is cleared — not what keeps it visible
+    watchHeldOpen[watchTab].clear();   // the held-this-visit hold is cleared — not what keeps it visible
     render();
     return film.tmdb_id;
   });
 
-  // AC1: no Watched chip on -> not on screen at all. CAS-1229/CAS-1236's decision 3 keeps a person-made
-  // change's card in place, showing its new state, until the next navigation (explicitly replacing this
-  // test's old immediate-removal expectation — see those tickets' "do not re-raise" note) — switch stage
-  // away and back first, the same idiom CAS-1236's own AC4 test (settled-watch-list.spec.mjs) uses to force
-  // the rebuild that actually drops the film.
+  // AC1: verdict not in the list's rated -> not on screen at all, and no stub. CAS-1229/CAS-1236's decision 3
+  // keeps a person-made change's card in place until the next navigation — switch stage away and back first,
+  // the same idiom CAS-1236's own AC4 test (settled-watch-list.spec.mjs) uses to force the rebuild.
   await page.locator(".stagestop", { hasText: "Upcoming" }).click();
   await settleListing(page);
   await page.locator(".stagestop", { hasText: "Streaming" }).click();
   await settleListing(page);
   await expect(page.locator(`#card-${filmId}`)).toHaveCount(0);
+  await expect(page.locator(".stub")).toHaveCount(0);
 
-  // Switch the Enjoyed chip on for this tab — CAS-1247: Watched is now a mood-sheet-draft field, not a
-  // standalone Filters-sheet chip; drive the live state directly, the same idiom this test already uses
-  // for watchGenreOff a few lines below, rather than opening/saving a mood over it.
-  await page.evaluate(() => { watchWatchedSel[watchTab].add("enjoyed"); render(); });
+  // Put Enjoyed in the list's rated setting.
+  await setRated(["enjoyed"]);
   await settleListing(page);
 
-  // AC3: it renders as the existing stub, in the sort's own place.
-  const stub = page.locator(`#card-${filmId}`);
-  await expect(stub).toBeVisible();
-  await expect(stub).toHaveClass(/stub/);
+  // AC3: it renders as a full card (not a stub) with its quiet "You rated it" line, in the sort's own place.
+  const card = page.locator(`#card-${filmId}`);
+  await expect(card).toBeVisible();
+  await expect(card).not.toHaveClass(/stub/);
+  await expect(card).toContainText("You rated it Enjoyed");
   const order = await page.evaluate((id) => {
     const rendered = [...document.querySelectorAll("#groups .card, #groups .stub")].map(el => el.id.replace("card-", ""));
-    // CAS-1284 Change 2: watchVisibleRows().rows is the real pipeline's own output (already includes the
-    // watched filter and the Best N cut, whose ranking can shift on every verdict once a taste profile
-    // exists) — read that directly rather than re-deriving a filter chain that drifts from it, the same
-    // idiom filmInWatchRows itself uses.
+    // CAS-1284 Change 2: watchVisibleRows().rows is the real pipeline's own output — read that directly rather
+    // than re-deriving a filter chain that drifts from it.
     const rows = watchVisibleRows().rows;
     const expected = listingGroups(rows, activeCascade()).flatMap(s => s.items.map(m => String(m.tmdb_id)));
     return { renderedIdx: rendered.indexOf(String(id)), expectedIdx: expected.indexOf(String(id)) };
@@ -842,11 +839,11 @@ test("CAS-1180: a watched film shows as a stub when its own chip is on (AC1, AC3
   expect(order.renderedIdx).toBeGreaterThanOrEqual(0);
   expect(order.renderedIdx).toBe(order.expectedIdx);
 
-  // Switch the chip back off — same direct idiom as switching it on above — and confirm the film drops out
-  // of the list again, the mirror of AC1/AC3's "on" case.
-  await page.evaluate(() => { watchWatchedSel[watchTab].delete("enjoyed"); render(); });
+  // Take it back out of rated and confirm the film drops out again, with no stub left behind.
+  await setRated([]);
   await settleListing(page);
   await expect(page.locator(`#card-${filmId}`)).toHaveCount(0);
+  await expect(page.locator(".stub")).toHaveCount(0);
 });
 
 test("CAS-740 AC4: a signed-in user whose account already holds agents is never left in the onboarding flow", async ({ page }) => {
