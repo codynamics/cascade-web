@@ -1,5 +1,5 @@
 // CAS-2296: Find's "Where it lists" gave "Its status is Premium." for a film at Premium status while the
-// Premium window is off — a stage the member can't see. It now says why, and offers Open Where & when.
+// Premium window is off — a stage the member can't see. It now says why, and offers Open Status tracking (CAS-2299 renamed from Where & when).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadEngine } from "./engine.mjs";
@@ -22,10 +22,10 @@ test("CAS-2296: a Premium-status film with the Premium window off gets a plain r
   try{
     const r = E.oamWilCase(film, c);
     assert.match(r.sentence, /Premium stage \(buy or rent early\)/);
-    assert.match(r.sentence, /switched off in Where &amp; when/);
+    assert.match(r.sentence, /switched off in Status tracking\. It will show once it moves on to Standard Rent/);
     assert.doesNotMatch(r.sentence, /Its status is/);
     assert.equal(r.buttons.length, 1);
-    assert.equal(r.buttons[0].label, "Open Where & when");
+    assert.equal(r.buttons[0].label, "Open Status tracking");
   } finally {
     E.setWatchPrefs(savedPrefs);
     E.MOVIES.length=0; savedMovies.forEach(m=>E.MOVIES.push(m));

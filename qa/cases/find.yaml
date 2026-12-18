@@ -107,7 +107,18 @@
   area:
     - database
   expect:
-    - "with the Premium window off in Where & when, a film at Premium status (e.g. The Odyssey, search Nolan) reads 'Not shown. It's at the Premium stage (buy or rent early), which you've switched off in Where & when. It will show once it moves on to Rental.' with one Open Where & when button and no Add it to button"
+    - "with the Premium window off in Status tracking, a film at Premium status (e.g. The Odyssey, search Nolan) reads 'Not shown. It's at the Premium stage (buy or rent early), which you've switched off in Status tracking. It will show once it moves on to Standard Rent.' with one Open Status tracking button and no Add it to button"
     - "the old wording 'Its status is Premium.' no longer appears"
   refs:
     - tests/js/cas2296-premium-reason.test.mjs
+- id: FIND-CAS2299
+  part: A
+  title: Database Premium reason and button name Status tracking, not the retired Where & when (CAS-2299)
+  how: unit
+  area:
+    - database
+  expect:
+    - "the Premium reason names 'Status tracking' and 'Standard Rent', and its single button is 'Open Status tracking' (opens Status tracking)"
+    - "no user-facing string in the app says 'Where & when'"
+  refs:
+    - tests/js/cas2299-status-tracking-name.test.mjs

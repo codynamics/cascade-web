@@ -23737,9 +23737,9 @@ const OAM_WIL_STATUS_LABEL = {
 // Where & when, when a `released` film once again has nowhere at all to list.
 const OAM_WIL_NO_STAGE_SENTENCE = {
   released: "Its cinema run has ended and it has no rent or stream date yet.",
-  // CAS-2296: Premium (buy or rent early) is a Watch stage only while its window is switched on in Where &
-  // when; with it off the film has nowhere to list until it moves on to Rental, so say so in plain words.
-  pvod: "It's at the Premium stage (buy or rent early), which you've switched off in Where &amp; when. It will show once it moves on to Rental."
+  // CAS-2296: Premium (buy or rent early) is a Watch stage only while its window is switched on in Status
+  // tracking; with it off the film has nowhere to list until it moves on to Standard Rent, so say so in plain words.
+  pvod: "It's at the Premium stage (buy or rent early), which you've switched off in Status tracking. It will show once it moves on to Standard Rent."
 };
 // 1st/2nd/3rd/4th… — only ever used for Find's "ranks Nth" wording below.
 function oamOrdinal(n){
@@ -23830,7 +23830,7 @@ function oamWilCase(m, c){
       const sentence = OAM_WIL_NO_STAGE_SENTENCE[primaryStatus(m)]
         || `Its status is ${esc(OAM_WIL_STATUS_LABEL[primaryStatus(m)] || primaryStatus(m))}.`;
       return {sentence:`<span class="wilnot">Not shown.</span> ${sentence}`,
-        buttons: primaryStatus(m)==="pvod" ? [{label:"Open Where & when", primary:true, action:"openWhereWhen()"}] : []};
+        buttons: primaryStatus(m)==="pvod" ? [{label:"Open Status tracking", primary:true, action:"openWhereWhen()"}] : []};
     }
     // Reason 2: a mood that would show the film if its own Best N cut were larger — i.e. the film is
     // genuinely in that mood's own ranked pool, ranking below N.
