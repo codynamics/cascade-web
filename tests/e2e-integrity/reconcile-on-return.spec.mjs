@@ -235,6 +235,20 @@ test("AC4/AC5: a delayed boot shows the loading state (never this device's stale
     return a === b && !(await page.evaluate(() => window.CascadeAccountStore.queue.length));
   }, { timeout: 30_000, message: "first boot never finished persisting its admissions" }).toBe(true);
 
+  // CAS-2291: CAS-2111's knows-you score ({d0, now}) is pushed to user_prefs.view.knows on the page's own
+  // hidden moment, and a reload fires that on the first boot's document - so a first-ever `knows` write could
+  // land after the reloaded document committed. It is the same legitimate first-boot write as the admissions
+  // above, only hidden from this test until CAS-2285 judged writes by body. Make the first boot send it now and
+  // wait until the server holds it; the reloaded boot then adopts it (knowsAdopt) and has nothing to write.
+  // Setup only: the final "nothing non-GET" check is untouched and still allows only the landing snapshot.
+  await page.evaluate(() => { knowsYouSync(); knowsPush(); });
+  await expect.poll(async () => {
+    const { data } = await admin.from("user_prefs").select("view").eq("user_id", user.id).maybeSingle();
+    const k = data && data.view && data.view.knows;
+    return !!k && typeof k.d0 === "number" && typeof k.now === "number"
+      && !(await page.evaluate(() => window.CascadeAccountStore.queue.length));
+  }, { timeout: 15_000, message: "first boot never persisted its knows-you score" }).toBe(true);
+
   // CAS-1221: there is no on-device mirror left to doctor (cascade_cascades is never written) — a reload
   // starts this device's own `cascades` at [] unconditionally, which is the thing AC4/AC5 actually need to
   // prove: NOTHING, stale or otherwise, may paint before the fan-out settles.
