@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-313 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+314 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -80,6 +80,9 @@
   - with Languages set to English only, a Korean film (Parasite) says it is in Korean, which isn't one of your languages, with one Open Languages button and no Add it to button; turning Korean on gives its normal answer without a reload
   - a rated film its list leaves out says You've watched it.
   - no catalogue film that fails the Languages setting is offered an Add it to button
+- [ ] **FIND-CAS2296** Database "Where it lists" explains a Premium-status film in plain words (CAS-2296) _(unit, auto)_
+  - with the Premium window off in Where & when, a film at Premium status (e.g. The Odyssey, search Nolan) reads 'Not shown. It's at the Premium stage (buy or rent early), which you've switched off in Where & when. It will show once it moves on to Rental.' with one Open Where & when button and no Add it to button
+  - the old wording 'Its status is Premium.' no longer appears
 - [ ] **FIRSTRUN-001** First-run flow never leaves a painted step hidden behind the app _(browser, auto)_
   - ?oneagent=setup opens #oafScreen and every step stays visible and tappable
   - handing control back mid-flow keeps the open class on #oafScreen
