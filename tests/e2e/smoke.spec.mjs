@@ -11,7 +11,7 @@ import { test, expect } from "@playwright/test";
 import {
   freshApp, gotoFresh, toShortlist, walkToServices, shortlistCards, finishFlow, toListing, settleListing, ctaLocator, sectionCounts,
   openWhereWhenScreen, closeWhereWhenScreen, openMyServicesScreen, closeMyServicesScreen, openNotifyScreen,
-  dumpSignedInDiagnostics, openAgentsScreenFromNav, withActiveMember,
+  dumpSignedInDiagnostics, openAgentsScreenFromNav, withActiveMember, guestOnboarded,
 } from "./helpers.mjs";
 
 // CAS-1136 decision 2: on a failed or timed-out test, show the in-flight requests and buffered console
@@ -783,45 +783,43 @@ test("Watch Cinema tab leads with Upcoming; the Streaming tab does not (CAS-750)
 // tested Watch's own search box, which CAS-1247 removed from Watch entirely (Find is where search lives
 // now) — gone with it, per that ticket's own instruction, rather than left pointed at a dead control.
 test("CAS-1180: a rated film's visibility in a list follows the list's rated setting (AC1, AC3; CAS-2293)", async ({ page }) => {
-  await toShortlist(page, "cinema");
-  await finishFlow(page);
-  await toListing(page);
-  await toCinemaReleases(page);
-  await trackAStreamingFilm(page);
-  await page.locator(".stagestop", { hasText: "Streaming" }).click();
-  await disableMineOnlyOnCurrentTab(page);
-  await settleListing(page);
-  // CAS-2293: "Include films I've watched" is gone; a list holds a rated film only when the film's verdict is in
-  // the list's own `rated` setting, and then shows it as a FULL card (never a stub). Put the list at the
-  // "no verdicts" premise first, driving the same live state the settings sheet writes.
-  const setRated = (keys) => page.evaluate((k) => { oamMutateMood(currentOamMood().id, m => { m.rated = k; }); render(); }, keys);
-  await setRated([]);
-  await settleListing(page);
-
+  // Set up the way CAS-2293-rated-in-lists.spec.mjs does: a v2 one-agent account with its own hand-built list
+  // (the legacy guest flow's current list is the built-in "releases" mood, which draws no quiet line).
+  await guestOnboarded(page);
   const filmId = await page.evaluate(() => {
-    // Picked from the rows the Streaming tab actually shows, not any listed streaming film: the default
-    // "Top scores" mood keeps only the best 10 per stage, so a listed film outside that top 10 can never
-    // render (which is what made this test fail after the 2026-10-16 catalogue refresh).
-    const film = watchVisibleRows().rows.find(m => primaryStatus(m) === "included_streaming");
-    setOpinion(film.tmdb_id, "enjoyed");
-    watchHeldOpen[watchTab].clear();   // the held-this-visit hold is cleared — not what keeps it visible
+    const mk = (id, name, o) => ({ v2: true, id, name, handOnly: false, watched: false, cinemaOnly: false, styles: [], favs: [],
+      topShare: null, ages: [], awards: "any", years: 0, show: "all", sort: "score", in: [], out: [], svc: null, people: "", ...o });
+    const rel = watchMoods.find(m => m && m.id === "releases") || mk("releases", "Cinema releases", { cinemaOnly: true });
+    watchMoods = [rel, mk("wl", "Watch list", { handOnly: true, find: "empty", rated: [] })];
+    const id = -1180001;
+    MOVIES.push({ tmdb_id: id, title: "CAS-1180 rated fixture", genres: ["Western", "Drama"], status: ["included_streaming"],
+      wm_user_rating: 7.2, wm_critic_score: null, _fixture: true, language: "en", availability_confidence: "confirmed",
+      offers: [{ service: "Amazon Prime Video", type: "sub", price: null, format: null }] });
+    setOpinion(id, "enjoyed");
+    saveCascades();
+    watchMoodSel = "wl"; watchTab = "stream";
+    watchHeldOpen[watchTab].clear();
     render();
-    return film.tmdb_id;
+    return id;
   });
+  // CAS-2293: a list holds a rated film only when the film's verdict is in the list's own `rated` setting, and
+  // then shows it as a FULL card (never a stub). Drive the same live state the settings sheet writes.
+  const setRated = (keys) => page.evaluate((k) => { oamMutateMood("wl", m => { m.rated = k; }); render(); }, keys);
+  await page.waitForTimeout(500);
 
   // AC1: verdict not in the list's rated -> not on screen at all, and no stub. CAS-1229/CAS-1236's decision 3
   // keeps a person-made change's card in place until the next navigation — switch stage away and back first,
   // the same idiom CAS-1236's own AC4 test (settled-watch-list.spec.mjs) uses to force the rebuild.
-  await page.locator(".stagestop", { hasText: "Upcoming" }).click();
-  await settleListing(page);
-  await page.locator(".stagestop", { hasText: "Streaming" }).click();
-  await settleListing(page);
+  await page.evaluate(() => { watchTab = "cinema"; render(); });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { watchTab = "stream"; render(); });
+  await page.waitForTimeout(300);
   await expect(page.locator(`#card-${filmId}`)).toHaveCount(0);
   await expect(page.locator(".stub")).toHaveCount(0);
 
   // Put Enjoyed in the list's rated setting.
   await setRated(["enjoyed"]);
-  await settleListing(page);
+  await page.waitForTimeout(500);
 
   // AC3: it renders as a full card (not a stub) with its quiet "You rated it" line, in the sort's own place.
   const card = page.locator(`#card-${filmId}`);
@@ -841,7 +839,7 @@ test("CAS-1180: a rated film's visibility in a list follows the list's rated set
 
   // Take it back out of rated and confirm the film drops out again, with no stub left behind.
   await setRated([]);
-  await settleListing(page);
+  await page.waitForTimeout(500);
   await expect(page.locator(`#card-${filmId}`)).toHaveCount(0);
   await expect(page.locator(".stub")).toHaveCount(0);
 });
