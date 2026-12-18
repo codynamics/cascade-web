@@ -253,7 +253,7 @@ test("ALR-4: a film below its genre's bar does not alert even with the alert on"
 });
 
 // ---- 4. Verdicts and learning --------------------------------------------------------------------------------
-test("VRD-1 (CAS-2243): a first rating in a combination already gives it its learned value, and dislikes lower it", () => {
+test("VRD-1 (CAS-2243, CAS-2290): the first rating in a combination is learned but does not move a score; from the second, dislikes lower it", () => {
   const first = film(["Science Fiction","Thriller"], 50), second = film(["Science Fiction","Thriller"], 50);
   const probe = film(["Science Fiction","Thriller"], 87);
   withWorld([first, second, probe], () => {
@@ -264,12 +264,14 @@ test("VRD-1 (CAS-2243): a first rating in a combination already gives it its lea
       assert.equal(E.oneScore(probe, c), 87);
       mark(first, "disliked");
       const a1 = E.oneComboAdj(key);
-      assert.ok(a1 < 0, "one dislike already lowers the combination");
-      assert.equal(E.oneScore(probe, c), Math.round(87 + a1), "and the film's score takes it at once");
+      assert.ok(a1 < 0, "one dislike is already learned by the combination");
+      assert.equal(E.oneComboValue(key), 0, "CAS-2290: a combination adjusts nothing until it has 2 ratings");
+      assert.equal(E.oneScore(probe, c), 87, "so the film's score does not move on the first rating");
       mark(second, "disliked");
       const a2 = E.oneComboAdj(key);
       assert.ok(a2 < a1, "a second dislike lowers it further");
-      assert.equal(E.oneScore(probe, c), Math.round(87 + a2));
+      assert.equal(E.oneComboValue(key), a2, "with 2 ratings the learned value applies");
+      assert.equal(E.oneScore(probe, c), Math.round(87 + a2), "and the film's score takes it at once");
     });
   });
 });
