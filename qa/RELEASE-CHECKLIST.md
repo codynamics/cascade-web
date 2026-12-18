@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-315 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+316 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -237,6 +237,9 @@
   - python -m tests.run_data_quality exits 0 (report-only checks do not block)
 - [ ] **OPS-003** Client health events and uptime probe record faithfully _(unit, auto)_
   - failures are recorded, nothing is double-counted
+- [ ] **OPS-DRIFT-RETIRED-NAMES** No user-facing copy or email names a retired screen title (CAS-2300) _(unit, auto)_
+  - npm run test:lint fails, printing file, line and text, if the app's user-facing strings or an email template contain Where & when, Where & when you'll watch, Watch On or New cascades
+  - code comments do not count; the check runs in well under 10 seconds
 - [ ] **REL-001** Promote only moves the tested commit to main _(unit, auto)_
   - promote.yml merges exactly the commit QA passed
 - [ ] **REL-002** Workflow files parse _(unit, auto)_

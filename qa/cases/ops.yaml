@@ -34,3 +34,15 @@
   refs:
     - tests/js/client-health-events.test.mjs
     - tests/js/uptime-probe.test.mjs
+- id: OPS-DRIFT-RETIRED-NAMES
+  part: A
+  title: No user-facing copy or email names a retired screen title (CAS-2300)
+  how: unit
+  area:
+    - database
+  expect:
+    - "npm run test:lint fails, printing file, line and text, if the app's user-facing strings or an email template contain Where & when, Where & when you'll watch, Watch On or New cascades"
+    - "code comments do not count; the check runs in well under 10 seconds"
+  refs:
+    - tests/lint/retired-screen-names.mjs
+    - tests/js/cas2300-retired-screen-names.test.mjs

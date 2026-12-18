@@ -11829,7 +11829,7 @@ const scopeTiers = new Set();        // FILTER_TIERS keys — empty means "every
 const scopeVerdicts = new Set();     // REVIEW_STEPS keys — empty means "every verdict"
 // CAS-680 Part 2: same three labels renderScopeBar's own pills print ("Notify"/"For review"/"Watched")
 // below — kept here too so the Edit screen can name whichever of the three is narrowing its list.
-const SCOPE_LABEL = {watch:"Watch On", new:"For review", watched:"Watched"};
+const SCOPE_LABEL = {watch:"Notify", new:"For review", watched:"Watched"};
 const scopeBarActiveLabel = () => ["watch","new","watched"].filter(k=>scope[k]).map(k=>SCOPE_LABEL[k]).join(" + ");
 function inFindScope(m){
   const id=m.tmdb_id;
@@ -19090,7 +19090,7 @@ const ONB_TRAIL = {
   years:       {label:"How far back", value:()=> yearsLabel(flowYearsBack())},
   age:         {label:"Rating",   value:trailAge},
   services:    {label:"Services", value:trailServices},
-  notifysettings:{label:"Watch On", value:trailNotify},
+  notifysettings:{label:"Notifications", value:trailNotify},
 };
 // The trail starts at Mission. Before it there is nothing to recap that the screen itself is not asking, and
 // the two screens before Mission are tap-to-advance — a summary under a question you answer by tapping one of
