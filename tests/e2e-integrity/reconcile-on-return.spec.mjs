@@ -7,7 +7,7 @@
 import { test, expect } from "@playwright/test";
 import {
   admin, createTestUser, seedCascades, seedUserPrefs, seedNotifyPrefs, testEmail, testRefCode,
-  recordRestRequests, restWrites, gotoIntegrityFresh, signInFromSplash, isLandingSnapshotWrite, viewPatchKeys,
+  recordRestRequests, restWrites, gotoIntegrityFresh, signInFromSplash, isLandingSnapshotWrite, isAdjHistWrite, viewPatchKeys,
 } from "./helpers.mjs";
 import { settleListing } from "../e2e/helpers.mjs";
 
@@ -128,8 +128,8 @@ test("AC1: a verdict, Watch On, a pin, the email switch, a moving_seen change an
     // CAS-2285: the only write allowed is CAS-2020's landing snapshot - a merge_user_prefs_view request whose patch
     // holds landing_snapshot and nothing else. The bodies are printed so a failure shows what B really sent.
     const writesB = restWrites(requestsB);
-    expect(writesB.filter(r => !isLandingSnapshotWrite(r)),
-      `B's own reconcile must send zero non-GET requests (bar a landing_snapshot-only patch); sent: ${JSON.stringify(writesB.map(r => ({ table: r.table, keys: viewPatchKeys(r), body: r.body && r.body.slice(0, 300) })))}`)
+    expect(writesB.filter(r => !isLandingSnapshotWrite(r) && !isAdjHistWrite(r)),
+      `B's own reconcile must send zero non-GET requests (bar a landing_snapshot-only or adjHist-only patch); sent: ${JSON.stringify(writesB.map(r => ({ table: r.table, keys: viewPatchKeys(r), body: r.body && r.body.slice(0, 300) })))}`)
       .toEqual([]);
   } finally {
     await ctxA.close();

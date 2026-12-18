@@ -202,6 +202,14 @@ export function isLandingSnapshotWrite(r){
   return !!keys && keys.length === 1 && keys[0] === "landing_snapshot";
 }
 
+/** CAS-2302: CAS-2243's activity history is the other legitimate render-time write: adjRecordToday() writes ONE
+ * adjHist entry on the first render of the day, whenever the seeded verdict film yields learned pairs (so it depends on
+ * the daily catalogue). Allowed only as a merge_user_prefs_view patch whose ONLY key is adjHist, by body, never by name. */
+export function isAdjHistWrite(r){
+  const keys = viewPatchKeys(r);
+  return !!keys && keys.length === 1 && keys[0] === "adjHist";
+}
+
 /** The one-time code a real sign-in would have emailed — fetched via the admin API instead of standing up
  * a mail-capture dependency this suite has no other use for. */
 export async function fetchOtp(email){
