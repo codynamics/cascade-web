@@ -82,3 +82,14 @@
   refs:
     - tests/e2e/CAS-2293-rated-in-lists.spec.mjs
     - tests/js/cas1412-new-mood-watched-on.test.mjs
+- id: LISTS-CAS2294
+  part: A
+  title: "Lists tutorial steps 11-12 (CAS-2294): copy names only controls the editor has"
+  how: browser
+  area:
+    - tut-lists
+  expect:
+    - "Lists tutorial step 11 says More filters cover age ratings, which films, awards and how far back (no 'films you've seen')"
+    - "step 12 describes 'Also show films I rated' (Wow, Watch Again, Enjoyed, So-so) and 'only films with a cinema release'; no 'films you've watched' or 'added to this list yourself' wording; rings stay centred"
+  refs:
+    - tests/e2e/tutorial-geometry.spec.mjs

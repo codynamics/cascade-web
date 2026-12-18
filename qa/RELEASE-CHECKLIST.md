@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-312 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+313 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -155,6 +155,9 @@
   - list settings, More filters, Which films: 'Also show films I rated' with four chips (Wow, Watch Again, Enjoyed, So-so; on is teal) and no 'Include films I've watched' switch; the More filters summary reads 'Also shows Wow, Watch Again'
   - an Empty list with Wow on holds the hand-added films plus your Wow films for the selected stage, all as full cards (never the collapsed row), each with a quiet line 'You rated it Wow' (or Watch Again / Enjoyed / So-so); a hand-added unrated film reads 'Added by you'
   - Disliked, Never and rated films whose verdict is not ticked are absent from the list; rated films never use Best N places
+- [ ] **LISTS-CAS2294** Lists tutorial steps 11-12 (CAS-2294): copy names only controls the editor has _(browser, auto)_
+  - Lists tutorial step 11 says More filters cover age ratings, which films, awards and how far back (no 'films you've seen')
+  - step 12 describes 'Also show films I rated' (Wow, Watch Again, Enjoyed, So-so) and 'only films with a cinema release'; no 'films you've watched' or 'added to this list yourself' wording; rings stay centred
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_
