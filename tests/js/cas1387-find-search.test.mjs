@@ -23,10 +23,12 @@ test("CAS-1387 AC1a: comma-separated phrases must each match independently (AND)
     if (m.director && m.director.toLowerCase().includes(phrase)) return true;
     return (m.cast || []).some(x => x.toLowerCase().includes(phrase));
   };
-  matched.forEach(m => {
-    assert.ok(hasPhrase(m, d), `${m.title} was returned but doesn't match "${d}"`);
-    assert.ok(hasPhrase(m, c), `${m.title} was returned but doesn't match "${c}"`);
-  });
+  // A multi-director credit ("joe russo, anthony russo") itself contains a comma, so the query is split on
+  // every comma and each resulting phrase must match independently — mirror the matcher's own split.
+  const phrases = `${d}, ${c}`.split(",").map(p => p.trim()).filter(Boolean);
+  assert.ok(phrases.length >= 2, "setup: query must hold at least two phrases");
+  matched.forEach(m => phrases.forEach(p =>
+    assert.ok(hasPhrase(m, p), `${m.title} was returned but doesn't match "${p}"`)));
 });
 
 test("CAS-1387 AC1b: a single-term query returns the same set as before this change", () => {
