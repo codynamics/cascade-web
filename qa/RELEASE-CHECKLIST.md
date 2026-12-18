@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-311 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+312 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -151,6 +151,10 @@
   - All on turns every Off genre to Include and keeps Favourites; All off turns every genre Off
 - [ ] **LISTS-006** One tap changes the list after swiping the list row (CAS-1706) _(browser, auto)_
   - after a swipe of the list row that fires no click, the next single tap on a list chip selects it
+- [ ] **LISTS-CAS2293** Also show films I rated (CAS-2293): a list can also hold films you rated Wow / Watch Again / Enjoyed / So-so, as full cards _(browser, auto)_
+  - list settings, More filters, Which films: 'Also show films I rated' with four chips (Wow, Watch Again, Enjoyed, So-so; on is teal) and no 'Include films I've watched' switch; the More filters summary reads 'Also shows Wow, Watch Again'
+  - an Empty list with Wow on holds the hand-added films plus your Wow films for the selected stage, all as full cards (never the collapsed row), each with a quiet line 'You rated it Wow' (or Watch Again / Enjoyed / So-so); a hand-added unrated film reads 'Added by you'
+  - Disliked, Never and rated films whose verdict is not ticked are absent from the list; rated films never use Best N places
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_

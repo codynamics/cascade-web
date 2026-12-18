@@ -58,7 +58,7 @@ function select(mood){
 }
 
 test("CAS-1411 helper: v2 mood watched true -> every verdict key, otherwise empty", () => {
-  assert.equal(E.moodWatchedSel({ v2:true, watched:true }).size, E.REVIEW_STEPS.length);
+  assert.equal(E.moodWatchedSel({ v2:true, watched:true }).size, 4);   // CAS-2293: the four rated verdicts (Disliked and Never are never included)
   assert.equal(E.moodWatchedSel({ v2:true, watched:false }).size, 0);
 });
 

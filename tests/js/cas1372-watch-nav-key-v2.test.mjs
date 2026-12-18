@@ -64,7 +64,7 @@ test("CAS-1372 AC2: watchNavKey() changes after changing the mood's ages, awards
     E.window.setOamDraftAwards("won");
     E.window.setOamDraftYears(5);
     E.oamDraft.picks.Action = "fav";   // CAS-1690: the genre picks replace the retired topShare
-    E.window.toggleOamDraftWatched();
+    E.window.toggleOamDraftRated("wow");   // CAS-2293: replaces the Include-watched switch
     E.window.oamSaveMoodFromSheet();
 
     const after = E.watchNavKey();
@@ -75,7 +75,7 @@ test("CAS-1372 AC2: watchNavKey() changes after changing the mood's ages, awards
     assert.deepEqual([...saved.favs], ["Action"], "sanity: the favourite must have saved");
     assert.equal(saved.topShare, null, "sanity: topShare is retired — Save writes null");
     assert.equal(saved.levels, null, "sanity: levels is retired — Save writes null");
-    assert.equal(saved.watched, false, "sanity: watched must have saved (Latest and Best starts with it on, so the toggle turns it off)");
+    assert.deepEqual([...saved.rated], ["liked","enjoyed","soso"], "sanity: rated must have saved (Latest and Best starts with all four, so the toggle turns Wow off)");
     assert.notEqual(after, before, "AC2: changing ages/awards/years/genres/watched and saving must change the nav key");
   });
 });

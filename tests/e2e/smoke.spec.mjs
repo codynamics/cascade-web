@@ -2085,7 +2085,7 @@ test("CAS-1303 AC2: Sort A-Z orders titles ascending; Sort Release date uses the
 // CAS-1296 Change 3: a new mood ("+ Mood") defaults to drawing from the agent, every style on.
 // CAS-1425: the From (My agents / Everything) switch and per-agent chips went with the multi-agent sheet; with
 // one agent the same default is the OAM draft's picks (every style the agent lists, nothing excluded),
-// on the Genre tab, with Include watched on (CAS-1412).
+// on the Genre tab, with no rated verdicts (CAS-2293).
 test(`CAS-1296 AC3: "+ Mood" opens on the agent's genres with every style included`, async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
@@ -2101,9 +2101,9 @@ test(`CAS-1296 AC3: "+ Mood" opens on the agent's genres with every style includ
   await expect(page.locator("#oamKwInput")).toHaveCount(0);
   // CAS-1690: a new list starts with Latest and Best's ticks — the genres the agent has on — so every genre is
   // ticked only when the agent has none off.
-  const draft = await page.evaluate(() => ({ stylesAll: ALL_GENRES.every(g => oamDraft.picks[g]), mode: oamDraft.mode, watched: oamDraft.watched,
+  const draft = await page.evaluate(() => ({ stylesAll: ALL_GENRES.every(g => oamDraft.picks[g]), mode: oamDraft.mode, rated: oamDraft.rated.size,
     agentAllOn: ALL_GENRES.every(g => oaBar(oneAgentCriteria(), g) != null) }));
-  expect(draft).toEqual({ stylesAll: draft.agentAllOn, mode: "genre", watched: true, agentAllOn: draft.agentAllOn });
+  expect(draft).toEqual({ stylesAll: draft.agentAllOn, mode: "genre", rated: 0, agentAllOn: draft.agentAllOn });
   // CAS-1690: one row per genre in a fixed order — no "Not in this list" section any more.
   await expect(page.locator("#watchSheetBody .oalist .oamnotinhd")).toHaveCount(0);
   await page.evaluate(() => window.closeWatchSheet());

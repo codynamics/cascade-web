@@ -69,3 +69,16 @@
     - "after a swipe of the list row that fires no click, the next single tap on a list chip selects it"
   refs:
     - tests/e2e/list-tap-after-swipe.spec.mjs
+- id: LISTS-CAS2293
+  part: A
+  title: "Also show films I rated (CAS-2293): a list can also hold films you rated Wow / Watch Again / Enjoyed / So-so, as full cards"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "list settings, More filters, Which films: 'Also show films I rated' with four chips (Wow, Watch Again, Enjoyed, So-so; on is teal) and no 'Include films I've watched' switch; the More filters summary reads 'Also shows Wow, Watch Again'"
+    - "an Empty list with Wow on holds the hand-added films plus your Wow films for the selected stage, all as full cards (never the collapsed row), each with a quiet line 'You rated it Wow' (or Watch Again / Enjoyed / So-so); a hand-added unrated film reads 'Added by you'"
+    - "Disliked, Never and rated films whose verdict is not ticked are absent from the list; rated films never use Best N places"
+  refs:
+    - tests/e2e/CAS-2293-rated-in-lists.spec.mjs
+    - tests/js/cas1412-new-mood-watched-on.test.mjs

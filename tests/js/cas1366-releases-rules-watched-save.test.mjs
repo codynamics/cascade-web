@@ -125,8 +125,8 @@ test("CAS-1366 AC4: applyMoodToState turns a v2 mood's boolean watched into ever
   const saved = new Set(E.watchWatchedSel[tab]);
   try{
     E.applyMoodToState({ ...E.oamMoodDefaultFields(), id:"t-cas1366-on", watched:true });
-    const allKeys = new Set([...E.WATCH_STEPS.map(s => s.key), "notfor"]);
-    assert.deepEqual(new Set(E.watchWatchedSel[tab]), allKeys, "on: every verdict key, i.e. unfiltered");
+    const allKeys = new Set(["wow","liked","enjoyed","soso"]);   // CAS-2293
+    assert.deepEqual(new Set(E.watchWatchedSel[tab]), allKeys, "on: the four rated verdict keys");
     E.applyMoodToState({ ...E.oamMoodDefaultFields(), id:"t-cas1366-off", watched:false });
     assert.equal(E.watchWatchedSel[tab].size, 0, "off: no verdict keys, i.e. a tagged-out film is excluded");
   } finally {

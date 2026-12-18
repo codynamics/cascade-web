@@ -994,6 +994,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .metaline{grid-area:meta;min-width:0;margin-top:-6px;font-size:13px;color:var(--dim);line-height:1.4;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .culttag{color:var(--faint)}
+  .oamquiet{display:block;margin-top:2px;font-size:13px;color:#9a98b8}
+  .oamquiet i{font-style:normal;color:#7af0dc}
+  .ratedhd{font-size:19px;font-weight:700;margin:14px 0 2px}
+  .ratedsub{font-size:14px;color:var(--dim);margin-bottom:10px}
+  .chip.ratedchip.on{border-color:rgba(94,234,212,.6);background:rgba(94,234,212,.14);color:#7af0dc}
   /* CAS-276: three lines, not two. Two lines of a synopsis is enough to start a sentence and not enough to
      finish one, which is the worst of both — it costs the height and delivers a fragment. The room comes
      from the badge leaving the tombstone and the Style line moving up, so the card does not simply grow.
@@ -8250,7 +8255,7 @@ const taggedOut = m => !!opinionOf(m.tmdb_id);
 // CAS-1291: whether a watched film should render as its one-line stub right now. Everywhere a card/stub
 // choice is actually rendered uses this (never taggedOut alone), so a tap-opened stub reads as a card in
 // every one of them; every count/filter still reads taggedOut directly, since an opened stub is still watched.
-const showsStub = m => taggedOut(m) && !stubOpenSet.has(m.tmdb_id);
+const showsStub = m => taggedOut(m) && !stubOpenSet.has(m.tmdb_id) && !oamRatedAsCard(m);
 let ignoreTagged=false;   // set only by passesOrStub(), so the counters that call passes() are unaffected
 // CAS-1379: title-only search missed a named actor or director entirely. One normaliser (lowercase, then
 // strip NFD diacritic marks) so "penelope cruz" matches "Penélope Cruz", shared by the listing's filt.search
@@ -10298,7 +10303,7 @@ function cardTopHTML(m, inWatch=false){
       <!-- CAS-373: the title text gets its own span so it (not the badge) is what truncates — the rating
            badge is flex:none and always shows, collapsed or expanded. -->
       <div class="title"><span class="titletext">${m.title}</span>${cert}${fixtureBadge}${titleScore}</div>
-      <div class="metaline">${(m.genres||[]).length ? `<span class="metagenres">${oamMetaGenresHTML(m, inWatch && oneAgentC)}</span>`+cult : cult.replace(/^ · /,"")}</div>
+      <div class="metaline">${(m.genres||[]).length ? `<span class="metagenres">${oamMetaGenresHTML(m, inWatch && oneAgentC)}</span>`+cult : cult.replace(/^ · /,"")}${inWatch ? oamQuietLineHTML(m) : ""}</div>
       ${syn}
       <div class="mrow r-money">${moneyRowHTML(m)}</div>
       <div class="mrow r-scores">${scoresRowHTML(m)}${rowScore}${oneAgentC ? oneProvenanceHTML(m) : ""}${oscMarkHTML(m)}${condensedBadgeHTML(m)}${attributionHTML(m, inWatch)}</div>
@@ -12634,7 +12639,7 @@ const MOOD_EDIT_SVG =`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 // CAS-1411: the one rule for the Watched selection a mood applies — applyMoodToState and the cross-mood
 // checks (oamFilmShownInMood / oamWilRankInMood) both read it so they cannot drift.
 function moodWatchedSel(mood){
-  const keys = mood.v2 ? (mood.watched ? REVIEW_STEPS.map(v=>v.key) : []) : (mood.watched||[]);
+  const keys = mood.v2 ? oamMoodRated(mood) : (mood.watched||[]);   // CAS-2293: a v2 list's rated verdicts
   return new Set(keys);
 }
 function applyMoodToState(mood){
@@ -16303,7 +16308,7 @@ function svcAdviceFilms(){
   const oneC=oneAgentCriteria();
   if(oneC){
     const scopeOff={...oneC, myServices:false, status:[], listStatus:[], excludeWatched:false};
-    const moods=oamMoodsListReal().map(md=>({...md, svc:null, anySvc:true, watched:true}));
+    const moods=oamMoodsListReal().map(md=>({...md, svc:null, anySvc:true, watched:true, rated:OAM_RATED_KEYS.slice()}));
     MOVIES.forEach(m=>{
       if(blocked.has(m.tmdb_id)) return;
       if(moods.some(md=>filmInOneAgentMood(m, md, scopeOff))) byId.set(m.tmdb_id, {m, human:true});
@@ -22761,6 +22766,38 @@ const ONE_AGENT_MOOD_BUILTINS=[
   {id:"releases", name:"Cinema releases", styles:[], topShare:20, show:"40", sort:"score", watched:true, cinemaOnly:true, handOnly:false, awards:"any", years:0, svc:null, releasesV:5, releasesSortV:1},
   // CAS-1693 (Lee, 2026-11-27): Latest and Best is now "Cinema releases" — same list, its only-cinema-releases setting on. releasesV:5.
 ];
+// CAS-2293: "Also show films I rated" — the verdict keys a list also holds, shown as full cards. Disliked, Never
+// are never offered. `rated` is the stored array; a list saved before it existed is migrated in memory only
+// (written with its next real save): Include watched on (watched:true / excludeWatched:false) -> all four, else [].
+const OAM_RATED_KEYS=["wow","liked","enjoyed","soso"];
+const OAM_RATED_LABELS={wow:"Wow", liked:"Watch Again", enjoyed:"Enjoyed", soso:"So-so"};
+function oamMoodRated(mood){
+  if(!mood) return [];
+  if(Array.isArray(mood.rated)) return OAM_RATED_KEYS.filter(k=>mood.rated.includes(k));
+  return (mood.excludeWatched===false || mood.watched===true) ? OAM_RATED_KEYS.slice() : [];
+}
+// Whether a rated film is shown as a FULL card (never the stub) in the list now on screen: the list holds its verdict.
+function oamRatedAsCard(m){
+  try{
+    const op=opinionOf(m.tmdb_id); if(!op) return false;
+    const mood=typeof currentOamMood==="function" ? currentOamMood() : null;
+    return !!mood && !mood.starredOnly && mood.id!=="starred" && oamMoodRated(mood).includes(op);
+  }catch(e){ return false; }
+}
+// The quiet line under a card's metaline in a list: the verdict that put it there, or "Added by you".
+function oamQuietLineHTML(m){
+  try{
+    const mood=typeof currentOamMood==="function" ? currentOamMood() : null;
+    if(!mood || mood.starredOnly || mood.id==="starred" || mood.id==="releases" || mood.id==="train") return "";
+    const op=opinionOf(m.tmdb_id);
+    if(op && oamMoodRated(mood).includes(op)){
+      const ic={wow:"★ ", liked:"↻ ", enjoyed:"♥ ", soso:""}[op];
+      return `<span class="oamquiet">${ic?`<i>${ic}</i>`:""}You rated it ${esc(OAM_RATED_LABELS[op])}</span>`;
+    }
+    if(!op && (mood.in||[]).includes(m.tmdb_id)) return `<span class="oamquiet">Added by you</span>`;
+  }catch(e){}
+  return "";
+}
 function oamMoodDefaultFields(){
   return {v2:true, handOnly:false, watched:false, cinemaOnly:false, styles:[], topShare:null, ages:[], awards:"any", years:0, show:"all", sort:"score", in:[], out:[], svc:null, people:""};
 }
@@ -22861,7 +22898,8 @@ function oamFilmMeetsMoodRules(m, mood, c){
   if(oamMoodFind(mood)==="phrase" && !(mood.people||"").trim()) return false;
   // Lee, 2026-11-09: "Only films with a cinema release" — a real cinema release with a date (past or ahead).
   if(mood.cinemaOnly && !(m.cinema_release && m.cinema_date)) return false;
-  const admitC = mood.watched ? {...c, excludeWatched:false} : c;
+  const ratedOp=opinionOf(m.tmdb_id);
+  const admitC = (ratedOp && oamMoodRated(mood).includes(ratedOp)) ? {...c, excludeWatched:false} : c;   // CAS-2293
   if(oamKeywordOn(mood)){
     if(c.excludeBlocked!==false && blocked.has(m.tmdb_id)) return false;
     if(admitC.excludeWatched!==false && watched.has(m.tmdb_id)) return false;
@@ -22929,10 +22967,14 @@ function filmInOneAgentMood(m, mood, c){
     if((mood.out||[]).includes(id)) return false;
     if((mood.in||[]).includes(id)) return true;
   }
-  if(mood.handOnly && mood.id!=="releases") return false;
+  // CAS-2293: a rated film is in only if its verdict is in the list's `rated` (Disliked / Never never are). The stage
+  // filter applies as usual (oamStagePool); an Empty list holds just those and the hand-added films — no genres.
+  const ratedOp=opinionOf(id);
+  if(ratedOp && !(mood.id==="starred" || mood.starredOnly) && !oamMoodRated(mood).includes(ratedOp)) return false;
   // CAS-1384: a mood's own optional streaming service — included (sub/free) offers only, applied to every
   // rule branch below (ordinary moods, Releases and Starred alike).
   const svc=oamMoodEffectiveSvc(mood);
+  if(mood.handOnly && mood.id!=="releases") return !!ratedOp && !(svc && !filmIncludedOnService(m, svc));
   if(svc && !filmIncludedOnService(m, svc)) return false;
   if(mood.id==="releases") return !filmHasNeverGenre(m) && oamFilmMeetsReleasesRules(m, mood, c);   // CAS-2106
   if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
@@ -23046,7 +23088,7 @@ function oamMoodDraftFrom(mood){
     find: mood ? oamMoodFind(mood) : "genre",
     handOnly: mood ? oamMoodFind(mood)==="empty" : false,
     // CAS-1412: a brand-new mood starts with Include watched on; editing keeps the mood's own stored value.
-    watched: mood ? !!mood.watched : true,
+    rated: new Set(oamMoodRated(mood)),   // CAS-2293: a new list starts with none
     cinemaOnly: mood ? !!mood.cinemaOnly : false,
     // CAS-1690: one pick per genre — "incl" or "fav"; absent = Off. A new list starts with Latest and Best's ticks and
     // favourites; Latest and Best's own ticks are the agent's on/off.
@@ -23121,7 +23163,7 @@ window.openAwardsListSheet=(tries=0)=>{
 function oamFindPrefillFields(search, svc){
   const people=(search||"").trim();
   const name = people ? people.slice(0,24) : (svc ? oamSvcChipLabel(svc) : "");
-  return {people, svc: svc||null, name, watched:true};   // CAS-1412: new moods start with Include watched on
+  return {people, svc: svc||null, name};   // CAS-2293: new lists start with no rated verdicts
 }
 // CAS-1395: Find's own "Save as mood" button — a v2 account, an applied search or service (not
 // unsubmitted typing), no Series filter and the mood row not already full.
@@ -23175,7 +23217,7 @@ window.setOamDraftFind=v=>{
   renderOamMoodSheetBody();
 };
 window.toggleOamDraftCinemaOnly=()=>{ if(!oamDraft) return; oamDraft.cinemaOnly=!oamDraft.cinemaOnly; renderOamMoodSheetBody(); };
-window.toggleOamDraftWatched=()=>{ if(!oamDraft) return; oamDraft.watched=!oamDraft.watched; renderOamMoodSheetBody(); };
+window.toggleOamDraftRated=k=>{ if(!oamDraft || !OAM_RATED_KEYS.includes(k)) return; const r=oamDraft.rated; r.has(k)?r.delete(k):r.add(k); renderOamMoodSheetBody(); };
 // CAS-1690: the draft's per-genre picks are changed here (and by the grid's own wiring, which mutates d.picks
 // directly); the grid repaints in place — rows never move while the sheet is open.
 function oamOnPicksChanged(){
@@ -23251,7 +23293,7 @@ function oamSecSummaries(d, c, posList, posIdx){
   if(d.awards!=="any") parts.push(lbl(OAM_AWARDS_OPTS, d.awards));
   if(d.years) parts.push(`Last ${d.years} yr${d.years===1?"":"s"}`);
   if(d.cinemaOnly) parts.push("Cinema releases only");
-  if(d.watched) parts.push("Includes watched");
+  if(d.rated.size) parts.push(`Also shows ${OAM_RATED_KEYS.filter(k=>d.rated.has(k)).map(k=>OAM_RATED_LABELS[k]).join(", ")}`);
   const n=oamMoreFiltersCount(d);
   const more = {text: n ? `${n} set · ${parts.join(" · ")}` : "None set", set: n>0};
   const pos = posIdx>=0 ? {text:`${oamOrdinal(posIdx+1)} of ${posList.length}`, set:false} : {text:"", set:false};
@@ -23271,7 +23313,7 @@ function oamRefreshSecSummaries(){
 }
 function oamMoreFiltersCount(d){
   let n=0;
-  if(d.watched) n++;
+  if(d.rated.size) n++;
   if(d.cinemaOnly) n++;
   if(d.ages.size) n++;
   if(d.awards!=="any") n++;
@@ -23373,11 +23415,11 @@ function renderOamMoodSheetBody(){
       </div>
       ${isFeed ? "" : `<div class="wsheetsec">
         <div class="wsheethd"><span>Which films</span></div>
-        ${d.handOnly ? "" : `<div class="mfrow"><span>Include films I've watched</span>
-          <button type="button" class="mftog${d.watched?" on":""}" role="switch" aria-checked="${!!d.watched}"
-            aria-label="Include films I've watched" onclick="toggleOamDraftWatched()"><i></i></button>
-        </div>
-        <div class="mfrow"><span>Only films with a cinema release</span>
+        <div class="ratedhd">Also show films I rated</div>
+        <div class="ratedsub">Shown as full cards. They don't use up Best N places.</div>
+        <div class="chips ratedchips">${OAM_RATED_KEYS.map(k=>{ const on=d.rated.has(k); return `<button type="button" class="chip ratedchip${on?" on":""}"
+          aria-pressed="${on}" onclick="toggleOamDraftRated('${k}')">${esc(OAM_RATED_LABELS[k])}</button>`; }).join("")}</div>
+        ${d.handOnly ? "" : `<div class="mfrow"><span>Only films with a cinema release</span>
           <button type="button" class="mftog${d.cinemaOnly?" on":""}" role="switch" aria-checked="${!!d.cinemaOnly}"
             aria-label="Only films with a cinema release" onclick="toggleOamDraftCinemaOnly()"><i></i></button>
         </div>`}
@@ -23419,7 +23461,8 @@ function renderOamMoodSheetBody(){
 function oamMoodFromDraft(d){
   return {
     handOnly: d.find==="empty",
-    watched: !!d.watched,
+    rated: OAM_RATED_KEYS.filter(k=>d.rated.has(k)),
+    watched: d.rated.size>0,   // kept for the previous App Store build
     cinemaOnly: !!d.cinemaOnly,
     // CAS-1690: styles = the ticked (Include or Favourite) genres, [] meaning all; favs = the Favourite genres.
     styles: ALL_GENRES.every(g=>d.picks[g]) ? [] : ALL_GENRES.filter(g=>d.picks[g]),
@@ -23849,7 +23892,8 @@ function oamWilCase(m, c){
   if(watched.has(id)){
     // CAS-1364: a mood whose own watched switch is off would otherwise show this film by its rules — offer
     // the one-tap fix that flips that switch on, same shape as every other oamWil* case.
-    const wouldMood=oamMoodsListReal().find(mood=>!mood.watched && filmInOneAgentMood(m, {...mood, watched:true}, c));
+    const wilOp=opinionOf(id);
+    const wouldMood=OAM_RATED_KEYS.includes(wilOp) ? oamMoodsListReal().find(mood=>!oamMoodRated(mood).includes(wilOp) && filmInOneAgentMood(m, {...mood, rated:[...oamMoodRated(mood), wilOp]}, c)) : null;
     if(wouldMood){
       const name=esc(moodDisplayName(wouldMood));
       return {sentence:notListed(`It would be in ${name}, but that list doesn't include watched films.`),
@@ -23947,7 +23991,8 @@ window.oamWilWidenGenre=(id, style, score)=>{
 };
 window.oamWilIncludeWatched=(id, moodId)=>{
   const mood=oamMoodsListReal().find(x=>x.id===moodId);
-  oamMutateMood(moodId, mo=>{ mo.watched=true; });
+  const wilOp=opinionOf(id);
+  oamMutateMood(moodId, mo=>{ mo.rated=[...new Set([...oamMoodRated(mo), ...(OAM_RATED_KEYS.includes(wilOp)?[wilOp]:[])])]; mo.watched=true; });
   if(typeof render==="function") render();
   oamWilRepaint(id);
   toast(mood ? `Watched films included in ${moodDisplayName(mood)}` : "Watched films included");
@@ -29484,7 +29529,7 @@ function watchNavKey(){
       const mood=currentOamMood();
       return [
         mood && [mood.styles, mood.favs, mood.show, mood.sort, mood.levels, mood.ages, mood.awards, mood.years,
-                 mood.watched, mood.handOnly, mood.find, mood.starredOnly, mood.in, mood.out, mood.people, mood.cinemaOnly, mood.anySvc],
+                 mood.watched, mood.rated, mood.handOnly, mood.find, mood.starredOnly, mood.in, mood.out, mood.people, mood.cinemaOnly, mood.anySvc],
         ALL_GENRES.map(g=>oaBar(c,g)),
         c.combo,
       ];
