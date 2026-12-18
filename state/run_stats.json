@@ -1,25 +1,29 @@
 {
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "tmdb": {
-    "calls": 10211,
-    "errors": 1,
+    "calls": 10220,
+    "errors": 0,
     "not_found": 0,
-    "status_counts": {
-      "other": 1
-    }
+    "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 350,
-    "remaining_monthly_credits": 2150,
+    "quota_used": 421,
+    "remaining_monthly_credits": 2079,
     "calls": 71,
     "errors": 0,
-    "mismatch": 0,
-    "mismatch_ids": [],
-    "quarantined": 34
+    "mismatch": 5,
+    "mismatch_ids": [
+      1750165,
+      1600761,
+      1689002,
+      1752743,
+      1720486
+    ],
+    "quarantined": 18
   },
   "oscarbase": {
-    "calls": 32,
+    "calls": 37,
     "errors": 1
   },
   "cinema_chains": {
@@ -47,16 +51,16 @@
           "Little Monsters 2",
           "Spider-Man: (Brand New) Brand New Day",
           "Home Alone",
-          "Mayan Chapter 1 - Beyond the Shadows",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
+          "Mayan Chapter 1 - Beyond the Shadows",
           "Godzilla Minus Zero / Minus Color",
           "Elf",
           "Love Actually",
-          "The Happiest Cell",
           "Arthur Christmas",
           "Home Alone 2 - Lost In New York",
           "Mamma Mia",
           "The Devil Wears Prada",
+          "The Happiest Cell",
           "Toy Story",
           "Twilight",
           "Casino Royale",
