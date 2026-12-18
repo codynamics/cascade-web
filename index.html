@@ -22005,9 +22005,15 @@ function knowsYou(){
 }
 window.knowsYouOpenTrain=()=>{ if(typeof window.openTrainCascade==="function") window.openTrainCascade(); };
 // CAS-2147: the "Score adjustments" explainer box between the knows-you card and Cascade's suggestions.
-function scoreAdjustBoxHTML(listHTML){
+// CAS-2295: the header counts exactly what the genre rows show. A genre in none of your lists has no row (so no
+// "N adjustments this week"), so its adjustments are left out of the header too and rows always add up to it.
+function adjShownCount(act, unused){
+  const u=unused||new Set();
+  return Object.keys(act.byGenre||{}).reduce((t,g)=>u.has(g)?t:t+act.byGenre[g], 0);
+}
+function scoreAdjustBoxHTML(listHTML, shownN){
   // CAS-2175: collapsed by default (memory only); the suggestions line shows in both states.
-  const nA=adjActivity().n, sug=nA>0 ? `<p class="sabsug">✦ <b>${nA} score adjustment${nA===1?"":"s"}</b> in the last 7 days</p>` : "";
+  const nA=typeof shownN==="number" ? shownN : adjActivity().n, sug=nA>0 ? `<p class="sabsug">✦ <b>${nA} score adjustment${nA===1?"":"s"}</b> in the last 7 days</p>` : "";
   const more=sabOpen ? `<p class="sabbody">With films, the devil is in the detail. You may love <b>Action with Thriller</b> but not <b>Action with Fantasy</b>.</p>
     <p class="sabbody">So Cascade studies the films you've rated genre by genre and sub-genre by sub-genre, and adjusts each film's score.</p>` : "";
   return `<div class="kycard" id="scoreAdjustBox"><div id="scoreAdjustTop"><button type="button" class="kyhdbtn" onclick="sabToggle()" aria-expanded="${sabOpen}"><span class="kyhd">Score adjustments</span><span class="oachev" aria-hidden="true"></span></button>
@@ -22296,7 +22302,7 @@ function renderOneAgentScreen(c){
     <div class="agshdr"><h2 class="osh">${esc(title)}</h2><span class="agstag">Personalised film ratings</span></div>
     <div class="oaintro"><p>What Cascade has learned from your ratings, and the alerts you want for each genre.</p></div>
     ${knowsYouCardHTML()}
-    ${scoreAdjustBoxHTML(`<div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>${unusedHTML}`)}`;
+    ${scoreAdjustBoxHTML(`<div class="oalist" id="oaList" role="list" aria-label="Your genres">${rows}</div>${unusedHTML}`, adjShownCount(act, unused))}`;
 }
 window.oaToggleUnused=()=>{ oaUnusedOpen=!oaUnusedOpen; renderAgentsScreen(); };
 // CAS-1461: open/close morph. The open genre's .oastripfull animates from/to the closed row's own bar
