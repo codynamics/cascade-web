@@ -311,6 +311,7 @@
   - tapping a step shows a 'Set by you · Auto ↺' chip and a white outline on that step; tapping the chip hands the value back to Cascade's
   - the Score adjustments card says '✦ N score adjustments in the last 7 days' (hidden at 0); a genre row adds 'N adjustments this week' (CAS-2264: a count, never plus/minus points; the sentence reads 'Cascade adjusts scores up or down based on what you rate.'; the Watch learned card's bar stays inside the card); the Taste tab shows a small dot with no number until Taste is opened
   - the orange heart sits left of a favourite genre's name, which stays white; the ? helper explains raised, lowered and set by you
+  - CAS-2290: an open genre lists only sub-genres you have rated or set (the rest behind 'Show the others (N)'); a sub-genre with 1 rating reads '1 rating — needs 2' with its 0 box lit and adjusts nothing until its second rating
 - [ ] **WATCH-CAS2174** Watch top (CAS-2174): Releases chip, no MY LISTS label, level on the Cascade line, no learned-something card (CAS-2196) _(browser, auto)_
   - the Cinema releases chip reads 'Releases'; no 'MY LISTS' label sits after the divider
   - the Cascade line shows the level name and 'Train Cascade ›'; no % anywhere

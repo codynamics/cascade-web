@@ -3947,7 +3947,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oactitle .oacleft{flex:0 0 auto;margin-left:auto;white-space:nowrap}
   .oacleft{flex:0 0 104px;font-size:12px;line-height:1.4;background:none;border:0;text-align:left;padding:0;
     color:var(--cyan,#22d3ee);cursor:pointer}
-  .oacnoverdict{color:var(--faint);cursor:default}
+  .oacnoverdict,.oacneeds2{color:var(--faint);cursor:default}
   .oacset{color:var(--faint);cursor:default;display:block}
   .oacuse{color:var(--gold);text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer}
   .oacright{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
@@ -13962,12 +13962,20 @@ function oneComboAdj(key){
   const pr = P.pairs[key];
   return Math.round(youScore({pub:0, pairs:[{sum: pr?pr.sum:0, n: pr?pr.n:0}], b:P.baseline}).adj);
 }
+// CAS-2290: Cascade's value for a sub-genre the member has not set — 0 until the pair has 2 ratings (learning
+// still records the first one). EVERY reader (scoring, the Taste box, the card line, activity) uses this.
+const ONE_COMBO_MIN_RATINGS = 2;
+function oneComboValue(key){
+  const pr = oneAgentProfile().pairs[key];
+  if(!pr || pr.n < ONE_COMBO_MIN_RATINGS) return 0;
+  return oneComboAdj(key);
+}
 // CAS-1479: the points a non-overridden combo contributes to a score. Scoring uses the APPLIED value (c.applied
 // [key], 0 when absent), not the learned one — Pixel keeps learning (oneComboAdj), but nothing moves in a list
 // until the person applies it (tasteApply). A criteria object not yet seeded (no appliedSeeded flag) keeps
 // today's learned behaviour, so no list moves before tasteSeedApplied has run.
 // CAS-2243: automatic — every non-overridden combo scores at its learned value; c.applied/c.skipped are no longer read.
-function oneAppliedPoints(c, key){ return oneComboAdj(key); }
+function oneAppliedPoints(c, key){ return oneComboValue(key); }
 // The real arithmetic behind oneScore/oneScoreParts, parameterised by the criteria object the CALLER
 // already has (matchesCriteria's v2 branch passes its own `c`; the exported single-argument wrappers
 // below fall back to oneAgentCriteria()). "never" combos are not numeric, so they are never an override —
@@ -14047,7 +14055,7 @@ function tasteSeedApplied(c){
   const P = oneAgentProfile();
   c.applied = c.applied || {};
   let seeded = false;
-  Object.keys(P.pairs).forEach(key => { if(P.pairs[key].n > 0 && !(key in c.applied)){ c.applied[key] = oneComboAdj(key); seeded = true; } });
+  Object.keys(P.pairs).forEach(key => { if(P.pairs[key].n > 0 && !(key in c.applied)){ c.applied[key] = oneComboValue(key); seeded = true; } });
   c.appliedSeeded = true;
   // Only report a change (so the caller saves) when a value was really seeded; an agent with no verdicts
   // carries the flag in memory and persists it with its next real save, so a clean load writes nothing.
@@ -14059,7 +14067,7 @@ function adjDayISO(d){ const x=d||new Date(); return x.getFullYear()+"-"+String(
 // {key: learned} for every combo with at least one verdict that the member has not set themselves.
 function adjLearnedNow(c){
   const P=oneAgentProfile(), combo=(c&&c.combo)||{}, out={};
-  Object.keys(P.pairs).forEach(k=>{ if(P.pairs[k].n>0 && !(typeof combo[k]==="number"||combo[k]==="never")) out[k]=oneComboAdj(k); });
+  Object.keys(P.pairs).forEach(k=>{ if(P.pairs[k].n>0 && !(typeof combo[k]==="number"||combo[k]==="never")) out[k]=oneComboValue(k); });
   return out;
 }
 // At most one entry per day, written on the first render of the day; the last 8 are kept.
@@ -22511,11 +22519,11 @@ function oaComboStats(c, style){
     const other = key.slice(style.length+1);
     const pr = P.pairs[key];
     const n = pr ? pr.n : 0;
-    const learned = oneComboAdj(key);
+    const learned = oneComboValue(key);
     const ov = combo[key];
     const never = ov==="never";
     const overridden = typeof ov==="number";
-    const points = overridden ? ov : oneComboAdj(key);   // CAS-2243: automatic — the learned value
+    const points = overridden ? ov : oneComboValue(key);   // CAS-2243: automatic — the learned value
     return {key, other, n, filmCount:filmCounts[key], learned, override:ov, overridden, never, points};
   });
 }
@@ -22573,7 +22581,8 @@ function oaComboRowHTML(c, style, r){
   const chipHTML = (r.overridden || r.never) ? oaOverrideLeftHTML(r) : "";
   const leftHTML = (r.overridden || r.never) ? ""
     : (r.n===0 ? `<span class="oacleft oacnoverdict">no ratings yet</span>`
-       : `<button type="button" class="oacleft oaclink" onclick="oaToggleComboFilms('${escA(r.key)}')">${liked} liked · ${notN} not <span aria-hidden="true">›</span></button>`);
+       : (r.n<ONE_COMBO_MIN_RATINGS ? `<span class="oacleft oacneeds2">1 rating — needs 2</span>`
+       : `<button type="button" class="oacleft oaclink" onclick="oaToggleComboFilms('${escA(r.key)}')">${liked} liked · ${notN} not <span aria-hidden="true">›</span></button>`));
   const rowEmpty = r.n===0 && !r.overridden && !r.never;
   const chipsOpen = films.length>0 && !oaComboFilmsClosed.has(r.key);   // CAS-2104: open by default
   const chipsHTML = chipsOpen ? `<div class="oacchips">${films.map(f=>
@@ -22596,7 +22605,7 @@ function oaChangeHistory(){
   const ids = new Set(watched); blocked.forEach(id=>ids.add(id));
   const byId = new Map(); MOVIES.forEach(m=>{ if(ids.has(m.tmdb_id)) byId.set(m.tmdb_id, m); });
   const st = {};
-  const adjOf = pr => Math.round(youScore({pub:0, pairs:[{sum:pr.sum, n:pr.n}], b:P.baseline}).adj);
+  const adjOf = pr => pr.n < ONE_COMBO_MIN_RATINGS ? 0 : Math.round(youScore({pub:0, pairs:[{sum:pr.sum, n:pr.n}], b:P.baseline}).adj);
   const judged = [];
   ids.forEach(id=>{
     const kind = opinionOf(id), m = byId.get(id); if(!kind || !m) return;
@@ -24255,7 +24264,7 @@ function oneAgentCommit(draft){
   // seenAdj: today's learned comboAdj for every combo that appears anywhere in the catalogue, so nothing
   // reads as "adjusted since you last looked" on day one (CAS-1340's own oaComboStats comparison).
   const seenAdj={};
-  MOVIES.forEach(m=>{ mainOtherCombos(m).keys.forEach(({key})=>{ if(!(key in seenAdj)) seenAdj[key]=oneComboAdj(key); }); });
+  MOVIES.forEach(m=>{ mainOtherCombos(m).keys.forEach(({key})=>{ if(!(key in seenAdj)) seenAdj[key]=oneComboValue(key); }); });
   // CAS-1691: onboarding no longer asks for a name; CAS-1692: new agents are created with an empty name.
   const agent={id:cascadeNewId(), name:"", v:2, styles:draft.styles, combo:{}, seenAdj, seenAdjAt:{}, dismissed:[], applied:{}, skipped:{}};
   tasteSeedApplied(agent);   // CAS-1479: existing verdicts seed applied = learned, so no score moves
@@ -27954,7 +27963,7 @@ function rnudgeBestAdjustment(){
     if(typeof ov==="number" || ov==="never") return;
     if(pr.n<TASTE_REC_MIN_VERDICTS) return;
     if(!used.has(pr.primary) || genreIsNever(pr.primary)) return;
-    const to=oneComboAdj(key); if(!to) return;
+    const to=oneComboValue(key); if(!to) return;
     if(!best || Math.abs(to)>Math.abs(best.to)) best={key, to, style:pr.primary, other:pr.other};
   });
   if(!best) return null;

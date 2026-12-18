@@ -327,7 +327,7 @@ if(typeof window.CascadeAuth === "undefined"){
   trainSelect, trainSlots, trainEligible, trainState, trainAvailable, trainOpen, trainAdoptView, trainBannerHTML, trainCtx,
   // CAS-2106: Never genres.
   genresNever, genreIsNever, filmHasNeverGenre, genresNeverClearUsed,
-  oneScore, oneScoreParts, barAdvice, oneTopPct, oneAgentAlerts, oneComboAdj, mainOtherCombos,
+  oneScore, oneScoreParts, barAdvice, oneTopPct, oneAgentAlerts, oneComboAdj, oneComboValue, mainOtherCombos,
   // CAS-1351: oneBarForTopPct is oneTopPct's own inverse (a share picked on the setup/Agent/slider screens
   // back to the score it stores) — exported alongside oneTopPct so a test can assert the round-trip directly.
   oneBarForTopPct,
