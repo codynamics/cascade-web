@@ -162,8 +162,6 @@ function scanOffscreen(rootSel) {
 // entries only exempt a cover that sits in a layer which does not itself contain the text (so an open screen never
 // excuses the text inside it). `text` narrows an entry to text inside that selector. Never a whole screen.
 const COVER_EXEMPT = [
-  { cover: ".qghost", text: ".qpub, .qpub *", reason: "the score number sits inside its own dashed outline on purpose" },
-  { cover: ".qpub", text: ".qghost, .qghost *", reason: "the score number sits inside its own dashed outline on purpose" },
   { layer: ".cpop, .wtw.open, .menu.open, .dropdown.open", reason: "an open film card menu is drawn over the card it belongs to" },
   { layer: ".sheet.open, .modal.open, .uscreen.open, #watchSheet.open, #onbStep.open, .overlay.open", reason: "an open sheet, screen or dialog is drawn over the page beneath it" },
 ];

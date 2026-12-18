@@ -21,7 +21,7 @@ test("CAS-2288: provenance line = the Taste row's pair and number; a 0 pair show
   expect(out.rowAdj).toBe(8);
   if (out.hasC) {
     expect(out.diff).toBe(8);
-    expect(out.html).toContain("▲8 Action · Adventure · public score");
+    expect(out.html).toContain("<b>▲8</b> Action · Adventure · public score");
     expect(out.zeroHtml).not.toContain("r-prov");
   }
   expect(out.stepsHTML).toContain(">+8</button>");

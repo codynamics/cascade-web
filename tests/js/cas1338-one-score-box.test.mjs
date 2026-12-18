@@ -45,7 +45,7 @@ test("CAS-1338 case 4 / AC1: Public 74, override -9, shows 65 and ▼9, box offs
   withCascades([oneAgent({ combo: { "Action|Horror": -9 } })], () => {
     const html = E.oneScoreBoxHTML(scoredFilm(["Action","Horror"], 74));
     assert.match(html, /^<span class="qone down" title="Public 74, -9 from your ratings">/);
-    assert.ok(html.includes('<span class="qghost"></span>'), "a dashed outline marks the unadjusted position");
+    assert.ok(!html.includes("qghost"), "CAS-2289: no dashed outline");
     assert.ok(html.includes('<span class="qpub lo"><b>65</b><small>SCORE</small></span>'));
   });
 });
@@ -56,7 +56,7 @@ test("CAS-1338 case 3: Public 70, override +5, shows 75 and ▲5, box offset up 
   withCascades([oneAgent({ combo: { "Action|Horror": 5 } })], () => {
     const html = E.oneScoreBoxHTML(scoredFilm(["Action","Horror"], 70));
     assert.match(html, /^<span class="qone up" title="Public 70, \+5 from your ratings">/);
-    assert.ok(html.includes('<span class="qghost"></span>'));
+    assert.ok(!html.includes("qghost"));
     assert.ok(html.includes('<span class="qpub mid"><b>75</b><small>SCORE</small></span>'));
   });
 });

@@ -32,18 +32,18 @@ function withCascades(agents, fn){
 }
 const oneAgent = o => ({ id:"cas2105", name:"Me", v:2, styles:{}, combo:{}, seenAdj:{}, dismissed:[], ...o });
 
-test("CAS-2105 AC1: adjusted up shows green ▲N with the public score", () => {
+test("CAS-2105 AC1: adjusted up shows teal ▲N with the public score", () => {
   withCascades([oneAgent({ combo:{ "Action|Horror": 5 } })], () => {
     const html = E.oneProvenanceHTML(scoredFilm(["Action","Horror"], 70));
     assert.match(html, /r-prov up/);
-    assert.ok(html.includes("▲5 Action · Horror · public score 70"));
+    assert.ok(html.includes("<b>▲5</b> Action · Horror · public score 70"));
   });
 });
-test("CAS-2105 AC1: adjusted down shows amber ▼N", () => {
+test("CAS-2105 AC1: adjusted down shows orange ▼N", () => {
   withCascades([oneAgent({ combo:{ "Action|Horror": -9 } })], () => {
     const html = E.oneProvenanceHTML(scoredFilm(["Action","Horror"], 74));
     assert.match(html, /r-prov down/);
-    assert.ok(html.includes("▼9 Action · Horror · public score 74"));
+    assert.ok(html.includes("<b>▼9</b> Action · Horror · public score 74"));
   });
 });
 test("CAS-2105 AC1: no adjustment shows no line", () => {

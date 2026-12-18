@@ -44,7 +44,7 @@ async function measure(page, adj, withoutFix = false) {
       const rg = document.createRange();
       rg.selectNodeContents(syn);
       const lines = [...rg.getClientRects()].filter(r => r.width > 0 && r.height > 0);
-      for (const sel of [".qghost", ".qpub"]) {
+      for (const sel of [".qpub"]) {
         const el = card.querySelector(sel);
         if (!el) continue;
         const b = el.getBoundingClientRect();

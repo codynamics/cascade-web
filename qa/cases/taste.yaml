@@ -166,6 +166,7 @@
   refs:
     - tests/e2e/CAS-2243-auto-taste.spec.mjs
     - tests/e2e/CAS-2288-card-matches-taste.spec.mjs
+    - tests/e2e/CAS-2289-quiet-card.spec.mjs
     - tests/e2e/CAS-2264-activity-fixes.spec.mjs
 - id: TASTE-CAS2176
   part: A
