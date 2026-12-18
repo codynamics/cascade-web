@@ -7,8 +7,9 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const LEARNED = { "Action|Adventure": 8, "Action|Thriller": -6, "Action|Crime": 12 };
 
-// n = ratings per stubbed combination. 3 gives the 43% "Knows you well" member; 1 gives a member well under 40%
-// (a pair with 1-2 ratings counts 0.4, not 1). Train Cascade is only offered under 40% (CAS-2194).
+// n = ratings per stubbed combination. 3 gives the 43% "Knows you well" member; 2 gives a member under 40%
+// (a pair with 1-2 ratings counts 0.4, not 1) whose pairs still carry a learned value (CAS-2290: a pair's first rating
+// moves no score, so n=1 would give no adjustment and no card). Train Cascade is only offered under 40% (CAS-2194).
 async function setup(page, n = 3) {
   await guestOnboarded(page);
   await page.evaluate(([LEARNED, n]) => {
@@ -49,7 +50,7 @@ test("CAS-2244 AC1a: the learned card shows on Me and Partner, no Train line", a
 });
 
 test("CAS-2244 AC1b: under 40% known, ✕ hides the card on every list and after a reload; the Train line shows instead", async ({ page }) => {
-  await setup(page, 1);
+  await setup(page, 2);
   expect(await page.evaluate(() => knowsYou().overall)).toBeLessThan(40);
   await page.locator("#cascadeNews .clx").click();
   await expect(page.locator("#cascadeNews")).toHaveCount(0);
