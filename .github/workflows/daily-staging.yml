@@ -1,0 +1,148 @@
+name: Daily AU movie refresh - staging
+
+# Once a day in the cloud: rebuild today's AU catalogue, commit the refreshed app + data (so
+# GitHub Pages serves the latest AND git history carries "yesterday" for the diff), run the
+# Contact-us digest, then the night's health assertions. Also runnable on demand from the Actions
+# tab.
+#
+# CAS-993: the Cascade monitor (diff today vs yesterday, match to each user's Cascades, de-dupe,
+# email/push one alert per user) moved out of this workflow into alerts.yml, which sends at a
+# fixed 03:00 Sydney time (CAS-1503; this refresh runs at 01:00 Sydney) instead of whenever this
+# refresh happens to run. This workflow no longer
+# runs the monitor at all — see alerts.yml.
+#
+# Secrets are read from GitHub Actions secrets only (never hardcoded). When the Supabase + Resend
+# secrets are absent (e.g. a first manual run before you've added them), the Contact-us digest
+# runs in --dry-run so the workflow still passes.
+
+# CAS-2309: staging twin of daily.yml. Same catalogue build, same blocking-check gate, same contact digest and
+# nightly health assertions, against the `staging` environment's own Supabase project (CASCADE_ENV=staging: email
+# only to lee+ addresses). It commits and pushes NOTHING (the production run owns the refresh commits and
+# promote-data) and does not dispatch qa.yml. daily.yml is untouched.
+
+on:
+  schedule:
+    - cron: "40 14 * * *"   # 01:40 Sydney (summer) / 00:40 (winter): after production's 01:00 refresh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: daily-refresh-staging
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CASCADE_ENV: staging
+    steps:
+      - name: Check out repo (carries yesterday's state for change-detection)
+        uses: actions/checkout@v4
+        with:
+          ref: staging           # the repo's default branch is main; refresh must land on staging, never main
+          fetch-depth: 0         # full history: the health step's catalogue_size/score_coverage checks anchor "yesterday" to the last refresh on an EARLIER day, not HEAD~1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build today's catalogue (ingest → enrich → poll → derive → build)
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          WATCHMODE_API_KEY: ${{ secrets.WATCHMODE_API_KEY }}
+          # CAS-1003: pass the repo variable through as-is — no `|| '0'` fallback — so an unset
+          # variable and an explicit "0" stay distinguishable downstream (monitor/health.py's
+          # watchmode_fetch check). poc_pipeline.py's own WM_RUN_MAX_CREDITS still coerces an
+          # unset/empty value to 0 for actual spend gating, so this changes nothing about what
+          # the run spends.
+          WM_RUN_MAX_CREDITS: ${{ vars.WM_RUN_MAX_CREDITS }}
+        run: python poc_pipeline.py
+
+      - name: Gate the new catalogue on the blocking data checks (CAS-1520)
+        # Runs the same blocking checks qa.yml's engine + data jobs run, against the catalogue just
+        # built and BEFORE anything is committed. On any failure nothing is committed (yesterday's
+        # catalogue stays live), this step goes red (so the alert job fires, and every later step —
+        # commit, qa dispatch — is skipped), and EVERY failing check is listed in the run summary
+        # rather than just the first. A clean catalogue passes through unchanged.
+        run: |
+          python poc_pipeline.py --build-html   # the JS checks read the built index.html
+          FAIL_LIST=""
+          node --test --test-reporter=tap tests/js/invariants.test.mjs tests/js/data-integrity.test.mjs > gate-js.log 2>&1 || {
+            echo "::error::engine/data-integrity checks failed on the new catalogue"
+            FAIL_LIST="${FAIL_LIST}$(grep -E '^\s*not ok' gate-js.log | sed 's/^\s*/- JS: /')"$'\n'
+          }
+          python -m tests.run_data_quality > gate-py.log 2>&1 || {
+            echo "::error::blocking data-quality checks failed on the new catalogue"
+            # only the blocking section: report-only failures also print FAIL:/ERROR: lines above it
+            FAIL_LIST="${FAIL_LIST}$(sed -n '/=== Blocking data-quality/,$p' gate-py.log | grep -E '^(FAIL|ERROR):|^::error::' | sed 's/^/- PY: /')"$'\n'
+          }
+          if [ -n "$(echo "$FAIL_LIST" | tr -d '[:space:]')" ]; then
+            {
+              echo "## Daily refresh NOT committed - catalogue failed blocking checks"
+              echo "Yesterday's catalogue stays live. Every failing check:"
+              echo
+              echo "$FAIL_LIST"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "$FAIL_LIST"
+            echo "--- gate-js.log tail ---"; tail -40 gate-js.log
+            echo "--- gate-py.log tail ---"; tail -40 gate-py.log
+            exit 1
+          fi
+          rm -f gate-js.log gate-py.log
+
+      - name: Run the Contact-us digest (CAS-836)
+        # Same secrets-present/--dry-run split as the health step's own dry-run tolerance below:
+        # with all three present this sends the real digest and stamps sent_at; without them it
+        # renders and sends nothing, so the workflow still passes before the secrets are configured.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CASCADE_CONTACT_TO: ${{ secrets.CASCADE_CONTACT_TO }}
+        run: |
+          for n in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY RESEND_API_KEY; do
+            if [ -z "${!n}" ]; then echo "::error::staging environment is missing secret $n"; exit 1; fi
+          done
+          python -m monitor.contact
+
+      - name: Run nightly health assertions (CAS-974/CAS-993)
+        # The literal last step: asserts the night's work actually happened (catalogue size/
+        # integrity, TMDB/Watchmode/OscarBase call+error tallies, a live anon-role usage_events
+        # insert, a live canary sign-in) rather than trusting a green workflow. Runs after qa.yml's
+        # dispatch above so a health failure here never blocks that unrelated code-quality gate.
+        # SUPABASE_ANON_KEY/SUPABASE_SERVICE_ROLE_KEY/CASCADE_CANARY_EMAIL are secrets (Lee's
+        # step, CAS-974 hand-off) — CAS-995: until they exist, the checks that need them report
+        # "fail" (not "unknown") with detail "not configured: <NAME>" naming the missing secret,
+        # and DO fail the run — a configuration gap is not a quiet night. CAS-996: Cascade accounts are
+        # passwordless, so the canary session comes from admin/generate_link (service-role key) +
+        # verify (anon key), never a stored account password. CAS-993: email/push delivery is no
+        # longer asserted here — the monitor doesn't run in this workflow any more, so there is
+        # nothing yet to check; --scope daily excludes those two checks entirely rather than
+        # reporting them "unknown" for a run that hasn't happened yet. alerts.yml asserts them
+        # itself, straight after its own monitor step, and merges the result into this same
+        # state/health.json.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CASCADE_CANARY_EMAIL: ${{ secrets.CASCADE_CANARY_EMAIL }}
+          # CAS-1003: this step's own shell never inherited the build step's WM_RUN_MAX_CREDITS —
+          # each step gets a fresh env — so watchmode_fetch was reading it as unset every single
+          # run regardless of the repo variable. Pass it through as-is (no fallback) so the check
+          # sees the same unset/explicit-"0" distinction the build step now does.
+          WM_RUN_MAX_CREDITS: ${{ vars.WM_RUN_MAX_CREDITS }}
+        run: |
+          HEALTH_EXIT=0
+          python -m monitor.health --scope daily || HEALTH_EXIT=$?
+          # CAS-1514: no git commit any more. monitor.health publishes state/health.json to Supabase
+          # monitor_state itself; run_stats and refresh_log are published here. refresh_log.json (and
+          # run_stats.json) are ALSO still committed by the "Commit refreshed app + data" step above
+          # (it `git add state`), so the in-repo copies keep working for anything that reads them
+          # from git — only the separate nightly "CAS-974: nightly health report" commit is gone.
+          node scripts/monitor_state.mjs push run_stats=state/run_stats.json refresh_log=state/refresh_log.json
+          exit $HEALTH_EXIT

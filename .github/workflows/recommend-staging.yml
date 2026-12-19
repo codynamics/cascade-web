@@ -1,0 +1,95 @@
+name: Outgoing email - staging (invites + recommendations)
+
+# CAS-884 (M11 — Refer a friend, send half): a recommendation should land within the hour, not
+# wait for daily.yml's 6am digest, so this is its own hourly job. Reads unsent public.recommendations
+# rows and sends one introduction email per row via monitor/recommend.py, then stamps sent_at on
+# each row it actually sent. Read-only from git's point of view: no commit, no catalogue build, no
+# qa.yml dispatch — this only ever talks to Supabase and Resend.
+#
+# CAS-930: a second step sends the email leg of a multi-recipient Invite the same way — unsent
+# public.invite_emails rows, one email per row via monitor/invitemail.py. Same file, same schedule,
+# same secret guard, because both are "outgoing email queues drained hourly" and the ticket
+# authorises editing only this one workflow file.
+#
+# CAS-967: a third step tells an invite's SENDER the same day a recipient replies — unnotified
+# public.invite_replies rows, one email per sender via monitor/invitereply.py. Same file, same
+# schedule, same secret guard, for the same reason as CAS-930's step above.
+
+# CAS-2309: staging twin of recommend.yml. Same three senders, same hourly schedule, run against the `staging`
+# environment's own Supabase project; CASCADE_ENV=staging makes monitor/emailer.py skip every recipient that is
+# not a lee+*@codynamics.com.au address. recommend.yml is untouched.
+
+on:
+  schedule:
+    - cron: "35 * * * *"       # hourly, off the production minute
+  workflow_dispatch:            # manual "Run workflow" button
+
+# CAS-1130: the Cloudflare scheduler Worker can dispatch this on top of the cron above, so two
+# runs must never execute concurrently.
+concurrency:
+  group: outgoing-email-staging
+  cancel-in-progress: false
+
+jobs:
+  recommend:
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      CASCADE_ENV: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run the Recommend Cascade sender
+        # Same secrets-present/--dry-run split as daily.yml's monitor + contact-us steps: with all
+        # three present this sends real introductions and stamps sent_at; without them it renders
+        # and sends nothing, so the workflow still passes before the secrets are configured.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -n "$RESEND_API_KEY" ]; then
+            echo "Secrets present — live run (will send introductions + stamp sent_at)."
+            python -m monitor.recommend
+          else
+            echo "::error::staging environment is missing Supabase/Resend secrets"; exit 1
+          fi
+
+      - name: Run the Invite emails sender
+        # CAS-930: the email leg of a multi-recipient Invite — same secrets-present/--dry-run split
+        # as the step above.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -n "$RESEND_API_KEY" ]; then
+            echo "Secrets present — live run (will send invites + stamp sent_at)."
+            python -m monitor.invitemail
+          else
+            echo "::error::staging environment is missing Supabase/Resend secrets"; exit 1
+          fi
+
+      - name: Run the Invite reply notifier
+        # CAS-967: tells an invite's sender the same day a recipient replies — same
+        # secrets-present/--dry-run split as the two steps above.
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -n "$RESEND_API_KEY" ]; then
+            echo "Secrets present — live run (will notify senders + stamp notified_at)."
+            python -m monitor.invitereply
+          else
+            echo "::error::staging environment is missing Supabase/Resend secrets"; exit 1
+          fi

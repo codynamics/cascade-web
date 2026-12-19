@@ -1,0 +1,88 @@
+name: Hourly uptime synthetic - staging
+
+# CAS-975: is the site up, does the catalogue parse, can a real person sign in — checked every
+# hour, not just once a night. daily.yml's health assertions (CAS-974) cover the pipeline; they
+# say nothing about the other 23 hours, and a Pages/Cloudflare/Supabase outage was previously
+# invisible until a user complained. CAS-995 adds two dead-man checks (daily_refresh_fresh,
+# alerts_ran — via the GitHub API, hence GITHUB_TOKEN below) and a second, independent alert
+# channel (an APNs push, via SUPABASE_SERVICE_ROLE_KEY + APNS_*).
+#
+# scripts/uptime_probe.mjs owns everything: the eight probes, the flap-control state machine, and
+# the alert/recovery emails+pushes (via Resend and APNs, reusing the RESEND_API_KEY/
+# CASCADE_EMAIL_FROM/CASCADE_ALERT_TO/SUPABASE_*/APNS_* secrets alert.yml also uses). This
+# workflow deliberately does NOT also wire in the shared alert.yml (CAS-973): that fires on ANY
+# single job failure, which would page someone on a single red probe — exactly what this
+# ticket's own flap control exists to prevent. The job is still allowed to end red (AC1: the
+# script exits non-zero on any red probe) so the Actions tab reflects reality; nobody polls it
+# (the money rule) because the flap-controlled email/push is the actual notification path.
+# CAS-2309: staging twin of uptime.yml. Probes the STAGING site (CASCADE_SITE_URL / CASCADE_PAGES_URL), keeps its
+# flap-control state in the staging Supabase monitor_state, and emails only lee+ addresses (CASCADE_ENV=staging).
+# main's VERSION is deliberately not compared: staging is ahead of main by design. uptime.yml is untouched.
+
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read   # CAS-995: alerts_ran reads alerts.yml's run history via the Actions API
+
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 2
+    env:
+      CASCADE_ENV: staging
+      CASCADE_SITE_URL: https://cascade-web-3x1.pages.dev
+      CASCADE_PAGES_URL: https://cascade-web-3x1.pages.dev/
+    steps:
+      - name: Check out staging (the probe script lives here)
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Pull the previous run's flap-control state (CAS-1514 — Supabase, not git)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/monitor_state.mjs pull uptime=state/uptime.json
+
+      - name: Run the eight probes, decide alerting, write state/uptime.json
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          CASCADE_CANARY_EMAIL: ${{ secrets.CASCADE_CANARY_EMAIL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
+          CASCADE_ALERT_TO: ${{ secrets.CASCADE_ALERT_TO }}
+          GITHUB_TOKEN: ${{ github.token }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
+          APNS_TEAM_ID: ${{ secrets.APNS_TEAM_ID }}
+          APNS_AUTH_KEY: ${{ secrets.APNS_AUTH_KEY }}
+          APNS_BUNDLE_ID: ${{ secrets.APNS_BUNDLE_ID }}
+        run: |
+          PROBE_EXIT=0
+          node scripts/uptime_probe.mjs --json || PROBE_EXIT=$?
+          echo "PROBE_EXIT=$PROBE_EXIT" >> "$GITHUB_ENV"
+
+      - name: Publish state/uptime.json to Supabase monitor_state (CAS-1514)
+        # Replaces the old hourly "CAS-975: hourly uptime report" git commit (~720/month, each one
+        # triggering a Pages build, and invisible to the admin site until promote ran). The row is
+        # also the next run's flap-control input (pulled above).
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/monitor_state.mjs push uptime=state/uptime.json
+
+      - name: Fail the job if any probe was red
+        # Kept as the LAST step, after the state commit above always runs regardless of probe
+        # outcome — a red probe must never stop state/uptime.json (and therefore the flap-control
+        # counters) from being recorded.
+        run: exit "${PROBE_EXIT:-0}"
