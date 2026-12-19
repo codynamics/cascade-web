@@ -32,6 +32,7 @@
     - scripts/test-integrity.mjs
 - id: REL-004
   part: D
+  kind: production
   title: Migrations for the release are applied to production by Lee
   how: sql
   area:
@@ -58,13 +59,14 @@
     - the QA account (never lee+c1 or a real member) receives one hits_stream alert as push and email within 10 minutes
 - id: REL-007
   part: D
-  title: "Production migrations 0016 then 0017 are applied before the promote"
+  kind: production
+  title: "Production migrations match the repo's migrations list before the promote"
   how: sql
   area:
     - signup
     - ad-compat
   expect:
-    - "production public.schema_migrations lists 0016 then 0017, or the approved production accounts lose web access"
+    - "before the promote, production public.schema_migrations equals the file list of supabase/migrations/ at the release commit, or production lacks schema the new build needs"
   refs:
     - "supabase/migrations/0016_promo_codes.sql"
     - "supabase/migrations/0017_alert_batch_recap_kind.sql"

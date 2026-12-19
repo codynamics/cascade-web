@@ -835,8 +835,8 @@
   - until then run the integrity suite against main's build after the new migrations
 - [ ] **REL-004** Migrations for the release are applied to production by Lee _(sql, auto)_
   - production public.schema_migrations equals the file list of supabase/migrations/ at the release commit
-- [ ] **REL-007** Production migrations 0016 then 0017 are applied before the promote _(sql, auto)_
-  - production public.schema_migrations lists 0016 then 0017, or the approved production accounts lose web access
+- [ ] **REL-007** Production migrations match the repo's migrations list before the promote _(sql, auto)_
+  - before the promote, production public.schema_migrations equals the file list of supabase/migrations/ at the release commit, or production lacks schema the new build needs
 
 ## Post-production check
 
