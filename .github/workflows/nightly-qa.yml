@@ -330,8 +330,30 @@ jobs:
           path: nightly-logs/
           retention-days: 7
 
+  # CAS-2308: staging's scheduled alerts must keep running. Read-only; fails the nightly if they stop.
+  staging-alerts:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.guard.outputs.sha || inputs.ref || 'staging' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Staging scheduled alerts ran and wrote rows
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/staging_alerts_check.py
+
   report:
-    needs: [guard, e2e, agents, integrity, simulate]
+    needs: [guard, e2e, agents, integrity, simulate, staging-alerts]
     if: always() && needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging

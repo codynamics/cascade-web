@@ -1,0 +1,72 @@
+"""CAS-2308: fail when staging's scheduled alerts have stopped.
+
+Two checks, run by the nightly (read-only):
+  1. the scheduled `find` phase of alerts-staging.yml succeeded within the last 26 hours;
+  2. at least one notifications row for an account with in-app alerts on was found by a scheduled run
+     (a row stamped found_at inside the last 7 days) - not one a test wrote by hand.
+Env: GITHUB_TOKEN, GITHUB_REPOSITORY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import sys
+import urllib.request
+
+WORKFLOW = "alerts-staging.yml"
+FIND_STEP_PREFIX = "Run monitor phase find"
+MAX_FIND_AGE = dt.timedelta(hours=26)
+MAX_ROW_AGE = dt.timedelta(days=7)
+
+
+def _parse(ts: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+
+
+def find_phase_ok(runs: list, jobs_for, now: dt.datetime) -> tuple[bool, str]:
+    """`runs` = workflow runs (newest first); `jobs_for(run_id)` = that run's jobs. Scheduled runs only."""
+    for run in runs:
+        if run.get("event") != "schedule" or run.get("conclusion") != "success":
+            continue
+        if now - _parse(run["created_at"]) > MAX_FIND_AGE:
+            break
+        for job in jobs_for(run["id"]):
+            for step in job.get("steps", []):
+                if step.get("name", "").startswith(FIND_STEP_PREFIX) and step.get("conclusion") == "success":
+                    return True, f"scheduled find ran at {run['created_at']} (run {run['id']})"
+    return False, f"no successful scheduled find phase in the last 26 hours ({WORKFLOW} disabled, failing or not run)"
+
+
+def scheduled_rows_ok(in_app_users: set, rows: list, now: dt.datetime) -> tuple[bool, str]:
+    n = sum(1 for r in rows if r.get("user_id") in in_app_users and now - _parse(r["found_at"]) <= MAX_ROW_AGE)
+    if n:
+        return True, f"{n} notifications row(s) for alerts-on accounts found in the last 7 days"
+    return False, "no notifications row for an alerts-on staging account was written in the last 7 days"
+
+
+def _get(url: str, headers: dict):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+        return json.load(r)
+
+
+def main() -> int:
+    now = dt.datetime.now(dt.timezone.utc)
+    repo, gh = os.environ["GITHUB_REPOSITORY"], {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                                                  "Accept": "application/vnd.github+json"}
+    api = f"https://api.github.com/repos/{repo}/actions"
+    runs = _get(f"{api}/workflows/{WORKFLOW}/runs?per_page=30", gh).get("workflow_runs", [])
+    ok1, why1 = find_phase_ok(runs, lambda i: _get(f"{api}/runs/{i}/jobs", gh).get("jobs", []), now)
+    base, key = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1", os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    sb = {"apikey": key, "Authorization": "Bearer " + key}
+    since = (now - MAX_ROW_AGE).strftime("%Y-%m-%dT%H:%M:%SZ")
+    users = {r["user_id"] for r in _get(f"{base}/notify_prefs?in_app=eq.true&select=user_id", sb)}
+    rows = _get(f"{base}/notifications?found_at=gte.{since}&select=user_id,found_at&limit=1000", sb)
+    ok2, why2 = scheduled_rows_ok(users, rows, now)
+    for ok, why in ((ok1, why1), (ok2, why2)):
+        print(("PASS " if ok else "FAIL ") + why)
+    return 0 if ok1 and ok2 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

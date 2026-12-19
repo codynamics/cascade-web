@@ -1,0 +1,101 @@
+name: Cascade alerts - staging (find 03:00 / push 07:30 / email 17:00 Sydney)
+
+# CAS-2308: alerts.yml only ever runs the monitor against production, so staging never wrote a notifications row
+# or sent an alert email. This is the same monitor, the same three phases, on the same Sydney times, against the
+# `staging` GitHub environment (its own Supabase project). alerts.yml is untouched: production secrets, schedule
+# and dispatch are unchanged.
+#
+# Staging safety (CAS-1523): CASCADE_ENV=staging makes monitor/emailer.py skip any recipient that is not a
+# lee+*@codynamics.com.au address, makes pushes record-only, and points email links at the staging site. The
+# repo-level SITE_URL secret is the PRODUCTION url, so it is deliberately NOT passed here.
+# Nothing is committed back: state/user_held_ids.json and state/health.json belong to the production run.
+#
+# Times: GitHub cron is UTC, so each phase has two crons (Sydney daylight saving is UTC+11, winter UTC+10); the
+# `phase` step turns the actual Sydney hour into a phase and skips the cron that is off by an hour. Minute 17/37,
+# not :00 (GitHub delays events on the hour). The nightly's staging-alerts check fails if no find ran in 26 h.
+
+on:
+  schedule:
+    - cron: "17 16 * * *"   # 03:17 Sydney (summer) -> find
+    - cron: "17 17 * * *"   # 03:17 Sydney (winter) -> find
+    - cron: "37 20 * * *"   # 07:37 Sydney (summer) -> push
+    - cron: "37 21 * * *"   # 07:37 Sydney (winter) -> push
+    - cron: "17 6 * * *"    # 17:17 Sydney (summer) -> email
+    - cron: "17 7 * * *"    # 17:17 Sydney (winter) -> email
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "find = write the night's alerts to the ledger; push = the push step; email = the digest of unseen alerts"
+        required: false
+        default: "find"
+        type: choice
+        options: [find, push, email]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alerts-staging
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 30
+    env:
+      CASCADE_ENV: staging
+    steps:
+      - name: Work out the phase
+        id: phase
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            P="${{ inputs.phase }}"
+          else
+            H="$(TZ=Australia/Sydney date +%H)"
+            case "$H" in
+              03) P=find ;;
+              07) P=push ;;
+              17) P=email ;;
+              *)  P="" ;;
+            esac
+          fi
+          echo "phase=$P" >> "$GITHUB_OUTPUT"
+          if [ -z "$P" ]; then echo "Sydney hour is not a phase hour - this is the other daylight-saving cron, skipping."; fi
+
+      - uses: actions/checkout@v4
+        if: steps.phase.outputs.phase != ''
+        with:
+          ref: staging
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        if: steps.phase.outputs.phase != ''
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        if: steps.phase.outputs.phase != ''
+        with:
+          node-version: 20
+
+      - name: Run monitor phase ${{ steps.phase.outputs.phase }} on staging
+        if: steps.phase.outputs.phase != ''
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CASCADE_EMAIL_FROM: ${{ secrets.CASCADE_EMAIL_FROM }}
+          ALERT_ANSWER_SECRET: ${{ secrets.ALERT_ANSWER_SECRET }}
+          PHASE: ${{ steps.phase.outputs.phase }}
+        run: |
+          missing=""
+          for n in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY RESEND_API_KEY; do
+            if [ -z "${!n}" ]; then missing="$missing $n"; fi
+          done
+          if [ -n "$missing" ]; then
+            # Unlike alerts.yml this must NOT quietly dry-run: a staging job that writes nothing is the bug this fixes.
+            echo "::error::staging environment is missing secret(s):$missing"
+            exit 1
+          fi
+          python -m monitor --phase "$PHASE"
