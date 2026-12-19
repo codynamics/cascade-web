@@ -1,43 +1,39 @@
 {
-  "date": "2026-12-18",
+  "date": "2026-12-19",
   "tmdb": {
-    "calls": 10220,
+    "calls": 10225,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 421,
-    "remaining_monthly_credits": 2079,
+    "quota_used": 492,
+    "remaining_monthly_credits": 2008,
     "calls": 71,
     "errors": 0,
-    "mismatch": 5,
+    "mismatch": 2,
     "mismatch_ids": [
-      1750165,
-      1600761,
-      1689002,
-      1752743,
-      1720486
+      1822888,
+      1760714
     ],
-    "quarantined": 18
+    "quarantined": 30
   },
   "oscarbase": {
-    "calls": 37,
+    "calls": 30,
     "errors": 1
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 16,
-        "matched": 11,
-        "unmatched": 5,
+        "fetched": 14,
+        "matched": 10,
+        "unmatched": 4,
         "unmatched_titles": [
           "Disney's Hexed",
           "Festive Fun with Peppa Cinema Experience",
           "Athimanoharam (Malayalam, Eng Sub)",
-          "The Happiest Cell (Vietnamese, Eng Sub)",
-          "Peppa Meets The Baby Cinema Experience"
+          "The Happiest Cell (Vietnamese, Eng Sub)"
         ],
         "ignored": false
       },
@@ -49,24 +45,24 @@
           "Disney's Hexed",
           "Festive Fun With Peppa",
           "Little Monsters 2",
-          "Spider-Man: (Brand New) Brand New Day",
           "Home Alone",
+          "Spider-Man: (Brand New) Brand New Day",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "Mayan Chapter 1 - Beyond the Shadows",
           "Godzilla Minus Zero / Minus Color",
-          "Elf",
           "Love Actually",
           "Arthur Christmas",
           "Home Alone 2 - Lost In New York",
           "Mamma Mia",
           "The Devil Wears Prada",
-          "The Happiest Cell",
           "Toy Story",
           "Twilight",
           "Casino Royale",
           "Miss Congeniality",
-          "How The Grinch Stole Christmas",
+          "The Happiest Cell",
           "Made in the West",
+          "How The Grinch Stole Christmas",
+          "Elf",
           "The Polar Express"
         ],
         "ignored": false
