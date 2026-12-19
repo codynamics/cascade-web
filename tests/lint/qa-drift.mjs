@@ -12,6 +12,9 @@
 //       app_template.html (an article naming a control that no longer exists);
 //   R6  (CAS-1588) a case's `area:` is missing or names an id not in qa/areas.json, or an area has no case of a
 //       kind it `applies` to and that gap is not listed in qa/known-gaps.json (or a listed gap is now covered).
+//   R8  (CAS-2307) a case has no kind (explicit, or inferred as ci/qa_report.py's case_kind does) or a kind outside
+//       bench/real/review/phone/production, or an explicit status outside written/planned/retired (an absent status
+//       means written). An unknown area id is R6's; the message names the case id and the field.
 // Ref forms: `#id`, `fn()`, `tour:x`, `moment:x`, `digest:x`, or a repo-relative file path (contains `/`).
 // Exports runChecks() for tests/js/qa-drift.test.mjs; run directly: `node tests/lint/qa-drift.mjs`.
 
@@ -173,6 +176,9 @@ export function caseKind(c) {
 
 // ---- the checks ------------------------------------------------------------------------------------------
 // inputs: { cases, app, transitionsPy, monitorSources[], e2eFiles[], fileExists(rel) }
+export const KINDS = ["bench", "real", "review", "phone", "production"];
+export const STATUSES = ["written", "planned", "retired"];
+
 export function runChecks(inp) {
   const v = [];
   const { cases, app } = inp;
@@ -191,6 +197,15 @@ export function runChecks(inp) {
       else if (ref.includes("/")) { if (!inp.fileExists(ref.split("::")[0])) v.push(`[QA-DRIFT:REF] ${at}: file ${ref} does not exist`); }
       else v.push(`[QA-DRIFT:REF] ${at}: unrecognised ref form "${ref}"`);
     }
+  }
+  // R8: kind and status (CAS-2307). A case with no kind is invisible to the dashboard's per-kind counts.
+  for (const c of cases) {
+    const at = `${c._file || "?"} ${c.id || "(no id)"}`;
+    const k = caseKind(c);
+    if (!k) v.push(`[QA-DRIFT:KIND] ${at}: field "kind" is missing (set kind: ${KINDS.join("|")})`);
+    else if (!KINDS.includes(k)) v.push(`[QA-DRIFT:KIND] ${at}: field "kind" is "${k}", not one of ${KINDS.join(", ")}`);
+    if (c.status !== undefined && !STATUSES.includes(String(c.status).toLowerCase()))
+      v.push(`[QA-DRIFT:STATUS] ${at}: field "status" is "${c.status}", not one of ${STATUSES.join(", ")}`);
   }
   const tours = tourKeys(app);
   if (!tours.length) v.push("[QA-DRIFT:TOURS] no TOURS keys found - extractor out of date");

@@ -117,3 +117,18 @@ test("R7 (CAS-1742): a Help article naming a removed control, or declaring no re
   inp2.app = inp2.app.replace('{slug:"the-score", title:"The score", refs:[],', '{slug:"the-score", title:"The score",');
   assert.ok(runChecks(inp2).some(x => x.includes("QA-DRIFT:HELP") && x.includes("the-score") && x.includes("no refs")));
 });
+
+test("R8 (CAS-2307): a case with no kind, a bad kind, a bad status or an unknown area fails; the repo passes", () => {
+  const base = { _file: "x.yaml", part: "A", title: "t", how: "manual", expect: ["e"], area: ["signup"] };
+  const run = extra => { const inp = real(); inp.cases.push({ ...base, ...extra }); return runChecks(inp); };
+  const noKind = run({ id: "K-1" });
+  assert.ok(noKind.some(x => x.includes("QA-DRIFT:KIND") && x.includes("K-1") && x.includes('"kind"')), noKind.join("\n"));
+  const badKind = run({ id: "K-2", kind: "weird" });
+  assert.ok(badKind.some(x => x.includes("QA-DRIFT:KIND") && x.includes("K-2") && x.includes("weird")), badKind.join("\n"));
+  const badStatus = run({ id: "K-3", kind: "real", status: "done" });
+  assert.ok(badStatus.some(x => x.includes("QA-DRIFT:STATUS") && x.includes("K-3") && x.includes('"status"')), badStatus.join("\n"));
+  const badArea = run({ id: "K-4", kind: "real", area: ["no-such-area"] });
+  assert.ok(badArea.some(x => x.includes("QA-DRIFT:AREA") && x.includes("K-4") && x.includes("no-such-area")), badArea.join("\n"));
+  for (const st of ["written", "planned", "retired"]) assert.ok(!run({ id: "K-5", kind: "real", status: st }).some(x => x.includes("K-5")));
+  assert.deepEqual(runChecks(real()), []);
+});
