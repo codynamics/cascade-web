@@ -2,7 +2,8 @@
   "_readme": "CAS-2310 allow-list for ci/env_parity_deep.py. category -> name -> reason. Every entry needs a reason. Do NOT add schema drift here (functions, columns, defaults): that is fixed by a migration.",
   "auth": {
     "site_url": "Each environment's own URL (also judged by MUST_DIFFER in env_parity.py)",
-    "uri_allow_list": "Each environment's own redirect URLs"
+    "uri_allow_list": "Each environment's own redirect URLs",
+    "custom_oauth_max_providers": "Supabase Free vs Pro plan limit; not used by Cascade"
   },
   "hosting": {},
   "functions": {},

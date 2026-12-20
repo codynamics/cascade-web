@@ -9,12 +9,16 @@ spec.loader.exec_module(ep)
 def settings(**over):
     s = {k: "x" for k in ep.MUST_MATCH}
     s.update(mailer_autoconfirm=True, site_url="https://stg", uri_allow_list="stg/*", smtp_sender_name="Cascade Staging")
+    for k in ep.MUST_MATCH:
+        if k.startswith("mailer_subjects_"):
+            s[k] = ep.STAGING_PREFIX + "x"
     s.update(over)
     return s
 
 
 def prod(**over):
     d = dict(site_url="https://prod", uri_allow_list="prod/*", smtp_sender_name="Cascade")
+    d.update({k: "x" for k in ep.MUST_MATCH if k.startswith("mailer_subjects_")})
     d.update(over)
     return settings(**d)
 
@@ -26,6 +30,12 @@ class Parity(unittest.TestCase):
     def test_matching_passes(self):
         v = self.verdicts(settings(), prod())
         self.assertFalse([k for k, x in v.items() if x != "PASS"])
+
+    def test_staging_subject_needs_marker_and_same_rest(self):
+        k = "mailer_subjects_magic_link"
+        self.assertTrue(self.verdicts(settings(**{k: "x"}), prod())[k].startswith("FAIL"))
+        self.assertTrue(self.verdicts(settings(**{k: "[Staging] y"}), prod())[k].startswith("FAIL"))
+        self.assertEqual(self.verdicts(settings(**{k: "[Staging] x"}), prod())[k], "PASS")
 
     def test_confirm_email_on_in_one_project_fails(self):
         v = self.verdicts(settings(mailer_autoconfirm=False), prod())

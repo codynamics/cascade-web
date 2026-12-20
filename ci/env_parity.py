@@ -45,6 +45,7 @@ MUST_DIFFER = {
     "uri_allow_list": None,
     "smtp_sender_name": ("Cascade Staging", "Cascade"),
 }
+STAGING_PREFIX = "[Staging] "
 SENDER_NAME = {"staging": "Cascade Staging", "production": "Cascade"}
 SECRET_RE = re.compile(r"pass|secret|token|key|jwt|hook", re.I)
 
@@ -64,6 +65,10 @@ def compare_auth(stg, prod):
     rows = []
     for k in MUST_MATCH:
         a, b = stg.get(k), prod.get(k)
+        if k.startswith("mailer_subjects_"):  # CAS-2313: staging subject = STAGING_PREFIX + production subject
+            ok = isinstance(b, str) and a == STAGING_PREFIX + b
+            rows.append((k, a, b, "PASS" if ok else "FAIL (staging must be %r + production subject)" % STAGING_PREFIX))
+            continue
         rows.append((k, a, b, "PASS" if _norm(a) == _norm(b) else "FAIL (must match)"))
     for k, expect in MUST_DIFFER.items():
         a, b = stg.get(k), prod.get(k)
