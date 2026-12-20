@@ -372,8 +372,27 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: python scripts/staging_parity_check.py
 
+  # CAS-2310: staging must be built like production (schema, functions, hosting headers, settings). Read-only.
+  env-parity:
+    needs: [guard]
+    if: needs.guard.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.guard.outputs.sha || inputs.ref || 'staging' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare staging and production (schema, functions, hosting, settings)
+        env:
+          SUPABASE_PARITY_TOKEN: ${{ secrets.SUPABASE_PARITY_TOKEN }}
+        run: python3 -I ci/env_parity.py | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+
   report:
-    needs: [guard, e2e, agents, integrity, simulate, staging-alerts, staging-parity]
+    needs: [guard, e2e, agents, integrity, simulate, staging-alerts, staging-parity, env-parity]
     if: always() && needs.guard.outputs.run == 'true'
     runs-on: ubuntu-24.04
     environment: staging

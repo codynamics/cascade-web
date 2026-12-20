@@ -194,7 +194,21 @@ def main():
     rows += email_marker_rows(pa, "production") + email_marker_rows(sa, "staging") + non_auth_marker_rows()
     rows += compare_sets("edge functions", sf, pf)
     rows += compare_sets("schema_migrations", sm, pm, expected=repo_migrations())
+    detail = []
+    try:  # CAS-2310: deep schema / function / settings / hosting parity against the written allow-list
+        sys.path.insert(0, os.path.join(ROOT, "ci"))
+        import env_parity_deep as deep
+        allow = deep.load_allow()
+        rows += deep.compare_auth_unlisted(sa, pa, allow, set(MUST_MATCH) | set(MUST_DIFFER), SECRET_RE)
+        r, detail = deep.deep_rows(api, token, STAGING_REF, PRODUCTION_REF, allow)
+        rows += r
+        rows += deep.hosting_rows(allow)
+    except (ParityReadError, OSError, ValueError) as e:
+        print("env-parity FAIL: deep parity could not run - %s" % e)
+        return 1
     print(render(rows))
+    for d in detail:
+        print("\n" + d)
     bad = [r for r in rows if r[3].startswith("FAIL")]
     warn = [r for r in rows if r[3].startswith("WARN")]
     if bad:

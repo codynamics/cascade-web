@@ -19,7 +19,8 @@ import yaml
 
 MAX_AGE = dt.timedelta(hours=26)
 # Production workflows with no staging twin by design: they move production data or code, or ARE the staging gate.
-EXEMPT = {"promote-data.yml": "promotes catalogue to main", "deploy-scheduler.yml": "deploys the production Worker"}
+EXEMPT = {"promote-data.yml": "promotes catalogue to main", "deploy-scheduler.yml": "deploys the production Worker",
+          "nightly-qa.yml": "IS the staging gate; its env-parity job (CAS-2310) only reads production settings"}
 
 
 def production_jobs(wf_dir: str) -> list[str]:
