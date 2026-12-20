@@ -12,6 +12,7 @@ import datetime as dt
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 
 WORKFLOW = "alerts-staging.yml"
@@ -50,13 +51,30 @@ def _get(url: str, headers: dict):
         return json.load(r)
 
 
+def missing_twin_line(fn: str) -> str:
+    return f"{fn}: not on the default branch yet \u2014 it has never run on staging; it starts after the next release"
+
+
+def workflow_runs(get, url: str, fn: str):
+    """Runs for a workflow, or None when the workflows API 404s (file not on the default branch). Other errors raise."""
+    try:
+        return get(url).get("workflow_runs", [])
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
 def main() -> int:
     now = dt.datetime.now(dt.timezone.utc)
     repo, gh = os.environ["GITHUB_REPOSITORY"], {"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
                                                   "Accept": "application/vnd.github+json"}
     api = f"https://api.github.com/repos/{repo}/actions"
-    runs = _get(f"{api}/workflows/{WORKFLOW}/runs?per_page=30", gh).get("workflow_runs", [])
-    ok1, why1 = find_phase_ok(runs, lambda i: _get(f"{api}/runs/{i}/jobs", gh).get("jobs", []), now)
+    runs = workflow_runs(lambda u: _get(u, gh), f"{api}/workflows/{WORKFLOW}/runs?per_page=30", WORKFLOW)
+    if runs is None:
+        ok1, why1 = False, missing_twin_line(WORKFLOW)
+    else:
+        ok1, why1 = find_phase_ok(runs, lambda i: _get(f"{api}/runs/{i}/jobs", gh).get("jobs", []), now)
     base, key = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1", os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     sb = {"apikey": key, "Authorization": "Bearer " + key}
     since = (now - MAX_ROW_AGE).strftime("%Y-%m-%dT%H:%M:%SZ")

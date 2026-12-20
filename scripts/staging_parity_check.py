@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 
 import yaml
@@ -57,6 +58,10 @@ def twin_ok(runs: list, now: dt.datetime) -> tuple[bool, str]:
     return False, "no successful scheduled run in the last 26 hours (twin missing, disabled or failing)"
 
 
+def missing_twin_line(fn: str) -> str:
+    return f"{fn}: not on the default branch yet \u2014 it has never run on staging; it starts after the next release"
+
+
 def main() -> int:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     wf_dir = os.path.join(root, ".github", "workflows")
@@ -71,8 +76,15 @@ def main() -> int:
             bad += 1
             continue
         url = f"https://api.github.com/repos/{repo}/actions/workflows/{t}/runs?per_page=30"
-        with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=30) as r:
-            runs = json.load(r).get("workflow_runs", [])
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=30) as r:
+                runs = json.load(r).get("workflow_runs", [])
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            print("FAIL " + missing_twin_line(t))
+            bad += 1
+            continue
         ok, why = twin_ok(runs, now)
         print(("PASS " if ok else "FAIL ") + f"{fn} -> {t}: {why}")
         bad += 0 if ok else 1
