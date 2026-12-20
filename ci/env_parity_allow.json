@@ -9,6 +9,9 @@
   "columns": {},
   "policies": {},
   "triggers": {},
-  "extensions": {},
+  "extensions": {
+    "pg_net": "Supabase-managed extension; version is set by each project's platform release (staging 0.20.4, production 0.20.3). Not upgradable from a migration without risking webhooks; follows the next production platform upgrade.",
+    "supabase_vault": "Supabase-managed extension; version is set by each project's platform release (staging 0.3.2, production 0.3.1). Not upgradable from a migration; follows the next production platform upgrade."
+  },
   "edge function hash": {}
 }
