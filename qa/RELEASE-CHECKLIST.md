@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-318 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+319 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -204,6 +204,9 @@
   - on iPhone the focused input is not covered by the keyboard on #membScreen and #oafScreen
 - [ ] **MEMB-025** Sign-up and sign-in code fields show the same number of digits as the emailed code _(unit, auto)_
   - the Check your email code field (#membCode) and the sign-in dialog code field (#authCode) both take placeholder digits and maxlength from CASCADE_CONFIG.OTP_LENGTH (staging 6, production 8)
+- [ ] **MEMB-PROMO-MEMBER** An active member with no lists never sees the invite-only promo screen _(sql, auto)_
+  - an active member with no saved lists is never shown the invite-only screen on sign-in, on reload, on a reload with a slow memberships read, or after signing out of a non-member in the same tab
+  - an account with no active membership still gets the invite-only screen, and again after a reload
 - [ ] **NOTIF-001** Tapping a notification lands on Alerts, not the film page _(browser, auto)_
   - pushNotificationActionPerformed opens Alerts (Today)
 - [ ] **ONBV2-001** No agent name anywhere - a stored name 'Nova' appears on no screen and nothing sets one (CAS-1708 D) _(browser, auto)_

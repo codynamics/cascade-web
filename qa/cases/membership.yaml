@@ -270,3 +270,14 @@
     - "the Check your email code field (#membCode) and the sign-in dialog code field (#authCode) both take placeholder digits and maxlength from CASCADE_CONFIG.OTP_LENGTH (staging 6, production 8)"
   refs:
     - tests/js/cas1865-otp-placeholder.test.mjs
+- id: MEMB-PROMO-MEMBER
+  part: A
+  title: An active member with no lists never sees the invite-only promo screen
+  how: sql
+  area:
+    - signup
+  expect:
+    - an active member with no saved lists is never shown the invite-only screen on sign-in, on reload, on a reload with a slow memberships read, or after signing out of a non-member in the same tab
+    - an account with no active membership still gets the invite-only screen, and again after a reload
+  refs:
+    - tests/e2e-integrity/member-no-promo-screen.spec.mjs
