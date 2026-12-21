@@ -186,10 +186,11 @@ test("opening Notify, Tags or Watched leaves the card rendered and scroll unmove
     for(const ctl of [".ctl.notify", ".ctl.oamlist", ".ctl.watch"]){
       await card.locator(ctl).click();
       await expect(card.locator(".titletext")).toBeVisible();
-      expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(2);
+      // CAS-2322: the failure names the card, the control and the step, so a CI log says which one drifted.
+      expect(Math.abs((await page.evaluate(() => scrollY)) - before), `card ${i} of ${count}, ${ctl}, after opening`).toBeLessThan(2);
       await page.keyboard.press("Escape");
       await expect(card.locator(".titletext")).toBeVisible();
-      expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(2);
+      expect(Math.abs((await page.evaluate(() => scrollY)) - before), `card ${i} of ${count}, ${ctl}, after Escape`).toBeLessThan(2);
     }
   }
 });
