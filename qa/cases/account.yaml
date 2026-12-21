@@ -200,6 +200,7 @@
     - each run records how many ms after the reload each of the four loads finished
   refs:
     - tests/e2e-integrity/device-storage.spec.mjs
+    - tests/js/cas2318-queue-resolves-behind-retry.test.mjs
 - id: ACCT-S4B
   part: A
   title: The same agent edited on two devices shows a conflict message and loses nothing

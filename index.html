@@ -33434,7 +33434,9 @@ function acctFetchKeepalive(init){
       for(const op of queue){ if(op._resolve) op._resolve(); }
       return;
     }
-    const c = client(); if(!c || !uid()) return;
+    // CAS-2318: same resolve-without-removing shape as the gates above — no client or no uid means nothing can
+    // be sent now, but an awaiting caller (flushAgentFilmPushes, which gates agentFilmsReady) must not hang on it.
+    const c = client(); if(!c || !uid()){ for(const op of queue){ if(op._resolve) op._resolve(); } return; }
     // CAS-2081: no account row of any kind (notify_prefs, user_prefs, cascades, user_films, film_picks, film_watch)
     // may reach the server between a new member's code being confirmed and complete_membership() returning —
     // any row makes it answer 'account_exists' and drop the onboarding draft. Ops stay queued, in order, and
@@ -33449,7 +33451,13 @@ function acctFetchKeepalive(init){
       while(queue.length){
         const op = queue[0];
         const outcome = await processOp(c, op);
-        if(outcome === "retry-later"){ scheduleRequeue(); break; }
+        if(outcome === "retry-later"){
+          // CAS-2318: only the head op's promise was resolved by processOp; every op queued BEHIND it kept an
+          // unresolved acctOp() promise until the 3/8/20 s requeue, so an awaiting flushAgentFilmPushes (and with it
+          // agentFilmsReady) stalled behind another op's retry. Resolve them all; none is removed or reverted.
+          for(const o of queue){ if(o._resolve) o._resolve(); }
+          scheduleRequeue(); break;
+        }
         requeueStep = 0;
         if(op._resolve) op._resolve();
         queue.shift();

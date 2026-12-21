@@ -69,6 +69,7 @@ function signIn(E, userId, client){
 
 test("CAS-957 AC2: a second account signing in on the same device never inherits the first account's agents, and never writes either account's ids under the wrong owner", async () => {
   const E = loadEngine();
+  E.CascadeAccountStore.ACCT_OP_RETRY_DELAYS = [0];   // CAS-2318: this fake serves only cascades; a stray op must not keep retrying past the test
 
   // Sign in as A, create two agents.
   signIn(E, "cas957-acct-A", fakeCascadesClient({ selectRows: [] }));
@@ -109,6 +110,7 @@ test("CAS-957 AC2: a second account signing in on the same device never inherits
 
 test("CAS-957 AC3: a refused (42501) new-agent insert is dropped from the local list, not retried, and the sync-degraded flag clears", async () => {
   const E = loadEngine();
+  E.CascadeAccountStore.ACCT_OP_RETRY_DELAYS = [0];   // CAS-2318: this fake serves only cascades; a stray op must not keep retrying past the test
   signIn(E, "cas957-acct-c", fakeCascadesClient({ selectRows: [] }));
   await E.CascadePersistence.loadAccount();
   E.cascades.push(E.normCascade({ id: "c0000000-0000-4000-8000-000000000c01", kind: "stream", status: [] }));
@@ -133,6 +135,7 @@ test("CAS-957 AC3: a refused (42501) new-agent insert is dropped from the local 
 
 test("CAS-1221: loadAccount() never writes cascade_cascades to disk at all, so a different account signing in on this device never inherits it", async () => {
   const E = loadEngine();
+  E.CascadeAccountStore.ACCT_OP_RETRY_DELAYS = [0];   // CAS-2318: this fake serves only cascades; a stray op must not keep retrying past the test
 
   // Sign in as A.
   const A_ROW = { id: "a0000000-0000-4000-8000-0000000000a1", user_id: "cas1100-acct-A", name: "A agent", criteria: {}, alert_moments: [], active: true, created_at: "2026-01-01T00:00:00.000Z", updated_at: "2026-01-01T00:00:00.000Z" };
