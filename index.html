@@ -26729,7 +26729,9 @@ function openMembership(agentKey, nameOverride, cascade){
   logEvent("membership_shown",{agent:agentKey||null, haul:n});
   return true;
 }
-function closeMembership(){ $("membScreen").classList.remove("open"); lockBodyScroll(false); }
+// CAS-2317: closing also empties #membBody, so nothing from the last account's page (the invite-only message, a
+// code error, an email) stays in the DOM for the next account. Every opener repaints #membBody in full before opening.
+function closeMembership(){ $("membScreen").classList.remove("open"); $("membBody").innerHTML=""; lockBodyScroll(false); }
 // ---- CAS-629 Changes E3/E4: the roster's own numbers, read off onbFlow.workingAgents ------------------
 // N/M/K are computed once (S6's wire() caches them onto onbFlow.reportStats) and read a second time by
 // S7's recap (Change E4 AC5), so the two screens can never print different numbers for the same roster.
