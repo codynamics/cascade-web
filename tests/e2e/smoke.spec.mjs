@@ -159,8 +159,6 @@ test("a film card's Watch On control dismisses its panel after picking a level (
 // controls and the first/mid/last card, per the ticket's acceptance criteria.
 // CAS-1034 parked this (WebKit-only ~238px drift); CAS-2322 turned it back on with the assertions unchanged.
 // The middle control is `.ctl.oamlist` (Add to list) now that the one-agent rules draw it instead of `.ctl.casc`.
-test.describe("card scroll drift (CAS-2322)", () => {
-test.use({ trace: "retain-on-failure" });   // CAS-2322: keep a trace if the drift is still there
 test("opening Notify, Tags or Watched leaves the card rendered and scroll unmoved", async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
@@ -194,7 +192,6 @@ test("opening Notify, Tags or Watched leaves the card rendered and scroll unmove
       expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(2);
     }
   }
-});
 });
 
 // CAS-1425: the one v2 agent made wide open — every style in TASTE_SHORT, bar 0, all three windows on — so
