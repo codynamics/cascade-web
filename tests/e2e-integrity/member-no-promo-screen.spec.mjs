@@ -5,7 +5,7 @@
 // looked at once at the end, so a flash that later clears still fails the test.
 import { test, expect } from "@playwright/test";
 import {
-  admin, createTestUser, testEmail, recordRestRequests, gotoIntegrityFresh, signInFromSplash,
+  admin, createTestUser, testEmail, recordRestRequests, gotoIntegrityFresh, signInFromSplash, signInFromAccountEntry,
 } from "./helpers.mjs";
 
 /** Installs (before every document, so it covers reloads) an observer that latches window.__inviteSeen the moment
@@ -104,7 +104,7 @@ test("CAS-2317 case 3: signing out of a non-member and into a member in the same
 
   await page.evaluate(() => { window.__inviteSeen = false; });   // only what the MEMBER is shown counts from here
   const requests2 = recordRestRequests(page);
-  await signInFromSplash(page, memberEmail);
+  await signInFromAccountEntry(page, memberEmail);   // no reload: the splash is covered by onboarding after a sign-out
   await settleMembershipGate(page, requests2);
   expect(await inviteSeen(page), "invite-only screen shown to the member after the non-member signed out").toBe(false);
   await expect(page.locator("#membInviteMsg")).toHaveCount(0);

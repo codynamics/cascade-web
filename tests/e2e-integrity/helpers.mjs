@@ -244,6 +244,18 @@ export async function gotoIntegrityFresh(page){
  * brand new device with no account yet (S1, out of scope here). */
 export async function signInFromSplash(page, email){
   await page.locator("#splashLogin").click();
+  await completeAuthModalSignIn(page, email);
+}
+
+/** The same sign-in, but opened through the app's own Account entry point (window.openAccountAuth) instead of the
+ * front door. For a tab that was just signed out WITHOUT a reload (CAS-2317 case 3): the onboarding flow is then
+ * on screen and covers #splashLogin, so the splash button cannot be clicked, while the auth modal still opens. */
+export async function signInFromAccountEntry(page, email){
+  await page.evaluate(() => window.openAccountAuth());
+  await completeAuthModalSignIn(page, email);
+}
+
+async function completeAuthModalSignIn(page, email){
   await expect(page.locator("#authSignedOut")).toBeVisible();
   await page.locator("#authEmail").fill(email);
   await page.locator("#authContinue").click();
