@@ -11192,7 +11192,7 @@ function snapToWatchPanelAnchor(){
 // correctly.
 let earlyPanelAnchorY=null, earlyPanelAnchorAt=-Infinity;
 function captureEarlyPanelAnchor(e){
-  if(!e.target.closest || !e.target.closest(".ctl.watch, .ctl.notify, .ctl.casc")) return;
+  if(!e.target.closest || !e.target.closest(".ctl.watch, .ctl.notify, .ctl.casc, .ctl.oamlist")) return;   // CAS-2322: .oamlist is the middle control under the one-agent rules
   earlyPanelAnchorY=scrollY;
   earlyPanelAnchorAt=performance.now();
 }
