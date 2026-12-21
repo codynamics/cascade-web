@@ -66,7 +66,9 @@ test("CAS-2317 case 1: an active member with no lists never sees the invite-only
   await expect.poll(() => page.evaluate(() => window.CascadeAuth && window.CascadeAuth.status), { timeout: 30_000 }).toBe("signed-in");
   await settleMembershipGate(page, afterReload);
   expect(await inviteSeen(page), "invite-only screen shown during/after reload").toBe(false);
-  await expect(page.locator("#membInviteMsg")).toHaveCount(0);
+  // #membInviteMsg is static markup that is always in the DOM (CI run 50893411644 saw count 1); what must be false is that it is SHOWN
+  await expect(page.locator("#membScreen.open #membInviteMsg")).toHaveCount(0);
+  await expect(page.locator("#membInviteMsg")).toBeHidden();
 });
 
 test("CAS-2317 case 2: a reload with a slow memberships read still never shows the invite-only screen", async ({ page }) => {
@@ -107,7 +109,9 @@ test("CAS-2317 case 3: signing out of a non-member and into a member in the same
   await signInFromAccountEntry(page, memberEmail);   // no reload: the splash is covered by onboarding after a sign-out
   await settleMembershipGate(page, requests2);
   expect(await inviteSeen(page), "invite-only screen shown to the member after the non-member signed out").toBe(false);
-  await expect(page.locator("#membInviteMsg")).toHaveCount(0);
+  // #membInviteMsg is static markup that is always in the DOM (CI run 50893411644 saw count 1); what must be false is that it is SHOWN
+  await expect(page.locator("#membScreen.open #membInviteMsg")).toHaveCount(0);
+  await expect(page.locator("#membInviteMsg")).toBeHidden();
 });
 
 test("CAS-2317 AC2: an account with NO active membership still gets the invite-only screen, and again after a reload", async ({ page }) => {
