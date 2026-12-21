@@ -87,7 +87,7 @@
     - "#agentsBtn"
 - id: REAL-070
   part: D
-  title: "Alerts in the app: Alerts opens and the in-app setting can be switched and restored"
+  title: "Alerts in the app: the setting switches, and the scheduled staging find phase wrote an alert row (Blocked until alerts-staging.yml is on main)"
   how: browser
   kind: real
   area:
@@ -95,29 +95,35 @@
   expect:
     - "Alerts screen has content"
     - "Allow in-app notifications toggles both ways"
+    - "observes job alerts-staging.yml, phase find: a notifications row stamped found_at in the last 7 days for an alerts-on lee+ staging account (not the simulator's lee+qa-*); read-only, never written by a test"
+    - "Blocked, with the reason, while alerts-staging.yml is not on main (the scheduled run has never happened); Fail when it has run and left no row"
   refs:
     - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-070
     - "#movingBtn"
 - id: REAL-071
   part: D
-  title: "Alerts by email: the email setting saves (Blocked until the mailbox secrets exist)"
+  title: "Alerts by email: the setting saves, and the scheduled staging email phase stamped an alert row (Blocked until alerts-staging.yml is on main)"
   how: browser
   kind: real
   area:
     - alerts-email
   expect:
     - "Send me alerts by email toggles; reported Blocked while MS_* secrets are missing (CAS-1574)"
+    - "observes job alerts-staging.yml, phase email: a notifications row stamped emailed_at in the last 7 days for an email-on lee+ staging account (not the simulator's lee+qa-*); read-only"
+    - "Blocked, with the reason, while alerts-staging.yml is not on main; Fail when it has run and stamped nothing. The mail body is not read back"
   refs:
     - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-071
 - id: REAL-072
   part: D
-  title: "Alerts by push: Notification Settings offers the push setting"
+  title: "Alerts by push: the push setting is offered, and the scheduled staging push phase stamped an alert row (Blocked until alerts-staging.yml is on main)"
   how: browser
   kind: real
   area:
     - alerts-push
   expect:
     - "the Notification Settings screen opens and names push or notifications"
+    - "observes job alerts-staging.yml, phase push: a notifications row stamped pushed_at in the last 7 days (not the simulator's lee+qa-*); read-only"
+    - "Blocked, with the reason, while alerts-staging.yml is not on main; Fail when it has run and stamped nothing (the reason names a missing registered device when that is why, since push_phase skips such accounts)"
   refs:
     - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-072
 - id: REAL-080

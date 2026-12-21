@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { OTP_RE } from "./otp.mjs";
 import { recordVerify, expectMembershipClosed } from "./signup-diag.mjs";
 import { stateFile, loadState, saveState, clearState } from "./area-state.mjs";
+import { decideAlertOutput, eligibleRows, readEvidence, workflowOnMain } from "./alert-output.mjs";
 import { allowanceError, allowanceCall, waitForCodeBox, recordOtpCall, codesLine } from "./allowance.mjs";
 
 const URL_ = (process.env.DEPLOYED_URL || "https://cascade-web-3x1.pages.dev/").replace(/\/?$/, "/");
@@ -108,6 +109,22 @@ async function openMenu(page, label){
   await page.locator("#navMenu .navitem", { hasText: label }).click();
 }
 const visibleText = (page, sel) => page.locator(sel).first().innerText();
+
+/** CAS-2320: the alert checks above only prove the settings. This one observes what the SCHEDULED staging alerts wrote (read-only).
+ * Never run (alerts-staging.yml not on main) -> skipped with a BLOCKED reason (recorded Blocked per case, smoke stays green);
+ * ran + output -> pass; ran + no output in 7 days -> fail. The email body itself is not read back here. */
+async function scheduledAlertOutput(kind){
+  const onMain = workflowOnMain();
+  let rows = [], devices = new Set();
+  if(onMain){
+    const ev = await readEvidence(admin());
+    rows = eligibleRows(kind, ev.rows, ev.emailByUser, ev.prefs);
+    devices = ev.devices;
+  }
+  const d = decideAlertOutput(kind, { onMain, rows, devices });
+  test.skip(d.state === "blocked", d.reason);
+  expect(d.state, d.reason).toBe("pass");
+}
 
 // CAS-2268: NOT serial. A failed area is that area's own failure and the later areas still run. Playwright restarts the
 // worker after a failure, so the one signed-in account is handed on through area-state.mjs (one sign-up, one set of codes).
@@ -335,6 +352,10 @@ test.describe("real site: every app area", () => {
     await toWatch(page);
   });
 
+  test("REAL-070 Alerts in the app: the scheduled staging find phase wrote an alert row (observed, read-only)", async () => {
+    await scheduledAlertOutput("inapp");
+  });
+
   test("REAL-071 Alerts by email: the setting saves; the alert email itself needs the mailbox", async () => {
     test.skip(emailBlocked, "BLOCKED: MS_TENANT_ID / MS_CLIENT_ID / MS_CLIENT_SECRET are missing (CAS-1574), so email cannot be read");
     await openMenu(page, "Settings");
@@ -353,6 +374,14 @@ test.describe("real site: every app area", () => {
     await page.locator("#settingsScreen .urow", { hasText: "Notification Settings" }).click();
     await expect(page.locator("#notifyBody")).toContainText(/push|notification/i);
     await toWatch(page);
+  });
+
+  test("REAL-071 Alerts by email: the scheduled staging email phase stamped an alert row (observed, read-only)", async () => {
+    await scheduledAlertOutput("email");
+  });
+
+  test("REAL-072 Alerts by push: the scheduled staging push phase stamped an alert row (observed, read-only)", async () => {
+    await scheduledAlertOutput("push");
   });
 
   // ---- invites -----------------------------------------------------------------------------------------------

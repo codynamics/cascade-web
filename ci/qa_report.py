@@ -96,6 +96,19 @@ def _norm(path):
     return (path or "").replace(chr(92), "/")
 
 
+BLOCKED_PREFIX = "BLOCKED"
+
+
+def skip_state(annotations):
+    """CAS-2320: a skipped test whose skip reason starts BLOCKED is that test saying 'a prerequisite is missing', so it is
+    reported `blocked:<reason>` (the case becomes Blocked with that reason) instead of plain `skip` (Not run)."""
+    for a in annotations or []:
+        d = (a.get("description") or "").strip()
+        if a.get("type") == "skip" and d.upper().startswith(BLOCKED_PREFIX):
+            return "blocked:" + d
+    return "skip"
+
+
 def parse_report(path):
     """-> [(file, title, state)] with state pass|fail|skip, from a Playwright JSON or a JUnit XML report."""
     out = []
@@ -109,8 +122,12 @@ def parse_report(path):
                 states = []
                 for t in spec.get("tests") or []:
                     st = t.get("status")
-                    states.append("fail" if st == "unexpected" else "skip" if st == "skipped" else "pass")
-                state = "fail" if "fail" in states else "pass" if "pass" in states else "skip"
+                    if st == "skipped":
+                        states.append(skip_state(t.get("annotations")))
+                        continue
+                    states.append("fail" if st == "unexpected" else "pass")
+                blocked = next((x for x in states if x.startswith("blocked")), None)
+                state = "fail" if "fail" in states else blocked if blocked else "pass" if "pass" in states else "skip"
                 out.append((_norm(spec.get("file") or suite.get("file")), " > ".join(trail + [spec.get("title", "")]), state))
         for top in json.loads(text).get("suites") or []:
             walk(top, [])
@@ -260,11 +277,16 @@ def case_outcome(case, jobs, outcomes, tests, why="", unmapped=(), gaps=()):
         merged = {}
         for t, st in mine:
             prev = merged.get(t)
-            merged[t] = "fail" if "fail" in (prev, st) else "pass" if "pass" in (prev, st) else "skip"
+            merged[t] = "fail" if "fail" in (prev, st) else "pass" if "pass" in (prev, st) else st if st.startswith("blocked") else prev or st
         mine = list(merged.items())
         bad = [t for t, st in mine if st == "fail"]
         if bad:
             return "fail", ("failed: " + "; ".join(bad))[:300]
+        # CAS-2320: one test of the case is Blocked: the case is Blocked, whatever else it passed (a passing settings
+        # check must not hide a blocked alert check). The reason is the test's own skip reason.
+        held = [st.partition(":")[2] for _t, st in mine if st.startswith("blocked")]
+        if held:
+            return "blocked", "; ".join(dict.fromkeys(held))[:300]
         ran = [t for t, st in mine if st == "pass"]
         return ("pass", f"{len(ran)} tests") if ran else ("notrun", "all skipped")
     # CAS-1905: name the job(s) and their outcome, so "job-level" always says which job wrote nothing and why
@@ -309,6 +331,7 @@ def rollup(cases, profile, outcomes, blocked=False, tests=(), gaps=()):
     for a, rows in per_area.items():
         states = {s for _, s in rows}
         failed = [i for i, s in rows if s == "fail"]
+        held = [i for i, s in rows if s == "blocked"]
         if "fail" in states:
             res = "Fail"
         elif states == {"pass"}:
@@ -316,11 +339,13 @@ def rollup(cases, profile, outcomes, blocked=False, tests=(), gaps=()):
         elif "pass" in states:
             res = "Partial"
         else:
-            res = "Blocked" if blocked else "Not run"
+            res = "Blocked" if blocked or held else "Not run"
         detail = ", ".join(failed)
+        if not detail and held:
+            detail = "blocked: " + ", ".join(held)
         if not detail and res != "Pass":
             detail = "not run: " + ", ".join(i for i, s in rows if s == "notrun")
-        counts = {"cases_total": len(rows), "cases_run": sum(1 for _, s in rows if s != "notrun"),
+        counts = {"cases_total": len(rows), "cases_run": sum(1 for _, s in rows if s not in ("notrun", "blocked")),
                   "cases_pass": sum(1 for _, s in rows if s == "pass"), "cases_fail": len(failed)}
         out[a] = (res, detail[:300], counts)
     return out
@@ -357,7 +382,7 @@ def make_rows(args, outcomes, cases, round_id, build, commit, url, tests=(), gap
 def make_case_rows(args, outcomes, cases, build, commit, url, tests=(), why="", gaps=()):
     """One qa_case_results row per written case this run covers (round_id is filled in when written)."""
     profile = PROFILES[args.workflow]
-    res = {"pass": "Pass", "fail": "Fail", "notrun": "Blocked" if args.blocked else "Not run"}
+    res = {"pass": "Pass", "fail": "Fail", "blocked": "Blocked", "notrun": "Blocked" if args.blocked else "Not run"}
     rows = [{"round_id": None, "build": build, "commit": commit, "env": args.env or profile["env"],
              "point": args.point or profile["point"], "kind": profile["kind"], "case_id": c["id"],
              "result": res[st], "detail": detail, "run_url": url}

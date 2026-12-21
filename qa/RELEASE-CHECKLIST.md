@@ -805,13 +805,19 @@
   - the Database screen lists the film searched for
 - [ ] **REAL-060** Taste: the Taste screen opens for an account that has rated a film _(browser, auto)_
   - the Taste (agents) screen opens with content
-- [ ] **REAL-070** Alerts in the app: Alerts opens and the in-app setting can be switched and restored _(browser, auto)_
+- [ ] **REAL-070** Alerts in the app: the setting switches, and the scheduled staging find phase wrote an alert row (Blocked until alerts-staging.yml is on main) _(browser, auto)_
   - Alerts screen has content
   - Allow in-app notifications toggles both ways
-- [ ] **REAL-071** Alerts by email: the email setting saves (Blocked until the mailbox secrets exist) _(browser, auto)_
+  - observes job alerts-staging.yml, phase find: a notifications row stamped found_at in the last 7 days for an alerts-on lee+ staging account (not the simulator's lee+qa-*); read-only, never written by a test
+  - Blocked, with the reason, while alerts-staging.yml is not on main (the scheduled run has never happened); Fail when it has run and left no row
+- [ ] **REAL-071** Alerts by email: the setting saves, and the scheduled staging email phase stamped an alert row (Blocked until alerts-staging.yml is on main) _(browser, auto)_
   - Send me alerts by email toggles; reported Blocked while MS_* secrets are missing (CAS-1574)
-- [ ] **REAL-072** Alerts by push: Notification Settings offers the push setting _(browser, auto)_
+  - observes job alerts-staging.yml, phase email: a notifications row stamped emailed_at in the last 7 days for an email-on lee+ staging account (not the simulator's lee+qa-*); read-only
+  - Blocked, with the reason, while alerts-staging.yml is not on main; Fail when it has run and stamped nothing. The mail body is not read back
+- [ ] **REAL-072** Alerts by push: the push setting is offered, and the scheduled staging push phase stamped an alert row (Blocked until alerts-staging.yml is on main) _(browser, auto)_
   - the Notification Settings screen opens and names push or notifications
+  - observes job alerts-staging.yml, phase push: a notifications row stamped pushed_at in the last 7 days (not the simulator's lee+qa-*); read-only
+  - Blocked, with the reason, while alerts-staging.yml is not on main; Fail when it has run and stamped nothing (the reason names a missing registered device when that is why, since push_phase skips such accounts)
 - [ ] **REAL-080** Invite a friend: the invite sheet opens for a film and cancels without sending _(browser, auto)_
   - #filmInvite opens with an Invite action and closes on Cancel; nothing is sent
 - [ ] **REAL-090** Menu: Account opens and shows the account _(browser, auto)_
