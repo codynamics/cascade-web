@@ -19,7 +19,7 @@ Never poll on a timer, watch progress on a schedule, or run QA/deploy from a Cla
 - Branches: `staging` (workers write) / `main` (promote job only)
 - Verify / QA: `npm run qa`
 - Build: `python poc_pipeline.py --build-html`
-- Deploy: `main` → GitHub Pages → **cascademovies.com**
+- Deploy: `main` → Cloudflare Pages project `cascade-production` → **cascademovies.com**
 - **Releases:** cut by pushing tag `vX.Y.Z` (stamps `VERSION`, deploys). Tracked in Jira by a **per-release label** `v<version>` on every ticket in that release — filter the board's **Label** chip to see a release. The current release number is the repo's `VERSION` file / latest tag — don't hardcode it. No Jira Versions, no quick filters.
 - CC workers: **1** (web); a shared pool of 2 is possible but needs the atomic ticket-claim step.
 - Not the dev pipeline: `daily.yml` (daily AU catalogue refresh) is the **product**; keep it separate.

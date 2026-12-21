@@ -14,13 +14,13 @@ Every change must comply. **Honesty guardrail:** any urgency / savings / countdo
 
 ## Variables
 - **Tracker project key:** `CAS` (Jira — codynamics.atlassian.net)
-- **Repo:** `LCP2/cascade-movies` (live PoC — static site on GitHub Pages)
-- **Live URL:** https://lcp2.github.io/cascade-movies/
+- **Repo:** `LCP2/cascade-movies` (live PoC — static site on Cloudflare Pages)
+- **Live URL:** https://cascademovies.com
 - **Local clone path:** `C:\dev\cascade-movies` (repos live under `C:\dev\<repo>`) — if not cloned yet: `git clone https://github.com/LCP2/cascade-movies.git C:\dev\cascade-movies`.
 - **Stack / build:** Python 3. `poc_pipeline.py` renders the app by injecting the movie data + date into the template **`app_template.html`** → `index.html` (function `build_html()`; placeholders `__MOVIES_JSON__`, `__TODAY__`). No `requirements.txt`; `--build-html` uses only the standard library.
 - **Where front-end/UX changes go:** edit **`app_template.html`** (the source of the UI), NOT the generated `index.html` directly. Then rebuild `index.html` from it (below) and commit BOTH files. Prototype-only state (e.g. "My Cascades") may use `localStorage`.
 - **Build / Verify command:** `python poc_pipeline.py --build-html` — rebuilds `index.html` from `app_template.html` + the committed `movies.json`, **no API keys needed**. Trust its exit code; then open `index.html` to confirm it renders. (For data-pipeline tickets, a full `python poc_pipeline.py` runs against bundled `sample_data.json` when the `TMDB_API_KEY` / `OMDB_API_KEY` / `WATCHMODE_API_KEY` env vars are absent, or live when they're set — the daily GitHub Action already holds the live keys as secrets.)
-- **Deploy:** GitHub Pages serves `index.html` from `main`/root. **Committing the rebuilt `index.html` (+ `app_template.html`) to `main` updates the live site within ~1 min — that IS the deploy.** The `daily.yml` workflow only refreshes DATA on a cron/manual dispatch; you do NOT need to touch it or add a push trigger for front-end work.
+- **Deploy:** Cloudflare Pages (project `cascade-production`) serves `index.html` from `main`. **Committing the rebuilt `index.html` (+ `app_template.html`) to `main` updates the live site within ~1 min — that IS the deploy.** The `daily.yml` workflow only refreshes DATA on a cron/manual dispatch; you do NOT need to touch it or add a push trigger for front-end work.
 
 ## Claim
 On every start, query Jira:

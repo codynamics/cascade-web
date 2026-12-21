@@ -32,6 +32,8 @@ class Fake:
                       health={"ok": True}, prefs={"in_app": True, "email_on": True},
                       served="<html>a</html>", built="<html>b</html>", uptime=["success"] * 24,
                       rows=[{"moment": "hits_stream", "pushed_at": "x", "emailed_at": "y"}])
+        cf = {"server": "cloudflare", "cf-ray": "1-SYD", "cache-control": "public, max-age=0", "x-frame-options": "DENY"}
+        self.d.update(hosting=(dict(cf), {"cache-control": "public, max-age=0", "x-frame-options": "DENY"}))
         self.d.update(admin_page=(200, ADMIN_OK), anon_views={v: (200, "[]") for v in pc.ADMIN_VIEWS},
                       token=_token(QA), qa_read=lambda path: (200, "[]"))
         self.d.update(kw)
@@ -44,6 +46,7 @@ class Fake:
     def recorded_migrations(self): return self.d["recorded"]
     def catalogue_published_at(self): return self.d["published"]
 
+    def hosting_headers(self): return self.d["hosting"]
     def site_index_html(self): return self.d["served"]
     def release_index_html(self, r): return self.d["built"]
     def channel_prefs(self, u): return self.d["prefs"]
@@ -156,6 +159,21 @@ class ProdCheck(unittest.TestCase):
         fresh = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)).isoformat()
         self.assertEqual(pc.run(Fake(published=fresh), "abc123", QA), 0)
         self.assertEqual(pc.run(Fake(published=fresh), "zzz", QA), 1)
+
+    def test_hosting_cloudflare_and_equal(self):
+        self.assertTrue(pc.check_hosting(Fake())[0])
+
+    def test_hosting_fails_when_not_cloudflare(self):
+        stg = {"cache-control": "public, max-age=0", "x-frame-options": "DENY"}
+        ok, detail = pc.check_hosting(Fake(hosting=({"server": "GitHub.com", **stg}, stg)))
+        self.assertFalse(ok)
+        self.assertIn("Cloudflare", detail)
+
+    def test_hosting_fails_when_headers_differ(self):
+        ok, detail = pc.check_hosting(Fake(hosting=({"server": "cloudflare", "cf-ray": "x", "cache-control": "max-age=600"},
+                                                    {"cache-control": "public, max-age=0"})))
+        self.assertFalse(ok)
+        self.assertIn("cache-control", detail)
 
     def test_admin_signed_out_pass(self):
         ok, msg = pc.check_admin_signed_out(Fake())

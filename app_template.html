@@ -9101,7 +9101,7 @@ function genInviteToken(){
   return out.join("");
 }
 // CAS-437: the film's own page is now OURS — a Cascade URL, not JustWatch's or TMDB's. A hash route on the
-// same static index.html (GitHub Pages serves one file; no server-side routing to stand up), so the link is
+// same static index.html (Cloudflare Pages serves one file; no server-side routing to stand up), so the link is
 // real and permanent without a build-time page per title. #/film/<id> is read at boot by openFilmPage().
 // CAS-883: the one function in the file that builds an invite URL, replacing the CAS-837 link builder.
 // tmdb_id stays the title key, never a Watchmode id or a row id, same as every other #/film/<id> link.
@@ -9760,7 +9760,7 @@ function filmPageHTML(m, showWatched){
     <button type="button" class="fpcta" onclick="filmPageCta()">Become a Cascade Member</button>
     <div class="fpfoot">Cascade finds and tracks your favorite cinema, rental and streaming for you.</div>`;
 }
-// Hash-routed so the same static index.html (there is no per-film build output, GitHub Pages serves the
+// Hash-routed so the same static index.html (there is no per-film build output, Cloudflare Pages serves the
 // one file) is a real, permanent, bookmarkable page for the film — see inviteUrlFor.
 const FILM_ROUTE_RE=/^#\/film\/(\d+)$/;
 const filmRouteId=()=>{ const m=FILM_ROUTE_RE.exec(location.hash); return m ? +m[1] : null; };

@@ -36,6 +36,10 @@ ADMIN_VIEWS = ("admin_members", "admin_member_emails", "admin_cascades")
 ADMIN_TOKEN_SECRET = "PROD_QA_ACCESS_TOKEN"
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+# CAS-2312: production is Cloudflare Pages (project cascade-production), served exactly like staging.
+STAGING_SITE = "https://cascade-web-3x1.pages.dev"
+HOSTING_HEADERS = ("content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy",
+                   "permissions-policy", "cross-origin-opener-policy", "strict-transport-security", "cache-control")
 MAX_CATALOGUE_HOURS = 30
 ALERT_WAIT_SECONDS = 600
 UPTIME_RUNS = 24
@@ -59,6 +63,28 @@ def check_qa_user(qa_user, blocked_id):
     if blocked_id and qa_user.lower() == str(blocked_id).lower():
         raise SystemExit("prod-check: qa_user is the user id of %s - refusing to run." % BLOCKED_EMAIL)
     return qa_user
+
+
+def check_hosting(io):
+    """CAS-2312: production must be served by Cloudflare, with the same security headers and cache-control
+    as staging. Allow-listed differences come from ci/env_parity_allow.json "hosting" (same as env-parity)."""
+    prod, stg = io.hosting_headers()
+    prod = {k.lower(): v for k, v in prod.items()}
+    stg = {k.lower(): v for k, v in stg.items()}
+    problems = []
+    if "cloudflare" not in (prod.get("server") or "").lower() and not prod.get("cf-ray"):
+        problems.append("not served by Cloudflare (server=%r, no cf-ray)" % prod.get("server"))
+    try:
+        with open(os.path.join(ROOT, "ci", "env_parity_allow.json"), encoding="utf-8") as fh:
+            allowed = json.load(fh).get("hosting", {})
+    except OSError:
+        allowed = {}
+    for h in HOSTING_HEADERS:
+        if prod.get(h) != stg.get(h) and h not in allowed and ("/ " + h) not in allowed:
+            problems.append("%s differs (staging=%r production=%r)" % (h, stg.get(h), prod.get(h)))
+    if problems:
+        return False, "; ".join(problems)
+    return True, "served by Cloudflare; %d headers equal staging's" % len(HOSTING_HEADERS)
 
 
 def check_version(io, release):
@@ -235,6 +261,7 @@ def check_alert(io, qa_user, wait=ALERT_WAIT_SECONDS, poll=30):
 def run(io, release, qa_user):
     qa_user = check_qa_user(qa_user, io.user_id_for_email(BLOCKED_EMAIL))
     checks = [
+        ("hosting", lambda: check_hosting(io)),
         ("version", lambda: check_version(io, release)),
         ("migrations", lambda: check_migrations(io, release)),
         ("catalogue-age", lambda: check_catalogue_age(io)),
@@ -335,6 +362,14 @@ class LiveIO:
             return v["catalogue_published_at"]
         cat = json.loads(self._fetch(SITE + "/catalogue.json")[1])
         return catalogue_stamp(cat)
+
+    def hosting_headers(self):
+        out = []
+        for base in (SITE, STAGING_SITE):
+            req = urllib.request.Request(base + "/", headers={"User-Agent": "cascade-prod-check"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                out.append({k.lower(): v for k, v in r.getheaders()})
+        return out[0], out[1]
 
     def site_index_html(self):
         return self._fetch(SITE + "/index.html")[1]

@@ -1,7 +1,7 @@
 name: Daily AU movie refresh - staging
 
 # Once a day in the cloud: rebuild today's AU catalogue, commit the refreshed app + data (so
-# GitHub Pages serves the latest AND git history carries "yesterday" for the diff), run the
+# the deployed site serves the latest AND git history carries "yesterday" for the diff), run the
 # Contact-us digest, then the night's health assertions. Also runnable on demand from the Actions
 # tab.
 #
