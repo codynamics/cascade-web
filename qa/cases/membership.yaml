@@ -281,3 +281,13 @@
     - an account with no active membership still gets the invite-only screen, and again after a reload
   refs:
     - tests/e2e-integrity/member-no-promo-screen.spec.mjs
+- id: MEMB-CAS2323
+  part: A
+  title: "Sign-up: Privacy policy on the membership email step opens the in-app policy and keeps the typed email (CAS-2323)"
+  how: browser
+  area:
+    - signup
+  expect:
+    - "the test titled \"membScreen email step: Privacy policy opens #privacyScreen in-app and keeps the typed email\" runs (not skipped) and passes: Privacy policy opens #privacyScreen on top, Back returns to the membership screen, and the typed email is kept"
+  refs:
+    - tests/e2e/CAS-1070.spec.mjs

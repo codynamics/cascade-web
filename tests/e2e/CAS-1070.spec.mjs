@@ -61,19 +61,9 @@ const CAS1070_FAKE_SUPABASE_GLOBAL = `
   } };
 `;
 
-// CAS-1159: confirmed app defect, not a stale assertion — #membEmail genuinely never renders. The
-// ?step=membership preview's boot-time openPreviewStep("membership", ...) call (app_template.html, the
-// `if(!openedShared && previewStep && openPreviewStep(...))` line) runs inside the classic <script>, before
-// the `<script type="module">` further down the page has executed — that module is what assigns
-// `window.CascadeAuth` in the first place. So membNeedsEmail() reads a `window.CascadeAuth` that doesn't
-// exist yet, always returns false, and openMembership() renders with no #membEmail field at all. Nothing
-// ever re-renders the membership screen once the module finishes and CascadeAuth becomes real — unlike the
-// equivalent races this file documents already having a fix for (e.g. tryResolveFilmInvite's own
-// 'cascade-auth-change' "second chance" listener), this call site has no such retry. Reproduced locally
-// (no Docker needed — this test never calls toShortlist): #membEmail is confirmed absent every run. CAS-1170
-// inherits this same block: the Privacy policy control it added only exists inside the `needsEmail` branch,
-// so it can't be exercised here either until CAS-1159's underlying race is fixed.
-test.fixme("membScreen email step: Privacy policy opens #privacyScreen in-app and keeps the typed email (CAS-1170 AC4)", async ({ page }) => {
+// CAS-2323: was test.fixme while CAS-1159 (a boot race in the ?step=membership preview) was open. Now on:
+// the preview route is tried first with every assertion unchanged. The file is in the test:e2e gate.
+test("membScreen email step: Privacy policy opens #privacyScreen in-app and keeps the typed email (CAS-1170 AC4)", async ({ page }) => {
   await page.route("**/config.js", route => route.fulfill({
     contentType: "application/javascript",
     body: `window.CASCADE_CONFIG = { SUPABASE_URL: "https://fake-project.supabase.test", SUPABASE_ANON_KEY: "fake-anon-key-not-a-real-secret" };`,
