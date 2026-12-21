@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-326 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+327 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -446,6 +446,8 @@
   - a film with no cinema date and no year shows no Released label; the timeline row keeps its height and alignment at 390x844
 - [ ] **WATCH-CAS2321** Watch: the Watch screen's tab strip follows the enabled watch windows, signed in (CAS-2321) _(browser, auto)_
   - the test titled "the Watch screen's tab strip follows the enabled watch windows" runs (not skipped) signed in and passes: Premium tab appears when its window is tracked, its first card leaves Streaming, and the tab goes when tracking is switched off
+- [ ] **WATCH-CAS2322** Watch: opening Notify, Add to list or Watched on a card leaves the card rendered and scroll unmoved (CAS-2322) _(browser, auto)_
+  - the test titled "opening Notify, Tags or Watched leaves the card rendered and scroll unmoved" runs (not skipped) and passes on the first, middle and last card and all three controls, scroll moving under 2px
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_

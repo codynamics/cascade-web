@@ -367,3 +367,13 @@
     - "the test titled \"the Watch screen's tab strip follows the enabled watch windows\" runs (not skipped) signed in and passes: Premium tab appears when its window is tracked, its first card leaves Streaming, and the tab goes when tracking is switched off"
   refs:
     - tests/e2e/smoke.spec.mjs
+- id: WATCH-CAS2322
+  part: A
+  title: "Watch: opening Notify, Add to list or Watched on a card leaves the card rendered and scroll unmoved (CAS-2322)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "the test titled \"opening Notify, Tags or Watched leaves the card rendered and scroll unmoved\" runs (not skipped) and passes on the first, middle and last card and all three controls, scroll moving under 2px"
+  refs:
+    - tests/e2e/smoke.spec.mjs

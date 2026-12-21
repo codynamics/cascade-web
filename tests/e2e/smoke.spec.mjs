@@ -157,10 +157,11 @@ test("a film card's Watch On control dismisses its panel after picking a level (
 // keepRowInPlace fix) rather than anything about a specific control's own state, so this checks the
 // mechanism directly — scrollY unmoved and the card's own content still visible — across all three
 // controls and the first/mid/last card, per the ticket's acceptance criteria.
-// CAS-1034: WebKit-only ~238px scroll-anchor drift, four fix attempts (CAS-315, CAS-647, CAS-1028,
-// CAS-1030) with no measured effect — quarantined per CAS-1030's 17:05 AEST 18 Sep 2026 decision rather
-// than a fifth blind attempt. Do not weaken the assertion; fix or re-enable only under CAS-1034.
-test.fixme("opening Notify, Tags or Watched leaves the card rendered and scroll unmoved", async ({ page }) => {
+// CAS-1034 parked this (WebKit-only ~238px drift); CAS-2322 turned it back on with the assertions unchanged.
+// The middle control is `.ctl.oamlist` (Add to list) now that the one-agent rules draw it instead of `.ctl.casc`.
+test.describe("card scroll drift (CAS-2322)", () => {
+test.use({ trace: "retain-on-failure" });   // CAS-2322: keep a trace if the drift is still there
+test("opening Notify, Tags or Watched leaves the card rendered and scroll unmoved", async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
@@ -184,7 +185,7 @@ test.fixme("opening Notify, Tags or Watched leaves the card rendered and scroll 
     const card = cards.nth(i);
     await card.scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => scrollY);
-    for(const ctl of [".ctl.notify", ".ctl.casc", ".ctl.watch"]){
+    for(const ctl of [".ctl.notify", ".ctl.oamlist", ".ctl.watch"]){
       await card.locator(ctl).click();
       await expect(card.locator(".titletext")).toBeVisible();
       expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(2);
@@ -193,6 +194,7 @@ test.fixme("opening Notify, Tags or Watched leaves the card rendered and scroll 
       expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(2);
     }
   }
+});
 });
 
 // CAS-1425: the one v2 agent made wide open — every style in TASTE_SHORT, bar 0, all three windows on — so
