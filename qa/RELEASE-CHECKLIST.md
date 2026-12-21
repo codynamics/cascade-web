@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-317 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+318 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -244,6 +244,10 @@
   - a 429 followed by success continues the pass; repeated 429s end it cleanly within the waiting time cap
   - never-asked films (already released first) come before cached recent films, oldest fetched_at first, so two capped passes over the same catalogue fetch different films
   - oscarbase_fetch reports fetched, still-never-asked and cut-short-by-rate-limit, and still fails on no calls, a non-rate-limit error, or a rate-limited pass that did not shrink the never-asked backlog
+- [ ] **OPS-SILENCED-ACCOUNTS** The nightly fails, naming the accounts, when a lee+ staging test account has both alert channels off; the fixture never restores a silenced state (CAS-2316) _(unit, auto)_
+  - the staging alerts check fails and names a lee+ account with in-app and email both off
+  - it passes when none is silenced, and for an account on the allowlist (which needs a reason)
+  - fixture restore leaves a recorded both-off QA account on and still puts back any other recorded value; the repair is idempotent, deletes the lee+c27 row, and production is refused
 - [ ] **REL-001** Promote only moves the tested commit to main _(unit, auto)_
   - promote.yml merges exactly the commit QA passed
 - [ ] **REL-002** Workflow files parse _(unit, auto)_

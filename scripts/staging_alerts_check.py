@@ -46,6 +46,25 @@ def scheduled_rows_ok(in_app_users: set, rows: list, now: dt.datetime) -> tuple[
     return False, "no notifications row for an alerts-on staging account was written in the last 7 days"
 
 
+ALLOWLIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "staging_silenced_allowlist.json")
+
+
+def load_allowlist(path: str = ALLOWLIST) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return json.load(f).get("accounts", {})
+
+
+def silenced_ok(prefs: list, allowed: dict) -> tuple[bool, str]:
+    """CAS-2316: no lee+ staging account may have both in-app and email alerts off unless listed (with a reason)."""
+    bad = sorted((p.get("email_address") or p.get("user_id") or "?") for p in prefs
+                 if (p.get("email_address") or "").lower().startswith("lee+")
+                 and p.get("in_app") is False and p.get("email_on") is False
+                 and (p.get("email_address") or "").lower() not in {a.lower() for a in allowed})
+    if bad:
+        return False, "lee+ staging account(s) silenced (in_app and email off), not on the allowlist: " + ", ".join(bad)
+    return True, "no unlisted lee+ staging account has both alert channels off"
+
+
 def _get(url: str, headers: dict):
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
         return json.load(r)
@@ -81,9 +100,11 @@ def main() -> int:
     users = {r["user_id"] for r in _get(f"{base}/notify_prefs?in_app=eq.true&select=user_id", sb)}
     rows = _get(f"{base}/notifications?found_at=gte.{since}&select=user_id,found_at&limit=1000", sb)
     ok2, why2 = scheduled_rows_ok(users, rows, now)
-    for ok, why in ((ok1, why1), (ok2, why2)):
+    prefs = _get(f"{base}/notify_prefs?in_app=eq.false&email_on=eq.false&select=user_id,email_address,in_app,email_on", sb)
+    ok3, why3 = silenced_ok(prefs, load_allowlist())
+    for ok, why in ((ok1, why1), (ok2, why2), (ok3, why3)):
         print(("PASS " if ok else "FAIL ") + why)
-    return 0 if ok1 and ok2 else 1
+    return 0 if ok1 and ok2 and ok3 else 1
 
 
 if __name__ == "__main__":

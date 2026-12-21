@@ -60,3 +60,19 @@
     - tests/test_cas2315_oscarbase_rate_limit.py
     - monitor/tests/test_health.py
     - scripts/cas984_oscarbase_backfill.py
+- id: OPS-SILENCED-ACCOUNTS
+  part: A
+  title: The nightly fails, naming the accounts, when a lee+ staging test account has both alert channels off; the fixture never restores a silenced state (CAS-2316)
+  how: unit
+  area:
+    - ad-health
+  expect:
+    - the staging alerts check fails and names a lee+ account with in-app and email both off
+    - it passes when none is silenced, and for an account on the allowlist (which needs a reason)
+    - fixture restore leaves a recorded both-off QA account on and still puts back any other recorded value; the repair is idempotent, deletes the lee+c27 row, and production is refused
+  refs:
+    - scripts/staging_alerts_check.py
+    - scripts/staging_silenced_allowlist.json
+    - qa/sim/fixture.py
+    - tests/test_cas2316_silenced_accounts.py
+    - tests/test_cas1926_qa_fixture.py

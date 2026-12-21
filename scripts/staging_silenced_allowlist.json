@@ -1,0 +1,4 @@
+{
+  "_comment": "CAS-2316: lee+ staging accounts that are MEANT to have in-app and email alerts both off. Each needs a reason. Test accounts are never silenced to make a test quieter.",
+  "accounts": {}
+}
