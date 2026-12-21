@@ -184,6 +184,20 @@ async function slowReloadScenario(page, label, tag){
   await signInFromSplash(page, email);
   await settleListing(page);
   await waitForAccountLoads(page);
+  // CAS-2318 cause (CI run 50914285320, repeat 8/10): the first sign-in can admit most of the catalogue and
+  // upload it as ~100 serial agent_films batches, which can still be draining after agentFilmsReady is true.
+  // Reloading mid-drain made the reloaded page re-send the unfinished remainder (8344 rows, 105 batches) at
+  // 1.5 s per batch, so agentFilmsReady stayed false past 30 s. That is setup timing, not the reload under
+  // test: wait until this device's own write queue has stayed empty for a moment BEFORE the delay starts.
+  // The delay, the reload, the 30 s limit and every assertion below are unchanged.
+  await page.waitForFunction(() => {
+    const st = window.CascadeAccountStore;
+    if (!st) return false;
+    const now = performance.now();
+    if (st.queue.length) { window.__queueEmptySince = null; return false; }
+    if (window.__queueEmptySince == null) window.__queueEmptySince = now;
+    return now - window.__queueEmptySince >= 1500;
+  }, null, { timeout: 120_000, polling: 250 });
 
   await page.addInitScript(LOAD_TIMING_PROBE, ACCOUNT_LOAD_FLAGS);
   await page.route("**/rest/v1/**", async route => {
