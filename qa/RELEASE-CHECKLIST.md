@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-320 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+325 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -26,6 +26,16 @@
   - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section; no Help article or the Status tracking intro says Watch On, and the Alert article names Alert and Can Watch; the Your taste article names all six Rate-menu answers (Wow!, Watch Again, Enjoyed, So-so, Disliked, Will never)
 - [ ] **ACCT-019** An interrupted film upload followed by a reload still loads the account's films _(unit, auto)_
   - with film admissions still waiting to upload, a reload loads the account's film records plus the waiting ones, with no duplicates and the account's admission date and score kept
+- [ ] **ACCT-S4B** The same agent edited on two devices shows a conflict message and loses nothing _(sql, auto)_
+  - the second device's rename is refused with the 'Updated on another device' message, the first device's name stands in the database and on the second screen, and both agents still exist
+- [ ] **ACCT-S5** Deleting one agent on one device leaves the others on the other device _(sql, auto)_
+  - after one of three agents is deleted, the database marks only that row deleted, the other two rows are untouched, and the second device shows exactly those two after a reload
+- [ ] **ACCT-S7** A watched mark reaches the other device and clearing it leaves other films alone _(sql, auto)_
+  - a verdict set on one device is in the database and shown on the other after reload; clearing it removes only that row and leaves the other user_films rows
+- [ ] **ACCT-S8** Signing out and in keeps every verdict, Watch On and pin _(sql, auto)_
+  - after a sign-out and sign-in, the verdict, Watch On windows, pick and pin are all still shown, and the database rows for them are unchanged
+- [ ] **ACCT-S9** Service, language and notify changes from two devices all land _(sql, auto)_
+  - a service changed on one device and a language and notify switch changed on the other are all in the database and shown on both devices after a reload
 - [ ] **ACCT-SLOW-RELOAD-REPEAT** Reloading on a slow network settles all four account loads, ten times in a row with no retries _(sql, auto)_
   - with every account read delayed 1.5 s, ten consecutive reloads each finish loading user prefs, notify prefs, Watch On and the agent list, and the agents shown equal the server's rows
   - each run records how many ms after the reload each of the four loads finished

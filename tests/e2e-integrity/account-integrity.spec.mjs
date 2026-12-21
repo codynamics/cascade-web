@@ -7,12 +7,8 @@
 //
 // What must pass now (decision, 2026-10-01 build chat, scoping CAS-1093 AC2): S2, S3, plus S1/S6/S10 added
 // by CAS-1099, plus S4/S5 un-fixme'd by CAS-1109 below (agents now move onto the account store). Every
-// other scenario stays `test.fixme()`, not deleted — including S7-S9, which have each passed in CI before
-// but are fixme'd anyway because their own features/tickets aren't done yet. Later tickets in the
-// server-first account-store rework
-// (https://codynamics.atlassian.net/wiki/spaces/Cascade/pages/64815105) un-fixme them as the features they
-// depend on land, and add scenarios of their own for their own tables.
-//   - S7, S8, S9: added by later tickets (CAS-1096, CAS-1095) — theirs to un-fixme.
+// other scenario stayed `test.fixme()`. CAS-2319: S4's conflict half, S5, S7, S8 and S9 are now all on — the
+// features they waited on (CAS-1094/1095/1096/1109) are Done — so no fixme is left in this file.
 // S13 (CAS-1102, migration 0003_delete_guard.sql) asserts on that migration's own trigger directly via a
 // signed-in supabase-js client, not the browser — see its own comment below.
 // CAS-1099: S1 and S6 are un-fixme'd below — onboarding now commits through complete_membership(), the
@@ -255,19 +251,95 @@ test("S1: a new member's onboarded roster exists on the server", async ({ page }
   expect(await page.evaluate(() => cascades.map(c => c.id).sort())).toEqual(onScreenIds);
 });
 
-test("S4 (second half): editing the same agent on both contexts gets a conflict toast, no data lost", async ({ page }) => {
-  // Same two-context setup as S4's first half, but both A and B edit the SAME seeded agent's name before
-  // either syncs; the second write to land must surface a conflict toast and neither account nor screen
-  // may end up short an agent. Fixme'd because conflict detection isn't implemented until agents move onto
-  // the account store (CAS-1094+ — the operation queue this class of check depends on).
-  test.fixme(true, "until agents move onto the account store");
+test("S4 (second half): editing the same agent on both contexts gets a conflict toast, no data lost", async ({ browser }) => {
+  // CAS-2319: both contexts load the same agent (same updated_at), A renames it and the server confirms, then B
+  // renames the SAME agent while still holding the pre-A updated_at. acctOp's update sends expectUpdatedAt, the
+  // server touches 0 rows, and B must toast "Updated on another device", adopt A's row, and push nothing more.
+  // Nothing is lost: both agents still exist server-side, A's name is the one that stands, B's screen shows it.
+  const email = testEmail("s4b");
+  const user = await createTestUser(email);
+  const [agent, other] = await seedCascades(user.id, [{ name: "S4b contested" }, { name: "S4b bystander" }]);
+
+  const ctxA = await browser.newContext();
+  const ctxB = await browser.newContext();
+  try{
+    const pageA = await ctxA.newPage();
+    const pageB = await ctxB.newPage();
+    for(const pg of [pageA, pageB]){
+      await gotoIntegrityFresh(pg);
+      await signInFromSplash(pg, email);
+      await settleListing(pg);
+    }
+    // toast() text is shown for ~3 s and overwritten by the next toast, so record every one B shows.
+    await pageB.evaluate(() => {
+      window.__toasts = [];
+      new MutationObserver(() => { const t = document.getElementById("toast"); if(t && t.textContent) window.__toasts.push(t.textContent); })
+        .observe(document.getElementById("toast"), { childList: true, characterData: true, subtree: true });
+    });
+    const rename = (pg, name) => pg.evaluate(([id, n]) => { cascades.find(c => c.id === id).name = n; saveCascades(); }, [agent.id, name]);
+    const liveName = async () => {
+      const { data } = await admin.from("cascades").select("name").eq("id", agent.id).single();
+      return data && data.name;
+    };
+
+    await rename(pageA, "S4b renamed on A");
+    await pageA.evaluate(() => window.CascadePersistence.syncNow());
+    await expect.poll(liveName, { timeout: 15_000 }).toBe("S4b renamed on A");
+
+    await rename(pageB, "S4b renamed on B");
+    await pageB.evaluate(() => window.CascadePersistence.syncNow());
+    await expect.poll(() => pageB.evaluate(() => window.__toasts.includes("Updated on another device")), { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => pageB.evaluate(id => (cascades.find(c => c.id === id) || {}).name, agent.id), { timeout: 15_000 })
+      .toBe("S4b renamed on A");
+
+    expect(await liveName(), "the loser's rename must not overwrite the winner's").toBe("S4b renamed on A");
+    const live = await liveCascades(user.id);
+    expect(idsOf(live), "a conflict must lose no agent").toEqual(idsOf([agent, other]));
+    expect(live.find(r => r.id === other.id).name, "the other agent is untouched").toBe("S4b bystander");
+    expect(await pageB.evaluate(() => cascades.length), "B's screen still shows both agents").toBe(2);
+  } finally {
+    await ctxA.close();
+    await ctxB.close();
+  }
 });
 
-test("S5: deleting one agent on A leaves the others intact on B", async ({ page }) => {
-  // Seed 2+ agents, delete one via context A's real delete flow (deleteAgentAsk, a confirm() dialog), then
-  // reload context B and assert exactly the deleted one is gone server-side and on B's screen — the others
-  // untouched. Fixme'd for the same account-store dependency as S4's conflict half.
-  test.fixme(true, "until agents move onto the account store");
+test("S5: deleting one agent on A leaves the others intact on B", async ({ browser }) => {
+  // CAS-2319: the one-agent app (CAS-1344) has no Agents-screen delete button any more, but deleteAgentAsk (the
+  // confirm() + deleteCascadeFromAccount -> rpc delete_agent path, the only thing that ever removes an agent from
+  // the account) is still the single delete code path, so it is driven directly. Three agents are seeded; A
+  // deletes one; the server row is soft-deleted and the other two are untouched, on the server and on B.
+  const email = testEmail("s5");
+  const user = await createTestUser(email);
+  const seeded = await seedCascades(user.id, [{ name: "S5 keep one" }, { name: "S5 delete me" }, { name: "S5 keep two" }]);
+  const doomed = seeded.find(r => r.name === "S5 delete me");
+  const kept = seeded.filter(r => r.id !== doomed.id);
+
+  const ctxA = await browser.newContext();
+  const ctxB = await browser.newContext();
+  try{
+    const pageA = await ctxA.newPage();
+    const pageB = await ctxB.newPage();
+    pageA.on("dialog", d => d.accept());
+    for(const pg of [pageA, pageB]){
+      await gotoIntegrityFresh(pg);
+      await signInFromSplash(pg, email);
+      await settleListing(pg);
+    }
+    const deleted = await pageA.evaluate(id => deleteAgentAsk(cascades.find(c => c.id === id)), doomed.id);
+    expect(deleted, "deleteAgentAsk reports the agent was deleted").toBe(true);
+
+    await expect.poll(async () => idsOf(await liveCascades(user.id)), { timeout: 15_000 }).toEqual(idsOf(kept));
+    const { data: row } = await admin.from("cascades").select("deleted_at").eq("id", doomed.id).single();
+    expect(row.deleted_at, "delete_agent soft-deletes the one row").not.toBeNull();
+
+    await pageB.reload();
+    await pageB.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
+    await settleListing(pageB);
+    await expect.poll(() => pageB.evaluate(() => cascades.map(c => c.id).sort()), { timeout: 15_000 }).toEqual(idsOf(kept));
+  } finally {
+    await ctxA.close();
+    await ctxB.close();
+  }
 });
 
 test("S6: onboarding into a previously-held account by email keeps that account's agents intact", async ({ page }) => {
@@ -336,10 +408,7 @@ test("S10: abandoning onboarding before membership completes leaves no server-si
 // CAS-1096: verdicts (user_films) moved onto acctOp — S7 proves a verdict set by hand on one device reaches
 // another on reload, and clearing it back out is a delete of exactly that one row, every other row untouched.
 test("S7: mark a film watched on A -> B shows it after reload; clear it on A leaves every other user_films row intact", async ({ browser }) => {
-  // CAS-1093 (decision, 2026-10-01 build chat): scope of what must pass now is exactly S2 and S3 — S7-S9
-  // belong to the later tickets that added them (CAS-1096/CAS-1095), fixme'd here even though they have
-  // passed in CI before this decision.
-  test.fixme(true, "added by a later ticket");
+  // CAS-2319: no longer fixme'd — the features it waited on (CAS-1095/CAS-1096) are Done.
   const email = testEmail("s7");
   const user = await createTestUser(email);
   // CAS-1132: a signed-in account with zero agents routes straight into onboarding (afterSignIn's
@@ -407,9 +476,7 @@ test("S7: mark a film watched on A -> B shows it after reload; clear it on A lea
 // cycle on the same context), on screen and server-side, unlike anything that would come back from a whole-
 // table diff resync.
 test("S8: sign out then sign back in leaves every verdict, Watch On and pin intact", async ({ page }) => {
-  // CAS-1093 (decision, 2026-10-01 build chat): scope of what must pass now is exactly S2 and S3 — see S7's
-  // identical fixme above.
-  test.fixme(true, "added by a later ticket");
+  // CAS-2319: no longer fixme'd (see S7).
   const email = testEmail("s8");
   const user = await createTestUser(email);
   // CAS-1132: same zero-agent-routes-to-onboarding gap as S7 — see its comment above.
@@ -469,9 +536,7 @@ test("S8: sign out then sign back in leaves every verdict, Watch On and pin inta
 // column plus a notify_prefs column) with no updated_at conflict check, and both changes still survive on
 // both devices after a reload — the "last write of EACH column wins independently" rule this ticket adds.
 test("S9: a service change on A, a language change on B, and a notify switch on B all land on both after reload", async ({ browser }) => {
-  // CAS-1093 (decision, 2026-10-01 build chat): scope of what must pass now is exactly S2 and S3 — see S7's
-  // identical fixme above.
-  test.fixme(true, "added by a later ticket");
+  // CAS-2319: no longer fixme'd (see S7).
   const email = testEmail("s9");
   const user = await createTestUser(email);
   // CAS-1132: same zero-agent-routes-to-onboarding gap as S7/S8 — see S7's comment above.

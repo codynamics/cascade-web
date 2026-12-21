@@ -200,3 +200,53 @@
     - each run records how many ms after the reload each of the four loads finished
   refs:
     - tests/e2e-integrity/device-storage.spec.mjs
+- id: ACCT-S4B
+  part: A
+  title: The same agent edited on two devices shows a conflict message and loses nothing
+  how: sql
+  area:
+    - m-account
+  expect:
+    - the second device's rename is refused with the 'Updated on another device' message, the first device's name stands in the database and on the second screen, and both agents still exist
+  refs:
+    - tests/e2e-integrity/account-integrity.spec.mjs
+- id: ACCT-S5
+  part: A
+  title: Deleting one agent on one device leaves the others on the other device
+  how: sql
+  area:
+    - m-account
+  expect:
+    - after one of three agents is deleted, the database marks only that row deleted, the other two rows are untouched, and the second device shows exactly those two after a reload
+  refs:
+    - tests/e2e-integrity/account-integrity.spec.mjs
+- id: ACCT-S7
+  part: A
+  title: A watched mark reaches the other device and clearing it leaves other films alone
+  how: sql
+  area:
+    - m-account
+  expect:
+    - a verdict set on one device is in the database and shown on the other after reload; clearing it removes only that row and leaves the other user_films rows
+  refs:
+    - tests/e2e-integrity/account-integrity.spec.mjs
+- id: ACCT-S8
+  part: A
+  title: Signing out and in keeps every verdict, Watch On and pin
+  how: sql
+  area:
+    - m-account
+  expect:
+    - after a sign-out and sign-in, the verdict, Watch On windows, pick and pin are all still shown, and the database rows for them are unchanged
+  refs:
+    - tests/e2e-integrity/account-integrity.spec.mjs
+- id: ACCT-S9
+  part: A
+  title: Service, language and notify changes from two devices all land
+  how: sql
+  area:
+    - m-account
+  expect:
+    - a service changed on one device and a language and notify switch changed on the other are all in the database and shown on both devices after a reload
+  refs:
+    - tests/e2e-integrity/account-integrity.spec.mjs
