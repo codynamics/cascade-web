@@ -189,3 +189,14 @@
     - with film admissions still waiting to upload, a reload loads the account's film records plus the waiting ones, with no duplicates and the account's admission date and score kept
   refs:
     - tests/js/cas2258-agent-films-pending-upsert-many.test.mjs
+- id: ACCT-SLOW-RELOAD-REPEAT
+  part: A
+  title: Reloading on a slow network settles all four account loads, ten times in a row with no retries
+  how: sql
+  area:
+    - login
+  expect:
+    - with every account read delayed 1.5 s, ten consecutive reloads each finish loading user prefs, notify prefs, Watch On and the agent list, and the agents shown equal the server's rows
+    - each run records how many ms after the reload each of the four loads finished
+  refs:
+    - tests/e2e-integrity/device-storage.spec.mjs

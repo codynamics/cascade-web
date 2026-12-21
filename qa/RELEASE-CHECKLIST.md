@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-319 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+320 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -26,6 +26,9 @@
   - the Alerts article names every chip word (NEW, CHANGED, SOON, REMINDER) and every Period option; Your services describes the one STREAMING ON section; no Help article or the Status tracking intro says Watch On, and the Alert article names Alert and Can Watch; the Your taste article names all six Rate-menu answers (Wow!, Watch Again, Enjoyed, So-so, Disliked, Will never)
 - [ ] **ACCT-019** An interrupted film upload followed by a reload still loads the account's films _(unit, auto)_
   - with film admissions still waiting to upload, a reload loads the account's film records plus the waiting ones, with no duplicates and the account's admission date and score kept
+- [ ] **ACCT-SLOW-RELOAD-REPEAT** Reloading on a slow network settles all four account loads, ten times in a row with no retries _(sql, auto)_
+  - with every account read delayed 1.5 s, ten consecutive reloads each finish loading user prefs, notify prefs, Watch On and the agent list, and the agents shown equal the server's rows
+  - each run records how many ms after the reload each of the four loads finished
 - [ ] **ADMIN-001** Admin views render for an admin and are hidden from everyone else _(unit, auto)_
   - admin-only views are not reachable for a normal account
 - [ ] **ADMIN-002** Members list, member activity and onboarding views return every member to an admin and nothing to anyone else _(unit, auto)_

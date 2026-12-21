@@ -154,8 +154,23 @@ test("AC4: with /rest/v1/ unreachable at cold start, no agent/verdict/setting fr
   expect(state.loading, "the loading (or cannot-connect) state must be showing instead").toBe(true);
 });
 
-test("AC5: reloading with a slow network, the agents shown after load equal the server's rows", async ({ page }) => {
-  const email = testEmail("cas1221-ac5");
+// CAS-2318: the AC5 timeout (run 50109391507) was never measured. This probe records, from inside the page,
+// the performance.now() at which each of the four load flags first reads true after the slow reload
+// (performance.now() is 0 at navigation, so each value is "ms since the reload began"). It is read-only: no
+// delay or assertion is changed. agentFilmsReady is the one awaiting flushAgentFilmPushes() — one acctOp per
+// agent_films batch, each now behind the 1.5 s route delay — so its time against the other three is the answer.
+const LOAD_TIMING_PROBE = (flags) => {
+  window.__loadFlagTimes = {};
+  const iv = setInterval(() => {
+    const cp = window.CascadePersistence;
+    if (!cp) return;
+    for (const f of flags) if (cp[f] && !(f in window.__loadFlagTimes)) window.__loadFlagTimes[f] = Math.round(performance.now());
+    if (flags.every(f => f in window.__loadFlagTimes)) clearInterval(iv);
+  }, 25);
+};
+
+async function slowReloadScenario(page, label, tag){
+  const email = testEmail(tag);
   const user = await createTestUser(email);
   const seeded = await seedCascades(user.id, [{ name: "AC5 agent A" }, { name: "AC5 agent B" }]);
 
@@ -164,15 +179,39 @@ test("AC5: reloading with a slow network, the agents shown after load equal the 
   await settleListing(page);
   await waitForAccountLoads(page);
 
+  await page.addInitScript(LOAD_TIMING_PROBE, ACCOUNT_LOAD_FLAGS);
   await page.route("**/rest/v1/**", async route => {
     await new Promise(r => setTimeout(r, 1500));
     await route.continue();
   });
+  const t0 = Date.now();
   await page.reload();
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
   await settleListing(page);
-  await waitForAccountLoads(page);
+  try{
+    await waitForAccountLoads(page);
+  }finally{
+    const times = await page.evaluate(() => window.__loadFlagTimes || {}).catch(() => ({}));
+    const line = `[CAS-2318] ${label} ms since reload start: ${JSON.stringify(times)}; wall ${Date.now() - t0} ms`;
+    console.log(line);
+    test.info().annotations.push({ type: "CAS-2318 load timings", description: line });
+  }
 
   const onScreenIds = await page.evaluate(() => cascades.map(c => c.id).sort());
   expect(onScreenIds).toEqual(seeded.map(r => r.id).sort());
+}
+
+test("AC5: reloading with a slow network, the agents shown after load equal the server's rows", async ({ page }) => {
+  await slowReloadScenario(page, "AC5", "cas1221-ac5");
+});
+
+// CAS-2318 acceptance 4: ten consecutive passes with retries OFF, in one CI run (the config's retries:2 would
+// otherwise hide a repeat). Same scenario, same 1.5 s delay, same assertions as AC5 above.
+test.describe("AC5 repeat (CAS-2318): ten slow reloads, retries off", () => {
+  test.describe.configure({ retries: 0 });
+  for(let n = 1; n <= 10; n++){
+    test(`AC5 repeat ${n}/10: slow reload, agents shown equal the server's rows`, async ({ page }) => {
+      await slowReloadScenario(page, `AC5 repeat ${n}/10`, `cas2318-r${n}`);
+    });
+  }
 });
