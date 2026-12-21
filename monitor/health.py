@@ -238,7 +238,29 @@ def check_tmdb_fetch(stats: dict | None) -> dict:
 
 
 def check_oscarbase_fetch(stats: dict | None) -> dict:
-    return _check_fetch("oscarbase_fetch", stats)
+    """CAS-2315: reports what the awards pass did (fetched, still never asked, cut short by rate
+    limiting). Still FAILS for a real fault: no calls made, any error other than rate limiting, or
+    a rate-limited pass that left the never-asked backlog no smaller than it found it. A rate-limited
+    pass that did shrink the backlog passes — the pass converges over the following nights."""
+    if not stats:
+        return _check("oscarbase_fetch", None, None, None, "no run_stats.json entry this run — unavailable.")
+    calls, errors = stats.get("calls", 0), stats.get("errors", 0)
+    fetched = stats.get("fetched")
+    before, after = stats.get("never_asked_before"), stats.get("never_asked")
+    limited = bool(stats.get("rate_limited"))
+    report = (f" Fetched {fetched if fetched is not None else calls - errors}, "
+              f"{after if after is not None else 'unknown'} film(s) still never asked"
+              f"{f' (was {before})' if before is not None else ''}"
+              f"{', pass cut short by rate limiting' if limited else ''}.")
+    if calls <= 0:
+        return _check("oscarbase_fetch", False, calls, 0, "0 calls made this run.")
+    if errors:
+        return _check("oscarbase_fetch", False, errors, 0,
+                      f"{errors} error(s) across {calls} call(s).{report}")
+    if limited and before and after is not None and after >= before:
+        return _check("oscarbase_fetch", False, after, before,
+                      f"rate-limited with no progress on the never-asked backlog.{report}")
+    return _check("oscarbase_fetch", True, calls, 0, f"{calls} call(s), 0 errors.{report}")
 
 
 def _wm_days_to_reset(wm_cycle: dict | None, today: _dt.date | None) -> int | None:

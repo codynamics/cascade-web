@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-316 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+317 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -240,6 +240,10 @@
 - [ ] **OPS-DRIFT-RETIRED-NAMES** No user-facing copy or email names a retired screen title (CAS-2300) _(unit, auto)_
   - npm run test:lint fails, printing file, line and text, if the app's user-facing strings or an email template contain Where & when, Where & when you'll watch, Watch On or New cascades
   - code comments do not count; the check runs in well under 10 seconds
+- [ ] **OPS-OSCARBASE-AWARDS** The nightly awards pass waits out OscarBase rate limits, works the never-asked films first, and its health check reports honestly (CAS-2315) _(unit, auto)_
+  - a 429 followed by success continues the pass; repeated 429s end it cleanly within the waiting time cap
+  - never-asked films (already released first) come before cached recent films, oldest fetched_at first, so two capped passes over the same catalogue fetch different films
+  - oscarbase_fetch reports fetched, still-never-asked and cut-short-by-rate-limit, and still fails on no calls, a non-rate-limit error, or a rate-limited pass that did not shrink the never-asked backlog
 - [ ] **REL-001** Promote only moves the tested commit to main _(unit, auto)_
   - promote.yml merges exactly the commit QA passed
 - [ ] **REL-002** Workflow files parse _(unit, auto)_

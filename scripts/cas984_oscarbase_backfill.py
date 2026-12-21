@@ -21,7 +21,6 @@ import datetime
 import json
 import os
 import sys
-import time
 
 # Puts this file's own directory (scripts/) at the front of sys.path, not the repo root —
 # poc_pipeline.py at the root is otherwise invisible. Resolve from __file__, not the working
@@ -114,7 +113,10 @@ def run(catalogue_path=None, snapshot_path=None, cache_path=None, budget=None, t
 
     # Never-fetched titles only — a cached title inside the recent-ceremony recheck window
     # (`_oscarbase_needs_fetch`'s other case) is the nightly pass's job, not this backfill's.
-    candidates = [m for m in movies if str(m.get("tmdb_id")) not in cache]
+    # CAS-2315: same priority order and same 429 wait/pacing handling as the nightly pass.
+    candidates = [m for m in pp.oscarbase_candidate_order(movies, cache, today)
+                  if str(m.get("tmdb_id")) not in cache]
+    pp.oscarbase_throttle_reset()
 
     outcomes = {"ok": 0, "skip": 0, "stop": 0}
     newly_enriched = []
@@ -132,8 +134,7 @@ def run(catalogue_path=None, snapshot_path=None, cache_path=None, budget=None, t
             outcomes["stop" if outcome == "stop" else "skip"] += 1
             if outcome == "stop":
                 open_ = False
-        if pp.OSCARBASE_PACING:
-            time.sleep(pp.OSCARBASE_PACING)
+        pp.oscarbase_pace()
 
     # Cache first — if the snapshot/catalogue write below raises, this run's fetches must still
     # be on disk so a retry never re-spends the calls it already made.
@@ -161,6 +162,7 @@ def run(catalogue_path=None, snapshot_path=None, cache_path=None, budget=None, t
         "candidates considered": len(candidates),
         "skipped": outcomes["skip"],
         "stopped": outcomes["stop"],
+        "rate limited": pp.oscarbase_throttle_state()["limited"],
         "snapshot records updated": snapshot_updated,
         "snapshot records skipped (not in snapshot)": snapshot_skipped,
     }

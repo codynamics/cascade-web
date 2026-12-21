@@ -46,3 +46,17 @@
   refs:
     - tests/lint/retired-screen-names.mjs
     - tests/js/cas2300-retired-screen-names.test.mjs
+- id: OPS-OSCARBASE-AWARDS
+  part: A
+  title: The nightly awards pass waits out OscarBase rate limits, works the never-asked films first, and its health check reports honestly (CAS-2315)
+  how: unit
+  area:
+    - ad-health
+  expect:
+    - a 429 followed by success continues the pass; repeated 429s end it cleanly within the waiting time cap
+    - never-asked films (already released first) come before cached recent films, oldest fetched_at first, so two capped passes over the same catalogue fetch different films
+    - oscarbase_fetch reports fetched, still-never-asked and cut-short-by-rate-limit, and still fails on no calls, a non-rate-limit error, or a rate-limited pass that did not shrink the never-asked backlog
+  refs:
+    - tests/test_cas2315_oscarbase_rate_limit.py
+    - monitor/tests/test_health.py
+    - scripts/cas984_oscarbase_backfill.py

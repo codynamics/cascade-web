@@ -115,6 +115,30 @@ class OscarbaseFetch(unittest.TestCase):
         c = health.check_oscarbase_fetch({"calls": 0, "errors": 0})
         self.assertFalse(c["ok"])
 
+    # CAS-2315
+    def test_rate_limited_pass_that_shrank_the_backlog_passes_and_reports(self):
+        c = health.check_oscarbase_fetch({"calls": 60, "errors": 0, "fetched": 58, "rate_limited": 1,
+                                          "never_asked_before": 947, "never_asked": 889})
+        self.assertTrue(c["ok"])
+        self.assertIn("889", c["detail"])
+        self.assertIn("rate limiting", c["detail"])
+
+    def test_rate_limited_pass_with_no_backlog_progress_fails(self):
+        c = health.check_oscarbase_fetch({"calls": 1, "errors": 0, "fetched": 0, "rate_limited": 1,
+                                          "never_asked_before": 947, "never_asked": 947})
+        self.assertFalse(c["ok"])
+
+    def test_a_non_rate_limit_error_still_fails(self):
+        c = health.check_oscarbase_fetch({"calls": 60, "errors": 2, "fetched": 58, "rate_limited": 1,
+                                          "never_asked_before": 947, "never_asked": 889})
+        self.assertFalse(c["ok"])
+
+    def test_clean_pass_reports_fetched_and_never_asked(self):
+        c = health.check_oscarbase_fetch({"calls": 40, "errors": 0, "fetched": 40, "rate_limited": 0,
+                                          "never_asked_before": 100, "never_asked": 60})
+        self.assertTrue(c["ok"])
+        self.assertIn("60", c["detail"])
+
 
 class WatchmodeFetch(unittest.TestCase):
     """CAS-1003: every case below that expects the base fetch/credits logic to run must pass an

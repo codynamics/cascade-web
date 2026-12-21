@@ -40,7 +40,7 @@ def _nom(category, nominee, winner, ceremony_year=2024):
 
 
 def _get_json_for(fixture_101_wins=True):
-    def get_json(url):
+    def get_json(url, **_kw):
         if "tmdb_id=100" in url:
             return _listing([{"id": 1, "tmdb_id": 100, "title": "A"}])
         if "/api/movies/1" in url:

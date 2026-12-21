@@ -195,6 +195,16 @@ OSCARBASE_CACHE_FILE = os.path.join(STATE_DIR, "oscarbase_cache.json")
 OSCARBASE_BACKFILL_BUDGET = int(os.getenv("OSCARBASE_BACKFILL_BUDGET", "750"))
 OSCARBASE_PACING = float(os.getenv("OSCARBASE_PACING", "0.65"))   # 100 req/min cap, 2 calls/title
 OSCARBASE_RECENT_CEREMONY_YEARS = 2   # re-fetch a cached title while its release is this recent
+# CAS-2315: OscarBase publishes no rate-limit headers (checked on a 200: none) and no documented
+# figure; the nightly log shows a 429 ("Too many requests. Please slow down.") after ~30 calls at
+# 0.65s pacing, so the old "100/min" comment is not trustworthy. Instead of assuming a limit, a 429
+# is waited out (Retry-After when sent, else 30s doubling to 120s), pacing is doubled (cap 5s) so
+# the pass settles under whatever the real limit is, and the pass only gives up once it has spent
+# OSCARBASE_MAX_WAIT_S seconds waiting in total.
+OSCARBASE_MAX_WAIT_S = float(os.getenv("OSCARBASE_MAX_WAIT_S", "900"))
+OSCARBASE_DEFAULT_RETRY_S = 30.0
+OSCARBASE_MAX_RETRY_S = 120.0
+OSCARBASE_MAX_PACING = 5.0
 
 # CAS-772: cache TTL — Watchmode's terms cap cached data at 30 days and require deleting it all
 # on cancellation; TMDB's terms cap it at 6 months and require the same on termination. One
@@ -211,17 +221,19 @@ REVALIDATION_DAILY_BUDGET = int(os.getenv("REVALIDATION_DAILY_BUDGET", "200"))
 # ---------------------------------------------------------------------------
 # tiny HTTP helper
 # ---------------------------------------------------------------------------
-def get_json(url: str, retries: int = 4, headers: dict | None = None) -> dict:
+def get_json(url: str, retries: int = 4, headers: dict | None = None, retry_429: bool = True) -> dict:
     """GET + parse JSON, with polite backoff on rate-limit / transient server errors.
     CAS-128: the full-catalogue ingest + daily provider sweep make many calls, so honour
-    HTTP 429 (Retry-After when given, else exponential) and retry 5xx a few times."""
+    HTTP 429 (Retry-After when given, else exponential) and retry 5xx a few times.
+    CAS-2315: `retry_429=False` raises a 429 straight away so a caller with its own wait policy
+    (the OscarBase pass) can handle it; 5xx retries are unchanged."""
     req = urllib.request.Request(url, headers={"User-Agent": "cascade-poc/0.1", **(headers or {})})
     for attempt in range(retries + 1):
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 502, 503, 504) and attempt < retries:
+            if e.code in (429, 500, 502, 503, 504) and attempt < retries and (retry_429 or e.code != 429):
                 wait = e.headers.get("Retry-After") if e.code == 429 else None
                 delay = float(wait) if (wait and str(wait).isdigit()) else min(30.0, 2.0 ** attempt)
                 time.sleep(delay)
@@ -1965,19 +1977,76 @@ def _apply_oscarbase_award_fields(movie: dict, nominations: list) -> None:
         movie["oscar_detail"] = detail
 
 
+class OscarbaseRateLimited(Exception):
+    """CAS-2315: OscarBase kept answering 429 until the pass's waiting time cap was spent. The
+    message carries 'too many requests', so `_api_call` reads it as a 'stop' outcome."""
+
+
+_OSCARBASE_THROTTLE = {"pacing": 0.0, "waited": 0.0, "waits": 0, "limited": False}
+
+
+def oscarbase_throttle_reset() -> None:
+    """Start of a pass (nightly or backfill): forget the previous pass's learned pacing/waiting."""
+    _OSCARBASE_THROTTLE.update(pacing=0.0, waited=0.0, waits=0, limited=False)
+
+
+def oscarbase_throttle_state() -> dict:
+    return dict(_OSCARBASE_THROTTLE)
+
+
+def oscarbase_pace() -> None:
+    """Sleep between calls: the configured pacing, or the slower pacing learned from 429s."""
+    pacing = max(OSCARBASE_PACING, _OSCARBASE_THROTTLE["pacing"])
+    if pacing:
+        time.sleep(pacing)
+
+
+def _oscarbase_get(url: str) -> dict:
+    """CAS-2315: one OscarBase GET that waits out a 429 instead of ending the pass. Honours
+    Retry-After, doubles the pacing for every later call, and raises OscarbaseRateLimited only once
+    OSCARBASE_MAX_WAIT_S of waiting has been spent. Other HTTP errors keep get_json's own retry
+    behaviour for 5xx and propagate as before."""
+    th = _OSCARBASE_THROTTLE
+    attempt = 0
+    while True:
+        try:
+            return get_json(url, retry_429=False)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            retry_after = e.headers.get("Retry-After") if e.headers else None
+            try:
+                delay = float(retry_after) if retry_after is not None else None
+            except (TypeError, ValueError):
+                delay = None
+            if delay is None or delay < 0:
+                delay = min(OSCARBASE_MAX_RETRY_S, OSCARBASE_DEFAULT_RETRY_S * (2 ** attempt))
+            delay = min(delay, OSCARBASE_MAX_RETRY_S)
+            th["pacing"] = min(OSCARBASE_MAX_PACING, max(th["pacing"], OSCARBASE_PACING, 0.5) * 2)
+            if th["waited"] + delay > OSCARBASE_MAX_WAIT_S:
+                th["limited"] = True
+                raise OscarbaseRateLimited(
+                    f"OscarBase rate limit: too many requests, gave up after "
+                    f"{th['waited']:.0f}s waiting") from e
+            print(f"[info] OscarBase: HTTP 429 — waiting {delay:.0f}s, pacing now {th['pacing']:.2f}s")
+            time.sleep(delay)
+            th["waited"] += delay
+            th["waits"] += 1
+            attempt += 1
+
+
 def _oscarbase_lookup_nominations(tmdb_id) -> list:
     """Two-step OscarBase lookup, joined on tmdb_id only: find the film's internal id, then its
     nominations. The list-by-tmdb_id call already filters exactly, but a row is still checked
     against the requested tmdb_id before use — never trust a match by title. `[]` when OscarBase
     carries no film for this id at all — a real, cacheable 'no Oscar history' answer, not a
     fetch failure."""
-    listing = get_json(f"{OSCARBASE_BASE}/api/movies?tmdb_id={tmdb_id}")
+    listing = _oscarbase_get(f"{OSCARBASE_BASE}/api/movies?tmdb_id={tmdb_id}")
     rows = [r for r in (listing.get("data") or []) if r.get("tmdb_id") == tmdb_id]
     if not rows:
         return []
-    if OSCARBASE_PACING:
-        time.sleep(OSCARBASE_PACING)
-    detail = get_json(f"{OSCARBASE_BASE}/api/movies/{rows[0]['id']}")
+    oscarbase_pace()
+    detail = _oscarbase_get(f"{OSCARBASE_BASE}/api/movies/{rows[0]['id']}")
     return (detail.get("data") or {}).get("nominations") or []
 
 
@@ -2007,6 +2076,27 @@ def _oscarbase_needs_fetch(movie: dict, cache: dict, today: datetime.date) -> bo
     return year >= today.year - (OSCARBASE_RECENT_CEREMONY_YEARS - 1)
 
 
+def oscarbase_candidate_order(movies: list, cache: dict, today: datetime.date) -> list:
+    """CAS-2315: the films this pass should ask about, in priority order. Never-asked films first
+    (already released before upcoming, catalogue order within each), then cached films still inside
+    the recent-ceremony window, oldest `fetched_at` first — so a pass cut short by rate limiting
+    leaves the films it did reach at the back of the queue and the next night starts further on."""
+    def release(m):
+        try:
+            return datetime.date.fromisoformat(str(m.get("cinema_date") or m.get("release_date") or "")[:10])
+        except ValueError:
+            return None
+
+    def key(m):
+        cached = cache.get(str(m.get("tmdb_id")))
+        if cached is None:
+            d = release(m)
+            return (0, 0 if (d is not None and d <= today) else 1, "")
+        return (1, 0, str(cached.get("fetched_at") or ""))
+
+    return sorted((m for m in movies if _oscarbase_needs_fetch(m, cache, today)), key=key)
+
+
 def enrich_oscarbase_awards_nightly(movies: list, today: datetime.date, cache: dict,
                                     budget: int | None = None) -> dict:
     """CAS-937: the nightly OscarBase awards pass. Runs unconditionally, live or sample data — the
@@ -2019,9 +2109,11 @@ def enrich_oscarbase_awards_nightly(movies: list, today: datetime.date, cache: d
     if budget is None:
         budget = OSCARBASE_BACKFILL_BUDGET
     outcomes = {"ok": 0, "cache_fallback": 0, "skip": 0, "stop": 0}
+    oscarbase_throttle_reset()
     open_ = True
     remaining = budget
-    candidates = [m for m in movies if _oscarbase_needs_fetch(m, cache, today)]
+    never_asked_before = sum(1 for m in movies if str(m.get("tmdb_id")) not in cache)
+    candidates = oscarbase_candidate_order(movies, cache, today)
     for m in candidates:
         if not open_ or remaining <= 0:
             break
@@ -2037,8 +2129,12 @@ def enrich_oscarbase_awards_nightly(movies: list, today: datetime.date, cache: d
             if cached is not None:
                 _apply_oscarbase_award_fields(m, cached.get("nominations") or [])
                 outcomes["cache_fallback"] += 1
-        if OSCARBASE_PACING:
-            time.sleep(OSCARBASE_PACING)
+        oscarbase_pace()
+    th = oscarbase_throttle_state()
+    outcomes["rate_limited"] = th["limited"]
+    outcomes["rate_limit_waits"] = th["waits"]
+    outcomes["never_asked_before"] = never_asked_before
+    outcomes["never_asked"] = sum(1 for m in movies if str(m.get("tmdb_id")) not in cache)
     return outcomes
 
 
@@ -3767,13 +3863,26 @@ def run(simulate_day: bool = False):
     json.dump(oscarbase_cache, open(OSCARBASE_CACHE_FILE, "w", encoding="utf-8"), indent=2)
     print(f"[oscarbase] awards: {oscarbase_outcomes['ok']} fetched, "
           f"{oscarbase_outcomes['cache_fallback']} from cache, "
-          f"{oscarbase_outcomes['skip']} skipped, {oscarbase_outcomes['stop']} stopped")
+          f"{oscarbase_outcomes['skip']} skipped, {oscarbase_outcomes['stop']} stopped; "
+          f"{oscarbase_outcomes['never_asked']} never asked (was {oscarbase_outcomes['never_asked_before']}), "
+          f"{oscarbase_outcomes['rate_limit_waits']} rate-limit wait(s), "
+          f"{'CUT SHORT by rate limiting' if oscarbase_outcomes['rate_limited'] else 'not cut short'}")
     # CAS-974: 'skip'/'stop' are both genuine per-title fetch failures here (unlike Watchmode's
     # nightly-fields 'skip', which also covers a benign budget-exhausted title) — see
     # enrich_oscarbase_awards_nightly's own outcome contract — so both fold straight into errors.
+    # CAS-2315: the one exception is a 'stop' that is the rate-limit wait cap being spent: that is
+    # reported (rate_limited / never_asked) and judged by monitor.health on whether the backlog
+    # shrank, not counted as an error.
+    rate_limited = bool(oscarbase_outcomes["rate_limited"])
     runstats.bump("oscarbase",
                   calls=oscarbase_outcomes["ok"] + oscarbase_outcomes["skip"] + oscarbase_outcomes["stop"],
-                  errors=oscarbase_outcomes["skip"] + oscarbase_outcomes["stop"])
+                  errors=oscarbase_outcomes["skip"] + (0 if rate_limited else oscarbase_outcomes["stop"]),
+                  fetched=oscarbase_outcomes["ok"],
+                  rate_limited=1 if rate_limited else 0,
+                  rate_limit_waits=oscarbase_outcomes["rate_limit_waits"])
+    runstats.set_value("oscarbase",
+                       never_asked_before=oscarbase_outcomes["never_asked_before"],
+                       never_asked=oscarbase_outcomes["never_asked"])
 
     # CAS-986: the two-tier catalogue — publish only what candidates.json's own scoreability probe
     # (via the shipped engine) says can carry a score today. LIVE only: the bundled sample data
