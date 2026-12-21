@@ -154,17 +154,23 @@ test("AC4: with /rest/v1/ unreachable at cold start, no agent/verdict/setting fr
   expect(state.loading, "the loading (or cannot-connect) state must be showing instead").toBe(true);
 });
 
-// CAS-2318: the AC5 timeout (run 50109391507) was never measured. This probe records, from inside the page,
-// the performance.now() at which each of the four load flags first reads true after the slow reload
-// (performance.now() is 0 at navigation, so each value is "ms since the reload began"). It is read-only: no
-// delay or assertion is changed. agentFilmsReady is the one awaiting flushAgentFilmPushes() — one acctOp per
-// agent_films batch, each now behind the 1.5 s route delay — so its time against the other three is the answer.
+// CAS-2318: the AC5 timeout (run 50109391507) was never measured. CI run 50885286431 showed the first version of
+// this probe was wrong: every load flag defaults to true at boot (app_template.html, "let agentFilmsReady = true"),
+// so "first time true" read ~550 ms in every run, including the one that then timed out at 30 s with
+// agentFilmsReady still false. The flags are set false when the account fan-out starts and true again when each
+// load settles. So this probe records, from inside the page, per flag: when it was first seen false and when it
+// was next seen true (performance.now() is 0 at navigation, so "ms since the reload began"). It is read-only: no
+// delay or assertion is changed.
 const LOAD_TIMING_PROBE = (flags) => {
   window.__loadFlagTimes = {};
+  window.__loadFlagFalse = {};
   const iv = setInterval(() => {
     const cp = window.CascadePersistence;
     if (!cp) return;
-    for (const f of flags) if (cp[f] && !(f in window.__loadFlagTimes)) window.__loadFlagTimes[f] = Math.round(performance.now());
+    for (const f of flags) {
+      if (!cp[f] && !(f in window.__loadFlagFalse)) window.__loadFlagFalse[f] = Math.round(performance.now());
+      if (cp[f] && (f in window.__loadFlagFalse) && !(f in window.__loadFlagTimes)) window.__loadFlagTimes[f] = Math.round(performance.now());
+    }
     if (flags.every(f => f in window.__loadFlagTimes)) clearInterval(iv);
   }, 25);
 };
@@ -184,6 +190,10 @@ async function slowReloadScenario(page, label, tag){
     await new Promise(r => setTimeout(r, 1500));
     await route.continue();
   });
+  // CAS-2318: keep the app's own flush timing lines ([CAS-460] flushAgentFilmPushes ...), so a run that stalls
+  // shows which agent_films batch never came back.
+  const flushLog = [];
+  page.on("console", m => { const t = m.text(); if(t.includes("flushAgentFilmPushes") || t.includes("fan-out")) flushLog.push(t.slice(0, 200)); });
   const t0 = Date.now();
   await page.reload();
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
@@ -191,8 +201,8 @@ async function slowReloadScenario(page, label, tag){
   try{
     await waitForAccountLoads(page);
   }finally{
-    const times = await page.evaluate(() => window.__loadFlagTimes || {}).catch(() => ({}));
-    const line = `[CAS-2318] ${label} ms since reload start: ${JSON.stringify(times)}; wall ${Date.now() - t0} ms`;
+    const times = await page.evaluate(() => ({ seenFalseAt: window.__loadFlagFalse || {}, settledTrueAt: window.__loadFlagTimes || {} })).catch(() => ({}));
+    const line = `[CAS-2318] ${label} ms since reload start: ${JSON.stringify(times)}; wall ${Date.now() - t0} ms; page log: ${JSON.stringify(flushLog)}`;
     console.log(line);
     test.info().annotations.push({ type: "CAS-2318 load timings", description: line });
   }
