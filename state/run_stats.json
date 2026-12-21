@@ -1,26 +1,31 @@
 {
-  "date": "2026-12-20",
+  "date": "2026-12-21",
   "tmdb": {
-    "calls": 10227,
+    "calls": 10229,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 563,
-    "remaining_monthly_credits": 1937,
+    "quota_used": 634,
+    "remaining_monthly_credits": 1866,
     "calls": 71,
     "errors": 0,
     "mismatch": 1,
     "mismatch_ids": [
-      1859842
+      1732051
     ],
-    "quarantined": 32
+    "quarantined": 35
   },
   "oscarbase": {
-    "calls": 30,
-    "errors": 1
+    "calls": 750,
+    "errors": 0,
+    "fetched": 750,
+    "rate_limited": 0,
+    "rate_limit_waits": 2,
+    "never_asked_before": 2813,
+    "never_asked": 2063
   },
   "cinema_chains": {
     "chains": {
@@ -30,16 +35,16 @@
         "unmatched": 4,
         "unmatched_titles": [
           "Disney's Hexed",
-          "Festive Fun with Peppa Cinema Experience",
           "Athimanoharam (Malayalam, Eng Sub)",
+          "Festive Fun with Peppa Cinema Experience",
           "The Happiest Cell (Vietnamese, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 40,
-        "matched": 19,
-        "unmatched": 21,
+        "fetched": 38,
+        "matched": 18,
+        "unmatched": 20,
         "unmatched_titles": [
           "Disney's Hexed",
           "Festive Fun With Peppa",
@@ -47,10 +52,9 @@
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "Home Alone",
           "Spider-Man: (Brand New) Brand New Day",
-          "Mayan Chapter 1 - Beyond the Shadows",
           "Love Actually",
+          "Mayan Chapter 1 - Beyond the Shadows",
           "Godzilla Minus Zero / Minus Color",
-          "Arthur Christmas",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
@@ -58,8 +62,8 @@
           "Casino Royale",
           "Miss Congeniality",
           "Made in the West",
-          "The Happiest Cell",
           "How The Grinch Stole Christmas",
+          "The Happiest Cell",
           "Elf",
           "The Polar Express"
         ],
