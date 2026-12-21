@@ -181,7 +181,13 @@ test("opening Notify, Tags or Watched leaves the card rendered and scroll unmove
 
   for(const i of indices){
     const card = cards.nth(i);
-    await card.scrollIntoViewIfNeeded();
+    // CAS-2322: centre the card, not just bring it into view. CI run 50914285320 failed on [ios] at card 23 of 46,
+    // .ctl.notify, 220px after opening: scrollIntoViewIfNeeded leaves a mid-list card at the viewport edge, and
+    // CAS-2267's positionPanel deliberately scrolls the page when a menu flipped under the sticky bars runs off
+    // the screen. That is intended app behaviour for an edge card, not the CAS-647 reveal-scroll drift this test
+    // guards; a centred card has room, so only an unintended move still fails. Cause is from code reading.
+    await card.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
     const before = await page.evaluate(() => scrollY);
     for(const ctl of [".ctl.notify", ".ctl.oamlist", ".ctl.watch"]){
       await card.locator(ctl).click();
