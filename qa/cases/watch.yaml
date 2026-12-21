@@ -357,3 +357,13 @@
     - "a film with no cinema date whose first-seen date falls in its own year shows that day"
     - "an older film with no cinema date (Hell or High Water) says 'Released 2016' in Watch and Database, closed and open, and never a 2026 day"
     - "a film with no cinema date and no year shows no Released label; the timeline row keeps its height and alignment at 390x844"
+- id: WATCH-CAS2321
+  part: A
+  title: "Watch: the Watch screen's tab strip follows the enabled watch windows, signed in (CAS-2321)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "the test titled \"the Watch screen's tab strip follows the enabled watch windows\" runs (not skipped) signed in and passes: Premium tab appears when its window is tracked, its first card leaves Streaming, and the tab goes when tracking is switched off"
+  refs:
+    - tests/e2e/smoke.spec.mjs

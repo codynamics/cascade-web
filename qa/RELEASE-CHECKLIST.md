@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-325 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+326 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -444,6 +444,8 @@
   - a film with no cinema date whose first-seen date falls in its own year shows that day
   - an older film with no cinema date (Hell or High Water) says 'Released 2016' in Watch and Database, closed and open, and never a 2026 day
   - a film with no cinema date and no year shows no Released label; the timeline row keeps its height and alignment at 390x844
+- [ ] **WATCH-CAS2321** Watch: the Watch screen's tab strip follows the enabled watch windows, signed in (CAS-2321) _(browser, auto)_
+  - the test titled "the Watch screen's tab strip follows the enabled watch windows" runs (not skipped) signed in and passes: Premium tab appears when its window is tracked, its first card leaves Streaming, and the tab goes when tracking is switched off
 - [ ] **WATCH-LAND-A** Cold open with saved list Cinema releases lands on Me › Streaming and stays _(browser, auto)_
   - Me › Streaming on screen after every account load settles plus 3 s
 - [ ] **WATCH-LAND-B** Cold open with no saved list lands on Me › Streaming and stays _(browser, auto)_
