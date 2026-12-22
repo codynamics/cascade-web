@@ -43,6 +43,78 @@ def _data(health=None, uptime=None, events=None):
     }
 
 
+def _run(file, label, conclusion, at="2026-11-26T01:00:00Z"):
+    return {"file": file, "label": label, "meaning": "m", "conclusion": conclusion, "at": at}
+
+
+class Cas2333(unittest.TestCase):
+    """monitor_state-first health sources and the release-pipeline problem lines."""
+
+    def setUp(self):
+        self._env = dict(mr.os.environ)
+        mr.os.environ["SUPABASE_URL"] = "https://x.supabase.co"
+        mr.os.environ["SUPABASE_SERVICE_ROLE_KEY"] = "k"
+        self._orig = mr.fetch_monitor_state
+        self._orig_gh = mr.fetch_pipeline_runs
+
+    def tearDown(self):
+        mr.fetch_monitor_state = self._orig
+        mr.fetch_pipeline_runs = self._orig_gh
+        mr.os.environ.clear()
+        mr.os.environ.update(self._env)
+
+    def _gather(self, rows, files):
+        import json, tempfile, os
+        mr.fetch_monitor_state = lambda key: rows.get(key)
+        mr.fetch_pipeline_runs = lambda token: []
+        with tempfile.TemporaryDirectory() as d:
+            for k, v in files.items():
+                with open(os.path.join(d, k + ".json"), "w", encoding="utf-8") as fh:
+                    json.dump(v, fh)
+            return mr.gather(None, NOW, d)
+
+    def test_fresh_row_beats_stale_file(self):
+        rows = {"uptime": (_uptime(last_run="2026-11-23T02:40:00Z"), None),
+                "health": (_health(), None), "refresh_log": (REFRESH, None)}
+        files = {"uptime": _uptime(last_run="2026-11-18T00:00:00Z")}
+        d = self._gather(rows, files)
+        self.assertEqual(d["health"]["problems"], [])
+        self.assertEqual(d["sources"]["uptime"], "monitor_state")
+
+    def test_row_four_hours_old_is_a_problem(self):
+        rows = {"uptime": (_uptime(last_run="2026-11-22T23:00:00Z"), None),
+                "health": (_health(), None), "refresh_log": (REFRESH, None)}
+        d = self._gather(rows, {})
+        self.assertEqual(len(d["health"]["problems"]), 1)
+        self.assertIn("hourly monitor: has not reported", d["health"]["problems"][0])
+
+    def test_missing_row_falls_back_to_file(self):
+        files = {"uptime": _uptime(last_run="2026-11-23T02:40:00Z"), "health": _health(),
+                 "refresh_log": REFRESH}
+        d = self._gather({}, files)
+        self.assertEqual(d["health"]["problems"], [])
+        self.assertEqual(d["sources"]["uptime"], "state file")
+        self.assertIn("Health sources", mr.render_report(d, DAY)["html"])
+
+    def test_promote_failure_is_a_problem_success_is_not(self):
+        bad = mr.build_pipeline_problems([_run("qa.yml", "QA", "success"),
+                                          _run("promote.yml", "Release to live", "failure")])
+        self.assertEqual(bad, ["Release to live: last run failed (26 Nov) — m"])
+        self.assertEqual(mr.build_pipeline_problems([_run("promote.yml", "Release to live", "success")]), [])
+        h = mr.build_health(NOW, _health(), _uptime(), REFRESH, bad)
+        self.assertEqual(len(h["problems"]), 1)
+
+    def test_github_unreachable_is_one_not_readable_line(self):
+        def boom(req, timeout=0):
+            raise OSError("down")
+        self.assertIsNone(mr.fetch_pipeline_runs("t", "o/r", urlopen=boom))
+        lines = mr.build_pipeline_problems(None)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("not readable", lines[0])
+        self.assertNotIn("failed", lines[0])
+        self.assertIsNone(mr.fetch_pipeline_runs(None))
+
+
 class Report(unittest.TestCase):
     def test_all_good_subject_and_sections(self):
         r = mr.render_report(_data(), DAY)

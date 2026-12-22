@@ -22,6 +22,8 @@ import html as _html
 import json
 import os
 import sys
+import urllib.parse
+import urllib.request
 
 from .emailer import send_via_resend
 from .store import SERVICE_KEY_ENV, SUPABASE_URL_ENV, store_from_env
@@ -35,6 +37,17 @@ ROBOT_EMAILS = frozenset({"lee+canary@codynamics.com.au"})
 STATE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "state")
 HOURLY_MAX_AGE = _dt.timedelta(hours=3)    # the hourly monitor is expected well inside this
 NIGHTLY_MAX_AGE = _dt.timedelta(hours=36)  # the nightly run is expected inside this
+
+# CAS-2333: the release pipeline, as the admin site's "Release pipeline" rows name it.
+PIPELINE_WORKFLOWS = (
+    ("qa.yml", "QA", "new changes are not being verified"),
+    ("promote.yml", "Release to live", "fixes are not reaching users"),
+    ("daily.yml", "Daily refresh", "the film catalogue is not being refreshed"),
+    ("alerts.yml", "Alerts", "members may not be getting alerts"),
+    ("uptime.yml", "Uptime monitor", "outages would go unnoticed"),
+)
+GITHUB_API = "https://api.github.com"
+DEFAULT_REPO = "LCP2/cascade-web"
 
 # What a failing check means, in words; anything unlisted falls back to its own detail.
 CHECK_MEANING = {
@@ -79,7 +92,69 @@ def _problem_line(name, detail):
     return f"{name}: {meaning or detail or 'failing'}"
 
 
-def build_health(now, health, uptime, refresh_log) -> dict:
+def fetch_monitor_state(key, timeout=15):
+    """CAS-2333: the production public.monitor_state row `key` as (payload, updated_at), or None
+    when unconfigured, missing or unreadable (the caller falls back to state/<key>.json)."""
+    base = (os.environ.get(SUPABASE_URL_ENV) or "").rstrip("/")
+    svc = os.environ.get(SERVICE_KEY_ENV)
+    if not (base and svc):
+        return None
+    if not base.endswith("/rest/v1"):
+        base += "/rest/v1"
+    req = urllib.request.Request(
+        f"{base}/monitor_state?key=eq.{urllib.parse.quote(key)}&select=payload,updated_at",
+        headers={"apikey": svc, "Authorization": f"Bearer {svc}"}, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+        payload = rows[0].get("payload") if rows else None
+        return (payload, rows[0].get("updated_at")) if isinstance(payload, dict) else None
+    except Exception as err:  # noqa: BLE001 — a read failure falls back to the file
+        print(f"[metrics_report] monitor_state {key}: unavailable ({type(err).__name__}: {err})")
+        return None
+
+
+def fetch_pipeline_runs(token, repo=None, urlopen=None, timeout=15):
+    """CAS-2333: latest completed run of each pipeline workflow, as
+    [{'file','label','meaning','conclusion','at'}]; None when GitHub cannot be read at all."""
+    if not token:
+        return None
+    urlopen = urlopen or urllib.request.urlopen
+    repo = repo or os.environ.get("GITHUB_REPOSITORY") or DEFAULT_REPO
+    out = []
+    for fname, label, meaning in PIPELINE_WORKFLOWS:
+        req = urllib.request.Request(
+            f"{GITHUB_API}/repos/{repo}/actions/workflows/{fname}/runs?per_page=1&status=completed",
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                     "X-GitHub-Api-Version": "2022-11-28"}, method="GET")
+        try:
+            with urlopen(req, timeout=timeout) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            runs = body.get("workflow_runs") or []
+        except Exception as err:  # noqa: BLE001
+            print(f"[metrics_report] pipeline {fname}: unavailable ({type(err).__name__}: {err})")
+            return None
+        run = runs[0] if runs else {}
+        out.append({"file": fname, "label": label, "meaning": meaning,
+                    "conclusion": run.get("conclusion"),
+                    "at": run.get("run_started_at") or run.get("created_at")})
+    return out
+
+
+def build_pipeline_problems(runs) -> list:
+    """Problem lines for the release pipeline. None (unreadable) is one line, never a false failure."""
+    if runs is None:
+        return ["release pipeline: not readable (GitHub API unavailable)"]
+    lines = []
+    for r in runs:
+        if r.get("conclusion") == "failure":
+            ts = _parse_ts(r.get("at"))
+            when = f" ({ts.day} {ts.strftime('%b')})" if ts else ""
+            lines.append(f"{r['label']}: last run failed{when} — {r['meaning']}")
+    return lines
+
+
+def build_health(now, health, uptime, refresh_log, pipeline_problems=None) -> dict:
     """{'problems': [line, ...], 'movie': line}. Inputs are the parsed state files (None =
     unreadable). Only checks that ran and failed (ok is False) count: an "unknown" check never ran,
     which is not a problem. A monitor that has not reported inside its window is itself a problem."""
@@ -116,6 +191,7 @@ def build_health(now, health, uptime, refresh_log) -> dict:
                  f"(+{cat.get('new', 0)} new)")
         if ts is None or now - ts > NIGHTLY_MAX_AGE:
             problems.append("movie data: the daily refresh has not run in the last 36 hours")
+    problems.extend(pipeline_problems or [])
     return {"problems": problems, "movie": movie}
 
 
@@ -165,9 +241,21 @@ def build_onboarding(now, users, events):
 
 def gather(store, now, state_dir=STATE_DIR) -> dict:
     """Everything the email needs. Each live source fails independently into None."""
-    health = _read_json(os.path.join(state_dir, "health.json"))
-    uptime = _read_json(os.path.join(state_dir, "uptime.json"))
-    refresh = _read_json(os.path.join(state_dir, "refresh_log.json"))
+    sources = {}
+
+    def load(key):
+        # CAS-2333: production monitor_state first (the hourly monitor no longer commits
+        # state/uptime.json); the file only when the row is missing or unreadable.
+        row = fetch_monitor_state(key)
+        if row is not None:
+            sources[key] = "monitor_state"
+            return row[0]
+        data = _read_json(os.path.join(state_dir, f"{key}.json"))
+        sources[key] = "state file" if data is not None else "unavailable"
+        return data
+
+    health, uptime, refresh = load("health"), load("uptime"), load("refresh_log")
+    pipeline = build_pipeline_problems(fetch_pipeline_runs(os.environ.get("GITHUB_TOKEN")))
     users = events = None
     if store is not None:
         try:
@@ -180,7 +268,8 @@ def gather(store, now, state_dir=STATE_DIR) -> dict:
         except Exception as err:  # noqa: BLE001
             print(f"[metrics_report] onboarding: unavailable ({type(err).__name__}: {err})")
     return {
-        "health": build_health(now, health, uptime, refresh),
+        "health": build_health(now, health, uptime, refresh, pipeline),
+        "sources": sources,
         "members": build_members(now, users),
         "onboarding": build_onboarding(now, users, events),
     }
@@ -227,6 +316,12 @@ def render_report(data: dict, report_date: _dt.date) -> dict:
 
     link = (f'<div style="font-size:13px;margin-top:20px;">Details: '
             f'<a href="{esc(ADMIN_URL)}" style="color:#7C5CFF;">{esc(ADMIN_URL)}</a></div>')
+    src = data.get("sources")
+    footer = ""
+    if src:
+        note = ", ".join(f"{k}: {v}" for k, v in src.items())
+        footer = (f'<div style="font-size:11px;color:#8b95a5;margin-top:14px;">'
+                  f'Health sources — {esc(note)}</div>')
     html_doc = (
         '<!doctype html><html><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"></head>'
@@ -236,7 +331,7 @@ def render_report(data: dict, report_date: _dt.date) -> dict:
         '<div style="font-size:18px;font-weight:700;letter-spacing:1px;color:#7C5CFF;'
         'text-transform:uppercase;">Cascade daily</div>'
         f'<div style="font-size:12px;color:#8b95a5;margin-top:2px;">{esc(report_date.isoformat())}</div>'
-        + health + members + onboarding + link +
+        + health + members + onboarding + link + footer +
         '</div></body></html>'
     )
     return {"subject": subject, "html": html_doc}
