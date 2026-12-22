@@ -16,6 +16,9 @@
   ],
   "qualifies": [
    "b"
+  ],
+  "not_qualifies": [
+   "a"
   ]
  },
  "steps": [
