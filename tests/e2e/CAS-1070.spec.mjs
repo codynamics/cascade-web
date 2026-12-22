@@ -76,6 +76,11 @@ test("membScreen email step: Privacy policy opens #privacyScreen in-app and keep
   await page.evaluate(() => { try{ localStorage.clear(); }catch(e){} });
   await page.goto("/index.html?step=membership");
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
+  // CAS-2326: ?step=membership paints #membScreen while the classic script boots, before the auth module has
+  // set window.CascadeAuth, so membNeedsEmail() is false and the screen has no email field (CI run 50918273112).
+  // Once auth has answered signed-out, reopen the screen the way the app does for a signed-out device.
+  await page.waitForFunction(() => window.CascadeAuth && window.CascadeAuth.enabled && window.CascadeAuth.status === "signed-out", null, { timeout: 30_000 });
+  await page.evaluate(() => { closeMembership(); openMembership(); });
 
   await expect(page.locator("#membScreen.open")).toBeVisible();
   await expect(page.locator("#membEmail")).toBeVisible();
