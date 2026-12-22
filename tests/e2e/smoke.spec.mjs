@@ -433,6 +433,15 @@ test("the Watch screen's tab strip follows the enabled watch windows", async ({ 
   await finishFlow(page);
   await toListing(page);
 
+  // CAS-2327: signed in, recomputeFound()'s Watch On placement is skipped until filmWatchReady and
+  // agentFilmsLoaded are both true (placementReady), and the Watch list is held back until the whole list
+  // fan-out has settled. Wait for that before touching the donor film, so the placement pass this test
+  // triggers is not the one that gets skipped. A guest has no CascadePersistence account and passes at once.
+  await page.waitForFunction(() => {
+    const cp = window.CascadePersistence;
+    return !cp || !cp.accountActive() || (cp.filmWatchReady && cp.agentFilmsLoaded && cp.fanoutListReady && cp.userPrefsReady);
+  }, null, { timeout: 30_000 });
+
   // CAS-1223: the old header tab strip (#watchTabs .wtabbtn) is gone — the stage line in #watchTop (one
   // .stagestop per enabled window, same derivation off watchTabsNow()) replaced it.
   await expect(page.locator(".stagestop", { hasText: "Premium" })).toHaveCount(0);
@@ -484,7 +493,24 @@ test("the Watch screen's tab strip follows the enabled watch windows", async ({ 
   // Whatever the catalogue's own data already qualifies for Premium is what this checks disappears from
   // Streaming, which is the behaviour CAS-725 names: the tab strip and its contents follow the enabled window.
   const premiumCard = page.locator('#groups .card').first();
-  await expect(premiumCard).toBeVisible();
+  try{
+    await expect(premiumCard).toBeVisible();
+  }catch(e){
+    // CAS-2327: state at the moment of failure, so the CI log names the cause instead of just "not found".
+    const st = await page.evaluate(() => {
+      const cp = window.CascadePersistence || {};
+      const donor = MOVIES.find(m => primaryStatus(m) === "pvod" && showable(m));
+      const entry = donor ? notify[donor.tmdb_id] : null;
+      return JSON.stringify({
+        donor: donor ? donor.tmdb_id : null, admitted: !!(entry && entry.cascadeIds && entry.cascadeIds.length),
+        wins: entry ? entry.wins : null, filmWatchReady: cp.filmWatchReady, agentFilmsLoaded: cp.agentFilmsLoaded,
+        fanoutListReady: cp.fanoutListReady, userPrefsReady: cp.userPrefsReady, settled: accountFanoutSettled(),
+        cards: document.querySelectorAll("#groups .card").length, groups: (document.querySelector("#groups") || {}).innerHTML.slice(0, 300),
+      });
+    }).catch(err => "evaluate failed: " + err);
+    console.log("CAS-2327 state at failure: " + st);
+    throw e;
+  }
   const cardId = await premiumCard.getAttribute("id");
   await page.locator(".stagestop", { hasText: "Streaming" }).click();
   await expect(page.locator(`#${cardId}`)).toHaveCount(0);
