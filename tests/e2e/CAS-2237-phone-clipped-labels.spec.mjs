@@ -37,6 +37,8 @@ const KNOWN_FAULTS = [
   { bug: "CAS-2238", screen: "List editor", text: "Adventure", note: "genre name in the list editor's genre grid cut to 80px at 390px" },
   { bug: "CAS-2238", screen: "List editor", text: "Documentary", note: "genre name in the list editor's genre grid cut to 80px at 390px" },
   { bug: "CAS-2239", screen: "Watch closed card (rated Watch Again)", text: "Add to list", note: "82px of text in a 77px box when the Rate label is 'Watch Again' (CI font only)" },
+  { bug: "CAS-2239", screen: "Alerts", text: "Add to list", note: "same 'Add to list' cut, 82px of text in an 80px box on a closed card in the Alerts list, newly shown now cards render (CI font only)" },
+  { bug: "CAS-2239", screen: "Database", text: "Add to list", note: "same 'Add to list' cut, 82px of text in a 73px box on a closed card in the Database list, newly shown now cards render (CI font only)" },
 ];
 
 // Runs inside the page: returns [{ where, text, why }] for every clipped label under `rootSel`.

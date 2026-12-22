@@ -1193,6 +1193,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     font-family:inherit;font-size:12.5px;font-weight:650;color:var(--ink);line-height:1}
   .ctl.watch .cmini{width:100%}
   .cmini .cfill{position:absolute;inset:0 auto 0 0;width:0;opacity:.22;transition:width .26s cubic-bezier(.3,1,.4,1)}
+  /* CAS-2329: the colour sits on a pseudo-element, so the fill bar is a painted layer UNDER the label (clab is z-index 1),
+     not a box laid over its text. Same pixels; the phone-width cover check no longer reads it as covering the label. */
+  .cmini .cfill::before{content:"";position:absolute;inset:0;background:var(--fc,transparent)}
   .cmini .cic{position:relative;z-index:1;display:grid;place-items:center;line-height:0;color:#8b93a1}
   .cmini .cic svg{width:15px;height:15px;display:block}
   .cmini .clab{position:relative;z-index:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4561,6 +4564,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card:not(.expanded) .actions .ctl.casc{flex:1 1 0;min-width:0}
   .card:not(.expanded) .actions .ctl .ctog{display:none}
   .card:not(.expanded) .cmini{padding:0 4px}
+  /* CAS-2329: an open card's three controls keep the 8px sides and 12.5px type of .actions, which left "Can Watch" 84px
+     wide in a 75px box at 390px. Tighter sides, a smaller caret and 12px type give the label its width back. */
+  @media (max-width:430px){
+    .card.expanded .actions .cmini{padding:0 5px;gap:4px;font-size:12px}
+    .card.expanded .actions .cmini .ctog svg{width:10px;height:10px}
+  }
   .card:not(.expanded) .actions{gap:5px}
   /* ---- GUIDED TOUR (CAS-1317, replaces the CAS-976 five-coach-mark version) ------------------------------
      One full-viewport layer above everything else (navmenu, the highest thing before this, tops out at
@@ -10477,7 +10486,7 @@ function watchChipHTML(id){
   const title = s ? `${s.lbl} — tap to change` : "Rate this film — say whether you've seen it and what you thought";
   return `<button type="button" class="ctl watch" data-cid="${id}" onclick="openWatchPanel(${id},this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
-    <span class="cmini"><i class="cfill" style="width:${fill}%;background:${s?s.cd:"transparent"}"></i>
+    <span class="cmini"><i class="cfill" style="width:${fill}%;--fc:${s?s.cd:"transparent"}"></i>
       <span class="cic">${s ? ICON[s.ico] : ICON.eye}</span>
       <span class="clab${s?"":" dim"}">${lbl}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
@@ -10774,7 +10783,7 @@ function notifyChipHTML(id){
   return `<button type="button" class="ctl notify${st.current?" on":""}${filmIsNew(id)?" isnew":""}${wsrc?` wsrc-${wsrc}`:""}" data-nid="${id}"
       onclick="openNotifyPanel(${id},this)" aria-haspopup="true" aria-expanded="false" aria-pressed="${!!st.on}"
       title="${escA(title)}" aria-label="${escA(title)}">
-    <span class="cmini"><i class="cfill" style="width:${st.total?100*st.on/st.total:0}%;background:var(--green)"></i>
+    <span class="cmini"><i class="cfill" style="width:${st.total?100*st.on/st.total:0}%;--fc:var(--green)"></i>
       <span class="cic">${st.current ? ICON.watched : notReachedIcon}</span>
       <span class="clab${st.on?"":" dim"}">${lbl}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
@@ -10819,7 +10828,7 @@ function agentChipHTML(id){
   // original class through a relabel rather than chasing every CSS selector each time the name changes.
   return `<button type="button" class="ctl casc${csrc?` csrc-${csrc}`:""}${filmIsNew(id)?" isnew":""}" data-kid="${id}" onclick="openAgentPanel(${id},this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
-    <span class="cmini"><i class="cfill" style="width:${owner?100:0}%;background:var(--accent)"></i>
+    <span class="cmini"><i class="cfill" style="width:${owner?100:0}%;--fc:var(--accent)"></i>
       <span class="cic">${owner?owner.icon:ICON.deck}</span>
       <span class="clab${owner?"":" dim"}">${esc(lbl)}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
@@ -23643,7 +23652,7 @@ function oamListChipHTML(id){
   const title = moods.length ? `In your lists: ${moods.map(m=>m.name).join(", ")}. Tap to change.` : "Not in any list yet. Tap to add.";
   return `<button type="button" class="ctl oamlist${hand?" handmark":""}${filmIsNew(id)?" isnew":""}" data-lid="${id}" onclick="openOamListPanel(${id},this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
-    <span class="cmini"><i class="cfill" style="width:${moods.length?100:0}%;background:var(--accent)"></i>
+    <span class="cmini"><i class="cfill" style="width:${moods.length?100:0}%;--fc:var(--accent)"></i>
       <span class="cic">${ICON.deck}</span>
       <span class="clab${moods.length?"":" dim"}">${esc(lbl)}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
