@@ -24323,6 +24323,10 @@ function oneAgentCommit(draft){
   // CAS-1691: onboarding no longer asks for a name; CAS-1692: new agents are created with an empty name.
   const agent={id:cascadeNewId(), name:"", v:2, styles:draft.styles, combo:{}, seenAdj, seenAdjAt:{}, dismissed:[], applied:{}, skipped:{}};
   tasteSeedApplied(agent);   // CAS-1479: existing verdicts seed applied = learned, so no score moves
+  // CAS-2327: normalise before the agent joins `cascades`, exactly as a reload's rowToCascade would. The raw
+  // object carries no watchMarkers, so windowFollowed() was false for every window and recomputeFound()'s Watch
+  // On placement (autoPlacementFor) returned null for every film this agent admitted until the next reload.
+  normCascade(agent);
   cascades.push(agent);
   saveCascades();
   setActive(agent.id);
