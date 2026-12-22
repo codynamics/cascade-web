@@ -473,6 +473,17 @@ test("the Watch screen's tab strip follows the enabled watch windows", async ({ 
     const donor = MOVIES.find(m => primaryStatus(m) === "pvod" && showable(m));
     if(donor){
       Object.assign(donor, { wm_user_rating: 10, wm_critic_score: 100, language: "en", age_rating: "M", cinema_date: TODAY });
+      // CAS-2328: the signed-in Watch list is the one-agent "Me" list (oamVisibleRows), which holds only the
+      // genre(s) ticked on the favourites step (finishFlow ticks exactly one) and its own ages. The donor is
+      // just the first Premium-status film, so its main genre is usually not that one and the list stays
+      // "No titles in Me here yet" even though recomputeFound placed it in Premium (CI run 50945961926 state
+      // line: wins.premium true, cards 0). Give the donor Me's own genre and age, the same "mutate the real
+      // film in place" device as the score/language above, so the list's real membership rules admit it.
+      const me = (typeof oamMoodsListReal === "function") ? oamMoodsListReal().find(x => x.id === "me") : null;
+      if(me && me.styles && me.styles.length){
+        donor.genres = [me.styles[0], ...(donor.genres || []).filter(g => g !== me.styles[0]).slice(0, 1)];
+        if(me.ages && me.ages.length) donor.age_rating = me.ages.includes("M") ? "M" : me.ages[0];
+      }
       prefs.on = false;
       recomputeFound();
       render();
@@ -521,6 +532,15 @@ test("the Watch screen's tab strip follows the enabled watch windows", async ({ 
               winsSource: entry ? entry.winsSource : null, cascades: cascades.length,
             };
           }catch(err){ return "placement probe failed: " + err; }
+        })(),
+        // CAS-2328: the list's own membership inputs for the donor.
+        list: (() => {
+          try{
+            const mood = currentOamMood();
+            return { mood: mood ? { id: mood.id, styles: mood.styles, favs: mood.favs, ages: mood.ages, svc: mood.svc, anySvc: mood.anySvc } : null,
+              donorGenres: donor ? donor.genres : null, donorAge: donor ? donor.age_rating : null, watchMoodSel, watchTab,
+              inMood: (mood && donor) ? filmInOneAgentMood(donor, mood, oneAgentCriteria()) : null };
+          }catch(err){ return "list probe failed: " + err; }
         })(),
         cards: document.querySelectorAll("#groups .card").length, groups: (document.querySelector("#groups") || {}).innerHTML.slice(0, 300),
       });
