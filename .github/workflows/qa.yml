@@ -96,7 +96,7 @@ jobs:
 
       - name: Upload failure detail
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-failure-build-check
           path: qa-failures/build-check.txt
@@ -145,7 +145,7 @@ jobs:
 
       - name: Upload failure detail
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-failure-engine
           path: qa-failures/engine.txt
@@ -196,7 +196,7 @@ jobs:
 
       - name: Upload failure detail
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-failure-data
           path: qa-failures/data.txt
@@ -229,7 +229,7 @@ jobs:
 
       - name: Upload failure detail
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-failure-monitor
           path: qa-failures/monitor.txt
@@ -259,7 +259,7 @@ jobs:
 
       - name: Upload failure detail
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-failure-lint
           path: qa-failures/lint.txt
@@ -302,7 +302,7 @@ jobs:
 
       - name: Upload failure detail
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-failure-scheduler
           path: qa-failures/scheduler.txt
@@ -427,7 +427,7 @@ jobs:
 
       - name: Keep the report when it goes red
         if: steps.e2e_run.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
@@ -442,7 +442,7 @@ jobs:
 
       - name: Upload e2e failure detail
         if: steps.e2e_run.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-failure-e2e
           path: qa-failures/e2e.txt
@@ -487,7 +487,7 @@ jobs:
       # this job (unlike the smoke suite's matrix) is a single worker, so the artifact stays small.
       - name: Upload integrity report (HTML + traces)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-integrity
           path: |
@@ -504,7 +504,7 @@ jobs:
 
       - name: Upload integrity failure detail
         if: steps.integrity_run.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qa-failure-integrity
           path: qa-failures/integrity.txt
