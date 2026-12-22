@@ -505,6 +505,23 @@ test("the Watch screen's tab strip follows the enabled watch windows", async ({ 
         donor: donor ? donor.tmdb_id : null, admitted: !!(entry && entry.cascadeIds && entry.cascadeIds.length),
         wins: entry ? entry.wins : null, filmWatchReady: cp.filmWatchReady, agentFilmsLoaded: cp.agentFilmsLoaded,
         fanoutListReady: cp.fanoutListReady, userPrefsReady: cp.userPrefsReady, settled: accountFanoutSettled(),
+        placement: (() => {
+          // CAS-2327 (2nd round): the CI state line showed every readiness flag true yet wins {} — so name the
+          // other inputs of recomputeFound's placement block: owner, its markers, which windows it follows.
+          try{
+            const ids = entry ? entry.cascadeIds : [];
+            const owner = (ids || []).map(cid => cascades.find(x => x.id === cid)).filter(Boolean)[0] || null;
+            const row = owner && cp.getAgentFilm ? cp.getAgentFilm(owner.id, donor.tmdb_id) : null;
+            const earned = owner ? earnedWindowForScore(owner, row ? row.admission_score : cascadeScore(donor)) : null;
+            return {
+              ids, owner: owner ? owner.id : null, paused: owner ? !!owner.paused : null, markers: owner ? owner.watchMarkers : null,
+              followed: owner ? WATCH_LEVEL_KEYS.filter(k => windowFollowed(owner, k)) : null,
+              premiumPref: watchPrefs.premium || null, ledgerRow: row ? { score: row.admission_score, status: row.admission_status } : null,
+              earned, finalKey: owner ? autoPlacementFor(owner, donor, earned) : null, status: primaryStatus(donor),
+              winsSource: entry ? entry.winsSource : null, cascades: cascades.length,
+            };
+          }catch(err){ return "placement probe failed: " + err; }
+        })(),
         cards: document.querySelectorAll("#groups .card").length, groups: (document.querySelector("#groups") || {}).innerHTML.slice(0, 300),
       });
     }).catch(err => "evaluate failed: " + err);
