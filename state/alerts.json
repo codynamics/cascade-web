@@ -28845,5 +28845,53 @@
     "lost_window": "rental",
     "label": "Standard Rental (~$7)",
     "detected": "2026-12-21"
+  },
+  {
+    "tmdb_id": 368006,
+    "title": "24",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-22"
+  },
+  {
+    "tmdb_id": 1399108,
+    "title": "The New York Sack Exchange",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-22"
+  },
+  {
+    "tmdb_id": 672755,
+    "title": "Meky",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-22"
+  },
+  {
+    "tmdb_id": 349066,
+    "title": "Rush Hour",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-22"
+  },
+  {
+    "tmdb_id": 473753,
+    "title": "Beautiful Things",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-22"
+  },
+  {
+    "tmdb_id": 339394,
+    "title": "A Young Patriot",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-22"
   }
 ]

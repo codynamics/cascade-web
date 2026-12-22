@@ -1,22 +1,24 @@
 {
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "tmdb": {
-    "calls": 10229,
+    "calls": 10224,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 634,
-    "remaining_monthly_credits": 1866,
+    "quota_used": 705,
+    "remaining_monthly_credits": 1795,
     "calls": 71,
     "errors": 0,
-    "mismatch": 1,
+    "mismatch": 3,
     "mismatch_ids": [
-      1732051
+      1844859,
+      1780407,
+      1318621
     ],
-    "quarantined": 35
+    "quarantined": 37
   },
   "oscarbase": {
     "calls": 750,
@@ -24,47 +26,45 @@
     "fetched": 750,
     "rate_limited": 0,
     "rate_limit_waits": 2,
-    "never_asked_before": 2813,
-    "never_asked": 2063
+    "never_asked_before": 2057,
+    "never_asked": 1307
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 14,
-        "matched": 10,
+        "fetched": 15,
+        "matched": 11,
         "unmatched": 4,
         "unmatched_titles": [
           "Disney's Hexed",
-          "Athimanoharam (Malayalam, Eng Sub)",
           "Festive Fun with Peppa Cinema Experience",
+          "Athimanoharam (Malayalam, Eng Sub)",
           "The Happiest Cell (Vietnamese, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 38,
+        "fetched": 36,
         "matched": 18,
-        "unmatched": 20,
+        "unmatched": 18,
         "unmatched_titles": [
           "Disney's Hexed",
           "Festive Fun With Peppa",
-          "Little Monsters 2",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
+          "Little Monsters 2",
+          "Love Actually",
           "Home Alone",
           "Spider-Man: (Brand New) Brand New Day",
-          "Love Actually",
-          "Mayan Chapter 1 - Beyond the Shadows",
-          "Godzilla Minus Zero / Minus Color",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
           "Twilight",
           "Casino Royale",
           "Miss Congeniality",
+          "Godzilla Minus Zero / Minus Color",
           "Made in the West",
-          "How The Grinch Stole Christmas",
+          "Mayan Chapter 1 - Beyond the Shadows",
           "The Happiest Cell",
-          "Elf",
           "The Polar Express"
         ],
         "ignored": false
