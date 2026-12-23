@@ -388,11 +388,22 @@ jobs:
       - name: Allow caching the apt archive
         run: sudo chown "$(whoami)" /var/cache/apt/archives
 
+      # CAS-2337: the key used to be the lockfile hash alone, so the archive was saved once and never refreshed; as
+      # the Ubuntu mirror moved on, the cached .debs went stale and every run re-downloaded ~200 MB (a slow mirror
+      # then sank a shard). The key now rolls weekly (a miss saves a fresh archive) and restore-keys falls back to the
+      # newest older archive, so a warm run only fetches the delta.
+      - name: Week stamp for the apt cache key
+        id: aptweek
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
       - name: Cache apt archives (webkit OS dependencies)
         uses: actions/cache@v4
         with:
           path: /var/cache/apt/archives
-          key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}-${{ steps.aptweek.outputs.week }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}-
+            ${{ runner.os }}-ubuntu-24.04-apt-webkit-
 
       # CAS-2231: bounded retry (3 attempts) and an unreachable third-party apt source no longer fails the install
       # (ci/install-playwright.sh, CAS-2181). A browser that cannot be installed still fails the job, with a clear message.
@@ -541,11 +552,22 @@ jobs:
       - name: Allow caching the apt archive
         run: sudo chown "$(whoami)" /var/cache/apt/archives
 
+      # CAS-2337: the key used to be the lockfile hash alone, so the archive was saved once and never refreshed; as
+      # the Ubuntu mirror moved on, the cached .debs went stale and every run re-downloaded ~200 MB (a slow mirror
+      # then sank a shard). The key now rolls weekly (a miss saves a fresh archive) and restore-keys falls back to the
+      # newest older archive, so a warm run only fetches the delta.
+      - name: Week stamp for the apt cache key
+        id: aptweek
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
       - name: Cache apt archives (webkit OS dependencies)
         uses: actions/cache@v4
         with:
           path: /var/cache/apt/archives
-          key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}-${{ steps.aptweek.outputs.week }}
+          restore-keys: |
+            ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}-
+            ${{ runner.os }}-ubuntu-24.04-apt-webkit-
 
       # CAS-2231: bounded retry (3 attempts) and an unreachable third-party apt source no longer fails the install
       # (ci/install-playwright.sh, CAS-2181). A browser that cannot be installed still fails the job, with a clear message.

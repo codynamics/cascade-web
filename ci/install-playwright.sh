@@ -55,7 +55,25 @@ skip_unreachable_third_party() {
   done
 }
 
+# CAS-2337: bound apt's own network waits so one slow mirror fails an attempt fast (the per-attempt `timeout` above is
+# the outer bound), and on a retry move off the Azure mirror to the main Ubuntu archive so the retry uses a fresh mirror.
+# PW_APT_TUNE=0 skips this (unit tests, non-apt hosts).
+tune_apt() {
+  [ "${PW_APT_TUNE:-1}" = "1" ] || return 0
+  command -v apt-get >/dev/null 2>&1 || return 0
+  printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' \
+    | sudo tee /etc/apt/apt.conf.d/99-cas2337 >/dev/null || true
+  if [ "$1" -gt 1 ]; then
+    echo "attempt $1: switching apt mirror azure.archive.ubuntu.com -> archive.ubuntu.com"
+    local f
+    for f in /etc/apt/sources.list /etc/apt/sources.list.d/*; do
+      [ -f "$f" ] && sudo sed -i 's#azure\.archive\.ubuntu\.com#archive.ubuntu.com#g' "$f" || true
+    done
+  fi
+}
+
 for attempt in $(seq 1 "$PW_ATTEMPTS"); do
+  tune_apt "$attempt"
   skip_unreachable_third_party
   if timeout "$PW_TIMEOUT" bash -c "$PW_CMD"; then exit 0; fi
   echo "playwright install attempt $attempt failed or timed out"
