@@ -245,3 +245,22 @@ export function alertEnvFromDeno(get: (k: string) => string | undefined): AlertE
     apnsBundleId: get("APNS_BUNDLE_ID"),
   };
 }
+
+// CAS-2335: is this Authorization header a service-role caller? Accepts the exact env key, or a JWT whose payload
+// role is "service_role". The signature is NOT checked here: the gateway already verified it (verify_jwt = true).
+export function isServiceRoleAuth(header: string | null | undefined, serviceKey: string): boolean {
+  if (!header || !header.startsWith("Bearer ")) return false;
+  const token = header.slice(7).trim();
+  if (!token) return false;
+  if (serviceKey && token === serviceKey) return true;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    const payload = JSON.parse(json);
+    return !!payload && typeof payload === "object" && payload.role === "service_role";
+  } catch {
+    return false;
+  }
+}

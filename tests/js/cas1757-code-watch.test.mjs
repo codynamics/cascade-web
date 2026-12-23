@@ -7,7 +7,7 @@ import { webcrypto } from "node:crypto";
 import { handleSendCodeEmail } from "../../supabase/functions/send-code-email/handler.ts";
 import { runWatchdog } from "../../supabase/functions/code-watchdog/handler.ts";
 import {
-  renderCodeEmail, selectAlertable, excludeRegex, DEFAULT_EXCLUDE,
+  renderCodeEmail, selectAlertable, isServiceRoleAuth, excludeRegex, DEFAULT_EXCLUDE,
 } from "../../supabase/functions/_shared/code_watch.ts";
 
 const SECRET_BYTES = Buffer.from("cascade-test-hook-secret-0123456");
@@ -187,4 +187,16 @@ test("CAS-1757 AC3/AC4 (text): migration shape, schema mirror, and the app calls
   const okAt = fn.indexOf("if(!error)");
   assert.ok(okAt > 0 && fn.indexOf("mark_code_verified") > okAt, "call sits inside the success branch of verifyEmailCode");
   assert.ok(fn.indexOf("mark_code_verified") < fn.indexOf("return { ok: true }"));
+});
+
+test("CAS-2335: isServiceRoleAuth authorises by role, not exact key match", () => {
+  const jwt = (role) => "h." + Buffer.from(JSON.stringify({ role })).toString("base64url") + ".s";
+  assert.equal(isServiceRoleAuth(`Bearer ${jwt("service_role")}`, "different-key"), true);
+  assert.equal(isServiceRoleAuth("Bearer exact-key", "exact-key"), true);
+  assert.equal(isServiceRoleAuth(`Bearer ${jwt("anon")}`, "k"), false);
+  assert.equal(isServiceRoleAuth(`Bearer ${jwt("authenticated")}`, "k"), false);
+  assert.equal(isServiceRoleAuth("Bearer not-a-jwt", "k"), false);
+  assert.equal(isServiceRoleAuth("Bearer h.!!!.s", "k"), false);
+  assert.equal(isServiceRoleAuth(null, "k"), false);
+  assert.equal(isServiceRoleAuth("Bearer ", ""), false);
 });
