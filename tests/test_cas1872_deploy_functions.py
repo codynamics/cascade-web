@@ -62,6 +62,10 @@ class DeployFunctionsWorkflow(unittest.TestCase):
         for t in ("project_url", "service_role_key", "vault.update_secret", "vault.create_secret",
                   "SUPABASE_DB_URL", "SUPABASE_SERVICE_ROLE_KEY", "psql"):
             self.assertIn(t, step)
+        # CAS-2334: CASE can't mix void (update_secret) and uuid (create_secret)
+        self.assertNotRegex(step.lower(), r"\bcase\b")
+        self.assertIn("vault.update_secret(id,", step)
+        self.assertIn("where not exists", step)
 
     def test_workflow_dispatch_is_only_trigger(self):
         on = re.search(r"(?ms)^on:\n(.*?)^\S", WF).group(1)

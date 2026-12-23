@@ -93,12 +93,10 @@ jobs:
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \
             -v project_url="https://${SUPABASE_PROJECT_REF}.supabase.co" \
             -v service_role_key="$SUPABASE_SERVICE_ROLE_KEY" >/dev/null <<'SQL'
-          select case
-            when exists (select 1 from vault.secrets where name = 'project_url')
-              then vault.update_secret((select id from vault.secrets where name = 'project_url'), :'project_url')
-            else vault.create_secret(:'project_url', 'project_url') end;
-          select case
-            when exists (select 1 from vault.secrets where name = 'service_role_key')
-              then vault.update_secret((select id from vault.secrets where name = 'service_role_key'), :'service_role_key')
-            else vault.create_secret(:'service_role_key', 'service_role_key') end;
+          select vault.update_secret(id, :'project_url') from vault.secrets where name = 'project_url';
+          select vault.create_secret(:'project_url', 'project_url')
+            where not exists (select 1 from vault.secrets where name = 'project_url');
+          select vault.update_secret(id, :'service_role_key') from vault.secrets where name = 'service_role_key';
+          select vault.create_secret(:'service_role_key', 'service_role_key')
+            where not exists (select 1 from vault.secrets where name = 'service_role_key');
           SQL
