@@ -1,24 +1,20 @@
 {
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "tmdb": {
-    "calls": 10224,
+    "calls": 10223,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 705,
-    "remaining_monthly_credits": 1795,
+    "quota_used": 776,
+    "remaining_monthly_credits": 1724,
     "calls": 71,
     "errors": 0,
-    "mismatch": 3,
-    "mismatch_ids": [
-      1844859,
-      1780407,
-      1318621
-    ],
-    "quarantined": 37
+    "mismatch": 0,
+    "mismatch_ids": [],
+    "quarantined": 40
   },
   "oscarbase": {
     "calls": 750,
@@ -26,19 +22,20 @@
     "fetched": 750,
     "rate_limited": 0,
     "rate_limit_waits": 2,
-    "never_asked_before": 2057,
-    "never_asked": 1307
+    "never_asked_before": 1312,
+    "never_asked": 562
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 15,
+        "fetched": 16,
         "matched": 11,
-        "unmatched": 4,
+        "unmatched": 5,
         "unmatched_titles": [
           "Disney's Hexed",
-          "Festive Fun with Peppa Cinema Experience",
           "Athimanoharam (Malayalam, Eng Sub)",
+          "Festive Fun with Peppa Cinema Experience",
+          "BTS WORLD TOUR 'ARIRANG' IN JAKARTA: LIVE VIEWING",
           "The Happiest Cell (Vietnamese, Eng Sub)"
         ],
         "ignored": false
@@ -49,22 +46,22 @@
         "unmatched": 18,
         "unmatched_titles": [
           "Disney's Hexed",
-          "Festive Fun With Peppa",
+          "Athimanoharam",
+          "Dada",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
+          "Festive Fun With Peppa",
+          "BTS World Tour 'Arirang' in Jakarta",
           "Little Monsters 2",
-          "Love Actually",
-          "Home Alone",
-          "Spider-Man: (Brand New) Brand New Day",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
           "Twilight",
           "Casino Royale",
           "Miss Congeniality",
-          "Godzilla Minus Zero / Minus Color",
+          "Home Alone",
           "Made in the West",
-          "Mayan Chapter 1 - Beyond the Shadows",
-          "The Happiest Cell",
+          "Love Actually",
+          "Godzilla Minus Zero / Minus Color",
           "The Polar Express"
         ],
         "ignored": false
