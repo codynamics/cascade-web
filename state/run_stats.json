@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-23",
+  "date": "2026-12-24",
   "tmdb": {
     "calls": 10223,
     "errors": 0,
@@ -8,13 +8,15 @@
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 776,
-    "remaining_monthly_credits": 1724,
+    "quota_used": 847,
+    "remaining_monthly_credits": 1653,
     "calls": 71,
     "errors": 0,
-    "mismatch": 0,
-    "mismatch_ids": [],
-    "quarantined": 40
+    "mismatch": 1,
+    "mismatch_ids": [
+      1386749
+    ],
+    "quarantined": 41
   },
   "oscarbase": {
     "calls": 750,
@@ -22,47 +24,42 @@
     "fetched": 750,
     "rate_limited": 0,
     "rate_limit_waits": 2,
-    "never_asked_before": 1312,
-    "never_asked": 562
+    "never_asked_before": 564,
+    "never_asked": 0
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 16,
-        "matched": 11,
+        "fetched": 18,
+        "matched": 13,
         "unmatched": 5,
         "unmatched_titles": [
           "Disney's Hexed",
-          "Athimanoharam (Malayalam, Eng Sub)",
           "Festive Fun with Peppa Cinema Experience",
+          "Athimanoharam (Malayalam, Eng Sub)",
           "BTS WORLD TOUR 'ARIRANG' IN JAKARTA: LIVE VIEWING",
           "The Happiest Cell (Vietnamese, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 36,
-        "matched": 18,
-        "unmatched": 18,
+        "fetched": 27,
+        "matched": 14,
+        "unmatched": 13,
         "unmatched_titles": [
           "Disney's Hexed",
           "Athimanoharam",
-          "Dada",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
-          "Festive Fun With Peppa",
           "BTS World Tour 'Arirang' in Jakarta",
-          "Little Monsters 2",
+          "Dada",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
           "Twilight",
           "Casino Royale",
           "Miss Congeniality",
-          "Home Alone",
-          "Made in the West",
-          "Love Actually",
-          "Godzilla Minus Zero / Minus Color",
-          "The Polar Express"
+          "Festive Fun With Peppa",
+          "Made in the West"
         ],
         "ignored": false
       }
