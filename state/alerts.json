@@ -29069,5 +29069,44 @@
     "lost_window": "rental",
     "label": "Standard Rental (~$7)",
     "detected": "2026-12-24"
+  },
+  {
+    "tmdb_id": 467905,
+    "title": "How to Make a Killing",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Amazon Prime Video",
+      "Amazon Prime Video with Ads"
+    ],
+    "detected": "2026-12-25"
+  },
+  {
+    "tmdb_id": 467905,
+    "title": "How to Make a Killing",
+    "kind": "left",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-25"
+  },
+  {
+    "tmdb_id": 1596286,
+    "title": "Silenced",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "ABC iview"
+    ],
+    "detected": "2026-12-25"
+  },
+  {
+    "tmdb_id": 1596286,
+    "title": "Silenced",
+    "kind": "left",
+    "lost_window": "released",
+    "label": "Released (no AU offer)",
+    "detected": "2026-12-25"
   }
 ]

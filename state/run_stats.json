@@ -1,22 +1,20 @@
 {
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "tmdb": {
-    "calls": 10223,
+    "calls": 10225,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 847,
-    "remaining_monthly_credits": 1653,
-    "calls": 71,
+    "quota_used": 918,
+    "remaining_monthly_credits": 1582,
+    "calls": 72,
     "errors": 0,
-    "mismatch": 1,
-    "mismatch_ids": [
-      1386749
-    ],
-    "quarantined": 41
+    "mismatch": 0,
+    "mismatch_ids": [],
+    "quarantined": 40
   },
   "oscarbase": {
     "calls": 750,
@@ -24,14 +22,14 @@
     "fetched": 750,
     "rate_limited": 0,
     "rate_limit_waits": 2,
-    "never_asked_before": 564,
+    "never_asked_before": 9,
     "never_asked": 0
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 18,
-        "matched": 13,
+        "fetched": 17,
+        "matched": 12,
         "unmatched": 5,
         "unmatched_titles": [
           "Disney's Hexed",
@@ -43,15 +41,14 @@
         "ignored": false
       },
       "event": {
-        "fetched": 27,
-        "matched": 14,
+        "fetched": 26,
+        "matched": 13,
         "unmatched": 13,
         "unmatched_titles": [
           "Disney's Hexed",
           "Athimanoharam",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "BTS World Tour 'Arirang' in Jakarta",
-          "Dada",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
@@ -59,7 +56,8 @@
           "Casino Royale",
           "Miss Congeniality",
           "Festive Fun With Peppa",
-          "Made in the West"
+          "Made in the West",
+          "Dada"
         ],
         "ignored": false
       }
