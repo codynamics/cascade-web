@@ -2197,3 +2197,28 @@ create policy qa_film_overlay_select on public.qa_film_overlay
   for select to anon, authenticated using (true);
 revoke all on public.qa_film_overlay from anon, authenticated;
 grant select on public.qa_film_overlay to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- show_progress + shows_enabled flag (CAS-2346)
+-- ---------------------------------------------------------------------------
+create table if not exists public.show_progress (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  show_id    text not null check (show_id like 'tv:%'),
+  state      text not null check (state in ('watching','up_to_date','finished','dropped')),
+  season     int,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, show_id)
+);
+alter table public.show_progress enable row level security;
+
+drop policy if exists show_progress_owner on public.show_progress;
+create policy show_progress_owner on public.show_progress
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop trigger if exists block_bulk_delete on public.show_progress;
+create trigger block_bulk_delete after delete on public.show_progress
+  referencing old table as old_rows
+  for each statement execute function public.block_bulk_delete();
+
+insert into public.app_config (key, value) values ('shows_enabled', 'false'::jsonb)
+on conflict (key) do nothing;

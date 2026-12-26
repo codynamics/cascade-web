@@ -19,6 +19,8 @@ GUARDED_TABLES = [
     "user_films", "film_watch", "film_picks", "list_films", "lists", "friends",
     "push_tokens", "agent_films",
 ]
+# CAS-2346: tables guarded by a later migration (0023) - in schema.sql only, not in 0003.
+LATER_GUARDED = ["show_progress"]
 
 
 class SchemaAndMigrationBothCarryTheChange(unittest.TestCase):
@@ -66,7 +68,8 @@ class SchemaAndMigrationBothCarryTheChange(unittest.TestCase):
             with self.subTest(file=name):
                 triggers = re.findall(
                     r"create trigger block_bulk_delete after delete on public\.(\w+)", src)
-                self.assertEqual(sorted(triggers), sorted(GUARDED_TABLES))
+                expected = GUARDED_TABLES + (LATER_GUARDED if name == "schema.sql" else [])
+                self.assertEqual(sorted(triggers), sorted(expected))
 
     def test_trigger_not_on_cascades(self):
         # cascades is guarded by the outright revoke above, not the bulk-delete trigger — a client
