@@ -346,6 +346,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // release/suggestion/alert) are window-assigned, wrapped the same way toggleFilmOpt elsewhere in this file
   // is, so a test can drive a real edit through the real function rather than poking criteria by hand.
   oneAgentShortName, oaBar, oaBoxPct, oaBoxesHTML, oaComputeOrder, oaOrder, oaFilmCounts,
+  tasteRatedTitles, oaGenres, oaShowAlertOn, oaToggleShowAlert, oaShowsOnlyGenre,
   oaOwnLists, oaGenreLists, oaUsedGenres, oaComputeUnused, oaAlertDotsHTML, oaSuggestionHTML, oaAlertsHTML, oaOpenBodyHTML, oaRowHTML, renderOneAgentScreen,
   // CAS-1351: the share-based boxes (setup scores step/Agent rows/open slider) — exported alongside the
   // CAS-1339 raw-score ones above (still used, unchanged, by the CAS-1341 mood sheet) so a test can assert

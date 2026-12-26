@@ -3754,6 +3754,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .oarow.oa-open .oarowwrap{border-radius:11px 11px 0 0}
   .oarow .oarowhead{border-bottom:0}
   .oaheart{color:#ff8a3d;font-size:.9em}
+  .oashowsonly{margin-left:6px;font-size:.62em;font-weight:800;letter-spacing:.06em;color:#4fd77a;vertical-align:middle}
   .oasugtag{display:inline-block;margin-top:6px;padding:3px 10px;border:1px dashed var(--gold);border-radius:12px;font-size:12px;font-weight:700;color:var(--gold)}
   .oabell{display:grid;place-items:center;flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:rgba(255,213,74,.18);font-size:14px}
   .oalistsrow,.oaalertsrow{display:flex;align-items:flex-start;gap:10px;margin-top:10px}
@@ -10572,6 +10573,7 @@ function applyShowProgressRows(rows){
   repaintShowCards();
 }
 function applyShowRatingRows(rows){
+  _tasteProfileCache = null; _oneAgentProfileCache = null; _tasteMatchCache.clear(); agMetricsCache.clear();   // CAS-2342: show ratings feed Taste
   showRatings = new Map();
   (rows||[]).forEach(r=>{ if(isShowId(String(r.movie_id))){ const k=r.status; if(REVIEW_STEPS.some(s=>s.key===k)) showRatings.set(String(r.movie_id), k); } });
   repaintShowCards();
@@ -10635,6 +10637,7 @@ window.pickShowRating=(id, key)=>{
   if(!isShowId(id) || !REVIEW_STEPS.some(s=>s.key===key)) return;
   const on = showRatings.get(id)!==key;
   if(on) showRatings.set(id, key); else showRatings.delete(id);
+  _tasteProfileCache = null; _oneAgentProfileCache = null; _tasteMatchCache.clear(); agMetricsCache.clear();   // CAS-2342
   pushFilmVerdict(id, on ? key : null);
   logEvent("show_rating",{key: on?key:"cleared"});
   repaintShowCard(id);
@@ -14081,14 +14084,28 @@ function _tasteVerdictAt(id){
   const row = rows && rows.find(r => String(r.movie_id) === String(id));
   return (row && row.updated_at != null) ? row.updated_at : null;
 }
-function tasteProfile(){
-  if(_tasteProfileCache) return _tasteProfileCache;
-  const counted = [];
+// CAS-2342: one Taste for movies and shows. Every rated title with genres, as {id, kind, m}: the movies as ever, plus (flag
+// on only) the member's show ratings (showRatings, "tv:<id>" -> a rating key), which carry the same weight as a movie's.
+function tasteRatedTitles(){
+  const out = [];
   const ids = new Set(watched); blocked.forEach(id => ids.add(id));
   ids.forEach(id => {
     const kind = opinionOf(id); if(!kind) return;
     const m = MOVIES.find(x => x.tmdb_id === id);
     if(!m || !(m.genres && m.genres.length)) return;
+    out.push({id, kind, m});
+  });
+  if(SHOWS_ENABLED) showRatings.forEach((kind, id) => {
+    const m = titleById(id);
+    if(!m || !(m.genres && m.genres.length) || TASTE_WEIGHTS[kind]===undefined) return;
+    out.push({id, kind, m});
+  });
+  return out;
+}
+function tasteProfile(){
+  if(_tasteProfileCache) return _tasteProfileCache;
+  const counted = [];
+  tasteRatedTitles().forEach(({id, kind, m}) => {
     counted.push({id, kind, w: TASTE_WEIGHTS[kind], m, G: [...new Set(m.genres)], at: _tasteVerdictAt(id)});
   });
   const byAt = (a, b) => (b.at==null?Infinity:new Date(b.at).getTime()) - (a.at==null?Infinity:new Date(a.at).getTime());
@@ -14114,7 +14131,7 @@ function tasteProfile(){
       if(v.w > 0) a.for += 1; else a.against += 1;
     }
   });
-  const filmsOut = list => list.slice().sort(byAt).map(v => ({id:v.id, verdict:v.kind}));
+  const filmsOut = list => list.filter(v => !isShowId(v.id)).slice().sort(byAt).map(v => ({id:v.id, verdict:v.kind}));   // CAS-2342: show ratings count above but are not listed as films
   Object.values(styles).forEach(s => {
     s.lean = s.sum / (s.n + TASTE_K);
     s.conf = tasteConf(s.n);
@@ -14225,12 +14242,8 @@ let _oneAgentProfileCache = null;
 function oneAgentProfile(){
   if(_oneAgentProfileCache) return _oneAgentProfileCache;
   const T = tasteProfile();
-  const ids = new Set(watched); blocked.forEach(id => ids.add(id));
   const pairs = {};
-  ids.forEach(id => {
-    const kind = opinionOf(id); if(!kind) return;
-    const m = MOVIES.find(x => x.tmdb_id === id);
-    if(!m || !(m.genres && m.genres.length)) return;
+  tasteRatedTitles().forEach(({kind, m}) => {
     const {main, keys} = mainOtherCombos(m);
     if(main===undefined) return;
     keys.forEach(({other, key}) => {
@@ -22043,17 +22056,34 @@ function oaShareBoxesHTML(style, bar, opts){
 // CAS-1594: whether any of a genre's three alert windows is on (Taste is alerts and learning only).
 function oaAlertsOn(c, style){
   const al=((c.styles||{})[style]||{}).al || {};
-  return !!(al.cinema || al.rent || al.stream);
+  return !!(al.cinema || al.rent || al.stream || oaShowAlertOn(c, style));
+}
+// CAS-2342 (flag on only): a genre's Shows alert is one switch (shows have no cinema/rent windows), stored beside the
+// Movies windows as styles[g].showAl. Absent = Off. The existing al.{cinema,rent,stream} IS the Movies switch, untouched.
+function oaShowAlertOn(c, style){ return SHOWS_ENABLED && !!((c.styles||{})[style]||{}).showAl; }
+function oaShowsOnlyGenre(g){ return SHOWS_ENABLED && !ALL_GENRES.includes(g); }
+function oaCandidateGenres(){ return SHOWS_ENABLED ? [...ALL_GENRES, ...SHOWS_ONLY_GENRES.filter(g=>!ALL_GENRES.includes(g))] : ALL_GENRES; }
+// The genres Taste lists: every movie genre, plus a shows-only genre (Kids, Reality) only once a Shows list uses it or a show in it is rated.
+function oaGenres(c){
+  if(!SHOWS_ENABLED) return ALL_GENRES;
+  const rated=oaShowVerdictCounts(), used=oaUsedGenres(c);
+  return oaCandidateGenres().filter(g=>!oaShowsOnlyGenre(g) || used.has(g) || rated[g]>0);
+}
+function oaShowVerdictCounts(){
+  const counts={};
+  if(!SHOWS_ENABLED) return counts;
+  showRatings.forEach((kind,id)=>{ const m=titleById(id); if(m && m.genres && m.genres.length) counts[m.genres[0]]=(counts[m.genres[0]]||0)+1; });
+  return counts;
 }
 // Row order (CAS-2104): genres that are a Favourite in any own list first, then by number of ratings (desc),
 // ties A-Z. Genres in none of the member's lists follow, by the same rule (they sit in the collapsed group).
 function oaComputeOrder(c){
   const counts=oaVerdictCounts();
   const favG=new Set();
-  oaOwnLists().forEach(m=>{ ALL_GENRES.forEach(g=>{ if(oamMoodGenreState(m, c, g)==="fav") favG.add(g); }); });
-  const used=oaUsedGenres(c);
-  const key=g=>[used.has(g)?0:1, favG.has(g)?0:1, -(counts[g]||0)];
-  return [...ALL_GENRES].sort((x,y)=>{
+  oaOwnLists().forEach(m=>{ oaCandidateGenres().forEach(g=>{ if(oamMoodGenreState(m, c, g)==="fav") favG.add(g); }); });
+  const used=oaUsedGenres(c), sc=oaShowVerdictCounts();
+  const key=g=>[used.has(g)?0:1, favG.has(g)?0:1, -((counts[g]||0)+(sc[g]||0))];
+  return [...oaGenres(c)].sort((x,y)=>{
     const kx=key(x), ky=key(y);
     for(let i=0;i<3;i++) if(kx[i]!==ky[i]) return kx[i]-ky[i];
     return x.localeCompare(y);
@@ -22103,7 +22133,7 @@ function oaGenreLists(c, g){
 function oaUsedGenres(c){
   c = c || oneAgentCriteria();
   const used=new Set();
-  oaOwnLists().forEach(m=>{ ALL_GENRES.forEach(g=>{ if(oaListGenreState(m, c, g)!=="off") used.add(g); }); });
+  oaOwnLists().forEach(m=>{ oaCandidateGenres().forEach(g=>{ if(oaListGenreState(m, c, g)!=="off") used.add(g); }); });
   return used;
 }
 // CAS-2106: a genre switched on in any own list is no longer "never watch" — drop its Never (and sync it).
@@ -22122,7 +22152,7 @@ window.oaSetNever=(g,on)=>{
 };
 function oaComputeUnused(c){
   const used=oaUsedGenres(c);
-  return new Set(ALL_GENRES.filter(g=>!used.has(g)));
+  return new Set(oaGenres(c).filter(g=>!used.has(g)));
 }
 function oaOrder(c){
   if(oaOpenStyle && oaOrderSnapshot) return oaOrderSnapshot;
@@ -22204,7 +22234,27 @@ function oaListsRowHTML(c, style){
   if(!parts.length) return "";
   return `<div class="oalistsrow"><span class="oasechdr">LISTS</span><span class="oalisttxt">In ${parts.join(", ")}${L.off?` <span class="oaoff">· off in ${L.off} ›</span>`:""}</span></div>`;
 }
+// CAS-2342 (flag on): two alert rows, MOVIES (the three window chips) and SHOWS (one switch, default Off). A shows-only genre's
+// MOVIES row is a dash.
+function oaShowAlertHTML(c, style){
+  const on=oaShowAlertOn(c, style);
+  return `<div class="oaalerts"><button type="button" class="oachip${on?" on":""}" style="--wc:var(--green)"
+      onclick="oaToggleShowAlert('${escA(style)}')" aria-pressed="${on}"><i class="oachipdot" aria-hidden="true"></i>${on?"On":"Off"}</button></div>`;
+}
+window.oaToggleShowAlert=(style)=>{
+  const c=oneAgentCriteria(); if(!c || !SHOWS_ENABLED) return;
+  c.styles=c.styles||{};
+  const st=c.styles[style]||(c.styles[style]={al:{}});
+  st.showAl=!st.showAl;
+  saveCascades();
+  renderAgentsScreen();
+};
 function oaOpenBodyHTML(c, style){
+  if(SHOWS_ENABLED) return `<div class="oaopen">
+      ${oaListsRowHTML(c, style)}
+      <div class="oaalertsrow"><span class="oasechdr">MOVIES</span>${oaShowsOnlyGenre(style) ? `<span class="oaoff">\u2014</span>` : oaAlertsHTML(c, style)}</div>
+      <div class="oaalertsrow"><span class="oasechdr">SHOWS</span>${oaShowAlertHTML(c, style)}</div>
+    </div>`;
   return `<div class="oaopen">
       ${oaListsRowHTML(c, style)}
       <div class="oaalertsrow"><span class="oasechdr">ALERTS</span>${oaAlertsHTML(c, style)}</div>
@@ -22220,13 +22270,18 @@ function oaRowHTML(c, style, verdictCount, weekDelta){
   const L=oaGenreLists(c, style);
   const using=[...L.fav, ...L.incl];
   const listPart = !using.length ? "" : using.length<=2 ? ` · ${using.map(m=>esc(m.name||"List")).join(", ")}` : ` · ${using.length} lists`;
+  // CAS-2342 (flag on): the count line names both kinds ("24 movies · 9 shows"), a part that is 0 left out.
+  const nShows = SHOWS_ENABLED ? (oaShowVerdictCounts()[style]||0) : 0;
+  const countTxt = !SHOWS_ENABLED ? `${verdictCount} rating${verdictCount===1?"":"s"}`
+    : ([verdictCount ? `${verdictCount} movie${verdictCount===1?"":"s"}` : "", nShows ? `${nShows} show${nShows===1?"":"s"}` : ""].filter(Boolean).join(" \u00b7 ") || "0 movies");
+  const onlyTag = oaShowsOnlyGenre(style) ? ` <span class="oashowsonly">SHOWS ONLY</span>` : "";
   const wk = weekDelta>0 ? ` · <b class="oawk">${weekDelta} adjustment${weekDelta===1?"":"s"} this week</b>` : "";
   const head=`
     <div class="oarowwrap">
       <div class="oarowhead">
         <button type="button" class="oarowleft" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}">
-          <span class="oastyname">${L.fav.length?`<span class="oaheart" aria-label="Favourite">♥</span> `:""}${esc(name)}</span>
-          <span class="oarowfilms">${verdictCount} rating${verdictCount===1?"":"s"}${listPart}${wk}</span>
+          <span class="oastyname">${L.fav.length?`<span class="oaheart" aria-label="Favourite">♥</span> `:""}${esc(name)}${onlyTag}</span>
+          <span class="oarowfilms">${countTxt}${listPart}${wk}</span>
         </button>
         ${alertsOn?`<span class="oabell" role="img" aria-label="Alerts on">🔔</span>`:""}
         <button type="button" class="oachev" onclick="oaToggleStyle('${escA(style)}')" aria-expanded="${open}" aria-label="${open?"Close":"Open"} ${escA(name)}"></button>
