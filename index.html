@@ -4889,6 +4889,20 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .trainbanner .tbn{font-size:13px;font-weight:500;color:var(--dim);margin-left:6px}
   .r-teach{font-size:12px;font-weight:600;color:#a9a4ff}
   .mrow.r-gem{flex:0 0 100%}
+  /* CAS-2347: TV shows — type tag, season chip, badges, season boxes, Database TYPE row */
+  .mtag{flex:none;display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:5px;margin-right:7px;vertical-align:middle;line-height:1.5}
+  .mtag.movie{background:rgba(124,92,255,.18);color:#b9a8ff;border:1px solid rgba(124,92,255,.45)}
+  .mtag.show{background:rgba(52,199,130,.16);color:#6fe0a8;border:1px solid rgba(52,199,130,.45)}
+  .seasonchip{display:inline-block;margin-left:8px;padding:0 7px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(124,92,255,.16);color:#cbbfff;border:1px solid rgba(124,92,255,.4)}
+  .showbadges{display:flex;flex-wrap:wrap;gap:6px}
+  .showbadge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#e6e4f5}
+  .seasons{display:flex;flex-wrap:wrap;gap:6px}
+  .sbox{min-width:46px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);text-align:center;line-height:1.2}
+  .sbox b{display:block;font-size:12px}
+  .sbox small{font-size:10.5px;color:#9a98b8}
+  .sbox.tbd{border-style:dashed;color:#9a98b8}
+  .findtype{margin-top:6px}
+  .findsavepick{display:inline-flex;align-items:center;gap:6px;font-size:13px}
   .gemtag{display:inline;padding:0;border:0;background:none;font-size:13px;font-weight:500;line-height:1.3;color:#9a98b8}   /* CAS-2289: one quiet grey line, only the diamond is teal */
   .gemtag i{font-style:normal;color:#5eead4}
   .moodchip .feedic{display:flex}
@@ -6217,6 +6231,22 @@ window.addEventListener("unhandledrejection", handleUnhandledRejection);
 // (see pollCatalogue below).
 let MOVIES = Array.isArray(window.__CATALOGUE__) ? window.__CATALOGUE__ : [];
 bootMark("t_movies");   // CAS-1985
+// CAS-2347: TV shows. A separate array, never merged into MOVIES (TMDB numbers films and shows separately, so the
+// same number can be both; a show's id is "tv:<tmdb id>" everywhere an id is stored or compared). Everything
+// shows-related is behind the app_config flag `shows_enabled` (applyShowsFlag): off = no fetch, no UI, SHOWS stays [].
+let SHOWS = [];
+let SHOWS_ENABLED = false;
+let showsHash = null, showsLoading = false, _showsById = null;
+const isShowId = id => typeof id === "string" && id.startsWith("tv:");
+// The one lookup from a stored id to its record: "tv:<n>" resolves from SHOWS, everything else from MOVIES.
+function titleById(id){
+  if(isShowId(id)){
+    if(!_showsById){ _showsById = new Map(SHOWS.map(s=>[s.id, s])); }
+    return _showsById.get(id) || null;
+  }
+  const key = String(id);
+  return MOVIES.find(x=>String(x.tmdb_id)===key) || null;
+}
 // CAS-503: BUILD_DATE is the catalogue's own build stamp — shown only in the "Updated" label and used to
 // notice a fresh catalogue on poll. TODAY is what the rest of the app means by "today": the device's LOCAL
 // calendar date, evaluated fresh on load and re-evaluated on every reconcile tick (CAS-487's heartbeat/
@@ -7290,6 +7320,8 @@ function pushPrefsCols(cols){ if(window.CascadePersistence) window.CascadePersis
 // callable) before window.CascadePersistence exists yet, so each forwards through here rather than
 // reaching into the account-sync IIFE's own closure directly.
 function pushFilmVerdict(id, kind){ if(window.CascadePersistence) window.CascadePersistence.pushFilmVerdict(id, kind); }
+function pushShowProgress(id, state, season){ if(window.CascadePersistence && window.CascadePersistence.pushShowProgress) window.CascadePersistence.pushShowProgress(id, state, season); }   // CAS-2347
+function loadShowProgress(){ if(window.CascadePersistence && window.CascadePersistence.loadShowProgress) return window.CascadePersistence.loadShowProgress(); }
 function pushFilmWatch(id, prevSig){ if(window.CascadePersistence) window.CascadePersistence.pushFilmWatch(id, prevSig); }
 function pushFilmPick(id){ if(window.CascadePersistence) window.CascadePersistence.pushFilmPick(id); }
 function filmWatchRowSig(id){ return window.CascadePersistence ? window.CascadePersistence.filmWatchRowSig(id) : "[]"; }
@@ -8278,7 +8310,8 @@ function filmMatchesSearch(m, q){
   return parts.every(nq=>
     normSearchText(m.title).includes(nq) ||
     (m.director && normSearchText(m.director).includes(nq)) ||
-    (m.cast||[]).some(c=>normSearchText(c).includes(nq))
+    (m.cast||[]).some(c=>normSearchText(c).includes(nq)) ||
+    (m.creators||[]).some(c=>normSearchText(c).includes(nq))   // CAS-2347: a show's creators (films carry none)
   );
 }
 // ---- The status gate (CAS-148) -------------------------------------------------
@@ -10092,7 +10125,7 @@ function inviteAlertHTML(){
 function trailersHTML(m, expanded){
   const t=(m.trailers||[]).slice(0,4);
   const body = t.length
-    ? `<div class="trailers">`+t.map(k=>`<button type="button" class="trailer" onclick="openVideoModal(${m.tmdb_id},'${k}')"
+    ? `<div class="trailers">`+t.map(k=>`<button type="button" class="trailer" onclick="openVideoModal(${m.media==="show"?`'${escA(m.id)}'`:m.tmdb_id},'${k}')"
         data-yt="${k}"${expanded?` style="background-image:url(https://img.youtube.com/vi/${k}/mqdefault.jpg)"`:""} aria-label="Play trailer"><span class="play">▶</span></button>`).join("")+`</div>`
     : `<div class="notrailer">No trailer available yet.</div>`;
   return `<div class="exhead">Trailers</div>${body}`;
@@ -10207,8 +10240,8 @@ $("theatreInfo").addEventListener("touchend", e=>{
   dx<0 ? theatreNextVideo() : theatrePrevVideo();
 }, {passive:true});
 window.openVideoModal=(id,key,detailTried)=>{
-  const m=MOVIES.find(x=>x.tmdb_id===id);
-  if(m && !detailTried && !detailLoaded.has(id)) return void ensureFilmDetail(m).then(()=>openVideoModal(id,key,true));   // CAS-2019: videos live in the detail shard
+  const m=isShowId(id) ? titleById(id) : MOVIES.find(x=>x.tmdb_id===id);   // CAS-2347: a show's trailers
+  if(m && m.media!=="show" && !detailTried && !detailLoaded.has(id)) return void ensureFilmDetail(m).then(()=>openVideoModal(id,key,true));   // CAS-2019: videos live in the detail shard
   const vids=m?filmVideos(m):[];
   if(!vids.length) return;
   theatreFilmId=id;
@@ -10266,7 +10299,7 @@ function oamMetaGenresHTML(m, c){
   const fav = !!(mood && genres.length && oamMoodGenreState(mood, c, genres[0])==="fav");
   return genres.map((g,i)=> (i===0 && fav) ? `<span class="favgenre">♥ ${esc(g)}</span>` : esc(g)).join(", ");
 }
-function cardTopHTML(m, inWatch=false){
+function cardTopHTML(m, inWatch=false, typeTag=false){
   const id=m.tmdb_id;
   const syn = m.synopsis ? `<p class="synopsis">${esc(m.synopsis)}</p>` : "";
   // CAS-1370: an unrated film still shows something where the certificate normally sits, in the same
@@ -10311,7 +10344,7 @@ function cardTopHTML(m, inWatch=false){
       </div>
       <!-- CAS-373: the title text gets its own span so it (not the badge) is what truncates — the rating
            badge is flex:none and always shows, collapsed or expanded. -->
-      <div class="title"><span class="titletext">${m.title}</span>${cert}${fixtureBadge}${titleScore}</div>
+      <div class="title">${typeTag?`<span class="mtag movie">MOVIE</span>`:""}<span class="titletext">${m.title}</span>${cert}${fixtureBadge}${titleScore}</div>
       <div class="metaline">${(m.genres||[]).length ? `<span class="metagenres">${oamMetaGenresHTML(m, inWatch && oneAgentC)}</span>`+cult : cult.replace(/^ · /,"")}${inWatch ? oamQuietLineHTML(m) : ""}</div>
       ${syn}
       <div class="mrow r-money">${moneyRowHTML(m)}</div>
@@ -10332,7 +10365,8 @@ function cardTopHTML(m, inWatch=false){
 }
 // One card, the same in both views. The provenance block that used to sit between the synopsis and the badges
 // came out in CAS-100.
-function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false}={}){
+function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false, typeTag=false}={}){
+  if(m.media==="show") return showCardHTML(m, typeTag);   // CAS-2347: the show branch of the one card
   const id=m.tmdb_id;
   if(expandedSet.has(id) && !detailLoaded.has(id)) ensureFilmDetail(m).then(()=>patchCardDetail(id));   // CAS-2019
   // CAS-110: an estimated title shows no offers and no prices — see savingsHTML.
@@ -10404,7 +10438,7 @@ function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false}={}){
   // for callers but no longer rendered.)
   return `<div class="card ${expandedSet.has(id)?'expanded':''} ${cinfoCard?'cinfo':''} ${denseScores?'densescores':''} ${denseCinfo?'densecinfo':''}" id="card-${id}">
     <div class="cbody" onclick="cardTap(event,${id})">
-      ${cardTopHTML(m, inWatch)}
+      ${cardTopHTML(m, inWatch, typeTag)}
     </div>
     ${bandHTML(m, svcLine, inWatch)}
     <div class="cfoot">
@@ -10429,6 +10463,192 @@ function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false}={}){
     <div class="expand">${trailersHTML(m, expandedSet.has(id))}${inviteFilmHTML(m)}</div>
   </div>`;
 }
+// ---- CAS-2347: the show branch of the one card (cardHTML hands off here for media:"show") ------------------------
+// Same card skeleton as a film (.card > .cbody / band / .cfoot / .expand) and the same pieces where a show has them
+// (poster, score box, cert, services lozenge, where-to-watch rows, trailers). What a show does not have is not
+// drawn: no Budget/Gross/Blockbuster/award badges, no cinema/rent/stream dot trail. Its third action is Progress.
+const SHOW_PROGRESS_STATES = [
+  {key:"none",       lbl:"Not started", cd:"#6b6f8a", fill:0},
+  {key:"watching",   lbl:"Watching",    cd:"#4aa3ff", fill:35},
+  {key:"up_to_date", lbl:"Up to date",  cd:"#2fbf8a", fill:70},
+  {key:"finished",   lbl:"Finished",    cd:"#7ee06a", fill:100},
+  {key:"dropped",    lbl:"Dropped",     cd:"#d0453f", fill:100},
+];
+let showProgress = new Map();   // "tv:123" -> {state, season}   (account: show_progress)
+let showRatings = new Map();    // "tv:123" -> a REVIEW_STEPS key (account: user_films, movie_id "tv:123")
+const showSeasonNo = m => { const ns=(m.seasons||[]).map(s=>s.n).filter(Number.isFinite); return ns.length ? Math.max(...ns) : (m.number_of_seasons||1); };
+const showDaysSince = iso => iso ? Math.floor((Date.parse(TODAY)-Date.parse(iso))/864e5) : null;
+function showProgressOf(id){ const p=showProgress.get(id); return p ? p.state : "none"; }
+function showProgressLabel(m, state){
+  const st = state || showProgressOf(m.id);
+  if(st==="watching"){ const p=showProgress.get(m.id); return `Watching S${p && p.season!=null ? p.season : showSeasonNo(m)}`; }
+  return SHOW_PROGRESS_STATES.find(s=>s.key===st).lbl;
+}
+function showSeasonChip(m){
+  if(m.show_type==="Miniseries") return "Limited";
+  if((m.number_of_seasons||(m.seasons||[]).length||1)<=1) return "New";
+  return "S"+showSeasonNo(m);
+}
+// The show's own badges. Never Budget, Gross, Blockbuster or an award.
+function showBadgeList(m){
+  const out=[], ended=m.status_tmdb==="Ended", cancelled=m.status_tmdb==="Canceled" || m.status_tmdb==="Cancelled";
+  const d=showDaysSince(m.latest_season_air_date), seasons=m.number_of_seasons||(m.seasons||[]).length||1;
+  const score = typeof m.score==="number" ? m.score : -1;
+  if(seasons<=1 && d!=null && d>=0 && d<=90) out.push("New series");
+  if(seasons>=2 && score>=80) out.push("Returning hit");
+  if(ended && d!=null && d>=0 && d<=180) out.push("Final season");
+  else if(ended) out.push("Ended");
+  if(cancelled) out.push("Cancelled");
+  return out;
+}
+function showScoreBoxHTML(m){
+  if(typeof m.score!=="number") return `<span class="qone" title="Not enough votes to score this yet"><span class="qpub none"><b>&ndash;</b><small>SCORE</small></span></span>`;
+  const v=Math.round(m.score), band=v>=85?"hi":v>=70?"mid":"lo";
+  return `<span class="qone" title="${escA(`Public score ${v}`)}"><span class="qpub ${band}"><b>${v}</b><small>SCORE</small></span></span>`;
+}
+function showProgressBtnHTML(m){
+  const st=showProgressOf(m.id), s=SHOW_PROGRESS_STATES.find(x=>x.key===st), ida=escA(m.id);
+  const lbl=showProgressLabel(m), rated=showRatings.get(m.id);
+  const rl = rated ? (REVIEW_STEPS.find(r=>r.key===rated)||{}).lbl : "";
+  const title = `Progress — ${lbl}${rl?` · rated ${rl}`:""} — tap to change`;
+  return `<button type="button" class="ctl watch showprog" data-cid="${ida}" onclick="openShowProgressPanel('${ida}',this)"
+      aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
+    <span class="cmini"><i class="cfill" style="width:${s.fill}%;--fc:${st==="none"?"transparent":s.cd}"></i>
+      <span class="cic">${ICON.eye}</span><span class="clab${st==="none"?" dim":""}">${esc(lbl)}</span>
+      <span class="ctog">${ICON.chev}</span></span></button>`;
+}
+function showSeasonBoxesHTML(m){
+  const returning = m.status_tmdb==="Returning Series";
+  const boxes=(m.seasons||[]).filter(s=>s.air_date || returning).map(s=>s.air_date
+    ? `<div class="sbox"><b>S${s.n}</b><small>${esc(String(s.air_date).slice(0,4))}</small></div>`
+    : `<div class="sbox tbd" title="Renewed, no date yet"><b>S${s.n}</b><small>TBA</small></div>`);
+  return boxes.length ? `<div class="credit seasonsrow"><span class="clbl">Seasons</span><div class="cval"><div class="seasons">${boxes.join("")}</div></div></div>` : "";
+}
+function showCardHTML(m, typeTag=false){
+  const id=m.id, ida=escA(id), expanded=expandedSet.has(id);
+  let offers=dedupOffers(m.offers||[]);
+  if(prefsActive()) offers=offers.filter(o=>myService(o));
+  const svcLine=savingsHTML(offers, offers.length>0);
+  const wtw = offers.length ? `<div class="wtw">${offers.map(o=>`<div class="wtwrow">
+      <span class="svc"><span class="tt ${o.type}">${TYPE_LABEL[o.type]||o.type}</span>${svcName(o.service)}</span>
+      <span class="off">${o.price!=null?"$"+o.price.toFixed(2):""}${o.fmt?" · "+o.fmt:""}</span></div>`).join("")}${m.jw_link?`<div class="wtwrow jwrow"><a class="jwgo" href="${safeUrl(m.jw_link)}" target="_blank" rel="noopener">See all options ↗</a></div>`:""}</div>` : "";
+  const cert = m.age_rating ? `<span class="cert ${MATURE.has(m.age_rating)?'mature':''}">${esc(m.age_rating)}</span>` : `<span class="cert" title="Not rated">?</span>`;
+  const posterAttr = m.poster ? ` data-lazybg="${escA(`https://image.tmdb.org/t/p/w185${m.poster}`)}"` : "";
+  const t0=(m.trailers||[])[0];
+  const play = t0 ? `<a class="pplay" href="https://www.youtube.com/watch?v=${safeUrl(t0)}" target="_blank" rel="noopener"
+         onclick="event.stopPropagation()" title="Play the trailer" aria-label="${escA("Play the trailer for "+m.title)}">▶</a>` : "";
+  const genres=(m.genres||[]).map(esc).join(", ");
+  const meta=`<span class="metagenres">${genres}</span>`+`<span class="seasonchip">${showSeasonChip(m)}</span>`;
+  const badges=showBadgeList(m).map(b=>`<span class="showbadge">${esc(b)}</span>`).join("");
+  // Release row: "Released <date>", or "Upcoming <date>" when the latest season has not aired yet; then the services lozenge.
+  const rd=m.latest_season_air_date, future=!!rd && rd>TODAY;
+  const relHTML = rd ? `<span class="reldate"><span class="rellbl">${future?"Upcoming":"Released"}</span><b>${esc(fmtDay(rd))}</b></span>` : "";
+  const st=(m.status||[])[0], capCls = st==="upcoming" ? "w-cin-upcoming" : st==="rental" ? "w-rental" : st==="included_streaming" ? "w-included_streaming" : "";
+  const capLbl = st ? (CAP_LABEL[st]||"") : "";
+  const cap = (capCls && (svcLine || capLbl)) ? `<span class="wline"></span><div class="cap ${capCls}${svcLine?" captog":""}"${svcLine?` role="button" tabindex="0" aria-label="Show all services"
+      onclick="this.closest('.card').querySelector('.wtw').classList.toggle('open');this.querySelector('.svcbtn').classList.toggle('open')"`:""}><span class="capwin"><span class="capicon">${WIN_ICON[st]||""}</span>${svcLine?"":`<b>${capLbl}</b>`}</span>${svcLine?`<span class="capdiv"></span>${svcLine}`:""}</div>` : "";
+  const creators=(m.creators||[]).length ? `<div class="credit"><span class="clbl">Creators</span><div class="cval">${m.creators.map(esc).join(", ")}</div></div>` : "";
+  const cast=(m.cast||[]).length ? `<div class="credit"><span class="clbl">Cast</span><div class="cval">${m.cast.map(esc).join(", ")}</div></div>` : "";
+  const eps = m.number_of_episodes ? `<div class="credit"><span class="clbl">Episodes</span><div class="cval">${esc(String(m.number_of_episodes))}</div></div>` : "";
+  return `<div class="card show ${expanded?'expanded':''}" id="card-${ida}" data-typetag="${typeTag?1:0}">
+    <div class="cbody" onclick="cardTap(event,'${ida}')">
+      <div class="ctop one">
+        <div class="ptomb"><div class="poster"${posterAttr}>${play}</div></div>
+        <div class="title">${typeTag?`<span class="mtag show">SHOW</span>`:""}<span class="titletext">${esc(m.title)}</span>${cert}${showScoreBoxHTML(m)}</div>
+        <div class="metaline">${meta}</div>
+        ${m.synopsis?`<p class="synopsis">${esc(m.synopsis)}</p>`:""}
+        ${badges?`<div class="mrow r-scores showbadges">${badges}</div>`:""}
+        <div class="incard">${showSeasonBoxesHTML(m)}${eps}${creators}${cast}</div>
+      </div>
+    </div>
+    <div class="bandw"><div class="avail2">${relHTML}${cap}</div></div>
+    <div class="cfoot">
+      ${wtw}
+      <div class="actions">${showProgressBtnHTML(m)}</div>
+    </div>
+    <div class="expand">${trailersHTML(m, expanded)}</div>
+  </div>`;
+}
+function repaintShowCard(id){
+  const m=titleById(id); if(!m) return;
+  [...document.querySelectorAll(".card.show")].filter(el=>el.id==="card-"+id).forEach(el=>{
+    el.outerHTML = showCardHTML(m, el.dataset.typetag==="1");
+  });
+}
+function repaintShowCards(){ SHOWS.forEach(m=>{ if(document.querySelector(".card.show")) repaintShowCard(m.id); }); }
+function applyShowProgressRows(rows){
+  showProgress = new Map();
+  (rows||[]).forEach(r=>{ if(isShowId(r.show_id) && SHOW_PROGRESS_STATES.some(s=>s.key===r.state && r.state!=="none")) showProgress.set(r.show_id, {state:r.state, season:r.season}); });
+  repaintShowCards();
+}
+function applyShowRatingRows(rows){
+  showRatings = new Map();
+  (rows||[]).forEach(r=>{ if(isShowId(String(r.movie_id))){ const k=r.status; if(REVIEW_STEPS.some(s=>s.key===k)) showRatings.set(String(r.movie_id), k); } });
+  repaintShowCards();
+}
+window.openShowProgressPanel=(id, btn)=>{
+  const actions=btn.closest(".actions");
+  const open=actions.querySelector(".cpop");
+  closeWatchPanel();
+  if(open){ watchPanelAnchorY=null; return; }   // the chip again closes the panel it opened
+  const card=btn.closest(".card"); if(card) card.classList.add("popopen");
+  armPanelAnchor();
+  const m=titleById(id), cur=showProgressOf(id);
+  const pop=document.createElement("div");
+  pop.className="cpop al-r";
+  pop.innerHTML=`<div class="csegs">${SHOW_PROGRESS_STATES.map(s=>{
+      const on=cur===s.key, lbl=showProgressLabel(m, s.key);
+      return `<button type="button" class="cseg${on?" on":""}" data-key="${s.key}" style="--segc:${s.cd};${on?`background:${s.cd};color:#fff`:""}"
+        onclick="pickShowProgress('${escA(id)}','${s.key}')" aria-pressed="${on}"><span class="cl">${esc(lbl)}</span></button>`;
+    }).join("")}</div>`;
+  actions.appendChild(pop);
+  positionPanel(pop);
+  document.addEventListener("keydown", watchPanelKey, true);
+  document.addEventListener("pointerdown", watchPanelOutsideClose, true);
+  btn.classList.add("open"); btn.setAttribute("aria-expanded","true");
+  const first=pop.querySelector(".cseg"); if(first) first.focus({preventScroll:true});
+  snapToWatchPanelAnchor();
+};
+window.pickShowProgress=(id, key)=>{
+  closeWatchPanel();
+  const m=titleById(id); if(!m || !SHOW_PROGRESS_STATES.some(s=>s.key===key)) return;
+  const season = key==="watching" ? showSeasonNo(m) : null;
+  if(key==="none") showProgress.delete(id); else showProgress.set(id, {state:key, season});
+  pushShowProgress(id, key, season);
+  logEvent("show_progress",{state:key});
+  repaintShowCard(id);
+  if(key==="finished" || key==="dropped") openShowRatingPanel(id);   // the existing rating panel, on the show's own button
+};
+function openShowRatingPanel(id){
+  const btn=[...document.querySelectorAll(".card.show")].filter(el=>el.id==="card-"+id).map(el=>el.querySelector(".showprog"))[0];
+  if(!btn) return;
+  closeWatchPanel();
+  const card=btn.closest(".card"); if(card) card.classList.add("popopen");
+  armPanelAnchor();
+  const cur=showRatings.get(id), pop=document.createElement("div");
+  pop.className="cpop al-r";
+  pop.innerHTML=`<div class="csegs">${REVIEW_STEPS.map(s=>{
+      const on=cur===s.key;
+      return `<button type="button" class="cseg${on?" on":""}" data-key="${s.key}" style="--segc:${s.cd};${on?`background:${s.cd};color:#fff`:""}"
+        onclick="pickShowRating('${escA(id)}','${s.key}')" aria-pressed="${on}"><span class="ci">${ICON[s.ico]||ICON.block}</span><span class="cl">${esc(s.lbl)}</span></button>`;
+    }).join("")}</div>`;
+  btn.closest(".actions").appendChild(pop);
+  positionPanel(pop);
+  document.addEventListener("keydown", watchPanelKey, true);
+  document.addEventListener("pointerdown", watchPanelOutsideClose, true);
+  btn.classList.add("open"); btn.setAttribute("aria-expanded","true");
+  snapToWatchPanelAnchor();
+}
+// One rating per show, stored in user_films under the tv: id (a repeat tap on the lit one clears it).
+window.pickShowRating=(id, key)=>{
+  closeWatchPanel();
+  if(!isShowId(id) || !REVIEW_STEPS.some(s=>s.key===key)) return;
+  const on = showRatings.get(id)!==key;
+  if(on) showRatings.set(id, key); else showRatings.delete(id);
+  pushFilmVerdict(id, on ? key : null);
+  logEvent("show_rating",{key: on?key:"cleared"});
+  repaintShowCard(id);
+};
 // ---- The three verdicts (CAS-100) ----------------------------------------------
 // Not for me · Liked · Disliked, in that order, to the right of Pick. They are mutually exclusive — one answer
 // per film — so they behave as a radio group made of toggles: lighting one clears the other two, and pressing
@@ -11511,6 +11731,8 @@ if(window.__CATALOGUE_FAILED__){
 // its same-origin relative fetch (no CORS, unaffected by whatever domain it's served from).
 const CATALOGUE_IS_NATIVE = typeof Capacitor!=="undefined" && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
 const CATALOGUE_POINTER_URL = CATALOGUE_IS_NATIVE ? "https://cascademovies.com/catalogue.json" : "catalogue.json";
+// CAS-2347: the show catalogue's pointer, fetched the same way as the film one (absolute host on native builds).
+const SHOWS_POINTER_URL = CATALOGUE_IS_NATIVE ? "https://cascademovies.com/shows.json" : "shows.json";
 // The pointer's own `file` is always a site-root-relative path (e.g. "catalogue/catalogue.<hash>.json") —
 // resolved against the same host switch the pointer URL above uses.
 const catalogueFileUrl = file => CATALOGUE_IS_NATIVE ? `https://cascademovies.com/${file}` : file;
@@ -11539,6 +11761,44 @@ async function fetchCatalogueFile(url){
     }catch(e){}
   }
   return records;
+}
+// CAS-2347: the show catalogue. Pointer -> hashed file, exactly like the film catalogue, but a plain fetch: the
+// film catalogue's Cache API helper deletes every other cached file, which would evict the film catalogue.
+async function loadShows(){
+  if(!SHOWS_ENABLED || showsLoading) return false;
+  showsLoading = true;
+  try{
+    let res; try{ res = await fetch(SHOWS_POINTER_URL, {cache:"no-cache"}); }catch(e){ return false; }
+    if(!res || !res.ok) return false;
+    let pointer = null; try{ pointer = await res.json(); }catch(e){}
+    if(!pointer || !pointer.file) return false;
+    if(pointer.hash && pointer.hash===showsHash) return false;
+    const fres = await fetch(catalogueFileUrl(pointer.file), {cache:"no-cache"});
+    if(!fres || !fres.ok) return false;
+    const records = decodeCatalogue(await fres.json());
+    if(!Array.isArray(records) || !SHOWS_ENABLED) return false;   // the flag may have flipped off while this was in flight
+    SHOWS = records.filter(r=>r && isShowId(r.id));
+    _showsById = null; showsHash = pointer.hash || "loaded";
+    refreshShowsUI();
+    return true;
+  } finally { showsLoading = false; }
+}
+// The flag's one entry point (checkBuildGate calls it with app_config.shows_enabled). Off = nothing fetched and
+// nothing drawn: SHOWS is emptied so the app is exactly the film-only app.
+async function applyShowsFlag(value){
+  const on = value===true || value==="true";
+  if(on===SHOWS_ENABLED && (!on || showsHash)) return;
+  SHOWS_ENABLED = on;
+  if(!on){ SHOWS = []; showsHash = null; _showsById = null; findType = "all"; refreshShowsUI(); return; }
+  await loadShows();
+}
+function refreshShowsUI(){
+  try{
+    if($("findBody") && $("findScreen") && $("findScreen").classList.contains("open") && $("findSearchInput")){
+      const tw=$("findTypeWrap"); if(tw) tw.innerHTML=findTypeHTML();
+      findRenderList();
+    }
+  }catch(e){}
 }
 // Applied only when nothing is mid-interaction. Every modal/full-screen panel/onboarding step/filmpage
 // locks the body via lockBodyScroll(true) while open (openModal and its siblings all share that convention),
@@ -23207,15 +23467,22 @@ function oamFromFindLineText(d, c){
 // CAS-1395: Find's "Save as mood" tap — closes Find through its own existing close path, then opens a new-
 // mood draft pre-filled from the applied search/service, remembering Find's result count for the sheet's
 // own "will show N of T" line.
-window.openOamMoodSheetFromFind=()=>{
+// CAS-2347: from All (with shows in play) it asks Movies or Shows? first; from a type chip it goes straight on.
+window.findSaveAsListTap=()=>{
+  if(findShowsOn() && findType==="all"){ findSavePick=true; findRenderList(); return; }
+  openOamMoodSheetFromFind(findShowsOn() ? findType : undefined);
+};
+window.openOamMoodSheetFromFind=(medium)=>{
   if(oamMoodsListReal().length>=MOOD_MAX) return;
+  findSavePick=false;
   const fields=oamFindPrefillFields(findSearchRaw, findSvc);
-  const total=findRowsCache.length;
+  const total=medium ? findRowsCache.filter(r=>(r.media==='show')===(medium==='shows')).length : findRowsCache.length;
   closeFindScreen();
   oamDraft={...oamMoodDraftFrom(null), ...fields};
   oamDraft.mode = fields.people ? "keyword" : "genre";   // CAS-1400
   oamDraft.find = fields.people ? "phrase" : "genre";    // CAS-2087
   oamDraft.fromFind={total, label:fields.name};
+  if(medium==="movies" || medium==="shows") oamDraft.medium=medium;   // CAS-2347
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
   oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOtherSvcsOpen=false;
   openWatchSheet();
@@ -23494,6 +23761,8 @@ function oamMoodFromDraft(d){
     // CAS-2087: find is the switch; mode/handOnly are still written for the previous App Store build.
     find: d.find,
     mode: (d.find==="phrase" && (d.people||"").trim()) ? "keyword" : "genre",
+    // CAS-2347: Save as list from Database chose Movies or Shows; the list-type field proper comes with the list ticket.
+    ...(d.medium ? {medium:d.medium} : {}),
   };
 }
 // CAS-1690: Latest and Best's ticks and favourites ARE the agent's genre on/off and bars (alerts follow it), so
@@ -25646,12 +25915,20 @@ let findCollectionFilter = null;
 // CAS-1384: session only, never saved, never sent anywhere — one streaming service or null ("All"), reset
 // to null every time Find opens (setFindSvc/openFindScreen/openFindCollection).
 let findSvc = null;
-function findSortedRows(){
-  let rows;
-  if(findCollectionFilter){ rows=collectionFilmsSorted(findCollectionFilter.id); }   // release order, not score
+// CAS-2347: one search across movies and shows. Shows take part only while the flag is on AND the show catalogue
+// has loaded; otherwise Database is exactly the movies-only screen it always was.
+let findType = "all";        // "all" | "movies" | "shows" — session only, starts on All every open
+let findSavePick = false;    // "Save as list" from All asks Movies or Shows? first
+const findShowsOn = () => SHOWS_ENABLED && SHOWS.length>0;
+const showReleaseDate = s => s.latest_season_air_date || s.first_air_date || "";
+const filmReleaseDate = m => m.release_date || m.cinema_date || "";
+// Both sets after search + service filter, before the TYPE chip narrows them.
+function findMatchedSets(){
+  let movies;
+  if(findCollectionFilter){ movies=collectionFilmsSorted(findCollectionFilter.id); }   // release order, not score
   else {
     const q = findSearch;
-    rows = (q ? MOVIES.filter(m=>filmMatchesSearch(m, q)) : MOVIES.slice())
+    movies = (q ? MOVIES.filter(m=>filmMatchesSearch(m, q)) : MOVIES.slice())
       // Cascade score, highest first; no score (cascadeScore's -1 sentinel) sorts last; ties by title A-Z.
       .sort((a,b)=>{
         const sa=cascadeScore(a), sb=cascadeScore(b);
@@ -25661,8 +25938,60 @@ function findSortedRows(){
         return a.title.localeCompare(b.title);
       });
   }
-  return findSvc ? rows.filter(m=>filmIncludedOnService(m, findSvc)) : rows;
+  let shows = [];
+  if(findShowsOn() && !findCollectionFilter){
+    const q = findSearch;
+    shows = (q ? SHOWS.filter(s=>filmMatchesSearch(s, q)) : SHOWS.slice())
+      .sort((a,b)=>{
+        const sa=typeof a.score==="number"?a.score:-1, sb=typeof b.score==="number"?b.score:-1;
+        if(sa!==sb) return sb-sa;
+        return a.title.localeCompare(b.title);
+      });
+  }
+  if(findSvc){ movies=movies.filter(m=>filmIncludedOnService(m, findSvc)); shows=shows.filter(m=>filmIncludedOnService(m, findSvc)); }
+  return {movies, shows};
 }
+// On All, best match first (every phrase in the title), then the newest release; a type chip keeps score order.
+function findAllOrder(movies, shows){
+  const parts=String(findSearch||"").split(",").map(p=>normSearchText(p.trim())).filter(Boolean);
+  const titleHit = r => parts.length && parts.every(nq=>normSearchText(r.title).includes(nq)) ? 0 : 1;
+  const date = r => r.media==="show" ? showReleaseDate(r) : filmReleaseDate(r);
+  return [...movies, ...shows].sort((a,b)=>{
+    const ta=titleHit(a), tb=titleHit(b);
+    if(ta!==tb) return ta-tb;
+    const da=date(a), db=date(b);
+    if(da!==db) return da<db ? 1 : -1;
+    return a.title.localeCompare(b.title);
+  });
+}
+function findSortedRows(){
+  const {movies, shows} = findMatchedSets();
+  if(!findShowsOn()) return movies;
+  if(findType==="movies") return movies;
+  if(findType==="shows") return shows;
+  return findAllOrder(movies, shows);
+}
+// "N movies" as ever; with shows in play "N results · X movies · Y shows" on All, or "N movies" / "N shows" on a chip.
+function findCountText(rows){
+  const n=rows.length, plural=(k,w)=>`${k} ${w}${k===1?"":"s"}`;
+  if(!findShowsOn() || findType==="movies") return plural(n,"movie");
+  if(findType==="shows") return plural(n,"show");
+  const nShow=rows.filter(r=>r.media==="show").length;
+  return `${plural(n,"result")} · ${plural(n-nShow,"movie")} · ${plural(nShow,"show")}`;
+}
+function findTypeHTML(){
+  if(!findShowsOn() || findCollectionFilter) return "";
+  const {movies, shows} = findMatchedSets();
+  const chip=(key,label,n)=>`<button type="button" class="chip findtypechip${findType===key?" on":""}" data-type="${key}"
+      aria-pressed="${findType===key}" onclick="setFindType('${key}')">${label} ${n}</button>`;
+  return `<div class="svcfilt findtype" id="findTypeRow"><span class="stgrplbl">TYPE</span>
+    <div class="chips">${chip("all","All",movies.length+shows.length)}${chip("movies","Movies",movies.length)}${chip("shows","Shows",shows.length)}</div></div>`;
+}
+window.setFindType=t=>{
+  if(!findShowsOn() || !(t==="all"||t==="movies"||t==="shows")) return;
+  findType=t; findSavePick=false;
+  findRenderList();
+};
 // Renders just the list portion (count line + rows), leaving the head/input alone so a keystroke never
 // steals focus from the box that caused it. Called on open and on every search change.
 function findRenderList(){
@@ -25674,16 +26003,23 @@ function findRenderList(){
     ? `<button type="button" class="findchip" onclick="clearFindCollectionFilter()">Series: ${esc(findCollectionFilter.name)} ×</button>`
     : "";
   const svcTxt = findSvc ? ` on ${esc(findSvc)}` : "";
+  const showsOn = findShowsOn();
+  // CAS-2347: with shows in play the count names the mix ("10 results · 8 movies · 2 shows") or the one type chosen.
+  const countTxt = findCountText(findRowsCache);
   // CAS-1395: Save as mood rides the count line itself, right of the count text.
   const showSaveAsMood = findSaveAsMoodVisible(oneAgentCriteria(), findSearch, findSvc, findCollectionFilter, oamMoodsListReal().length);
-  const saveAsMoodHTML = showSaveAsMood
-    ? `<button type="button" class="ca-btn" id="findSaveAsMoodBtn" onclick="openOamMoodSheetFromFind()">Save as list</button>` : "";
-  const countEl=$("findCount"); if(countEl) countEl.innerHTML = `${chip}<div class="findcountrow"><span class="findcounttext">${n} movie${n===1?"":"s"}${svcTxt}</span>${saveAsMoodHTML}</div>`;
+  // CAS-2347: from All it asks "Movies or Shows?" first; from a type chip it uses that type.
+  const saveAsMoodHTML = !showSaveAsMood ? ""
+    : (showsOn && findType==="all" && findSavePick)
+      ? `<span class="findsavepick" id="findSavePick">Movies or Shows? <button type="button" class="ca-btn" onclick="openOamMoodSheetFromFind('movies')">Movies</button> <button type="button" class="ca-btn" onclick="openOamMoodSheetFromFind('shows')">Shows</button></span>`
+      : `<button type="button" class="ca-btn" id="findSaveAsMoodBtn" onclick="${showsOn?"findSaveAsListTap()":"openOamMoodSheetFromFind()"}">Save as list</button>`;
+  const countEl=$("findCount"); if(countEl) countEl.innerHTML = `${chip}<div class="findcountrow"><span class="findcounttext">${countTxt}${svcTxt}</span>${saveAsMoodHTML}</div>`;
+  const tw=$("findTypeWrap"); if(tw){ const h=findTypeHTML(); if(tw.innerHTML!==h) tw.innerHTML=h; }
   const clr=$("findSearchClear"); if(clr){ clr.hidden=!findSearchRaw; clr.classList.toggle("show", !!findSearchRaw); }
   const wrap=$("findListWrap"); if(!wrap) return;
   findShown=0;
   if(!n){
-    wrap.innerHTML = `<div class="mvempty"><p class="mvemptymain">No movies match "${esc(findSearchRaw)}"</p></div>`;
+    wrap.innerHTML = `<div class="mvempty"><p class="mvemptymain">No ${showsOn ? (findType==="shows"?"shows":findType==="movies"?"movies":"results") : "movies"} match "${esc(findSearchRaw)}"</p></div>`;
     return;
   }
   wrap.innerHTML = `<div class="list" id="findList"></div>`;
@@ -25701,7 +26037,8 @@ function findRenderMore(){
   oamWilMemoRun(()=>{
     for(let i=findShown; i<end; i++){
       const m=findRowsCache[i];
-      const row=showsStub(m) ? stubHTML(m) : cardHTML(m, isFresh(m));
+      if(m.media==="show"){ buf += cardHTML(m, false, {typeTag:true}); continue; }   // CAS-2347
+      const row=showsStub(m) ? stubHTML(m) : cardHTML(m, isFresh(m), {typeTag:findShowsOn()});
       buf += c ? oamWilAddHasWil(row) + oamWhereItListsHTML(m, c) : row;
     }
   });
@@ -25807,6 +26144,7 @@ function renderFindScreen(){
       <button class="ca-btn" id="findSearchBtn" type="button" onclick="runFindSearch()">Search</button>
     </div>
     <div class="findtip" id="findSearchTip">Use commas to combine, like Nolan, Damon</div>
+    <div id="findTypeWrap">${findTypeHTML()}</div>
     ${findSvcFiltHTML()}
     <div class="flabel" id="findCount"></div>
     <div id="findListWrap"></div>`;
@@ -25819,6 +26157,7 @@ window.openFindScreen=()=>{
   findSearchRaw=findSearchSaved; findSearch=findSearchSaved.toLowerCase();
   findCollectionFilter=null;   // CAS-1382: opening Find any other way starts with no collection filter
   findSvc=null;   // CAS-1384: Find's own service chip always resets to All on open
+  findType="all"; findSavePick=false;   // CAS-2347
   renderFindScreen();
   { const inp=$("findSearchInput"); if(inp && findSearchSaved){ inp.value=findSearchSaved; onFindSearchInput(findSearchSaved); } }
   $("findScreen").scrollTop=0;
@@ -30845,8 +31184,11 @@ function acctFetchKeepalive(init){
   async function checkBuildGate(){
     const c = client();
     if(!c) return;
-    const { data, error } = await c.from("app_config").select("key,value").in("key", ["min_client_build","update_url"]);
+    const { data, error } = await c.from("app_config").select("key,value").in("key", ["min_client_build","update_url","shows_enabled"]);
     if(error || !data) return;
+    // CAS-2347: the shows flag rides the same read. A missing row means off (the app is the film-only app).
+    const showsRow = data.find(r => r.key === "shows_enabled");
+    applyShowsFlag(showsRow ? showsRow.value : false).then(()=>{ if(SHOWS_ENABLED && accountActive()) return loadShowProgress(); }).catch(()=>{});
     const minRow = data.find(r => r.key === "min_client_build");
     if(!minRow) return;
     const min = Number(minRow.value);
@@ -31645,6 +31987,7 @@ function acctFetchKeepalive(init){
     // change (e.g. an agent just tapped on Watch, momentarily reverting before the merge actually lands).
     if(noUnsentWrite("user_prefs") && noUnsentWrite("merge_user_prefs_view")) loadUserPrefs();
     if(noUnsentWrite("user_films")) loadAccountFilms();
+    if(SHOWS_ENABLED && noUnsentWrite("show_progress")) loadShowProgress();   // CAS-2347
     // film_watch's own load clears the WHOLE shared `notify` object before applying (clearAccountNotify,
     // fired synchronously ahead of either async apply — see its own comment). Gated on film_picks too, or
     // that clear would wipe a still-unsent pin/pick out of memory before loadFilmPicks ever got a chance to
@@ -31773,7 +32116,28 @@ function acctFetchKeepalive(init){
     const ok = await window.CascadeAccountStore.acctLoad([{ table:"user_films", pk:"movie_id" }]);
     if(!ok){ recordSyncOutcome("user_films", false, { message:"load failed" }); return; }
     recordSyncOutcome("user_films", true);
-    applyFilmRows(acctOpPendingOverlay("user_films", window.CascadeAccountStore.acctStore.user_films, r=>String(r.movie_id)));
+    const filmRowsNow = acctOpPendingOverlay("user_films", window.CascadeAccountStore.acctStore.user_films, r=>String(r.movie_id));
+    applyFilmRows(filmRowsNow);
+    if(SHOWS_ENABLED) applyShowRatingRows(filmRowsNow);   // CAS-2347: tv: rows are the member's show ratings
+  }
+  // CAS-2347: a member's progress through a show lives in show_progress (one row per show; "Not started" is no
+  // row at all, so choosing it is an explicit delete of that one row, same convention as user_films).
+  function pushShowProgress(id, state, season){
+    if(!accountActive() || !isShowId(id)) return;
+    const owner=uid(); if(!owner) return;
+    const match={ user_id:owner, show_id:String(id) };
+    const op = (state && state!=="none")
+      ? { table:"show_progress", kind:"upsert", match, fields:{ state, season:season==null?null:Number(season) }, onConflict:"user_id,show_id" }
+      : { table:"show_progress", kind:"delete", match };
+    op.onDone=(ok,err)=>recordSyncOutcome("show_progress", ok, err);
+    return window.CascadeAccountStore.acctOp(op);
+  }
+  async function loadShowProgress(){
+    const c=client(); if(!c||!accountActive()||!SHOWS_ENABLED) return;
+    const ok = await window.CascadeAccountStore.acctLoad([{ table:"show_progress", pk:"show_id" }]);
+    if(!ok){ recordSyncOutcome("show_progress", false, { message:"load failed" }); return; }
+    recordSyncOutcome("show_progress", true);
+    applyShowProgressRows(acctOpPendingOverlay("show_progress", window.CascadeAccountStore.acctStore.show_progress, r=>String(r.show_id)));
   }
   // CAS-1096: saveWatchStatus is local-storage-only again — the account push moved to pushFilmVerdict,
   // called directly from window.setOpinion (the one place that knows both the film id and its verdict).
@@ -32925,7 +33289,7 @@ function acctFetchKeepalive(init){
                                 // change without going through a UI control. filmWatchRowSig lets a test
                                 // capture the same before/after signature pushFilmWatch's own prevSig guard
                                 // uses.
-                                loadAccountFilms, filmRows, applyFilmRows, pushFilmVerdict,
+                                loadAccountFilms, filmRows, applyFilmRows, pushFilmVerdict, pushShowProgress, loadShowProgress,
                                 loadNotifyPrefs, loadRealAlerts,
                                 // CAS-1095: pushNotifyPrefs/pushUserPrefsCols are the real per-column write
                                 // seams, replacing the old whole-row syncUserPrefsNow/syncNotifyNow — exposed

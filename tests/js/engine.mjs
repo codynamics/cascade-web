@@ -914,6 +914,13 @@ if(typeof window.CascadeAuth === "undefined"){
   // listing's own filt.search test both call — exported directly so a test can assert the matching rule
   // itself against the real catalogue, rather than only through either call site's combined output.
   filmMatchesSearch,
+  // CAS-2347: TV shows — SHOWS is reassigned wholesale by loadShows/applyShowsFlag, so a getter; the rest are the
+  // pure seams the Database search, the show card and the Progress states are asserted through.
+  get SHOWS(){ return SHOWS; }, set SHOWS(v){ SHOWS = v; _showsById = null; }, get SHOWS_ENABLED(){ return SHOWS_ENABLED; },
+  titleById, applyShowsFlag, loadShows, findShowsOn, findSortedRows, findTypeHTML, findCountText, showCardHTML, showBadgeList,
+  showSeasonChip, SHOW_PROGRESS_STATES, showProgress, showRatings, showProgressLabel,
+  get findType(){ return findType; }, setFindTypeDirect(t){ findType = t; },
+  setFindSearchDirect(raw){ findSearchRaw = raw; findSearch = raw.trim().toLowerCase(); },
   // CAS-1382: collectionFilmsSorted is the Series row's own release-order member list (shared with Find's
   // collection-mode findSortedRows branch) — exported so a test can assert the sort directly. findCollectionFilter
   // is reassigned wholesale by openFindCollection/clearFindCollectionFilter (both window-assigned wire code,
