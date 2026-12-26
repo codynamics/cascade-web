@@ -919,6 +919,10 @@ if(typeof window.CascadeAuth === "undefined"){
   get SHOWS(){ return SHOWS; }, set SHOWS(v){ SHOWS = v; _showsById = null; }, get SHOWS_ENABLED(){ return SHOWS_ENABLED; },
   titleById, applyShowsFlag, loadShows, findShowsOn, findSortedRows, findTypeHTML, findCountText, showCardHTML, showBadgeList,
   showSeasonChip, SHOW_PROGRESS_STATES, showProgress, showRatings, showProgressLabel,
+  // CAS-2340: list type (Movies | Shows), Shows-list matching, Releases · Shows, the Shows-only filters.
+  moodMedium, filmInOneAgentMood, showInOneAgentMood, showsListRows, showsListStatusCounts, releasesShowsMood, RELEASES_SHOWS_ID,
+  oamToggleShowInMood, watchStageStopsNow, renderOamMoodSheetBody, oamGenresFor, setOamDraftMedium: window.setOamDraftMedium,
+  set oamDraft(v){ oamDraft = v; }, openOamMoodSheetForNew: window.openOamMoodSheetForNew, setWatchMoodSelDirect(v){ watchMoodSel = v; }, setWatchTabDirect(v){ watchTab = v; },
   get findType(){ return findType; }, setFindTypeDirect(t){ findType = t; },
   setFindSearchDirect(raw){ findSearchRaw = raw; findSearch = raw.trim().toLowerCase(); },
   // CAS-1382: collectionFilmsSorted is the Series row's own release-order member list (shared with Find's

@@ -12136,12 +12136,13 @@ let watchCinemaStage = "upcoming";
 // when has no stop (built from watchTabsNow(), same as the old tab strip). The Cinema tab becomes two
 // stops; every other tab keeps its own single stop, same key/label it always had.
 const STAGE_DOT = {upcoming:"upcoming", in_cinema:"in_cinema", premium:"pvod", rent:"rental", stream:"included_streaming"};
+function watchMoodIsShows(){ try{ return moodMedium(currentOamMood())==="shows"; }catch(e){ return false; } }
 function watchStageStopsNow(){
   const stops=[];
   watchTabsNow().forEach(t=>{
     if(t.key==="in_cinema"){
       stops.push({key:"upcoming", tabKey:"in_cinema", label:"Upcoming", dot:STAGE_DOT.upcoming});
-      stops.push({key:"in_cinema", tabKey:"in_cinema", label:"In Cinema", dot:STAGE_DOT.in_cinema});
+      if(!(SHOWS_ENABLED && watchMoodIsShows())) stops.push({key:"in_cinema", tabKey:"in_cinema", label:"In Cinema", dot:STAGE_DOT.in_cinema});   // CAS-2340: shows are never in cinemas
     } else {
       stops.push({key:t.key, tabKey:t.key, label:t.label, dot:STAGE_DOT[t.key]});
     }
@@ -12999,7 +13000,8 @@ function applySignInLanding(){
 window.setWatchMood = id => {
   const isTrain = id==="train" && oneAgentCriteria() && trainAvailable();   // CAS-2110: a system list, not stored
   if(isTrain && id===watchMoodSel){ trainRecheckIfPaused(); return; }   // CAS-2197: tapping Train again clears a stale pause
-  const mood=isTrain ? trainMood() : watchMoods.find(m=>m.id===id); if(!mood || id===watchMoodSel) return;
+  const isRelShows = id===RELEASES_SHOWS_ID && releasesShowsAvailable();   // CAS-2340: built-in feed, never in watchMoods until edited
+  const mood=isTrain ? trainMood() : isRelShows ? releasesShowsMood() : watchMoods.find(m=>m.id===id); if(!mood || id===watchMoodSel) return;
   watchMoodSel=id;
   if(isTrain) trainOpen();   // CAS-2194: the only place a batch is built or replaced
   applyMoodToState(mood);
@@ -13017,7 +13019,7 @@ window.setWatchMood = id => {
 // shape-agnostic for a v2 mood record (see their own comments). Only OPENING the sheet differs.
 window.onMoodChipTap = id => {
   if(id!==watchMoodSel){ setWatchMood(id); return; }
-  if(id==="train") return;   // CAS-2110: nothing to edit
+  if(id==="train" || id===RELEASES_SHOWS_ID) return;   // CAS-2110: nothing to edit (CAS-2340: Releases · Shows is a feed)
   oneAgentCriteria() ? openOamMoodSheetFor(id) : openMoodSheetFor(id);
 };
 
@@ -23064,6 +23066,7 @@ function oamMoodsListReal(){
 }
 function currentOamMood(){
   if(watchMoodSel==="train" && trainAvailable()) return trainMood();   // CAS-2110: a system list, never stored
+  if(watchMoodSel===RELEASES_SHOWS_ID && releasesShowsAvailable()) return releasesShowsMood();   // CAS-2340
   const list=oamMoodsListReal();
   return list.find(m=>m.id===watchMoodSel) || list[0];
 }
@@ -23211,9 +23214,124 @@ function oamFilmInReleasesWindow(m, mood){
 function oamFilmMeetsReleasesRules(m, mood, c){
   return oamFilmMeetsMoodRules(m, mood, c);
 }
+// ---- CAS-2340: list type. Every list is EITHER movies OR shows (scores are not comparable), chosen when it is made
+// and kept in `medium`. Absent = movies. Everything here is behind SHOWS_ENABLED: flag off, moodMedium() is always
+// "movies" and the app is exactly the movie-only app.
+const RELEASES_SHOWS_ID="releases_shows";
+const SHOWS_ONLY_GENRES=["Kids","Reality"];
+const isShowRec = r => !!r && (r.media==="show" || isShowId(r.id));
+function moodMedium(mood){ return (SHOWS_ENABLED && mood && (mood.id===RELEASES_SHOWS_ID || mood.medium==="shows")) ? "shows" : "movies"; }
+// The genres a list's sheet offers: Kids and Reality exist only for shows.
+function oamDraftGenres(medium){ return medium==="shows" ? [...new Set([...ALL_GENRES, ...SHOWS_ONLY_GENRES])] : ALL_GENRES; }
+function oamGenresFor(medium){ return medium==="shows" ? [...ONE_AGENT_SETUP_STYLES, ...SHOWS_ONLY_GENRES] : ONE_AGENT_SETUP_STYLES; }
+// Releases · Shows: the second built-in feed, beside Releases. Never stored by itself (in memory until opened); no hand
+// edits, not counted in Taste, every show that has a status, newest air date first (upcoming: soonest first).
+function releasesShowsMood(){
+  const stored=watchMoods.find(m=>m && m.id===RELEASES_SHOWS_ID);
+  return {...oamMoodDefaultFields(), name:"Releases \u00b7 Shows", find:"genre", sort:"release", show:"80", ...(stored||{}),
+    id:RELEASES_SHOWS_ID, medium:"shows", in:[], out:[], handOnly:false, svc:null, anySvc:true};
+}
+function releasesShowsAvailable(){ return SHOWS_ENABLED; }
+const SHOW_STATUS_KEYS=["upcoming","rental","included_streaming"];
+function showStatusOf(s){ const st=(s&&s.status)||[]; const k=st[st.length-1]; return SHOW_STATUS_KEYS.includes(k) ? k : null; }
+// A show's mapped genres, tested the way a movie list tests its genre ticks: empty `styles` = every genre on; else the
+// show needs one ticked (Include or Favourite) genre.
+function showGenreOn(mood, g){
+  if((mood.favs||[]).includes(g)) return true;
+  return !mood.styles || !mood.styles.length || mood.styles.includes(g);
+}
+function showFilterOk(s, mood){
+  const stt=s.status_tmdb||"";
+  if(mood.showStatus==="returning" && stt!=="Returning Series") return false;
+  if(mood.showStatus==="ended" && stt!=="Ended" && stt!=="Canceled") return false;
+  const n=s.number_of_seasons||0;
+  if(mood.showLength==="limited" && s.show_type!=="Miniseries") return false;
+  if(mood.showLength==="upto3" && n>3) return false;
+  const pr=showProgressOf(s.id);
+  if(mood.showProgress==="notstarted" && pr!=="none") return false;
+  if(mood.showProgress==="notfinished" && (pr==="finished" || pr==="dropped")) return false;
+  return true;
+}
+function showReleasedSince(s, cutoff){
+  if(!cutoff) return true;
+  const d=s.latest_season_air_date || s.first_air_date;
+  return !d || d>=cutoff;
+}
+// Membership for a SHOWS list: draws only from SHOWS, with the movie list's own rules where they apply (genre
+// Off / Include / Favourite on the show's mapped genres, the Streaming-on service, ages, "By search phrase", How far back).
+function showInOneAgentMood(s, mood){
+  if(!isShowRec(s) || !showStatusOf(s)) return false;
+  if(mood.id===RELEASES_SHOWS_ID) return true;
+  const id=s.id;
+  if((mood.out||[]).includes(id)) return false;
+  if((mood.in||[]).includes(id)) return true;
+  const svc=oamMoodEffectiveSvc(mood);
+  if(svc && !filmIncludedOnService(s, svc)) return false;
+  if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
+  if(oamMoodFind(mood)==="empty") return false;
+  if(!showFilterOk(s, mood)) return false;
+  if(mood.ages && mood.ages.length){ const age=oamFilmAge(s); if(age && !mood.ages.includes(age)) return false; }
+  if(mood.years && !showReleasedSince(s, yearsCutoff(mood.years))) return false;
+  if(oamMoodFind(mood)==="phrase") return !!(mood.people||"").trim() && filmMatchesSearch(s, mood.people);
+  return (s.genres||[]).some(g=>showGenreOn(mood, g));
+}
+// A Shows list's own cut: same Best N rule as oamApplyShowCap, over show ids and the show's score. A show the member
+// has finished or dropped never spends a slot (the movie rule's "watched" half).
+function oamApplyShowsCap(rows, mood, heldThisTab){
+  const n=OAM_SHOW_N[mood.show] || null;
+  if(n==null) return rows;
+  const byScore=(a,b)=>{ const d=(b.score==null?-1:b.score)-(a.score==null?-1:a.score); return d!==0 ? d : String(a.id).localeCompare(String(b.id)); };
+  const done=s=>{ const p=showProgressOf(s.id); return p==="finished" || p==="dropped"; };
+  const pinned=rows.filter(s=>(mood.id!==RELEASES_SHOWS_ID && (mood.in||[]).includes(s.id)) || isStarred(s.id, mood.id));
+  const rest=rows.filter(s=>!pinned.includes(s)).sort(byScore);
+  const ranked=rest.filter(s=>!done(s)).slice(0, Math.max(0, n-pinned.filter(s=>!done(s)).length));
+  const keep=new Set([...pinned, ...ranked, ...rest.filter(done)].map(s=>s.id));
+  rows.forEach(s=>{ if(heldThisTab && heldThisTab.has(s.id)) keep.add(s.id); });
+  return rows.filter(s=>keep.has(s.id));
+}
+// "Release" order for shows: upcoming soonest first, everything else newest air date first (as Releases does for movies).
+function showsReleaseOrder(rows){
+  const d=s=>s.latest_season_air_date || s.first_air_date || "";
+  const up=rows.filter(s=>showStatusOf(s)==="upcoming").sort((a,b)=>d(a).localeCompare(d(b)));
+  const rest=rows.filter(s=>showStatusOf(s)!=="upcoming").sort((a,b)=>d(b).localeCompare(d(a)));
+  return [...up, ...rest];
+}
+function showsSortRows(rows, mood){
+  const sort = mood.id===RELEASES_SHOWS_ID ? "release" : (mood.sort || "score");
+  if(sort==="release") return showsReleaseOrder(rows);
+  if(sort==="title") return rows.slice().sort((a,b)=>String(a.title).localeCompare(String(b.title)));
+  return rows.slice().sort((a,b)=>(b.score==null?-1:b.score)-(a.score==null?-1:a.score));
+}
+// A Shows list's rows in one status (the whole list when status is omitted), cut and ordered.
+function showsListRows(mood, status){
+  if(!SHOWS_ENABLED) return [];
+  const rows=SHOWS.filter(s=>(!status || showStatusOf(s)===status) && showInOneAgentMood(s, mood));
+  return showsSortRows(oamApplyShowsCap(rows, mood), mood);
+}
+// A Shows list has three statuses and no cinema one: the counts carry no in_cinema key.
+function showsListStatusCounts(mood){
+  const out={}; SHOW_STATUS_KEYS.forEach(k=>{ out[k]=showsListRows(mood, k).length; }); return out;
+}
+// Toggling a show into / out of a list by hand — refused on Releases · Shows (a feed), as Releases refuses a movie.
+function oamToggleShowInMood(id, moodId){
+  if(moodId===RELEASES_SHOWS_ID || !isShowId(id)) return false;
+  const mood=oamMoodsListReal().find(x=>x.id===moodId); if(!mood || moodMedium(mood)!=="shows") return false;
+  const s=titleById(id); if(!s) return false;
+  const byRules=showInOneAgentMood(s, {...mood, in:[], out:[]});
+  const wasIn=showInOneAgentMood(s, mood);
+  oamMutateMood(moodId, md=>{
+    md.in=md.in.filter(x=>x!==id); md.out=md.out.filter(x=>x!==id);
+    if(wasIn && byRules) md.out.push(id);
+    if(!wasIn && !byRules) md.in.push(id);
+  });
+  return true;
+}
 // Full membership: a hand choice always beats the rules (ticket's own words). Latest/Starred keep today's
 // behaviour — see each ticket line in CAS-1341's description for what that means for each.
 function filmInOneAgentMood(m, mood, c){
+  // CAS-2340: a Shows list only ever holds SHOWS records and a Movies list never does.
+  if(moodMedium(mood)==="shows") return showInOneAgentMood(m, mood);
+  if(isShowRec(m)) return false;
   const id=m.tmdb_id;
   if(mood.id==="train") return trainState().ids.has(id) && !opinionOf(id) && !trainPaused;   // CAS-2110/CAS-2194: the unrated films of the stored batch
   // CAS-2107: Cinema releases takes no hand add/remove — any old in/out entries on it are ignored.
@@ -23277,6 +23395,8 @@ function oamShowCapPinned(m, mood){ return (mood.id!=="releases" && (mood.in||[]
 // (watchScopeRows' own "catalogue" branch), reused verbatim since a v2 account's one mood pool is always
 // catalogue-wide.
 function oamStagePool(){
+  // CAS-2340: a Shows list's pool is SHOWS in the current stage (Upcoming / Rental / Streaming; shows are never in cinemas).
+  if(moodMedium(currentOamMood())==="shows") return SHOWS.filter(m=>filmMatchesWatchTab(m, watchTab) && watchStageMatches(m));
   return MOVIES.filter(m=>{
     if(!showable(m) || !passesTasteBase(m)) return false;
     // CAS-1375: calls the shared standing test rather than re-deriving it, so the Rental tab's own
@@ -23294,6 +23414,13 @@ function oamVisibleRows(){
   if(!c || !mood) return {rows:[], preSheetRows:[], preMineOnlyRows:[], mineOnly:false};
   let pool=oamStagePool().filter(m=>filmInOneAgentMood(m, mood, c));
   const heldThisTab=watchHeldOpen[watchTab];
+  if(moodMedium(mood)==="shows"){   // CAS-2340: shows have no watched stub, taste gem or services dead end
+    const wsearchS=watchSearch[watchTab];
+    const preS=pool;
+    if(wsearchS) pool=pool.filter(m=>m.title.toLowerCase().includes(wsearchS));
+    const rowsS=showsSortRows(oamApplyShowsCap(pool, mood, heldThisTab), mood);
+    return {rows:rowsS, preSheetRows:preS, preMineOnlyRows:rowsS, mineOnly:false};
+  }
   pool=pool.filter(m=>filmMatchesWatchedFilter(m) || heldThisTab.has(m.tmdb_id));
   const preSheetRows=pool;
   gemRefresh(pool, mood);   // CAS-2102
@@ -23380,6 +23507,11 @@ function oamMoodDraftFrom(mood){
     // Lee, 2026-11-20: the name box decides the mode, so a genre list never carries a leftover (ignored) keyword.
     // CAS-2087: each mode keeps its own stored settings, so the phrase survives a switch to another mode and back.
     people: mood ? (mood.people||"") : "",
+    // CAS-2340: the list's type — fixed once made. Flag off: always movies.
+    medium: moodMedium(mood),
+    showStatus: mood ? (mood.showStatus||"any") : "any",
+    showLength: mood ? (mood.showLength||"any") : "any",
+    showProgress: mood ? (mood.showProgress||"any") : "any",
   };
 }
 // CAS-1690: a genre is ticked (Include or Favourite) when the draft holds a pick for it.
@@ -23483,11 +23615,24 @@ window.toggleOamDraftRated=k=>{ if(!oamDraft || !OAM_RATED_KEYS.includes(k)) ret
 // directly); the grid repaints in place — rows never move while the sheet is open.
 function oamOnPicksChanged(){
   const d=oamDraft, grid=$("oamFavGrid"); if(!d || !grid) return;
-  grid.innerHTML=oafFavGridCellsHTML(d.picks);
+  grid.innerHTML=oafFavGridCellsHTML(d.picks, oamGenresFor(d.medium));
   oafWireFavGrid("oamFavGrid", d.picks, oamOnPicksChanged);
   oamRefreshSecSummaries();
 }
-window.oamAllOn=()=>{ const d=oamDraft; if(!d) return; ALL_GENRES.forEach(g=>{ if(!d.picks[g]) d.picks[g]="incl"; }); oamOnPicksChanged(); };
+window.oamAllOn=()=>{ const d=oamDraft; if(!d) return; oamDraftGenres(d.medium).forEach(g=>{ if(!d.picks[g]) d.picks[g]="incl"; }); oamOnPicksChanged(); };
+const OAM_SHOW_STATUS_OPTS=[["any","Any"],["returning","Returning"],["ended","Ended or cancelled"]];
+const OAM_SHOW_LENGTH_OPTS=[["any","Any length"],["limited","Limited series"],["upto3","Up to 3 seasons"]];
+const OAM_SHOW_PROGRESS_OPTS=[["any","Any"],["notstarted","Not started"],["notfinished","Not finished"]];
+window.setOamDraftShowFilter=(k,v)=>{ if(!oamDraft) return; oamDraft[k]=v; renderOamMoodSheetBody(); };
+// CAS-2340: chosen when a list is made, never changed after.
+window.setOamDraftMedium=k=>{
+  const d=oamDraft; if(!d || d.editingId || !SHOWS_ENABLED || (k!=="movies" && k!=="shows") || d.medium===k) return;
+  d.medium=k;
+  if(k==="shows"){ d.picks={}; oamGenresFor("shows").forEach(g=>{ d.picks[g]="incl"; }); }
+  else { const fresh=oamMoodDraftFrom(null); d.picks=fresh.picks; d.rated=new Set(); d.cinemaOnly=false; d.awards="any"; }
+  d.showStatus="any"; d.showLength="any"; d.showProgress="any";
+  renderOamMoodSheetBody();
+};
 window.oamAllOff=()=>{ const d=oamDraft; if(!d) return; Object.keys(d.picks).forEach(g=>{ delete d.picks[g]; }); oamOnPicksChanged(); };
 window.toggleOamDraftAge=a=>{ if(!oamDraft) return; oamDraft.ages.has(a)?oamDraft.ages.delete(a):oamDraft.ages.add(a); renderOamMoodSheetBody(); };
 window.setOamDraftAwards=v=>{ if(!oamDraft) return; oamDraft.awards=v; renderOamMoodSheetBody(); };
@@ -23537,24 +23682,31 @@ window.oamToggleSec=key=>{
 // One line per section header saying what is set; `set` = changed from a new list's default (purple dot).
 function oamSecSummaries(d, c, posList, posIdx){
   const lbl=(opts,k)=>{ const o=opts.find(([kk])=>kk===k); return o?o[1]:String(k); };
-  const nGen = ONE_AGENT_SETUP_STYLES.filter(g=>d.picks[g]).length;
-  const nFav = ONE_AGENT_SETUP_STYLES.filter(g=>d.picks[g]==="fav").length;
+  const gl = oamGenresFor(d.medium);
+  const nGen = gl.filter(g=>d.picks[g]).length;
+  const nFav = gl.filter(g=>d.picks[g]==="fav").length;
   const phrase=(d.people||"").trim();
   const primary = d.find==="phrase"
     ? {text: phrase ? `By search phrase · "${phrase}"` : "By search phrase · nothing entered", set:true}
     : d.find==="empty"
-    ? {text:`Empty list · ${d.in.length} film${d.in.length===1?"":"s"}`, set:true}
-    : {text:`By genre · ${nGen} on · ${nFav} favourite${nFav===1?"":"s"}`, set: nFav>0 || nGen<ONE_AGENT_SETUP_STYLES.length};
+    ? {text:`Empty list · ${d.in.length} ${d.medium==="shows" ? "show" : "film"}${d.in.length===1?"":"s"}`, set:true}
+    : {text:`By genre · ${nGen} on · ${nFav} favourite${nFav===1?"":"s"}`, set: nFav>0 || nGen<gl.length};
   const svc = d.svc ? {text:`${oamSvcChipLabel(d.svc)} only`, set:true}
     : d.anySvc ? {text:"Any service", set:true}
     : {text: prefs.on ? "My services" : "All services", set:false};
   const how = {text:`${lbl(OAM_SHOW_OPTS, d.show)} · ${d.sort==="score"?"By score":lbl(OAM_SORT_OPTS, d.sort)}`, set: d.show!=="all"};
   const parts=[];
+  const shw=d.medium==="shows";
+  if(shw){
+    if(d.showStatus!=="any") parts.push(lbl(OAM_SHOW_STATUS_OPTS, d.showStatus));
+    if(d.showLength!=="any") parts.push(lbl(OAM_SHOW_LENGTH_OPTS, d.showLength));
+    if(d.showProgress!=="any") parts.push(lbl(OAM_SHOW_PROGRESS_OPTS, d.showProgress));
+  }
   if(d.ages.size) parts.push(`Ages ${[...d.ages].join(", ")}`);
-  if(d.awards!=="any") parts.push(lbl(OAM_AWARDS_OPTS, d.awards));
+  if(!shw && d.awards!=="any") parts.push(lbl(OAM_AWARDS_OPTS, d.awards));
   if(d.years) parts.push(`Last ${d.years} yr${d.years===1?"":"s"}`);
-  if(d.cinemaOnly) parts.push("Cinema releases only");
-  if(d.rated.size) parts.push(`Also shows ${OAM_RATED_KEYS.filter(k=>d.rated.has(k)).map(k=>OAM_RATED_LABELS[k]).join(", ")}`);
+  if(!shw && d.cinemaOnly) parts.push("Cinema releases only");
+  if(!shw && d.rated.size) parts.push(`Also shows ${OAM_RATED_KEYS.filter(k=>d.rated.has(k)).map(k=>OAM_RATED_LABELS[k]).join(", ")}`);
   const n=oamMoreFiltersCount(d);
   const more = {text: n ? `${n} set · ${parts.join(" · ")}` : "None set", set: n>0};
   const pos = posIdx>=0 ? {text:`${oamOrdinal(posIdx+1)} of ${posList.length}`, set:false} : {text:"", set:false};
@@ -23574,6 +23726,7 @@ function oamRefreshSecSummaries(){
 }
 function oamMoreFiltersCount(d){
   let n=0;
+  if(d.medium==="shows"){ if(d.showStatus!=="any") n++; if(d.showLength!=="any") n++; if(d.showProgress!=="any") n++; if(d.ages.size) n++; if(d.years) n++; return n; }
   if(d.rated.size) n++;
   if(d.cinemaOnly) n++;
   if(d.ages.size) n++;
@@ -23619,12 +23772,19 @@ function renderOamMoodSheetBody(){
         value="${escA(d.name)}" oninput="setOamDraftName(this.value)">
       <button type="button" class="donebtn" onclick="oamSaveMoodFromSheet()">Save</button>
     </div>
+    ${(SHOWS_ENABLED && !isFeed) ? `<div class="wsheethd oamnamehd"><span>THIS LIST IS FOR</span></div>
+    <div class="mfseg oammedium" role="group" aria-label="This list is for" id="oamMediumSeg">
+      ${[["movies","Movies"],["shows","Shows"]].map(([k,l])=>{ const on=d.medium===k, locked=!!d.editingId;
+        return `<button type="button" aria-pressed="${on}" class="${on?"on":""}"${locked?" disabled":""} data-medium="${k}"
+        onclick="setOamDraftMedium('${k}')">${l}</button>`; }).join("")}
+    </div>
+    <p class="oamgenreintro">Chosen when the list is made. A list holds movies or shows, not both.</p>` : ""}
     ${d.fromFind ? `<p class="oamgenreintro fromfindline">${oamFromFindLineText(d, c)}</p>` : ""}
-    ${isFeed ? "" : sec("primary", "oamGenreSec", "HOW THIS LIST FINDS FILMS", `
-      <div class="oamfind" role="radiogroup" aria-label="How this list finds films">
+    ${isFeed ? "" : sec("primary", "oamGenreSec", (d.medium==="shows" ? "HOW THIS LIST FINDS SHOWS" : "HOW THIS LIST FINDS FILMS"), `
+      <div class="oamfind" role="radiogroup" aria-label="${d.medium==="shows" ? "How this list finds shows" : "How this list finds films"}">
       ${[["genre","By genre","Pick genres and Cascade fills the list"],
          ["phrase","By search phrase","A title, actor or director"],
-         ["empty","Empty list","Add films yourself from any card"]].map(([k,l,sub])=>{
+         ["empty","Empty list",d.medium==="shows" ? "Add shows yourself from any card" : "Add films yourself from any card"]].map(([k,l,sub])=>{
         const on=d.find===k;
         const detail = !on ? "" : k==="genre" ? `<div class="oamfinddetail" id="oamFindGenre">
         <div class="mpanel">
@@ -23634,7 +23794,7 @@ function renderOamMoodSheetBody(){
             : "Favourites come first in this list and include more of their films. Off leaves a genre out."}</p>
           <div class="oamallbtns"><button type="button" onclick="oamAllOn()">All on</button><button type="button" onclick="oamAllOff()">All off</button></div>
           ${oafFavLegendHTML()}
-          <div class="favgrid oamfavgrid" id="oamFavGrid">${oafFavGridCellsHTML(d.picks)}</div>
+          <div class="favgrid oamfavgrid" id="oamFavGrid">${oafFavGridCellsHTML(d.picks, oamGenresFor(d.medium))}</div>
         </section>
         </div></div>`
           : k==="phrase" ? `<div class="oamfinddetail" id="oamFindPhrase">
@@ -23674,7 +23834,19 @@ function renderOamMoodSheetBody(){
         <div class="chips">${OAM_AGE_OPTS.map(a=>{ const on=d.ages.has(a); return `<button type="button" class="chip${on?" on":""}"
           aria-pressed="${on}" onclick="toggleOamDraftAge('${escA(a)}')">${esc(a)}</button>`; }).join("")}</div>
       </div>
-      ${isFeed ? "" : `<div class="wsheetsec">
+      ${d.medium==="shows" && !isFeed ? `<div class="wsheetsec">
+        <div class="wsheethd"><span>STATUS</span></div>
+        <div class="chips">${OAM_SHOW_STATUS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showStatus===k?" on":""}" aria-pressed="${d.showStatus===k}" onclick="setOamDraftShowFilter('showStatus','${k}')">${esc(l)}</button>`).join("")}</div>
+      </div>
+      <div class="wsheetsec">
+        <div class="wsheethd"><span>LENGTH</span></div>
+        <div class="chips">${OAM_SHOW_LENGTH_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showLength===k?" on":""}" aria-pressed="${d.showLength===k}" onclick="setOamDraftShowFilter('showLength','${k}')">${esc(l)}</button>`).join("")}</div>
+      </div>
+      <div class="wsheetsec">
+        <div class="wsheethd"><span>PROGRESS</span></div>
+        <div class="chips">${OAM_SHOW_PROGRESS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showProgress===k?" on":""}" aria-pressed="${d.showProgress===k}" onclick="setOamDraftShowFilter('showProgress','${k}')">${esc(l)}</button>`).join("")}</div>
+      </div>` : ""}
+      ${(isFeed || d.medium==="shows") ? "" : `<div class="wsheetsec">
         <div class="wsheethd"><span>Which films</span></div>
         <div class="ratedhd">Also show films I rated</div>
         <div class="ratedsub">Shown as full cards. They don't use up Best N places.</div>
@@ -23726,8 +23898,8 @@ function oamMoodFromDraft(d){
     watched: d.rated.size>0,   // kept for the previous App Store build
     cinemaOnly: !!d.cinemaOnly,
     // CAS-1690: styles = the ticked (Include or Favourite) genres, [] meaning all; favs = the Favourite genres.
-    styles: ALL_GENRES.every(g=>d.picks[g]) ? [] : ALL_GENRES.filter(g=>d.picks[g]),
-    favs: ALL_GENRES.filter(g=>d.picks[g]==="fav"),
+    styles: oamDraftGenres(d.medium).every(g=>d.picks[g]) ? [] : oamDraftGenres(d.medium).filter(g=>d.picks[g]),
+    favs: oamDraftGenres(d.medium).filter(g=>d.picks[g]==="fav"),
     levels: null,     // CAS-1690: retired — Off / Include / Favourite replace the five-stop levels
     topShare: null,
     ages: [...d.ages],
@@ -23741,7 +23913,7 @@ function oamMoodFromDraft(d){
     find: d.find,
     mode: (d.find==="phrase" && (d.people||"").trim()) ? "keyword" : "genre",
     // CAS-2347: Save as list from Database chose Movies or Shows; the list-type field proper comes with the list ticket.
-    ...(d.medium ? {medium:d.medium} : {}),
+    ...(d.medium==="shows" ? {medium:"shows", showStatus:d.showStatus||"any", showLength:d.showLength||"any", showProgress:d.showProgress||"any"} : (d.medium ? {medium:d.medium} : {})),
   };
 }
 // CAS-1690: Latest and Best's ticks and favourites ARE the agent's genre on/off and bars (alerts follow it), so
@@ -24709,7 +24881,7 @@ function oafFavLegendHTML(){
     <span class="favleg incl">Include</span><span class="favleg fav">Favourite</span></div>`;
 }
 // Lee, 13 Nov: Date night and Family use exactly this control too — one renderer and one wiring for all three grids.
-function oafFavGridCellsHTML(picks){ return ONE_AGENT_SETUP_STYLES.map(st=>oafFavCellHTML(st, picks)).join(""); }
+function oafFavGridCellsHTML(picks, genres){ return (genres||ONE_AGENT_SETUP_STYLES).map(st=>oafFavCellHTML(st, picks)).join(""); }
 function oafWireFavGrid(gridId, picks, onChange){
   const grid=$(gridId); if(!grid) return;
   grid.querySelectorAll(".favcell[data-style]").forEach(cell=>{
