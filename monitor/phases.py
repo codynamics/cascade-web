@@ -26,6 +26,7 @@ from .catchup import STAGE_ORDER
 from .emailer import format_invite_reply, render_digest, render_recap, render_tip, send_via_resend
 from .matching import Hit, agent_channels, compute_scores, delivery_plan, prefs_for
 from .pusher import send_via_apns
+from .shows import is_show_id, load_shows
 from . import recap as recap_mod
 from . import tasteline
 from . import tips as tips_mod
@@ -260,6 +261,8 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
     prefs = _store_get(store, "fetch_notify_prefs", {})
     cascades_by_id = {str(c.get("id")): c for c in _store_get(store, "fetch_active_cascades", [])}
     today_by_id = {str(m.get("tmdb_id")): m for m in today_movies}
+    if any(is_show_id(str(r.get("movie_id"))) for r in rows):   # CAS-2343: a show row is drawn from the show catalogue
+        today_by_id.update({sh["id"]: sh for sh in load_shows()})
     by_user = _group_by_user(rows)
     user_prefs = _store_get(store, "fetch_user_prefs", {})    # CAS-1537: Service tracking gates Watch On
 
@@ -316,7 +319,9 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
                 print(f"[monitor] email: {user_id}: could not work out the taste line: {err} - leaving it out.")
         taste_line = ({"agent": agent_name_for(cascades_by_id.values(), user_id), "text": taste_text}
                       if taste_text else None)
-        scores = scores_fn({h.transition.movie_id for h in hits}) if hits else {}
+        scores = scores_fn({h.transition.movie_id for h in hits if not is_show_id(h.transition.movie_id)}) if hits else {}
+        scores.update({h.transition.movie_id: (h.transition.movie or {}).get("score")   # CAS-2343: a show's own score
+                       for h in hits if is_show_id(h.transition.movie_id)})
         catchup = any(h.transition.moment == "catchup" for h in hits)
         # CAS-1537: sign each film's buttons for this member against its ledger row (secret from the env).
         row_ids = {str(r.get("movie_id")): r.get("id") for r in reversed(mine) if r.get("id")}

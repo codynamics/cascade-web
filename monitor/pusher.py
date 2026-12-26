@@ -61,6 +61,14 @@ REAL_MOMENT_SAID = {
     "newly_qualifies": "now matches this list",
     "new_to_agent": "is new to this list",
     "catchup": "is on your Me list",   # CAS-1535
+    # CAS-2343: show moments (lock-step with app_template.html's REAL_MOMENT_SAID)
+    "show_announced": "is a new show on its way",
+    "show_premiere_week": "premieres this week",
+    "show_new_season_on_service": "has a new season on your service",
+    "show_renewed": "has a new season dated",
+    "show_on_service": "is now on your service",
+    "show_leaving": "is leaving your service",
+    "show_ended": "has ended",
 }
 
 

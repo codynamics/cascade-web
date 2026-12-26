@@ -88,7 +88,8 @@ class Hit:
             "title": self.transition.title,
             # CAS-1504: what the 17:00 email needs to draw the same card without re-running the diff.
             "detail": {"services": list(self.transition.services), "price": self.transition.price,
-                       **({"stage": self.transition.stage} if self.transition.stage else {})},
+                       **({"stage": self.transition.stage} if self.transition.stage else {}),
+                       **({"season": self.transition.season} if getattr(self.transition, "season", None) is not None else {})},
         }
 
 

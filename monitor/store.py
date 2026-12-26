@@ -102,7 +102,10 @@ class InMemoryStore:
     def __init__(self, cascades=None, notifications=None, emails=None, prefs=None, picks=None,
                  push_tokens=None, watches=None, user_prefs=None, user_films=None,
                  contact_messages=None, recommendations=None, invite_replies=None,
-                 invite_emails=None, agent_films=None, alert_batches=None, user_created=None):
+                 invite_emails=None, agent_films=None, alert_batches=None, user_created=None,
+                 show_progress=None, shows_enabled=False):
+        self._show_progress = [dict(r) for r in (show_progress or [])]     # CAS-2343
+        self._shows_enabled = bool(shows_enabled)                           # CAS-2343: app_config.shows_enabled
         self._alert_batches = [dict(b) for b in (alert_batches or [])]    # CAS-1535
         self._user_created = dict(user_created or {})                      # CAS-1535: user_id -> created_at
         self._cascades = list(cascades or [])
@@ -126,6 +129,18 @@ class InMemoryStore:
         # CAS-1109: a soft-deleted agent (deleted_at set) is gone, same as the live SupabaseStore query below —
         # a fixture predating CAS-1092 carries no deleted_at key at all, which must read as "not deleted".
         return [c for c in self._cascades if c.get("active", True) and not c.get("deleted_at")]
+
+    # ---- CAS-2343: TV show alerts ------------------------------------------------------------------------
+    def fetch_shows_enabled(self) -> bool:
+        return self._shows_enabled
+
+    def fetch_show_progress(self) -> list:
+        return [dict(r) for r in self._show_progress]
+
+    def fetch_show_notification_keys(self) -> set:
+        """{(user_id, show id, moment, season)} already in the ledger - a show alert is once per season."""
+        return {(str(n.get("user_id")), str(n.get("movie_id")), n.get("moment"), (n.get("detail") or {}).get("season"))
+                for n in self._notifications if str(n.get("movie_id")).startswith("tv:")}
 
     def fetch_notification_keys(self) -> set:
         return {(n.get("cascade_id"), str(n.get("movie_id")), n.get("moment"))
@@ -557,6 +572,20 @@ class SupabaseStore:
     def fetch_notification_keys(self) -> set:
         rows = self._get("/notifications?select=cascade_id,movie_id,moment&order=id.asc")
         return {(r.get("cascade_id"), str(r.get("movie_id")), r.get("moment")) for r in rows}
+
+    # ---- CAS-2343: TV show alerts ------------------------------------------------------------------------
+    def fetch_shows_enabled(self) -> bool:
+        rows = self._get("/app_config?key=eq.shows_enabled&select=value")
+        return bool(rows) and rows[0].get("value") in (True, "true")
+
+    def fetch_show_progress(self) -> list:
+        return self._get("/show_progress?select=user_id,show_id,state,season&order=user_id.asc,show_id.asc")
+
+    def fetch_show_notification_keys(self) -> set:
+        """{(user_id, show id, moment, season)} already in the ledger - a show alert is once per season."""
+        rows = self._get("/notifications?movie_id=like.tv:*&select=user_id,movie_id,moment,detail&order=id.asc")
+        return {(str(r.get("user_id")), str(r.get("movie_id")), r.get("moment"), (r.get("detail") or {}).get("season"))
+                for r in rows}
 
     def fetch_notify_prefs(self) -> dict:
         """user_id -> the user's delivery preferences (CAS-185). A user with no row is not an

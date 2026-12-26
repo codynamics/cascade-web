@@ -164,7 +164,70 @@ def _event_pill(transition, movie, today):
             date = _weekday_date(movie.get("cinema_date"))
             return ((f"COMING {date}" if date else "COMING TO CINEMAS"), "violet")
         return ("IN CINEMAS NOW", "violet")
+    if m in SHOW_MOMENTS:   # CAS-2343
+        return _show_pill(transition, movie)
     return (m.upper(), "violet")
+
+
+# ---- TV shows (CAS-2343) -----------------------------------------------------------------------------------
+from .shows import SHOW_MOMENTS, is_show_id  # noqa: E402  (after the module's own helpers, by design)
+
+_SHOW_SUBJECT_PHRASE = {
+    "show_announced": "is a new show on its way",
+    "show_premiere_week": "premieres this week",
+    "show_new_season_on_service": "has a new season on your service",
+    "show_renewed": "has a new season dated",
+    "show_on_service": "is now on your service",
+    "show_leaving": "is leaving your service",
+    "show_ended": "has ended",
+}
+
+
+def _season_date(movie, season):
+    for s in (movie or {}).get("seasons") or []:
+        if isinstance(s, dict) and s.get("n") == season:
+            return s.get("air_date")
+    return None
+
+
+def _show_pill(transition, movie):
+    """(text, colour-key) for a show moment's pill. Every date in it is real: a season's own air date."""
+    m, n = transition.moment, transition.season
+    sn = f"SEASON {n} " if n else ""
+    services = [s for s in (transition.services or []) if s]
+    svc = services[0].upper() if services else ""
+    if m == "show_announced":
+        date = _weekday_date(movie.get("first_air_date"))
+        return ((f"NEW SHOW · {date}" if date else "NEW SHOW"), "violet")
+    if m == "show_premiere_week":
+        date = _weekday_date(_season_date(movie, n))
+        return ((f"{sn}PREMIERES {date}" if date else f"{sn}PREMIERES THIS WEEK").strip(), "violet")
+    if m == "show_new_season_on_service":
+        return ((f"{sn}NOW ON {svc}" if svc else f"{sn}NOW STREAMING").strip(), "green")
+    if m == "show_renewed":
+        date = _weekday_date(_season_date(movie, n))
+        return ((f"{sn}RENEWED · {date}" if date else f"{sn}RENEWED").strip(), "violet")
+    if m == "show_on_service":
+        return ((f"NOW ON {svc}" if svc else "NOW STREAMING"), "green")
+    if m == "show_leaving":
+        return ((f"LEAVING {svc}" if svc else "LEAVING STREAMING"), "amber")
+    return ("ENDED", "amber")
+
+
+def _type_tag_html(movie_id, tag_movies) -> str:
+    """The MOVIE / SHOW tag, the same words the app's cards carry. MOVIE appears only in a digest that also holds a
+    show, so a movies-only email (and every email with shows switched off) is exactly as before."""
+    if is_show_id(str(movie_id)):
+        return ('<span style="display:inline-block;font-size:10px;font-weight:800;letter-spacing:0.5px;padding:2px 7px;'
+                'border-radius:5px;background:#E6F9EE;color:#1A9C5C;margin-right:6px;vertical-align:middle;">SHOW</span>')
+    if tag_movies:
+        return ('<span style="display:inline-block;font-size:10px;font-weight:800;letter-spacing:0.5px;padding:2px 7px;'
+                'border-radius:5px;background:#F1EEFE;color:#7C5CFF;margin-right:6px;vertical-align:middle;">MOVIE</span>')
+    return ""
+
+
+def _type_tag_text(movie_id, tag_movies) -> str:
+    return "[SHOW] " if is_show_id(str(movie_id)) else ("[MOVIE] " if tag_movies else "")
 
 
 # ---- context line (CAS-1196 item 1: "a context line starting with the agent's name") --------------
@@ -221,12 +284,14 @@ def _event_context(transition, movie, today):
         return _invite_window_text(movie)
     if m == "catchup":
         return "from your Me list"
+    if m in SHOW_MOMENTS:
+        return f"season {transition.season}" if transition.season else ""
     return ""
 
 
 def _context_line(hit, today) -> str:
     phrase = _event_context(hit.transition, hit.transition.movie or {}, today)
-    who = "Cascade" if hit.cascade_id else "Your pick"   # CAS-1692: no agent names
+    who = "Cascade" if (hit.cascade_id or is_show_id(str(hit.transition.movie_id))) else "Your pick"   # CAS-1692: no agent names
     return f"{who} · {phrase}" if phrase else who
 
 
@@ -248,7 +313,7 @@ def _subject_event_phrase(transition, movie, today) -> str:
     if transition.moment == "opens_soon":
         d = _date_of(movie.get("cinema_date"))
         return f"opens {d.strftime('%A')}" if d else "opens soon"
-    return _SUBJECT_PHRASE.get(transition.moment, "has an update")
+    return _SUBJECT_PHRASE.get(transition.moment) or _SHOW_SUBJECT_PHRASE.get(transition.moment, "has an update")
 
 
 def _score_of(scores, movie_id):
@@ -457,7 +522,7 @@ def _answer_columns_html(movie, movie_id, esc, site_url, watch_windows, kind, ba
 
 
 def _card_html(hit, esc, site_url, score, watch_windows, today, kind="daily_alert", batch_id=None,
-               answers=None) -> str:
+               answers=None, tag_movies=False) -> str:
     t = hit.transition
     m = t.movie or {}
     pill_text, color_key = _event_pill(t, m, today)
@@ -467,7 +532,9 @@ def _card_html(hit, esc, site_url, score, watch_windows, today, kind="daily_aler
                  if year and year != "----" else "")
     meta = _meta_line(m)
     film_url = _film_link(site_url, batch_id, t.movie_id, kind)
-    buttons_html = _answer_columns_html(m, t.movie_id, esc, site_url, watch_windows, kind, batch_id, answers)
+    # A show has no cinema/rent windows to place it on, so it carries no Watch On / Watched answer buttons (CAS-2343).
+    buttons_html = ("" if is_show_id(str(t.movie_id))
+                    else _answer_columns_html(m, t.movie_id, esc, site_url, watch_windows, kind, batch_id, answers))
 
     score_html = _score_chip_html(score, esc)
 
@@ -479,7 +546,7 @@ def _card_html(hit, esc, site_url, score, watch_windows, today, kind="daily_aler
         f'<span style="display:inline-block;font-size:11px;font-weight:800;letter-spacing:0.4px;'
         f'text-transform:uppercase;padding:3px 10px;border-radius:20px;background:{bg};color:{fg};">'
         f'{esc(pill_text)}</span>'
-        f'<div style="font-size:17px;font-weight:700;color:#141A2A;margin-top:8px;">{esc(t.title)}{year_html}</div>'
+        f'<div style="font-size:17px;font-weight:700;color:#141A2A;margin-top:8px;">{_type_tag_html(t.movie_id, tag_movies)}{esc(t.title)}{year_html}</div>'
         + (f'<div style="font-size:13px;color:#4b5563;margin-top:2px;">{esc(meta)}</div>' if meta else "")
         + (f'<div style="margin-top:6px;">{score_html}</div>' if score_html else "")
         + f'<div style="font-size:13px;color:#6b7280;margin-top:4px;">{esc(_context_line(hit, today))}</div>'
@@ -491,14 +558,14 @@ def _card_html(hit, esc, site_url, score, watch_windows, today, kind="daily_aler
     )
 
 
-def _card_text(hit, score, today, site_url, kind="daily_alert", batch_id=None) -> list:
+def _card_text(hit, score, today, site_url, kind="daily_alert", batch_id=None, tag_movies=False) -> list:
     t = hit.transition
     m = t.movie or {}
     year = m.get("year")
     year_s = f" ({year})" if year and year != "----" else ""
     pill_text, _ = _event_pill(t, m, today)
     return [
-        f"{t.title}{year_s} — {pill_text}",
+        f"{_type_tag_text(t.movie_id, tag_movies)}{t.title}{year_s} — {pill_text}",
         f"  {_context_line(hit, today)}",
         f"  {_film_link(site_url, batch_id, t.movie_id, kind)}",
         "",
@@ -883,6 +950,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
     if any(h.transition.moment == "catchup" for h in hits):
         return _render_catchup(hits, site_url, replies, scores, kind, batch_id, _html.escape, watch_windows, answers)
     ordered = _ordered_by_score(hits, scores)
+    tag_movies = any(is_show_id(str(h.transition.movie_id)) for h in hits)   # CAS-2343: MOVIE tags only beside a SHOW
     subject = digest_subject(ordered, replies, scores=scores, today=today)
     shown = ordered[:MAX_CARDS]
     overflow = len(ordered) - len(shown)
@@ -901,7 +969,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
         text_lines.append("")
         for h in shown:
             text_lines.extend(_card_text(h, _score_of(scores, h.transition.movie_id), today, site_url, kind,
-                                         batch_id))
+                                         batch_id, tag_movies))
         if overflow > 0:
             text_lines.append(f"...and {overflow} more in Cascade: {_see_all_link(site_url, batch_id, kind)}")
             text_lines.append("")
@@ -928,7 +996,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
             '</td></tr>'
             '<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
             + "".join(_card_html(h, esc, site_url, _score_of(scores, h.transition.movie_id),
-                                 watch_windows, today, kind, batch_id, answers) for h in shown)
+                                 watch_windows, today, kind, batch_id, answers, tag_movies) for h in shown)
             + '</table></td></tr>'
         )
         if overflow > 0:

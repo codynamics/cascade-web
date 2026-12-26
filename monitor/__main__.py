@@ -50,6 +50,7 @@ from .catalogue import load_catalogue_file, load_today, load_yesterday_from_git
 from .batches import agent_name_for, ensure_batch, headline_for, sydney_date
 from .catchup import catchup_hits, due_users, suppress_caught_up
 from .phases import email_phase, push_phase
+from .shows import compute_show_admission, is_show_id, load_prev_shows, load_shows, match_shows
 from .store import FIXTURE_ID_MAX, FIXTURE_ID_MIN, InMemoryStore, store_from_env
 
 # CAS-986: the two-tier catalogue's demotion-safety net. Written at the end of every real (non-
@@ -214,6 +215,32 @@ def _run_ledger_phase(args) -> int:
             runstats.bump("email", attempted=stats["attempted"], delivered=stats["sent"],
                           errors=stats["failed"])
     return 0
+
+
+def show_hits_for_run(store, run_date, cascades, user_prefs_rows, watches, muted, shows=None, prev_shows=None) -> dict:
+    """CAS-2343: {user_id: [Hit]} for the show moments. Empty unless the `shows_enabled` flag is on (production: off,
+    so no show alert is ever sent), and empty when no show catalogue is published. `shows` / `prev_shows` are for
+    tests; a real run reads the catalogue pointer and yesterday's copy from git."""
+    if not _store_call(store, "fetch_shows_enabled", False):
+        return {}
+    shows = load_shows() if shows is None else shows
+    if not shows:
+        return {}
+    prev_shows = load_prev_shows() if prev_shows is None else prev_shows
+    progress_rows = _store_call(store, "fetch_show_progress", [])
+    progress_by_user: dict = {}
+    for r in progress_rows:
+        progress_by_user.setdefault(str(r.get("user_id")), {})[r.get("show_id")] = r.get("state")
+    try:
+        admission = compute_show_admission(shows, user_prefs_rows, progress_by_user)
+    except Exception as err:   # noqa: BLE001 - a failed engine call must not cost the night's movie alerts
+        print(f"[monitor] show admission failed: {err} - no show alerts this run.")
+        return {}
+    hits = match_shows(shows, prev_shows, run_date, user_prefs_rows=user_prefs_rows, cascades=cascades,
+                       progress_rows=progress_rows, watches=watches, admission=admission,
+                       already=_store_call(store, "fetch_show_notification_keys", set()), excluded=muted)
+    print(f"[monitor] show alerts (CAS-2343): {sum(len(v) for v in hits.values())} across {len(hits)} member(s).")
+    return hits
 
 
 def main(argv=None) -> int:
@@ -438,6 +465,9 @@ def main(argv=None) -> int:
     by_user: dict = {u: list(hits) for u, hits in agent_hits.items()}
     for user_id, hits in watch_hits.items():
         by_user.setdefault(user_id, []).extend(hits)
+    # CAS-2343: show alerts ride the same delivery below (channels, ledger, push, email).
+    for user_id, hits in show_hits_for_run(store, run_date, cascades, user_prefs_rows, real_watches, muted).items():
+        by_user.setdefault(user_id, []).extend(hits)
 
     # CAS-486: belt-and-braces — cascades and watches are already filtered above, so by_user should
     # only ever hold the target user's key, but a test harness that emails/pushes real people on a
@@ -517,7 +547,10 @@ def main(argv=None) -> int:
     # CAS-1196: ONE call to the shipped engine for every film any digest might show a score chip
     # for — never once per film, never once per user (same reasoning as compute_admission() above).
     digest_movie_ids = {h.transition.movie_id for hits in by_user.values() for h in hits}
-    scores = {} if find_only else compute_scores(digest_movie_ids)   # CAS-1504: the find phase renders no digest
+    scores = {} if find_only else compute_scores({i for i in digest_movie_ids if not is_show_id(i)})   # CAS-1504: the find phase renders no digest
+    if not find_only:   # CAS-2343: a show's score is its own catalogue score (the score engine knows films only)
+        scores.update({h.transition.movie_id: (h.transition.movie or {}).get("score")
+                       for hits in by_user.values() for h in hits if is_show_id(h.transition.movie_id)})
 
     # --- one consolidated digest per user ---
     # CAS-185: there are TWO deliveries now, and they have different failure modes.

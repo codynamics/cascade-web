@@ -1715,6 +1715,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      ("filters the list") and the status rail below ("jumps to a section") no longer read as two stacked
      filter rows. */
   .mvwindows{padding:0 2px 12px}
+  .mvtypes{padding:0 2px 12px}   /* CAS-2343: All / Movies / Shows */
   .mvwindows .pickerwrap{width:100%}
   /* CAS-852: the "Moving" heading, its sub-line and the window chip row, sticky under the header the same
      way #cascbar sticks under it for the Watch listing — .grouphead.sub's lane heading (CAS-761) is sticky
@@ -25486,6 +25487,27 @@ const MOVING_EMPTY_COPY = {
 // "nothing moved" and should not be said as if it were.
 const MOVING_EMPTY_NO_OWNER_COPY = "Something moved, but no list currently owns it, so there's nothing to show.";
 let movingWindow="today";
+// CAS-2343 (shows_enabled on): the Alerts type chips — All / Movies / Shows — under the Period picker. In memory only.
+let movingType="all";
+function movingTypeOf(row){ return row.m && row.m.media==="show" ? "shows" : "movies"; }
+function movingTypeCounts(rows){
+  const shows=rows.filter(r=>movingTypeOf(r)==="shows").length;
+  return {all:rows.length, movies:rows.length-shows, shows};
+}
+function movingTypeFilter(rows){
+  return (!SHOWS_ENABLED || movingType==="all") ? rows : rows.filter(r=>movingTypeOf(r)===movingType);
+}
+function movingTypeChipsHTML(counts){
+  if(!SHOWS_ENABLED) return "";
+  const chip=(key,label)=>`<button type="button" class="chip mvtypechip${movingType===key?" on":""}" data-type="${key}"
+      aria-pressed="${movingType===key}" onclick="setMovingType('${key}')">${label} ${counts[key]}</button>`;
+  return `<div class="mvtypes" id="movingTypeRow"><div class="chips">${chip("all","All")}${chip("movies","Movies")}${chip("shows","Shows")}</div></div>`;
+}
+window.setMovingType=(t)=>{
+  if(!SHOWS_ENABLED || !(t==="all"||t==="movies"||t==="shows") || movingType===t) return;
+  movingType=t;
+  renderMovingScreen();
+};
 // CAS-1465: the period the user last picked this session (null = none yet). In memory only — never saved
 // anywhere; a reload or a sign-out (signOutReset) puts it back to null so the next open lands on Today.
 let movingWindowChosen=null;
@@ -25563,6 +25585,11 @@ function movingLoadsReady(){
 // CAS-1473: Alerts' owner = filmOwnerCascade (pins, client membership), else the server membership — the
 // lowest-ranked active, non-paused agent holding an agent_films row for the film, never one the film was
 // hand-moved out of. CAS-858 stands: no agent_films row anywhere means no owner, row dropped.
+// CAS-2343: shows have no agent_films rows; their alerts lane under the member's one agent (else any live agent).
+function movingShowOwner(){ return oneAgentCriteria() || cascades.find(c=>c && !c.paused) || null; }
+// CAS-2343: a show's status section (showStatusOf) and a movie's (primaryStatus) — the one test the Alerts sections,
+// lanes and ladder read, so a show lands in Upcoming / Rental / Streaming exactly as on Watch.
+const movingStatusOf = m => (m && m.media==="show") ? showStatusOf(m) : primaryStatus(m);
 function movingOwnerCascade(m){
   const own=filmOwnerCascade(m);
   if(own) return own;
@@ -25613,9 +25640,12 @@ function movingData(){
       const fid=String(a.movie_id);
       if(watched.has(Number(fid))) return;   // dealt with, never shown as having moved
       if(byFilm.has(fid) || droppedByFilm.has(fid)) return;
-      const m=movieByStrId(fid);
+      // CAS-2343: a `tv:` id is a show — drawn from the show catalogue, only while the flag is on. A show alert has
+      // no owning list; it sits under the member's one agent, like a movie's lane.
+      const isShow=isShowId(fid);
+      const m=isShow ? (SHOWS_ENABLED ? titleById(fid) : null) : movieByStrId(fid);
       if(!m) return;
-      const owner=movingOwnerCascade(m);
+      const owner=isShow ? movingShowOwner() : movingOwnerCascade(m);
       if(!owner){ droppedByFilm.set(fid,{date:a.found_at}); return; }
       byFilm.set(fid,{filmId:fid, m, tag:movingIsNewMoment(a.moment)?"new":"changed",
         reason:REAL_MOMENT_SAID[a.moment]||a.moment,
@@ -25671,8 +25701,9 @@ function updateMovingBadge(){
 // moment reads (m.cinema_date within 7 days) — while opening_week and in_cinema collapse into one "in
 // cinema" rung, matching the ticket's six-rung list exactly.
 function movingWindowRank(m){
-  const ps=primaryStatus(m);
+  const ps=movingStatusOf(m);
   if(ps==="upcoming"){
+    if(m.media==="show") return 1;
     return (m.cinema_date!=null && Date.parse(m.cinema_date)-Date.parse(TODAY)<=7*864e5) ? 1 : 0;
   }
   if(ps==="opening_week" || ps==="in_cinema") return 2;
@@ -25700,7 +25731,7 @@ function movingLanes(rows){
   // lane-level "newest first". CAS-890: the Upcoming section reads by release date instead — every row
   // passed in one call already shares a single primaryStatus (movingSections filters before calling), so
   // checking the first row is enough to tell which sort this call needs.
-  const upcoming = rows.length>0 && primaryStatus(rows[0].m)==="upcoming";
+  const upcoming = rows.length>0 && movingStatusOf(rows[0].m)==="upcoming";
   lanes.forEach(l=>l.rows.sort((a,b)=>
     upcoming ? movingUpcomingCmp(a,b)
       : movingWindowRank(a.m)-movingWindowRank(b.m) || (Date.parse(b.date)||0)-(Date.parse(a.date)||0)
@@ -25711,9 +25742,11 @@ function movingLanes(rows){
 // CAS-890: cinema_date ascending — soonest release first. A film with no cinema_date can't be placed on
 // that scale, so it sorts after every dated film rather than as if it were "today" (0) or unreleased (Infinity
 // would work too, but explicit is clearer); undated films keep the old newest-event-first order among themselves.
+function movingReleaseDate(m){ return m.media==="show" ? (m.latest_season_air_date||m.first_air_date||null) : m.cinema_date; }   // CAS-2343
 function movingUpcomingCmp(a,b){
-  const da=Date.parse(a.m.cinema_date), db=Date.parse(b.m.cinema_date);
-  const aHas=a.m.cinema_date!=null && !isNaN(da), bHas=b.m.cinema_date!=null && !isNaN(db);
+  const ra=movingReleaseDate(a.m), rb=movingReleaseDate(b.m);
+  const da=Date.parse(ra), db=Date.parse(rb);
+  const aHas=ra!=null && !isNaN(da), bHas=rb!=null && !isNaN(db);
   if(aHas && bHas) return da-db || (Date.parse(b.date)||0)-(Date.parse(a.date)||0);
   if(aHas!==bHas) return aHas ? -1 : 1;
   return (Date.parse(b.date)||0)-(Date.parse(a.date)||0);
@@ -25726,7 +25759,7 @@ function movingUpcomingCmp(a,b){
 // it only ever builds one from rows that are already there.
 function movingSections(rows){
   return LISTING_ORDER
-    .map(g=>({g, lanes: movingLanes(rows.filter(r=>primaryStatus(r.m)===g))}))
+    .map(g=>({g, lanes: movingLanes(rows.filter(r=>movingStatusOf(r.m)===g))}))
     .filter(s=>s.lanes.length);
 }
 // A row's `date` is either a realAlerts found_at timestamp or a firstFound day string — both parse with
@@ -25773,7 +25806,8 @@ function movingWhyHTML(group){
 // as Watch does, and the full card omits the "Not for this list" control (Moving is not a list, so
 // there is nothing to be not-for) but is otherwise unchanged.
 function movingCardHTML(row){
-  return showsStub(row.m) ? stubHTML(row.m) : cardHTML(row.m, false, {hideDismiss:true});
+  if(row.m.media==="show") return showCardHTML(row.m, true);   // CAS-2343: the one card, with its SHOW tag
+  return showsStub(row.m) ? stubHTML(row.m) : cardHTML(row.m, false, {hideDismiss:true, typeTag:SHOWS_ENABLED});
 }
 // One why-line per group, above its first card only — the rest of the group's cards carry no why-line
 // of their own, so a run of matching rows says its reason exactly once.
@@ -25856,11 +25890,13 @@ function renderMovingScreen(markSeen){
     updateMovingBadge();
     return;
   }
-  const {shownRows}=movingWindowRows(movingWindow);
+  const {shownRows:periodRows}=movingWindowRows(movingWindow);
+  const typeCounts=movingTypeCounts(periodRows);   // CAS-2343: the chips count the whole period, whichever chip is on
+  const shownRows=movingTypeFilter(periodRows);
   const keepTop=mvScreen?mvScreen.scrollTop:0;   // CAS-1475: an in-place re-render keeps the reader's place
   const wasPopulated=!!$("movingGroups");
   if(markSeen){
-    shownRows.forEach(r=>{ movingSeen[r.filmId]=r.tag; });
+    periodRows.forEach(r=>{ movingSeen[r.filmId]=r.tag; });
     saveMovingSeen();
   }
   updateMovingBadge();
@@ -25880,13 +25916,14 @@ function renderMovingScreen(markSeen){
   // release against otherwise. CAS-869: the truncation notice that used to sit here is gone — the status
   // nav below takes its place; the 200-row ledger fetch cap itself (movingLedgerTruncated) is unchanged.
   const head=`<div class="mvhead" id="movingHead"><h2 class="osh">Alerts</h2><p class="ossub">${movingSubtitle()}</p>
-    <div class="mvwindows">${pillHTML}</div></div>`;
+    <div class="mvwindows">${pillHTML}</div>${movingTypeChipsHTML(typeCounts)}</div>`;
   // CAS-886: the reply alert is IN THE FLOW, not sticky with #movingHead and not a floating toast — it
   // scrolls away with the rest of the content, the same as everything else here.
   const alertHTML=inviteAlertHTML();
   if(!shownRows.length){
+    const emptyCopy = periodRows.length ? `No ${movingType} in this period.` : movingEmptyCopy(movingWindow);   // CAS-2343
     $("movingBody").innerHTML = `${head}${alertHTML}<div class="mvempty">
-      <p class="mvemptymain">${esc(movingEmptyCopy(movingWindow))}</p>
+      <p class="mvemptymain">${esc(emptyCopy)}</p>
       <p class="mvemptysub">Nothing new yet. You'll see it here first.</p>
     </div>`;
     syncHeaderHeight();
@@ -26026,9 +26063,9 @@ function batchViewRows(){
   (movingBatch ? movingBatch.rows : []).forEach(a=>{
     const fid=String(a.movie_id);
     if(byFilm.has(fid)) return;
-    const m=MOVIES.find(x=>String(x.tmdb_id)===fid);
+    const m=isShowId(fid) ? (SHOWS_ENABLED ? titleById(fid) : null) : MOVIES.find(x=>String(x.tmdb_id)===fid);   // CAS-2343
     if(!m) return;
-    const owner=movingOwnerCascade(m);   // null = no agent owns it now: still shown, in a lane with no agent name
+    const owner=isShowId(fid) ? movingShowOwner() : movingOwnerCascade(m);   // null = no agent owns it now: still shown, in a lane with no agent name
     byFilm.set(fid,{filmId:fid, m, tag:movingIsNewMoment(a.moment)?"new":"changed",
       reason:REAL_MOMENT_SAID[a.moment]||a.moment, agentId:owner?owner.id:null,
       date:a.found_at, moment:a.moment, batch:true});
@@ -30981,6 +31018,10 @@ const REAL_MOMENT_SAID = {
   announced:"just reached Cascade", opens_soon:"opens in cinemas soon",
   // CAS-1535: the day +1 catch-up (monitor/catchup.py) - a film from the member's own Me list.
   catchup:"is on your Me list",
+  // CAS-2343: the show moments (monitor/shows.py) — lock-step with monitor/pusher.py's REAL_MOMENT_SAID.
+  show_announced:"is a new show on its way", show_premiere_week:"premieres this week",
+  show_new_season_on_service:"has a new season on your service", show_renewed:"has a new season dated",
+  show_on_service:"is now on your service", show_leaving:"is leaving your service", show_ended:"has ended",
 };
 let toastT; function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3200);}
 

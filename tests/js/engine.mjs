@@ -926,6 +926,8 @@ if(typeof window.CascadeAuth === "undefined"){
   oamToggleShowInMood, watchStageStopsNow, renderOamMoodSheetBody, oamGenresFor, setOamDraftMedium: window.setOamDraftMedium,
   set oamDraft(v){ oamDraft = v; }, openOamMoodSheetForNew: window.openOamMoodSheetForNew, setWatchMoodSelDirect(v){ watchMoodSel = v; }, setWatchTabDirect(v){ watchTab = v; },
   get findType(){ return findType; }, setFindTypeDirect(t){ findType = t; },
+  // CAS-2343: Alerts as one feed with All / Movies / Shows chips and a SHOW tag per card.
+  movingCardHTML, movingTypeCounts, movingTypeFilter, movingTypeChipsHTML, movingStatusOf, REAL_MOMENT_SAID, setMovingTypeDirect(t){ movingType = t; },
   setFindSearchDirect(raw){ findSearchRaw = raw; findSearch = raw.trim().toLowerCase(); },
   // CAS-1382: collectionFilmsSorted is the Series row's own release-order member list (shared with Find's
   // collection-mode findSortedRows branch) — exported so a test can assert the sort directly. findCollectionFilter

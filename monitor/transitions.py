@@ -88,6 +88,7 @@ class Transition:
     price: Optional[float] = None                  # cheapest relevant price for rent moments; else None
     movie: dict = field(default_factory=dict)      # the full today record, for downstream criteria matching
     stage: Optional[str] = None                    # CAS-1535: the catch-up group (cinema|coming|streaming)
+    season: Optional[int] = None                   # CAS-2343: a show moment's season (the once-per-season key)
 
     def summary(self) -> str:
         bits = self.moment
