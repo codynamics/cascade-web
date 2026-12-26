@@ -61,8 +61,10 @@ test("CAS-2317 case 1: an active member with no lists never sees the invite-only
   await settleMembershipGate(page, requests);
   expect(await inviteSeen(page), "invite-only screen shown after sign-in").toBe(false);
 
-  await page.reload();
+  // CAS-2338: attach the recorder BEFORE reloading; page.reload() resolves at load, by which time a fast memberships
+  // read can already have finished, so a recorder attached afterwards never sees it and the settle poll times out.
   const afterReload = recordRestRequests(page);
+  await page.reload();
   await expect.poll(() => page.evaluate(() => window.CascadeAuth && window.CascadeAuth.status), { timeout: 30_000 }).toBe("signed-in");
   await settleMembershipGate(page, afterReload);
   expect(await inviteSeen(page), "invite-only screen shown during/after reload").toBe(false);
