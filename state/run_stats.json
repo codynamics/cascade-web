@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "tmdb": {
-    "calls": 10225,
+    "calls": 10232,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 918,
-    "remaining_monthly_credits": 1582,
+    "quota_used": 990,
+    "remaining_monthly_credits": 1510,
     "calls": 72,
     "errors": 0,
     "mismatch": 0,
@@ -22,14 +22,14 @@
     "fetched": 750,
     "rate_limited": 0,
     "rate_limit_waits": 2,
-    "never_asked_before": 9,
+    "never_asked_before": 7,
     "never_asked": 0
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 17,
-        "matched": 12,
+        "fetched": 16,
+        "matched": 11,
         "unmatched": 5,
         "unmatched_titles": [
           "Disney's Hexed",
@@ -41,23 +41,22 @@
         "ignored": false
       },
       "event": {
-        "fetched": 26,
-        "matched": 13,
-        "unmatched": 13,
+        "fetched": 24,
+        "matched": 12,
+        "unmatched": 12,
         "unmatched_titles": [
           "Disney's Hexed",
           "Athimanoharam",
-          "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "BTS World Tour 'Arirang' in Jakarta",
+          "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
           "Twilight",
           "Casino Royale",
           "Miss Congeniality",
-          "Festive Fun With Peppa",
           "Made in the West",
-          "Dada"
+          "Festive Fun With Peppa"
         ],
         "ignored": false
       }
