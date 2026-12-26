@@ -4830,6 +4830,17 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .moodadd{flex:none;height:34px;padding:0 12px;border-radius:10px;border:1px dashed #4a5263;background:none;
     color:var(--dim);font:600 12.5px/1 var(--font-body);cursor:pointer;white-space:nowrap;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  /* CAS-2341: flag-on Watch top — Releases + My lists boxes; stops reuse .stgrp/.stsegs and the selected style */
+  .lbxrow{flex-wrap:nowrap}
+  .lbxrow .lrel{flex:none}
+  .lbxrow .lmine{flex:1 1 0;min-width:0}
+  .lbxrow .moodrow.stsegs{display:flex;gap:calc(4px * var(--zoomcomp));overflow-x:auto}
+  .lstop{background:none;border-color:transparent;height:40px;border-radius:8px;padding:0 10px;gap:6px}
+  .lstop.on{background:var(--sel-bg);border-color:var(--sel-bd)}
+  .lstop.feed,.lstop.pinned{border-color:transparent}
+  .lstop.pinned.on{border-color:var(--sel-bd)}
+  .lstop .lsticon{display:flex;flex:none}
+  .lstop .lsticon svg{width:15px;height:15px}
   .moodchip:focus-visible,.moodadd:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* CAS-1296: the divider after the pinned Releases chip — .moodrow's own gap:6px already gives it the 6px
      margin on each side the spec calls for. */
@@ -12304,7 +12315,11 @@ function renderWatchTop(){
   };
   const cinemaStops=stops.filter(s=>s.tabKey==="in_cinema");
   const homeStops=stops.filter(s=>s.tabKey!=="in_cinema");
-  const stageHTML=`<div class="stgroups">${groupHTML("Cinema", cinemaStops)}${groupHTML("Home", homeStops)}</div>`;
+  // CAS-2341: flag on, every status is its own box (no Cinema / Home group labels); flag off keeps today's two groups.
+  const lstopOn = SHOWS_ENABLED && oneAgentCriteria();
+  const soloBox = s => `<div class="stgrp" style="flex:${STAGE_GROUP_FLEX(stopLabel(s))} 1 0"><div class="stsegs" role="group" aria-label="${escA(stopLabel(s))} stage">${stopHTML(s)}</div></div>`;
+  const stageHTML = lstopOn ? `<div class="stgroups">${stops.map(soloBox).join("")}</div>`
+    : `<div class="stgroups">${groupHTML("Cinema", cinemaStops)}${groupHTML("Home", homeStops)}</div>`;
   // CAS-2110: Train Cascade shows only while the knows-you score is under 40%; if it was selected and has now
   // gone (the member crossed 40%), land on their first own list.
   const trainOn=!!oneAgentCriteria() && trainAvailable();
@@ -12339,7 +12354,26 @@ function renderWatchTop(){
   // move the row — only a changed selection brings the selected chip into view.
   const prevSel=prevRow ? prevRow.dataset.sel : null;
   watchTopKySigSeen = watchTopKySig();
-  el.innerHTML = `<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>${cascadeLineHTML()}${oneAgentCriteria() && watchMoodSel==="train" ? "" : stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? trainBannerHTML() : ""}`;
+  // CAS-2341 (flag on): Releases box (Movies, Shows) + My lists box (the member's own lists, scrolling sideways).
+  // The My lists scroller is still the .moodrow, so scroll memory, drag-to-reorder and the tours keep working.
+  const lstopHTML = (m, medium, aria) => {
+    const on=m.id===watchMoodSel, feed=m.id==="releases"||m.id===RELEASES_SHOWS_ID;
+    const label = m.id==="releases" ? "Movies" : m.id===RELEASES_SHOWS_ID ? "Shows" : moodDisplayName(m);
+    return `<button type="button" class="moodchip lstop${on?" on":""}${feed?" pinned":""}" data-mood="${escA(m.id)}" data-medium="${medium}" aria-pressed="${on}"
+        onclick="onMoodChipTap('${escA(m.id)}')"><span class="lsticon" aria-hidden="true">${medium==="shows"?TV_ICON_SVG:CLAPPER_ICON_SVG}</span>${esc(label)}${feed?"":`<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span>`}</button>`;
+  };
+  let topHTML;
+  if(lstopOn){
+    const own=moods.filter(m=>m.id!=="releases");
+    const relBox=`<div class="stgrp lbox lrel"><div class="stgrplbl">Releases</div><div class="stsegs" role="group" aria-label="Releases">`
+      + (releasesMood ? lstopHTML(releasesMood,"movies") : "") + lstopHTML(releasesShowsMood(), "shows") + `</div></div>`;
+    const myBox=`<div class="stgrp lbox lmine"><div class="stgrplbl">My lists</div><div class="moodrow stsegs" role="group" aria-label="My lists" data-sel="${escA(watchMoodSel)}">`
+      + own.map(m=>lstopHTML(m, moodMedium(m))).join("") + addHTML + `</div></div>`;
+    topHTML=`<div class="stgroups lbxrow">${relBox}${myBox}</div>`;
+  } else {
+    topHTML=`<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>`;
+  }
+  el.innerHTML = `${topHTML}${cascadeLineHTML()}${oneAgentCriteria() && watchMoodSel==="train" ? "" : stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? trainBannerHTML() : ""}`;
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();
@@ -12369,7 +12403,8 @@ const MOOD_LIFT_MS = 450, MOOD_LIFT_SLOP = 8, MOOD_EDGE_ZONE = 32, MOOD_EDGE_SPE
 function wireMoodRowDrag(row){
   if(!row) return;
   const pinnedChip=row.querySelector(".moodchip.pinned");
-  const pinnedId=pinnedChip ? pinnedChip.dataset.mood : null;
+  // CAS-2341: with the flag on the pinned Releases stop sits in its own box outside this row.
+  const pinnedId=pinnedChip ? pinnedChip.dataset.mood : (row.closest("#watchTop")&&row.closest("#watchTop").querySelector('.moodchip.pinned[data-mood="releases"]') ? "releases" : null);
   let press=null, drag=null, edgeRAF=null, pan=null;
   const clearPress=()=>{ if(press) clearTimeout(press.timer); press=null; };
   // CAS-1300: desktop mouse support — a vertical wheel pans the row, and a press-and-drag that moves beyond
@@ -12881,6 +12916,9 @@ function currentMood(){
   return watchMoods.find(m=>m.id===watchMoodSel) || watchMoods[0];
 }
 const MOOD_TICKET_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>`;
+// CAS-2341: list-type icons for the Watch top (15x15 via CSS, currentColor, stroke 2).
+const CLAPPER_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 11 3 6.5 18.5 3l1 3.5"/><path d="M7.5 9.5 6.5 5M12.5 8.5 11.5 4.2"/></svg>`;
+const TV_ICON_SVG = `<svg class="tvicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></svg>`;
 const MOOD_EDIT_SVG =`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>`;
 // C3: copies one mood's values into the state the pipeline already reads — the only place any of that
 // state changes now. Applied at boot (below, from the in-memory defaults), again whenever loadUserPrefs()
@@ -12944,7 +12982,9 @@ function watchCarryStageToList(){
   const want=(watchWantedStage && watchWantedShown===cur) ? watchWantedStage : cur;
   const stops=watchStageStopsNow(); if(!stops.length) return;
   const wantStop=stops.find(s=>s.key===want);
-  const next=(wantStop && watchStageCountFor(wantStop)>0) ? wantStop : stops.find(s=>watchStageCountFor(s)>0);
+  // CAS-2341: flag on, a status the new list lacks (Now showing on a Shows list) falls back to Streaming.
+  const fallback = (SHOWS_ENABLED && !wantStop) ? stops.find(s=>s.key==="stream") : null;
+  const next=(wantStop && watchStageCountFor(wantStop)>0) ? wantStop : (fallback || stops.find(s=>watchStageCountFor(s)>0));
   if(next) watchSetStageKey(next.key);
   watchWantedStage=want; watchWantedShown=watchStageKeyNow();
 }
