@@ -45,8 +45,8 @@ test("CAS-1338 case 4 / AC1: Public 74, override -9, shows 65 and ▼9, box offs
   withCascades([oneAgent({ combo: { "Action|Horror": -9 } })], () => {
     const html = E.oneScoreBoxHTML(scoredFilm(["Action","Horror"], 74));
     assert.match(html, /^<span class="qone down" title="Public 74, -9 from your ratings">/);
-    assert.ok(!html.includes("qghost"), "CAS-2289: no dashed outline");
-    assert.ok(html.includes('<span class="qpub lo"><b>65</b><small>SCORE</small></span>'));
+    assert.ok(html.includes('<span class="qghost"></span>'), "dashed outline at the public score");
+    assert.ok(html.includes('<span class="qpub lo"><b>65</b><small>▼9</small></span>'));
   });
 });
 
@@ -56,8 +56,8 @@ test("CAS-1338 case 3: Public 70, override +5, shows 75 and ▲5, box offset up 
   withCascades([oneAgent({ combo: { "Action|Horror": 5 } })], () => {
     const html = E.oneScoreBoxHTML(scoredFilm(["Action","Horror"], 70));
     assert.match(html, /^<span class="qone up" title="Public 70, \+5 from your ratings">/);
-    assert.ok(!html.includes("qghost"));
-    assert.ok(html.includes('<span class="qpub mid"><b>75</b><small>SCORE</small></span>'));
+    assert.ok(html.includes('<span class="qghost"></span>'));
+    assert.ok(html.includes('<span class="qpub mid"><b>75</b><small>▲5</small></span>'));
   });
 });
 
@@ -96,11 +96,11 @@ test("CAS-1338 case 5: a film with no Public score shows an en dash and SCORE", 
 
 // ---- the expanded card's sentence companion --------------------------------------------------------------
 
-test("CAS-1338 §7: the expanded card's sentence lists the Action|Horror part behind a -9 adjustment", () => {
+test("CAS-1338 §7: the expanded card's sentence explains a -9 adjustment in plain words (CAS-2339)", () => {
   withCascades([oneAgent({ combo: { "Action|Horror": -9 } })], () => {
     const html = E.oneScoreTextHTML(scoredFilm(["Action","Horror"], 74));
     assert.equal(html,
-      '<span class="qonetext">Score 65 = Public 74 −9 from your ratings on Action + Horror (−9)</span>');
+      '<span class="qonetext">Public score 74. This movie has been adjusted −9 to 65 based on your ratings of this type of movie.</span>');
   });
 });
 

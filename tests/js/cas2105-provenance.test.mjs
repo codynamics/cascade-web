@@ -1,4 +1,4 @@
-// CAS-2105: the card's provenance line and the one-line list role under the list chips.
+// CAS-2105's provenance line is gone: the score box carries the adjustment, so a moved score adds no line to the card.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadEngine } from "./engine.mjs";
@@ -32,22 +32,10 @@ function withCascades(agents, fn){
 }
 const oneAgent = o => ({ id:"cas2105", name:"Me", v:2, styles:{}, combo:{}, seenAdj:{}, dismissed:[], ...o });
 
-test("CAS-2105 AC1: adjusted up shows teal ▲N with the public score", () => {
-  withCascades([oneAgent({ combo:{ "Action|Horror": 5 } })], () => {
-    const html = E.oneProvenanceHTML(scoredFilm(["Action","Horror"], 70));
-    assert.match(html, /r-prov up/);
-    assert.ok(html.includes("<b>▲5</b> Action · Horror · public score 70"));
+for(const [adj, pub] of [[5,70],[-9,74],[0,70]]){
+  test(`no provenance line for an adjustment of ${adj}`, () => {
+    withCascades([oneAgent({ combo:{ "Action|Horror": adj } })], () => {
+      assert.equal(E.oneProvenanceHTML(scoredFilm(["Action","Horror"], pub)), "");
+    });
   });
-});
-test("CAS-2105 AC1: adjusted down shows orange ▼N", () => {
-  withCascades([oneAgent({ combo:{ "Action|Horror": -9 } })], () => {
-    const html = E.oneProvenanceHTML(scoredFilm(["Action","Horror"], 74));
-    assert.match(html, /r-prov down/);
-    assert.ok(html.includes("<b>▼9</b> Action · Horror · public score 74"));
-  });
-});
-test("CAS-2105 AC1: no adjustment shows no line", () => {
-  withCascades([oneAgent({})], () => {
-    assert.equal(E.oneProvenanceHTML(scoredFilm(["Action","Horror"], 70)), "");
-  });
-});
+}

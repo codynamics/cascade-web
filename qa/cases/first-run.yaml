@@ -154,7 +154,7 @@
     - taste
   expect:
     - "there is no suggestions state and no '‹ Review in Taste' anywhere on Watch (CAS-2243, CAS-2244)"
-    - "with none waiting and under Knows you well it is teal, shows the level name and 'Train Cascade ›'; tapping selects Train, where no teal line shows"
+    - "with none waiting and under 40% it shows the level name in its level colour and 'Train Cascade ›'; tapping selects Train, where no teal line shows"
     - "the cross hides the line on every list and after a reload; a new suggestion, a new Train batch or a new level brings it back"
     - "no knows-you strip and no learned-something or reminder card on Watch"
   refs:

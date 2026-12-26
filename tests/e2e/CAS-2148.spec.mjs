@@ -35,7 +35,7 @@ test("CAS-2148: at 40% or more there is no box", async ({ page }) => {
   await openTaste(page);
   const html = await page.evaluate(() => {
     const real = knowsYou;
-    knowsYou = () => ({ ...real(), overall: 55, level: "Knows you well" });
+    knowsYou = () => ({ ...real(), overall: 55, level: "Knows you fairly well" });
     try { return knowsYouCardHTML(); } finally { knowsYou = real; }
   });
   expect(html).not.toContain("knowsYouTrainBox");

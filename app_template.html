@@ -4872,10 +4872,6 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .kylvbar{position:relative;display:block;flex:1;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
   .kylvfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
   .kylvdiv{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.28)}
-  .mrow.r-prov{flex:0 0 100%;font-size:13px;font-weight:500;line-height:1.3;color:#9a98b8}   /* CAS-2289: quiet grey; only the arrow and number carry colour */
-  .mrow.r-prov b{font-weight:700}
-  .mrow.r-prov.up b{color:#7af0dc}
-  .mrow.r-prov.down b{color:#ffb27a}
   .mooddivider{flex:none;width:2px;height:26px;border-radius:1px;background:#5b6475}
   /* CAS-2107: Cinema releases is a feed, not a list — gold chip with a ticket icon, then the divider (CAS-2174: no "MY LISTS" label). */
   .moodchip.feed{border:1px solid rgba(232,180,90,.45);color:#f0d6a4;background:rgba(232,180,90,.08);padding-right:13px}
@@ -5177,9 +5173,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card:not(.expanded) .qpub.inrow{display:none}
   .ctop.hasmatch .mrow.r-scores .qpub.inrow{order:2;margin-left:auto}
   .card:not(.expanded) .ctop.hasmatch .mrow.r-scores > .m{display:none}
-  /* CAS-2282: the row also holds the taste line (r-prov), the Train tag (r-teach) and the Gem tag (r-gem), so it is
-     hidden only when it would be empty (no award mark, badge, attribution or any of those three) */
-  .card:not(.expanded) .ctop.hasmatch .mrow.r-scores:not(:has(.oscmark,.condbadge,.attrib,.r-prov,.r-teach,.r-gem)){display:none}
+  /* CAS-2282: the row also holds the Train tag (r-teach) and the Gem tag (r-gem), so it is
+     hidden only when it would be empty (no award mark, badge, attribution or either of those two) */
+  .card:not(.expanded) .ctop.hasmatch .mrow.r-scores:not(:has(.oscmark,.condbadge,.attrib,.r-teach,.r-gem)){display:none}
   .card:not(.expanded) .ctop.hasmatch{grid-template-areas:"title" "meta" "syn" "scores"}
   .card:not(.expanded) .ctop.hasmatch .synopsis{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
     margin:2px 0 0;padding-right:50px;font-size:12.5px;line-height:1.4;color:var(--dim)}
@@ -5193,19 +5189,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card.cinfo:not(.expanded):has(.ctop.hasmatch){contain-intrinsic-size:auto 200px}
   /* CAS-2098: signed-in cinfo card whose row wraps to two lines (badge + Gross or inferred Budget): real 257px at 390x844 */
   .card.cinfo:not(.expanded).densecinfo:has(.ctop.hasmatch){contain-intrinsic-size:auto 228px}
-  /* CAS-2282: a closed card whose scores row now shows the taste line (r-prov), Train tag (r-teach) or Gem tag (r-gem) with no badge.
-     Real heights at 390x844: plain 219 / 232 / 248 (prov / teach / gem), prov+teach 258, prov+gem 274; densescores +27 on those bases
-     (252 / 266 / 282 / 291 / 307). Authored value = real minus the ~24px (plain) or ~27px (dense) zoom gap measured for CAS-1036. */
-  .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-prov){contain-intrinsic-size:auto 195px}
+  /* CAS-2282: a closed card whose scores row now shows the Train tag (r-teach) or Gem tag (r-gem) with no badge.
+     Real heights at 390x844: plain 232 / 248 (teach / gem); densescores 266 / 282. Authored value = real minus the ~24px (plain) or ~27px (dense) zoom gap measured for CAS-1036. */
   .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-teach){contain-intrinsic-size:auto 208px}
   .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-gem){contain-intrinsic-size:auto 224px}
-  .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-prov):has(.ctop.hasmatch .r-scores .r-teach){contain-intrinsic-size:auto 234px}
-  .card:not(.expanded):not(.cinfo):not(.densescores):has(.ctop.hasmatch .r-scores .r-prov):has(.ctop.hasmatch .r-scores .r-gem){contain-intrinsic-size:auto 250px}
-  .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-prov){contain-intrinsic-size:auto 225px}
   .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-teach){contain-intrinsic-size:auto 239px}
   .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-gem){contain-intrinsic-size:auto 255px}
-  .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-prov):has(.ctop.hasmatch .r-scores .r-teach){contain-intrinsic-size:auto 264px}
-  .card:not(.expanded):not(.cinfo).densescores:has(.ctop.hasmatch .r-scores .r-prov):has(.ctop.hasmatch .r-scores .r-gem){contain-intrinsic-size:auto 280px}
   /* with People and Critics gone, an awards mark and a badge share one line, so a badge no longer wraps */
   /* CAS-1878: wrap, not nowrap - at the largest text size (--ui-scale 1.6) the awards mark + badge + Public
      no longer fit one 117px line and the row (overflow:hidden) clipped them; at normal size they fit, so wrap changes nothing. */
@@ -5247,6 +5236,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      which keep their padding-right. The open card is unchanged. */
   .card:not(.expanded) .ctop.one .title{padding-right:0}
   .card:not(.expanded) .ctop.one .title .qone{top:calc(100% + 4px)}
+  /* The dashed outline marks where the public score sits; the solid box rides above it (up) or below it (down). */
+  .qone .qghost{position:absolute;left:0;top:8px;width:44px;height:34px;border-radius:8px;border:1.5px dashed rgba(255,255,255,.6);box-sizing:border-box}
+  .qone.up .qghost{top:16px} .qone.down .qghost{top:0}
+  .qone.up .qpub small,.qone.down .qpub small{font-size:10px;letter-spacing:0}
   .qone .qpub{position:absolute;left:0;top:8px;z-index:1;background:var(--panel);border:1.5px solid rgba(255,255,255,.3)}
   .qone.up .qpub{top:0;border-color:#5eead4} .qone.down .qpub{top:16px;border-color:#f0a060}
   .qone.up .qpub small{color:#5eead4;opacity:1} .qone.down .qpub small{color:#f0a060;opacity:1}
@@ -8514,13 +8507,14 @@ function oneScoreBoxHTML(m){
   const adj = value - pub;
   const dir = adj > 0 ? "up" : adj < 0 ? "down" : "";
   const band = value>=85 ? "hi" : value>=70 ? "mid" : "lo";
-  // CAS-2105: the direction/amount now reads on the card's provenance line (oneProvenanceHTML); the box itself says SCORE.
-  const label = "SCORE";
+  // A moved score shows ▲N / ▼N in place of SCORE, and a dashed outline where the public score sits.
+  const label = adj ? `${adj>0?"▲":"▼"}${Math.abs(adj)}` : "SCORE";
+  const ghost = dir ? `<span class="qghost"></span>` : "";
   const title = adj ? `Public ${pub}, ${adj>0?"+":""}${adj} from your ratings` : `Public ${pub}`;
-  return `<span class="qone ${dir}" title="${escA(title)}"><span class="qpub ${band}"><b>${value}</b><small>${label}</small></span></span>`;
+  return `<span class="qone ${dir}" title="${escA(title)}">${ghost}<span class="qpub ${band}"><b>${value}</b><small>${label}</small></span></span>`;
 }
-// CAS-2105: "▲N from your taste · public score P" (green) / "▼N …" (amber) under the People/Critics row, only
-// when the shown score differs from the public one. value-pub is the rounded DISPLAYED difference, as in oneScoreBoxHTML.
+// The Train tag and Gem line under the scores row. How far taste moved the score is drawn by oneScoreBoxHTML (dashed
+// outline + ▲N / ▼N) and spelled out on the open card by oneScoreTextHTML, so no line repeats it here.
 function signedInOne(){
   return !!(window.CascadePersistence && window.CascadePersistence.accountActive() && oneAgentCriteria());
 }
@@ -8559,33 +8553,18 @@ function gemTagHTML(m){
 function oneProvenanceHTML(m){
   const tag = (watchMoodSel==="train" && typeof trainTagFor==="function") ? trainTagFor(m) : "";   // CAS-2110
   const teach = (tag ? `<div class="mrow r-teach">${esc(tag)}</div>` : "") + gemTagHTML(m);
-  const {value, public:pub} = oneScoreParts(m);
-  if(value === -1) return teach;
-  const adj = value - pub;
-  if(!adj) return teach;
-  // CAS-2288: names the film's one sub-genre (first two genres), the same pair Taste shows.
-  const sub = mainOtherCombos(m).keys[0];
-  const subName = sub ? `${esc(oneAgentShortName(mainOtherCombos(m).main))} · ${esc(oneAgentShortName(sub.other))} · ` : "";
-  return `<div class="mrow r-prov ${adj>0?"up":"down"}"><b>${adj>0?"▲":"▼"}${Math.abs(adj)}</b> ${subName}public score ${pub}</div>${teach}`;
+  return teach;
 }
-// CAS-1338 §7: the open card's companion to oneScoreBoxHTML — the box itself hides on expand, and this
-// spells the same oneScoreParts(m) out as a sentence listing every style-combination part behind the
-// adjustment (mainOtherCombos' own (main, other) keying, same as oneScoreParts uses to build `parts`).
+// CAS-1338 §7: the open card's companion to oneScoreBoxHTML — spells the same oneScoreParts(m) out as a sentence.
 function oneScoreTextHTML(m){
   const {value, public:pub, parts} = oneScoreParts(m);
   if(value === -1) return `<span class="qonetext">Not enough agreement to score this yet</span>`;
   if(!parts.length) return `<span class="qonetext">Score ${value} = Public; no ratings on its combinations yet</span>`;
-  const {main} = mainOtherCombos(m);
   const adj = value - pub;
-  const sign = adj >= 0 ? "+" : "−";
-  // CAS-2287: parts that round to 0 explain nothing, so they are left out; a score no part moves says so.
-  const moving = parts.filter(p => Math.round(p.points) !== 0);
-  if(!adj && !moving.length) return `<span class="qonetext">Score ${value} = Public; your ratings don't move it</span>`;
-  const bits = moving.map(p => {
-    const n = Math.round(p.points);
-    return `${esc(main)} + ${esc(p.other)} (${n>=0?"+":"−"}${Math.abs(n)})`;
-  }).join(", ");
-  return `<span class="qonetext">Score ${value} = Public ${pub} ${sign}${Math.abs(adj)} from your ratings${bits ? " on " + bits : ""}</span>`;
+  // CAS-2287: a score the ratings leave where it was says so, never "+0".
+  if(!adj) return `<span class="qonetext">Score ${value} = Public; your ratings don't move it</span>`;
+  // CAS-2339 (Lee, 26 Dec 2026): plain words; the genres are already on the card, so they are not repeated here.
+  return `<span class="qonetext">Public score ${pub}. This movie has been adjusted ${adj>0?"+":"−"}${Math.abs(adj)} to ${value} based on your ratings of this type of movie.</span>`;
 }
 function sortMoviesBy(a,b,key){
   switch(key){
@@ -10418,7 +10397,7 @@ function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false, typeTag=f
   // .mrow.r-cinfo, a different flex row (badge + Budget + Gross) — see denseCinfo just below for when THAT
   // row wraps and needs its own taller placeholder; the two classes are mutually exclusive since a card is
   // never both (cinfoCard is the gate on each).
-  // CAS-2105: the provenance line is a full-width item on the same row, so it wraps it like a badge does.
+  // The Train tag / Gem line is a full-width item on the same row, so it wraps it like a badge does.
   const hasProv = !!(signedInOne() && oneProvenanceHTML(m));
   const denseScores = (!!badge || hasProv) && !cinfoCard;
   // CAS-1214: .mrow.r-cinfo wraps to two lines when it holds all three possible items — badge, Budget and
@@ -17165,7 +17144,7 @@ const HELP_ARTICLES = [
    body:"Your services — the ones you've told Cascade you actually pay for — shape almost everything you see: what a list shows when it's scoped to them, what a film's own “where to watch” line says, and what the notify and listing screens show you. They're the lens nearly every screen in the app looks through.\n\nEach list has one STREAMING ON section in its editor: My services, Any service, one named service, or Services I don't have (to see what's on a service you haven't signed up to). There's also one account-wide switch, “Only show films on my services”, in My Streaming Services. While it's on, a list set to My services shows only films on your services. A list set to Any service also lists films on services you don't have, even with that switch on. A list set to one service shows only what's included on that service, and Cinema and Rental stay empty for that list.\n\nMembership is the one thing that doesn't look through it. What you pay for Cascade itself is flat, whether you've told it about one service or ten — your services describe what you can watch, never what Cascade charges you to help you find it."},
   {slug:"your-taste", title:"Your taste", refs:["#agentsBtn","openAgentsScreen()","openTrainCascade()"],
    summary:"What Cascade learns from your ratings, score adjustments, alerts per genre and how well it knows you.",
-   body:"Taste is where Cascade shows what it has learned about you. It learns from your ratings — Wow!, Watch Again, Enjoyed, So-so, Disliked and Will never — genre by genre and sub-genre by sub-genre. A genre you set to Never is left out.\n\nWhen it spots a pattern, it moves film scores in that genre up or down to suit you, automatically. Open a genre to see its adjustments, tap any step to set one yourself, or tap Auto to hand it back. A film's card shows how far, such as “▲5 from your taste”, next to the public score.\n\nEach genre also has its own alerts: Cinema, Rent and Stream. Switch one on and you're told when a film in that genre reaches that window.\n\nHow well Cascade knows you shows how much it has to go on, from Just getting to know you up to Knows you deeply. While it is under Knows you well, a Train Cascade chip appears in Watch with films to rate that teach it the most."},
+   body:"Taste is where Cascade shows what it has learned about you. It learns from your ratings — Wow!, Watch Again, Enjoyed, So-so, Disliked and Will never — genre by genre and sub-genre by sub-genre. A genre you set to Never is left out.\n\nWhen it spots a pattern, it moves film scores in that genre up or down to suit you, automatically. Open a genre to see its adjustments, tap any step to set one yourself, or tap Auto to hand it back. A film's card shows how far: the dashed outline marks the public score, and ▲5 under the number means your ratings raised it by 5. Open the card to see why.\n\nEach genre also has its own alerts: Cinema, Rent and Stream. Switch one on and you're told when a film in that genre reaches that window.\n\nHow well Cascade knows you shows how much it has to go on, from Just getting to know you up to Knows you well. While it is still low, a Train Cascade chip appears in Watch with films to rate that teach it the most."},
   {slug:"moving", title:"Alerts", refs:["#movingScreen"],
    summary:"What the NEW, CHANGED, SOON and REMINDER chips mean, and the Period choice.",
    body:"Alerts is where Cascade tells you what's happened lately. The line above a film shows a chip, the reason and how long ago. There are four chips. NEW is a film's first appearance for a given list — something it's never found before. CHANGED is a film the list already had that has moved to a different window. SOON means a film opens in cinemas soon, and REMINDER means it's past its opening weekend — nothing about the film has changed, it's a nudge. A film is never counted as both NEW and CHANGED at once.\n\nPeriod chooses how far back to look — Today, Week, 2 weeks or Month. It starts on Today, and Alerts shows only what falls inside that period, measured back from right now."},
@@ -22221,14 +22200,14 @@ function oaRowHTML(c, style, verdictCount, weekDelta){
 // genre's pair occurrences; a pair scores 1 with >=3 ratings, 0.4 with 1-2, 0 with none. Genre % = 100*sum/pairs.
 const KNOWS_COVER=0.8;
 function knowsYouLevel(pct){
-  return pct>=70 ? "Knows you deeply" : pct>=40 ? "Knows you well" : pct>=15 ? "Getting to know you" : "Just getting to know you";
+  return pct>=75 ? "Knows you well" : pct>=50 ? "Knows you fairly well" : pct>=25 ? "Getting to know you" : "Just getting to know you";
 }
-// CAS-2174: the four-step level bar, shared with Taste. Track cut at 15 / 40 / 70 (the knowsYouLevel cut-offs), fill = overall %.
+// CAS-2174: the four-step level bar, shared with Taste. Track cut at 25 / 50 / 75 (the knowsYouLevel cut-offs), fill = overall %.
 const KNOWS_LEVEL_COLORS=["#ff7a6b","#f5b544","#5ed0be","#4fd77a"];
-function knowsYouLevelColor(pct){ return KNOWS_LEVEL_COLORS[pct>=70 ? 3 : pct>=40 ? 2 : pct>=15 ? 1 : 0]; }
+function knowsYouLevelColor(pct){ return KNOWS_LEVEL_COLORS[pct>=75 ? 3 : pct>=50 ? 2 : pct>=25 ? 1 : 0]; }
 function knowsYouLevelBarHTML(overall, heightPx){
   const pct=Math.max(0, Math.min(100, +overall||0)), col=knowsYouLevelColor(pct);
-  return `<span class="kylvbar" style="height:${+heightPx||6}px"><i class="kylvfill" style="width:${pct}%;background:linear-gradient(90deg,#ff7a6b,${col})"></i>${[15,40,70].map(c=>`<b class="kylvdiv" style="left:${c}%"></b>`).join("")}</span>`;
+  return `<span class="kylvbar" style="height:${+heightPx||6}px"><i class="kylvfill" style="width:${pct}%;background:linear-gradient(90deg,#ff7a6b,${col})"></i>${[25,50,75].map(c=>`<b class="kylvdiv" style="left:${c}%"></b>`).join("")}</span>`;
 }
 function knowsYouCommonPairs(films){
   const byGenre={};
@@ -22298,7 +22277,7 @@ function knowsYouCardHTML(){
   const low=k.genres.slice().sort((a,b)=>a.pct-b.pct).slice(0,3).map(x=>oneAgentShortName(x.genre));   // stable sort keeps the existing order on ties
   const lowTxt=low.length<2 ? low[0] : low.slice(0,-1).join(", ")+" and "+low[low.length-1];
   const lvl=`<b class="kyfirst" style="color:${knowsYouLevelColor(k.overall)}">${esc(k.level)}.</b>`;
-  const need=`<p class="kyneed">${lvl}${(k.overall<40 && low.length) ? ` Rate films in ${esc(lowTxt)} to reach <b>Knows you well</b>.` : ""}</p>`;
+  const need=`<p class="kyneed">${lvl}${(k.overall<40 && low.length) ? ` Rate films in ${esc(lowTxt)} to reach <b>${k.overall<25 ? "Getting to know you" : "Knows you fairly well"}</b>.` : ""}</p>`;
   const more=kyOpen ? `<div class="kyrows">${bars}</div>${trainAvailable()?`<button type="button" class="kytrainbtn" onclick="knowsYouOpenTrain()">◎ Train Cascade ›</button>`:""}
     <p class="kyfoot">Based on the genres you watch.${esc(nvTxt)}</p>` : "";
   return `<div class="kycard" id="knowsYouCard"><button type="button" class="kyhdbtn" onclick="kyToggle()" aria-expanded="${kyOpen}"><span class="kyhd">How well Cascade knows you</span><span class="oachev" aria-hidden="true"></span></button>

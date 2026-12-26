@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
 
 const LEARNED = { "Action|Adventure": 8, "Action|Thriller": -6, "Action|Crime": 12 };
-const LEVELS = [["Just getting to know you", 5], ["Getting to know you", 25], ["Knows you well", 50], ["Knows you deeply", 80]];
+const LEVELS = [["Just getting to know you", 5], ["Getting to know you", 47], ["Knows you fairly well", 60], ["Knows you well", 80]];
 
 async function setup(page, level, overall) {
   await guestOnboarded(page);

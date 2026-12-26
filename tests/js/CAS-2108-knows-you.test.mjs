@@ -49,14 +49,14 @@ test("CAS-2108: 'Most useful next' prefers a Favourite genre with an uncovered c
   assert.equal(k2.next.genre, "Western");   // lowest overall
 });
 
-test("CAS-2108: level boundaries 14/15/39/40/69/70", () => {
+test("CAS-2108: level boundaries 24/25/49/50/74/75", () => {
   const L = E.knowsYouLevel;
-  assert.equal(L(14), "Just getting to know you");
-  assert.equal(L(15), "Getting to know you");
-  assert.equal(L(39), "Getting to know you");
-  assert.equal(L(40), "Knows you well");
-  assert.equal(L(69), "Knows you well");
-  assert.equal(L(70), "Knows you deeply");
+  assert.equal(L(24), "Just getting to know you");
+  assert.equal(L(25), "Getting to know you");
+  assert.equal(L(49), "Getting to know you");
+  assert.equal(L(50), "Knows you fairly well");
+  assert.equal(L(74), "Knows you fairly well");
+  assert.equal(L(75), "Knows you well");
 });
 
 test("CAS-2108: live knowsYou() runs against the engine without throwing and stays within 0..100", () => {

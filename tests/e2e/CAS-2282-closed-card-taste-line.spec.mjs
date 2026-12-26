@@ -1,4 +1,4 @@
-// CAS-2282: a closed signed-in card keeps its scores row (taste line, Gem tag, Train tag) visible even with no
+// CAS-2282: a closed signed-in card keeps its scores row (Gem tag, Train tag) visible even with no
 // award mark or badge, and hides the row only when it would be empty. Uses the page's real CSS on probe markup.
 import { test, expect } from "@playwright/test";
 import { guestOnboarded } from "./helpers.mjs";
@@ -17,11 +17,6 @@ async function rowDisplay(page, inner) {
     return d;
   }, inner);
 }
-
-test("CAS-2282: closed card with a taste change and no badge shows the taste line", async ({ page }) => {
-  await guestOnboarded(page);
-  expect(await rowDisplay(page, `<div class="mrow r-prov up">▲5 Action · Drama · public score 92</div>`)).not.toBe("none");
-});
 
 test("CAS-2282: closed card with a Gem tag or a Train tag keeps its row", async ({ page }) => {
   await guestOnboarded(page);

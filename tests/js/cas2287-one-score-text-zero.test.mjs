@@ -1,4 +1,4 @@
-// CAS-2287: the open card's score sentence never says "+0 from your ratings" / "(+0)" unless parts cancel out.
+// CAS-2287: the open card's score sentence never says it was adjusted by 0 (wording: CAS-2339).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadEngine } from "./engine.mjs";
@@ -39,20 +39,18 @@ test("CAS-2287 AC1: every part 0 and score = Public reads the new sentence", () 
   });
 });
 
-test("CAS-2287 AC2: a moving score lists only the parts that move it", () => {
+test("CAS-2287 AC2: a moving score says how far and to what, without genre names (CAS-2339)", () => {
   withCascades([agent({ "Western|Documentary": 0, "Western|Comedy": -6 })], () => {
     // CAS-2288: only the film's one sub-genre (first two genres) counts, so the other pair is never listed.
     const html = E.oneScoreTextHTML(scoredFilm(["Western","Comedy","Documentary"], 80));
-    assert.ok(html.includes("from your ratings on Western + Comedy (−"), html);
-    assert.ok(!html.includes("Documentary"), html);
-    assert.ok(!html.includes("(+0)"), html);
+    assert.equal(html, `<span class="qonetext">Public score 80. This movie has been adjusted −6 to 74 based on your ratings of this type of movie.</span>`);
   });
 });
 
-test("CAS-2287 AC2b: (CAS-2288) the one sub-genre pair is listed with its value", () => {
+test("CAS-2287 AC2b: (CAS-2288) only the one sub-genre pair moves the score", () => {
   withCascades([agent({ "Western|Documentary": 3, "Western|Comedy": -3 })], () => {
     const html = E.oneScoreTextHTML(scoredFilm(["Western","Documentary","Comedy"], 80));
-    assert.ok(html.includes("Western + Documentary (+3)") && !html.includes("Comedy"), html);
+    assert.equal(html, `<span class="qonetext">Public score 80. This movie has been adjusted +3 to 83 based on your ratings of this type of movie.</span>`);
   });
 });
 
@@ -69,8 +67,7 @@ test("CAS-2287 AC4: no film in the built catalogue shows +0 text unless parts ca
     for(const m of E.MOVIES){
       const html = E.oneScoreTextHTML(m);
       checked++;
-      assert.ok(!html.includes("+0 from your ratings"), `${m.title}: ${html}`);
-      assert.ok(!html.includes("(+0)") && !html.includes("(−0)"), `${m.title}: ${html}`);
+      assert.ok(!/adjusted [+−]0 /.test(html), `${m.title}: ${html}`);
     }
     assert.ok(checked > 0);
     const bb = E.MOVIES.find(m => m.title === "Becoming Bulletproof");

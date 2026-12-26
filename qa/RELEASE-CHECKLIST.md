@@ -132,7 +132,7 @@
   - at 390px and 402px a closed card shows the whole label on all three buttons (Alert or Can Watch, Add to list, Rate), the same height, filling the row (CAS-2227, CAS-2233)
 - [ ] **WATCH-CAS2196** Watch: one Cascade line replaces the knows-you strip and learned-something card (CAS-2196) _(browser, auto)_
   - there is no suggestions state and no '‹ Review in Taste' anywhere on Watch (CAS-2243, CAS-2244)
-  - with none waiting and under Knows you well it is teal, shows the level name and 'Train Cascade ›'; tapping selects Train, where no teal line shows
+  - with none waiting and under 40% it shows the level name in its level colour and 'Train Cascade ›'; tapping selects Train, where no teal line shows
   - the cross hides the line on every list and after a reload; a new suggestion, a new Train batch or a new level brings it back
   - no knows-you strip and no learned-something or reminder card on Watch
 - [ ] **WATCH-CAS2244** Watch: 'Cascade learned more about you' card replaces the Train line (CAS-2244) _(browser, auto)_
@@ -297,7 +297,8 @@
 - [ ] **TASTE-CAS2102** Gem for you (CAS-2102): tag on unrated, least-seen, high own-score films within a list _(browser, auto)_
   - a member list shows a cyan '◆ Gem for you · high taste score, few have seen it' tag under the People/Critics line on at least one card
   - Cinema releases and Train Cascade never show the tag
-  - CAS-2282: a closed card shows the Gem tag, the Train tag and the taste line (▲N or ▼N from your taste) even with no award mark or badge; a closed card with none of those has no empty row
+  - CAS-2282: a closed card shows the Gem tag and the Train tag even with no award mark or badge; a closed card with none of those has no empty row
+  - a score your ratings moved shows ▲N or ▼N under the number and a dashed outline where the public score sits (below the box when raised, above when lowered); an unmoved score shows SCORE and no outline; the opened card explains it in one sentence
 - [ ] **TASTE-CAS2104** Taste redesign (CAS-2104): own-list genres only, Favourites first, one card style, Lists and Alerts rows, activity-ordered sub-genres _(browser, auto)_
   - Taste lists exactly the genres on in the member's own lists (Cinema releases never adds one); a rated genre in no own list is only inside the collapsed Genres in none of your lists group
   - Favourite genres come first, then by rating count, ties A-Z
@@ -311,6 +312,7 @@
   - Never survives reload and a sign-in on a second device
 - [ ] **TASTE-CAS2108** How well Cascade knows you (CAS-2108): Taste card with per-genre bars and the Cascade line on Watch while under 40% (CAS-2196) _(browser, auto)_
   - the top of Taste shows 'How well Cascade knows you' collapsed: the level name in its colour, a four-step bar and (under 40%) a 'Rate films in A, B and C' line, with no %; tapping the header opens one bar per genre on in an own list, highest first, plus a Train Cascade button while it is available (CAS-2175)
+  - level names match the bar's four equal quarters: Just getting to know you under 25%, Getting to know you 25-49%, Knows you fairly well 50-74%, Knows you well 75%+
   - a Never genre and Cinema releases' genres are not counted; the footnote names any Never genre
   - on Watch, under the list chips, the Cascade line shows the level name and 'Train Cascade ›' only while the overall is under 40%, nothing is waiting in Taste and Train is not the selected list, with no percentage (CAS-2196)
   - the line is its own row: the gap between the list chips and the line matches the gap between the line and the Cinema/Home stage boxes (about 10px, never under 8px) (CAS-2171)
