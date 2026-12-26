@@ -1,0 +1,93 @@
+[
+ {
+  "total_pages": 3,
+  "results": [
+   {
+    "id": 1000,
+    "name": "The Real Housewives of Beverly Hills"
+   },
+   {
+    "id": 1001,
+    "name": "The Real Housewives of New Jersey"
+   },
+   {
+    "id": 1002,
+    "name": "The Real Housewives of Atlanta"
+   },
+   {
+    "id": 1003,
+    "name": "The Real Housewives of Orange County"
+   },
+   {
+    "id": 1004,
+    "name": "The Real Housewives of New York City"
+   },
+   {
+    "id": 1005,
+    "name": "The Real Housewives of Potomac"
+   },
+   {
+    "id": 1006,
+    "name": "The Real Housewives of Salt Lake City"
+   }
+  ]
+ },
+ {
+  "total_pages": 3,
+  "results": [
+   {
+    "id": 1007,
+    "name": "The Real Housewives of Dallas"
+   },
+   {
+    "id": 1008,
+    "name": "The Real Housewives of Miami"
+   },
+   {
+    "id": 1009,
+    "name": "The Real Housewives of Dubai"
+   },
+   {
+    "id": 1010,
+    "name": "The Real Housewives of Melbourne"
+   },
+   {
+    "id": 1011,
+    "name": "The Real Housewives of Sydney"
+   },
+   {
+    "id": 1012,
+    "name": "The Real Housewives of Auckland"
+   },
+   {
+    "id": 1013,
+    "name": "The Real Housewives of Cheshire"
+   }
+  ]
+ },
+ {
+  "total_pages": 3,
+  "results": [
+   {
+    "id": 1014,
+    "name": "The Real Housewives of Vancouver"
+   },
+   {
+    "id": 1015,
+    "name": "The Real Housewives of Toronto"
+   },
+   {
+    "id": 1016,
+    "name": "The Real Housewives Ultimate Girls Trip"
+   },
+   {
+    "id": 2000,
+    "name": "Real Housewives Rejects"
+   },
+   {
+    "id": 2001,
+    "name": "Housewives of Mars"
+   }
+  ]
+ }
+]

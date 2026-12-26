@@ -4195,7 +4195,7 @@ def write_catalogue(records: list[dict], catalogue_date: str, generated_at: str 
 
     keep = {file_name} | {os.path.basename(x) for x in detail_files} | prev_names
     for name in os.listdir(CATALOGUE_DIR):
-        if name not in keep:
+        if name not in keep and not name.startswith("shows."):   # CAS-2345: shows.* is shows_pipeline's own
             os.remove(os.path.join(CATALOGUE_DIR, name))
 
 
@@ -4475,5 +4475,13 @@ if __name__ == "__main__":
         sys.exit(stamp_deploy())
     elif "--build-html" in sys.argv:
         sys.exit(run_build_html())
+    elif "--shows-only" in sys.argv:
+        import shows_pipeline          # CAS-2345: just the TV show catalogue step
+        sys.exit(shows_pipeline.run_shows())
     else:
         run(simulate_day="--simulate-day" in sys.argv)
+        try:                           # CAS-2345: after the film step; a show failure never fails the film run
+            import shows_pipeline
+            shows_pipeline.run_shows()
+        except Exception as e:
+            print(f"::warning::show catalogue step failed: {type(e).__name__}: {e}")
