@@ -471,6 +471,8 @@ if(typeof window.CascadeAuth === "undefined"){
   // CAS-2076: the held guest draft, and the sign-in arrival that must not restart onboarding while it is held.
   get oafPendingDraft(){ return oafPendingDraft; }, setOafPendingDraft(v){ oafPendingDraft = v; },
   afterSignIn, get flowOn(){ return flowOn; }, oafIsOpen,
+  // CAS-2355: the first-run flow's own entry, Continue and answers, for the sign-out / sign-up gate test.
+  oafOpen: o => window.oafOpen(o), oafGoContinue: () => window.oafGoContinue(), oafBlocked, get oafState(){ return oafState; }, membStartWork,
   cascadeToRow: c => window.CascadeShape.cascadeToRow(c),
   get onbFlow(){ return onbFlow; },
   get flowKind(){ return flowKind; },

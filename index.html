@@ -25252,6 +25252,7 @@ function oafAnimateDone(){
   requestAnimationFrame(step);
 }
 function oafBlocked(){
+  if(!oafState) return false;   // CAS-2355: no answers object (cleared under an open screen) must never throw out of Continue
   if(oafStep==="who") return !oafState.age;
   if(oafStep==="favourites") return oafFavCount()===0;
   if(oafStep==="topSvc") return !oafState.topSvc;
@@ -25371,6 +25372,9 @@ function oafPopChosen(){
     {transform:"scale(1)", boxShadow:"0 0 0 rgba(124,92,255,0)"}], {duration:250, easing:"ease-out"});
 }
 window.oafGoContinue=()=>{
+  // CAS-2355: the flow is on screen but its answers were cleared under it (membStartWork / a discarded draft ran after
+  // a restart). Start the flow again with fresh answers rather than dead-ending on a Continue that does nothing.
+  if(!oafState){ oafOpen({mode:oafMode}); return; }
   if(oafBusy || oafBlocked()) return;
   oafForward=true;
   try{ oafGoContinueInner(); } finally { oafForward=false; }
@@ -29733,7 +29737,9 @@ async function membStartWork(viaNewSignup){
       watchMoodSel = "releases";
       pushViewField("mood", watchMoodSel);
     }
-    oafPendingDraft=null; oafState=null;
+    // CAS-2355: a restart of the flow (afterSignIn found the account empty after a discarded draft) may be on screen by
+    // now; its answers belong to that screen, so only clear them when the flow is closed.
+    if(!oafIsOpen()){ oafPendingDraft=null; oafState=null; }
   } else if(!cascades.length){
     const s=STARTERS.find(x=>x.key==="streaming");   // CAS-143: the R5 presets replaced watch_tonight
     if(s){ draft=normCascade(draftFromTemplate({key:s.key, icon:s.icon, name:s.name, crit:s.crit})); commitDraft(); }
