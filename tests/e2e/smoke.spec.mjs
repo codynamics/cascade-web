@@ -2177,7 +2177,7 @@ test("CAS-2087: list sheet finds films By genre, By search phrase or as an Empty
   // AC4: Empty list — handOnly written; only `in` films are listed.
   await sec.locator('label.oamfindrad', { has: page.locator('input[value="empty"]') }).click();
   expect(await page.evaluate(() => { const m = oamMoodFromDraft(oamDraft); return [m.find, m.handOnly]; })).toEqual(["empty", true]);
-  await expect(sec.locator(".oamsecsum")).toHaveText("Empty list · 0 films");
+  await expect(sec.locator(".oamsecsum")).toHaveText("Empty list · 0 movies");
 
   // AC5: back to By genre — the previous genre levels are unchanged.
   await sec.locator('label.oamfindrad', { has: page.locator('input[value="genre"]') }).click();

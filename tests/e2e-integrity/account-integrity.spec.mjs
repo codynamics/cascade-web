@@ -789,7 +789,7 @@ test("S16: every onboarding answer survives code confirmation and complete_membe
   await gotoIntegrityFresh(page);
   await page.locator("#splashCta").click();
   const cta = page.locator("#oafCta");
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
   await cta.click();
   // Who: 18 or over, with a partner (so the Partner list exists).
   await answerWho(page, { age: "18plus", partner: "yes", children: "no" });
