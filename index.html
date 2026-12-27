@@ -28945,7 +28945,7 @@ const TOURS = {
     // the moods made from the setup answers, then how to edit and add moods.
     {html:TUT_P("Your Watch area is organised into <b>lists</b>.", "Lists help you organise your viewing for different occasions."),
       before(){ setWatchMood("releases"); tutMoodRowTo(null); }, sel:[".moodrow"], trail:TUT_W},
-    {html:TUT_P("<b>Releases</b> is your main list: the best movies coming to and showing in cinemas, in the genres you've selected."),
+    {html:TUT_P("<b>Releases</b> is your main list. Use the <b>Movies</b> and <b>Shows</b> buttons to switch.", "Movies runs from upcoming and now showing to rental and streaming, in every genre."),
       before(){ tutMoodRowTo(null); }, sel:[`.moodrow .moodchip[data-mood="releases"]`], trail:TUT_W},
     {html:TUT_P("Some lists have been created from the questions you answered during account creation."),
       before(){ tutMoodRowTo([`.moodrow .moodchip[data-mood="me"]`,`.moodrow .moodchip[data-mood="date"]`,`.moodrow .moodchip[data-mood="family"]`]); },
