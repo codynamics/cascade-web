@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-337 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+338 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -892,6 +892,9 @@
   - tour runs to completion
 - [ ] **REAL-110** Early account days: a day-0 account has an error-free Alerts screen _(browser, auto)_
   - Alerts text holds no undefined or NaN
+- [ ] **REAL-111** Sign in with an email that has no account says so, requests no code, and Sign up instead opens sign-up with the email filled in _(browser, auto)_
+  - the message "There's no Cascade account for this email." and a Sign up instead button show within 3 seconds
+  - no sign-in code is requested; Sign up instead opens the sign-up screen with the email prefilled
 - [ ] **REAL-001** A new person signs up on the deployed staging site and uses the core features _(browser, auto)_
   - the deployed site serves this commit and reports CASCADE_CONFIG.ENV staging
   - sign-up with promo code CASCADEFRIENDS sends the real six-digit code email from the staging sender with no confirmation link

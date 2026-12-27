@@ -27859,8 +27859,16 @@ window.membSignInFromAcctExists=()=>{
   closeMembership();
   if(window.CascadeAuth && typeof window.CascadeAuth.openSignIn==="function") window.CascadeAuth.openSignIn(email);
 };
+// CAS-2360: the Sign in panel's "Sign up instead" (shown when the typed email has no account) lands here —
+// the sign-up screen itself (#membScreen State A), email already filled in. No account is created and no
+// code is requested by this; the person presses the screen's own button for that.
+window.signUpInstead=(email)=>{
+  if($("splash")) $("splash").classList.remove("open");
+  openOnbMembership();
+  const el=$("membEmail"); if(el) el.value=email||"";
+};
 window.membStart=()=>{
-  if(membStarting) return;              // second tap while the listing builds — ignore, don't queue
+  if(membStarting) return;            // second tap while the listing builds — ignore, don't queue
   const needsEmail=membNeedsEmail();
   // CAS-1169: the same button does State B's job (verify the code) once a code has been sent — the email
   // step below never runs in that case.
@@ -34646,6 +34654,20 @@ function acctFetchKeepalive(init){
 
     gid('authEmail').addEventListener('input', () => { msg.textContent = ''; });
 
+    // CAS-2360: the message under the email field for an email with no account, with a button that opens
+    // the sign-up screen with that email filled in. Never the raw server sentence.
+    const showNoAccount = (email) => {
+      msg.textContent = "There's no Cascade account for this email. ";
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'linkbtn'; b.id = 'authSignUpInstead';
+      b.style.verticalAlign = 'baseline'; b.textContent = 'Sign up instead';
+      b.addEventListener('click', () => {
+        closeAuth();
+        if(typeof window.signUpInstead === 'function') window.signUpInstead(email);
+      });
+      msg.appendChild(b);
+    };
+
     // CAS-1242: a real sign-in sent 11 code emails in 45 minutes because Continue had no in-flight
     // guard (two presses while the first request was still out) and no memory of a code it had just
     // sent (every later press requested another, each one invalidating the last). authContinueBusy
@@ -34665,6 +34687,14 @@ function acctFetchKeepalive(init){
       authContinueBusy = true; btn.disabled = true;
       msg.textContent = 'Sending a code…';
       try {
+        // CAS-2360: ask first whether this email has an account, so an unknown one gets the plain message
+        // and Sign up instead without a code being requested at all. An rpc failure falls through to the
+        // normal request, whose own otp_disabled answer (result.noAccount below) says the same thing.
+        if(!isReviewEmail(email)){
+          let has = null;
+          try { const r = await supa.rpc('email_has_account', { p_email: email }); if(r && !r.error) has = r.data; } catch(_e){}
+          if(has === false){ showNoAccount(email); return; }
+        }
         const result = await api.continueWithEmail(email, { createUser: false });
         if(result.rateLimited){
           authContinueEmail = email; authContinueDeadline = Date.now() + 60000;
@@ -34673,9 +34703,8 @@ function acctFetchKeepalive(init){
           return;
         }
         if(!result.ok){
-          msg.textContent = result.noAccount
-            ? "There's no Cascade account for that email."
-            : 'Could not send a code: ' + result.error;
+          if(result.noAccount){ showNoAccount(email); return; }
+          msg.textContent = 'Could not send a code: ' + result.error;
           return;
         }
         authContinueEmail = email; authContinueDeadline = Date.now() + 60000;

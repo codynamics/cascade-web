@@ -335,3 +335,16 @@
   refs:
     - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-110
     - "#movingBtn"
+- id: REAL-111
+  part: D
+  title: "Sign in with an email that has no account says so, requests no code, and Sign up instead opens sign-up with the email filled in"
+  how: browser
+  kind: real
+  area:
+    - firstdays
+  expect:
+    - "the message \"There's no Cascade account for this email.\" and a Sign up instead button show within 3 seconds"
+    - "no sign-in code is requested; Sign up instead opens the sign-up screen with the email prefilled"
+  refs:
+    - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-111
+    - "#authSignUpInstead"

@@ -446,6 +446,29 @@ test.describe("real site: every app area", () => {
     await toWatch(page);
   });
 
+  // ---- CAS-2360: Sign in with an email that has no account --------------------------------------------------
+  test("REAL-111 Sign in with an email that has no account says so, requests no code, and Sign up instead opens sign-up with the email", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    ctx.setDefaultTimeout(ACTION_TIMEOUT);
+    const p = await ctx.newPage();
+    const otpRequests = [];
+    p.on("request", r => { if(/\/auth\/v1\/otp/.test(r.url())) otpRequests.push(r.url()); });
+    try{
+      const noAccount = `lee+cqa-noacct-${RUN_ID}@codynamics.com.au`;
+      await p.goto(URL_);
+      await p.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
+      await p.locator("#splashLogin").click();
+      await p.locator("#authEmail").fill(noAccount);
+      await p.locator("#authContinue").click();
+      await expect(p.locator("#authMsg")).toContainText("There's no Cascade account for this email.", { timeout: 3_000 });
+      await expect(p.locator("#authSignUpInstead")).toBeVisible({ timeout: 3_000 });
+      expect(otpRequests, "no sign-in code is requested for an email with no account").toEqual([]);
+      await p.locator("#authSignUpInstead").click();
+      await expect(p.locator("#membScreen.open")).toBeVisible();
+      await expect(p.locator("#membEmail")).toHaveValue(noAccount);
+    } finally { await ctx.close(); }
+  });
+
   test("REAL-999 no page errors or failed requests to the site's own hosts during the area cases", async () => {
     finished = true;
     expect(problems, `ERRORS on the deployed site:\n${problems.join("\n")}`).toEqual([]);
