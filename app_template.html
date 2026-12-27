@@ -34687,14 +34687,10 @@ function acctFetchKeepalive(init){
       authContinueBusy = true; btn.disabled = true;
       msg.textContent = 'Sending a code…';
       try {
-        // CAS-2360: ask first whether this email has an account, so an unknown one gets the plain message
-        // and Sign up instead without a code being requested at all. An rpc failure falls through to the
-        // normal request, whose own otp_disabled answer (result.noAccount below) says the same thing.
-        if(!isReviewEmail(email)){
-          let has = null;
-          try { const r = await supa.rpc('email_has_account', { p_email: email }); if(r && !r.error) has = r.data; } catch(_e){}
-          if(has === false){ showNoAccount(email); return; }
-        }
+        // CAS-2362: no email_has_account pre-check here. That RPC answers false for a real member who has no lists
+        // yet (it counts only a finished onboarding or a saved list), so using it locked such members out of
+        // sign-in. createUser:false is the authority: an email with no account answers otp_disabled, no code is
+        // sent, and result.noAccount below shows the plain message and Sign up instead.
         const result = await api.continueWithEmail(email, { createUser: false });
         if(result.rateLimited){
           authContinueEmail = email; authContinueDeadline = Date.now() + 60000;

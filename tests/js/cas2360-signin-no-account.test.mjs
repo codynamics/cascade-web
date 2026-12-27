@@ -34,7 +34,7 @@ test("the Sign in panel shows its own sentence and button, never the server sent
   assert.match(tpl, /There's no Cascade account for this email\. /);
   assert.match(tpl, /id = 'authSignUpInstead'/);
   assert.match(tpl, /if\(result\.noAccount\)\{ showNoAccount\(email\); return; \}/);
-  assert.ok(tpl.indexOf("email_has_account', { p_email: email }") < tpl.indexOf("api.continueWithEmail(email, { createUser: false })"), "account check runs before any code is requested");
+  assert.ok(!/supa\.rpc\('email_has_account', \{ p_email: email \}\)/.test(tpl), "CAS-2362: the sign-in panel does not pre-check email_has_account (false for a member with no lists)");
 });
 
 test("signUpInstead opens the sign-up screen with the email filled in", () => {

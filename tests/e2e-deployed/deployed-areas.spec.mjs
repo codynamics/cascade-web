@@ -452,7 +452,7 @@ test.describe("real site: every app area", () => {
     ctx.setDefaultTimeout(ACTION_TIMEOUT);
     const p = await ctx.newPage();
     const otpRequests = [];
-    p.on("request", r => { if(/\/auth\/v1\/otp/.test(r.url())) otpRequests.push(r.url()); });
+    p.on("response", r => { if(/\/auth\/v1\/otp/.test(r.url()) && r.ok()) otpRequests.push(r.url()); });   // CAS-2362: a refused (422 otp_disabled) request sends no code; only a successful one does
     try{
       const noAccount = `lee+cqa-noacct-${RUN_ID}@codynamics.com.au`;
       await p.goto(URL_);
