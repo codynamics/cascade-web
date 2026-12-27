@@ -4905,9 +4905,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .mtag{flex:none;display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:5px;margin-right:7px;vertical-align:middle;line-height:1.5}
   .mtag.movie{background:rgba(124,92,255,.18);color:#b9a8ff;border:1px solid rgba(124,92,255,.45)}
   .mtag.show{background:rgba(52,199,130,.16);color:#6fe0a8;border:1px solid rgba(52,199,130,.45)}
-  .seasonchip{display:inline-block;margin-left:8px;padding:0 7px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(124,92,255,.16);color:#cbbfff;border:1px solid rgba(124,92,255,.4)}
-  .showbadges{display:flex;flex-wrap:wrap;gap:6px}
-  .showbadge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#e6e4f5}
+  .seasonchip{flex:none;display:inline-flex;align-items:center;height:22px;box-sizing:border-box;padding:0 8px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(124,92,255,.16);color:#cbbfff;border:1px solid rgba(124,92,255,.4)}
+  .mrow.showinfo{align-items:center;gap:6px}
+  .showbadge{cursor:default}
   .seasons{display:flex;flex-wrap:wrap;gap:6px}
   .sbox{min-width:46px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);text-align:center;line-height:1.2}
   .sbox b{display:block;font-size:12px}
@@ -5194,7 +5194,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card:not(.expanded) .ctop.hasmatch .mrow.r-scores > .m{display:none}
   /* CAS-2282: the row also holds the Train tag (r-teach) and the Gem tag (r-gem), so it is
      hidden only when it would be empty (no award mark, badge, attribution or either of those two) */
-  .card:not(.expanded) .ctop.hasmatch .mrow.r-scores:not(:has(.oscmark,.condbadge,.attrib,.r-teach,.r-gem)){display:none}
+  .card:not(.expanded) .ctop.hasmatch .mrow.r-scores:not(:has(.oscmark,.condbadge,.attrib,.r-teach,.r-gem,.seasonchip)){display:none}
   .card:not(.expanded) .ctop.hasmatch{grid-template-areas:"title" "meta" "syn" "scores"}
   .card:not(.expanded) .ctop.hasmatch .synopsis{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
     margin:2px 0 0;padding-right:50px;font-size:12.5px;line-height:1.4;color:var(--dim)}
@@ -7043,7 +7043,7 @@ try{ localStorage.removeItem("cascade_starred"); }catch(e){}
 const isStarred = (id, listId) => { const s=starredBy[listId!=null ? listId : currentMood().id]; return !!s && s.has(id); };
 const starredByJSON = () => { const o={}; Object.keys(starredBy).forEach(k=>{ o[k]=[...starredBy[k]]; }); return o; };
 const starredUnion = () => { const u=new Set(); Object.keys(starredBy).forEach(k=>starredBy[k].forEach(id=>u.add(id))); return [...u]; };
-const starsPatch = () => ({ starredBy: starredByJSON(), starred: starredUnion() });
+const starsPatch = () => ({ starredBy: starredByJSON(), starred: starredUnion().filter(id=>typeof id==="number") });
 function saveStarred(){
   if(window.CascadePersistence && window.CascadePersistence.accountActive()) pushViewFields(starsPatch());
 }
@@ -7071,7 +7071,7 @@ function starsAdoptView(v){
   if(v.starredBy && typeof v.starredBy==="object" && !Array.isArray(v.starredBy)){
     Object.keys(starredBy).forEach(k=>delete starredBy[k]);
     Object.keys(v.starredBy).forEach(k=>{
-      if(Array.isArray(v.starredBy[k])) starredBy[k]=new Set(v.starredBy[k].filter(id=>typeof id==="number"));
+      if(Array.isArray(v.starredBy[k])) starredBy[k]=new Set(v.starredBy[k].filter(id=>typeof id==="number" || isShowId(id)));
     });
     return false;
   }
@@ -8603,7 +8603,8 @@ function oneScoreTextHTML(m){
   // CAS-2287: a score the ratings leave where it was says so, never "+0".
   if(!adj) return `<span class="qonetext">Score ${value} = Public; your ratings don't move it</span>`;
   // CAS-2339 (Lee, 26 Dec 2026): plain words; the genres are already on the card, so they are not repeated here.
-  return `<span class="qonetext">Public score ${pub}. This movie has been adjusted ${adj>0?"+":"−"}${Math.abs(adj)} to ${value} based on your ratings of this type of movie.</span>`;
+  const kind = m.media==="show" ? "show" : "movie";
+  return `<span class="qonetext">Public score ${pub}. This ${kind} has been adjusted ${adj>0?"+":"−"}${Math.abs(adj)} to ${value} based on your ratings of this type of ${kind}.</span>`;
 }
 function sortMoviesBy(a,b,key){
   switch(key){
@@ -10389,7 +10390,7 @@ function cardTopHTML(m, inWatch=false, typeTag=false){
 // One card, the same in both views. The provenance block that used to sit between the synopsis and the badges
 // came out in CAS-100.
 function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false, typeTag=false}={}){
-  if(m.media==="show") return showCardHTML(m, typeTag);   // CAS-2347: the show branch of the one card
+  if(m.media==="show") return showCardHTML(m, typeTag, inWatch);   // CAS-2347: the show branch of the one card
   const id=m.tmdb_id;
   if(expandedSet.has(id) && !detailLoaded.has(id)) ensureFilmDetail(m).then(()=>patchCardDetail(id));   // CAS-2019
   // CAS-110: an estimated title shows no offers and no prices — see savingsHTML.
@@ -10508,9 +10509,8 @@ function showProgressLabel(m, state){
   return SHOW_PROGRESS_STATES.find(s=>s.key===st).lbl;
 }
 function showSeasonChip(m){
-  if(m.show_type==="Miniseries") return "Limited";
-  if((m.number_of_seasons||(m.seasons||[]).length||1)<=1) return "New";
-  return "S"+showSeasonNo(m);
+  if(m.show_type==="Miniseries") return "Limited series";
+  return "Season "+showSeasonNo(m);
 }
 // The show's own badges. Never Budget, Gross, Blockbuster or an award.
 function showBadgeList(m){
@@ -10583,6 +10583,7 @@ window.openShowAlertPanel=(id, btn)=>{
 };
 window.pickShowAlert=(id, genre)=>{ closeWatchPanel(); oaToggleShowAlert(genre); repaintShowCard(id); };
 function showScoreBoxHTML(m){
+  if(signedInOne()) return oneScoreBoxHTML(m);   // the movie card's own box: taste-adjusted, with ▲N / ▼N and the dashed outline
   if(typeof m.score!=="number") return `<span class="qone" title="Not enough votes to score this yet"><span class="qpub none"><b>&ndash;</b><small>SCORE</small></span></span>`;
   const v=Math.round(m.score), band=v>=85?"hi":v>=70?"mid":"lo";
   return `<span class="qone" title="${escA(`Public score ${v}`)}"><span class="qpub ${band}"><b>${v}</b><small>SCORE</small></span></span>`;
@@ -10605,7 +10606,7 @@ function showSeasonBoxesHTML(m){
     : `<div class="sbox tbd" title="Renewed, no date yet"><b>S${s.n}</b><small>TBA</small></div>`);
   return boxes.length ? `<div class="credit seasonsrow"><span class="clbl">Seasons</span><div class="cval"><div class="seasons">${boxes.join("")}</div></div></div>` : "";
 }
-function showCardHTML(m, typeTag=false){
+function showCardHTML(m, typeTag=false, inWatch=false){
   const id=m.id, ida=escA(id), expanded=expandedSet.has(id);
   let offers=dedupOffers(m.offers||[]);
   if(prefsActive()) offers=offers.filter(o=>myService(o));
@@ -10618,9 +10619,11 @@ function showCardHTML(m, typeTag=false){
   const t0=(m.trailers||[])[0];
   const play = t0 ? `<a class="pplay" href="https://www.youtube.com/watch?v=${safeUrl(t0)}" target="_blank" rel="noopener"
          onclick="event.stopPropagation()" title="Play the trailer" aria-label="${escA("Play the trailer for "+m.title)}">▶</a>` : "";
-  const genres=(m.genres||[]).map(esc).join(", ");
-  const meta=`<span class="metagenres">${genres}</span>`+`<span class="seasonchip">${showSeasonChip(m)}</span>`;
-  const badges=showBadgeList(m).map(b=>`<span class="showbadge">${esc(b)}</span>`).join("");
+  const oneC=signedInOne() ? oneAgentCriteria() : null;
+  const genres=oamMetaGenresHTML(m, inWatch && oneC);
+  const meta=`<span class="metagenres">${genres}</span>`;
+  // Series info has the row a movie card gives its awards mark and badge: the season, then the same outlined badge.
+  const info=`<span class="seasonchip">${showSeasonChip(m)}</span>`+showBadgeList(m).map(b=>`<span class="tentbadge showbadge"><b>${esc(b)}</b></span>`).join("");
   // Release row: "Released <date>", or "Upcoming <date>" when the latest season has not aired yet; then the services lozenge.
   const rd=m.latest_season_air_date, future=!!rd && rd>TODAY;
   const relHTML = rd ? `<span class="reldate"><span class="rellbl">${future?"Upcoming":"Released"}</span><b>${esc(fmtDay(rd))}</b></span>` : "";
@@ -10628,21 +10631,25 @@ function showCardHTML(m, typeTag=false){
   const capLbl = st ? (CAP_LABEL[st]||"") : "";
   const cap = (capCls && (svcLine || capLbl)) ? `<span class="wline"></span><div class="cap ${capCls}${svcLine?" captog":""}"${svcLine?` role="button" tabindex="0" aria-label="Show all services"
       onclick="this.closest('.card').querySelector('.wtw').classList.toggle('open');this.querySelector('.svcbtn').classList.toggle('open')"`:""}><span class="capwin"><span class="capicon">${WIN_ICON[st]||""}</span>${svcLine?"":`<b>${capLbl}</b>`}</span>${svcLine?`<span class="capdiv"></span>${svcLine}`:""}</div>` : "";
+  const starOn = inWatch && isStarred(id);
+  const starBtn = !inWatch ? "" : `<button type="button" class="starbtn bandstar${starOn?" on":""}" data-star="${ida}" aria-pressed="${starOn}"
+    onclick="event.stopPropagation();toggleStarred('${ida}')" title="${starOn?"Unstar":"Star"}"
+    aria-label="${starOn?"Unstar":"Star"}">${starOn?"★":"☆"}</button>`;
   const creators=(m.creators||[]).length ? `<div class="credit"><span class="clbl">Creators</span><div class="cval">${m.creators.map(esc).join(", ")}</div></div>` : "";
   const cast=(m.cast||[]).length ? `<div class="credit"><span class="clbl">Cast</span><div class="cval">${m.cast.map(esc).join(", ")}</div></div>` : "";
   const eps = m.number_of_episodes ? `<div class="credit"><span class="clbl">Episodes</span><div class="cval">${esc(String(m.number_of_episodes))}</div></div>` : "";
-  return `<div class="card show ${expanded?'expanded':''}" id="card-${ida}" data-typetag="${typeTag?1:0}">
+  return `<div class="card show densescores ${expanded?'expanded':''}" id="card-${ida}" data-typetag="${typeTag?1:0}" data-inwatch="${inWatch?1:0}">
     <div class="cbody" onclick="cardTap(event,'${ida}')">
-      <div class="ctop one">
+      <div class="ctop hasmatch one">
         <div class="ptomb"><div class="poster"${posterAttr}>${play}</div></div>
         <div class="title">${typeTag?`<span class="mtag show">SHOW</span>`:""}<span class="titletext">${esc(m.title)}</span>${cert}${showScoreBoxHTML(m)}</div>
         <div class="metaline">${meta}</div>
         ${m.synopsis?`<p class="synopsis">${esc(m.synopsis)}</p>`:""}
-        ${badges?`<div class="mrow r-scores showbadges">${badges}</div>`:""}
-        ${expanded ? `<div class="incard">${showSeasonBoxesHTML(m)}${eps}${creators}${cast}</div>` : ""}
+        <div class="mrow r-scores showinfo">${info}${expanded && oneC ? oneScoreTextHTML(m) : ""}</div>
+        ${expanded ? `<div class="credits incard">${showSeasonBoxesHTML(m)}${eps}${creators}${cast}</div>` : ""}
       </div>
     </div>
-    <div class="bandw"><div class="avail2">${relHTML}${cap}</div></div>
+    <div class="bandw"><div class="avail2">${relHTML}${cap}${starBtn}</div></div>
     <div class="cfoot">
       ${wtw}
       <div class="actions">${showAlertBtnHTML(m)}${showListChipHTML(m)}${showProgressBtnHTML(m)}</div>
@@ -10653,7 +10660,7 @@ function showCardHTML(m, typeTag=false){
 function repaintShowCard(id){
   const m=titleById(id); if(!m) return;
   [...document.querySelectorAll(".card.show")].filter(el=>el.id==="card-"+id).forEach(el=>{
-    el.outerHTML = showCardHTML(m, el.dataset.typetag==="1");
+    el.outerHTML = showCardHTML(m, el.dataset.typetag==="1", el.dataset.inwatch==="1");
   });
 }
 function repaintShowCards(){ SHOWS.forEach(m=>{ if(document.querySelector(".card.show")) repaintShowCard(m.id); }); }
@@ -14190,6 +14197,7 @@ function _wmCascadeBlend(m){
   return -1;
 }
 function cascadeScore(m){
+  if(m.media==="show") return typeof m.score==="number" ? m.score : -1;   // a show carries its own public score
   const ps=primaryStatus(m);
   if(ps==="upcoming" || ps==="in_cinema" || ps==="opening_week") return _wmCascadeBlend(m);
   return wmQScore(m);
@@ -23527,10 +23535,16 @@ function showInOneAgentMood(s, mood){
 }
 // A Shows list's own cut: same Best N rule as oamApplyShowCap, over show ids and the show's score. A show the member
 // has finished or dropped never spends a slot (the movie rule's "watched" half).
+// The score a show is cut and ordered by: the one on its card (public + taste), with the Favourite lift a movie list gives.
+function showOrderScores(rows, mood){
+  const c=signedInOne() ? oneAgentCriteria() : null;
+  return new Map(rows.map(s=>[s.id, typeof s.score!=="number" ? -1 : c ? oamOrderScore(s, c, mood) : s.score]));
+}
 function oamApplyShowsCap(rows, mood, heldThisTab){
   const n=OAM_SHOW_N[mood.show] || null;
   if(n==null) return rows;
-  const byScore=(a,b)=>{ const d=(b.score==null?-1:b.score)-(a.score==null?-1:a.score); return d!==0 ? d : String(a.id).localeCompare(String(b.id)); };
+  const sc=showOrderScores(rows, mood);
+  const byScore=(a,b)=>{ const d=sc.get(b.id)-sc.get(a.id); return d!==0 ? d : String(a.id).localeCompare(String(b.id)); };
   const done=s=>{ const p=showProgressOf(s.id); return p==="finished" || p==="dropped"; };
   const pinned=rows.filter(s=>(mood.id!==RELEASES_SHOWS_ID && (mood.in||[]).includes(s.id)) || isStarred(s.id, mood.id));
   const rest=rows.filter(s=>!pinned.includes(s)).sort(byScore);
@@ -23551,7 +23565,8 @@ function showsSortRows(rows, mood){
   const sort = mood.id===RELEASES_SHOWS_ID ? "release" : (mood.sort || "score");
   if(sort==="release") return showsReleaseOrder(rows);
   if(sort==="title") return rows.slice().sort((a,b)=>String(a.title).localeCompare(String(b.title)));
-  return rows.slice().sort((a,b)=>(b.score==null?-1:b.score)-(a.score==null?-1:a.score));
+  const sc=showOrderScores(rows, mood);
+  return rows.slice().sort((a,b)=>sc.get(b.id)-sc.get(a.id));
 }
 // A Shows list's rows in one status (the whole list when status is omitted), cut and ordered.
 function showsListRows(mood, status){
@@ -30209,7 +30224,8 @@ function splitByOwner(items){
 }
 // CAS-662: the listing's own group partition, decided up front — pure over `rows` and the active agent's
 // order, no depth cap or floor any more (selectivity is the agent's own Mission criteria now).
-const starredFirstCmp = (a,b) => (isStarred(b.tmdb_id)?1:0) - (isStarred(a.tmdb_id)?1:0);
+const starKeyOf = m => m.media==="show" ? m.id : m.tmdb_id;   // a show and a movie can share a TMDB number
+const starredFirstCmp = (a,b) => (isStarred(starKeyOf(b))?1:0) - (isStarred(starKeyOf(a))?1:0);
 function listingGroups(rows, ac){
   // CAS-819: sortPicked (declared above syncSortCtl) is set only by the Watch bar's own #sort control —
   // reading ymSort here (CAS-699's original wiring) meant this listing was actually driven by Your Movies'

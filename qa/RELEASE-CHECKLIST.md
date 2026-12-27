@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-340 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+341 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -745,6 +745,12 @@
   - swiping the lists row moves the Releases box and the My lists box together; neither box scrolls on its own
   - the selected list is brought into view, and hold-and-drag still reorders My lists
   - Upcoming, Now showing, Rental and Streaming each stay on one line, all at one size, from 320px to 430px wide and at the largest text size
+- [ ] **SHOWS-011** Shows (flag on): a show card is laid out like a movie card, with its score and its own series row (CAS-2378) _(browser, auto)_
+  - the closed show card shows the score box beside the genres and synopsis, inside the card, with the same rows at the same heights as a movie card
+  - a score moved by your ratings shows the arrow and points with the dashed outline; a Shows list ordered by score uses the number on the card
+  - the season (Season N or Limited series) and the status badge sit on their own row under the synopsis, not on the genre line
+  - a show has the star at the right of its release row; starring it marks that show only and it leads the list next time it opens
+  - the opened card shows the series row, then one sentence explaining the score that says show, then seasons, episodes, creators and cast
 - [ ] **SHOWSREV-001** Review: TV shows (flag on) at 390x844 - Watch top, Shows list, show card and Taste, copy and layout _(claude, manual)_
   - on staging at 390x844 with shows_enabled on for a fresh lee+ address, open Watch, make a Shows list, open a show card, then open Taste
   - right means: the Releases box (Movies, Shows) and My lists box read correctly; the show card shows its score box, progress and season controls; Taste shows the SHOWS rows, the count line and the SHOWS ONLY tag

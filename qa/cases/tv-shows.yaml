@@ -139,3 +139,18 @@
     - "Upcoming, Now showing, Rental and Streaming each stay on one line, all at one size, from 320px to 430px wide and at the largest text size"
   refs:
     - tests/e2e/CAS-2368-watch-top-one-row.spec.mjs
+- id: SHOWS-011
+  part: B
+  title: "Shows (flag on): a show card is laid out like a movie card, with its score and its own series row (CAS-2378)"
+  how: browser
+  area:
+    - tv-shows
+  expect:
+    - "the closed show card shows the score box beside the genres and synopsis, inside the card, with the same rows at the same heights as a movie card"
+    - "a score moved by your ratings shows the arrow and points with the dashed outline; a Shows list ordered by score uses the number on the card"
+    - "the season (Season N or Limited series) and the status badge sit on their own row under the synopsis, not on the genre line"
+    - "a show has the star at the right of its release row; starring it marks that show only and it leads the list next time it opens"
+    - "the opened card shows the series row, then one sentence explaining the score that says show, then seasons, episodes, creators and cast"
+  refs:
+    - tests/e2e/CAS-2378-show-card-like-movie.spec.mjs
+    - tests/js/cas2347-shows-database.test.mjs
