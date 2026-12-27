@@ -17,7 +17,7 @@ test("tutorial, Help and Train text never mention applying, skipping or reviewin
 
 test("step 18 and the Your taste article use the automatic wording", () => {
   assert.ok(app.includes("Cascade adjusts public scores to suit you, automatically. You can change any adjustment yourself in Taste."));
-  assert.ok(app.includes("it moves film scores in that genre up or down to suit you, automatically."));
+  assert.ok(app.includes("it moves movie scores in that genre up or down to suit you, automatically."));
   assert.ok(app.includes("tap Auto to hand it back"));
 });
 

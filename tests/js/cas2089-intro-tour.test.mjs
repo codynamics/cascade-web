@@ -8,31 +8,31 @@ const plain = h => String(h).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, ""
 
 const NEW = [
   "Here's a quick introduction to Cascade.",
-  "Watch is the main area, where every film Cascade has found for you lives.",
+  "Watch is the main area, where every movie Cascade has found for you lives.",
   "Your Watch area is organised into lists. Lists help you organise your viewing for different occasions.",
   null, null,
-  "You can make a list for anything: genres you love, films the family will enjoy, a favourite actor or director, nominated and award-winning films, a streaming service you have or one you don't, or an empty list you fill yourself, like 'Next watches'.",
+  "You can make a list for anything: genres you love, movies the family will enjoy, a favourite actor or director, nominated and award-winning movies, a streaming service you have or one you don't, or an empty list you fill yourself, like 'Next watches'.",
   "Edit any list: tap its filter icon. Create your own with + List. There's a full tutorial on lists in Menu › Tutorials.",
   null, null,
-  "Every film has a Cascade score, blended from public and critics' opinion.",
-  "Tap ☆ to star a film in this list. Each list keeps its own stars.",
+  "Every movie has a Cascade score, blended from public and critics' opinion.",
+  "Tap ☆ to star a movie in this list. Each list keeps its own stars.",
   null, null,
-  "You can set an alert yourself on any single film.",
+  "You can set an alert yourself on any single movie.",
   null,
-  "Seen it? Say what you thought. Every rating teaches Cascade your taste. The more films you rate, the better Cascade gets at picking films you'll love.",
+  "Seen it? Say what you thought. Every rating teaches Cascade your taste. The more movies you rate, the better Cascade gets at picking movies you'll love.",
   "This is Taste. What Cascade has learned from your ratings lives here.",
-  "As you rate films, Cascade adjusts public scores to suit you, automatically. You can change any adjustment yourself in Taste.",
-  "Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming.",
+  "As you rate movies, Cascade adjusts public scores to suit you, automatically. You can change any adjustment yourself in Taste.",
+  "Switch on alerts for a genre here, so the movies you like most are never missed at the cinema, on rental or on streaming.",
   "That's the introduction. You can replay it any time from Tutorials in the menu.",
 ];
 // Steps whose text must equal staging b2f7898's (1-based step numbers in the new tour).
 const UNCHANGED = {
-  4: "Releases is your main list: the best films coming to and showing in cinemas, in the genres you've selected.",
+  4: "Releases is your main list: the best movies coming to and showing in cinemas, in the genres you've selected.",
   5: "Some lists have been created from the questions you answered during account creation.",
   8: "Each list lets you see its movies by viewing status.",
-  9: "This is a film card.",
-  12: "Expanded, a film card shows its trailers. Tap one to watch it.",
-  13: "Invite friends to watch a movie with you. They get a link with the film and a simple Yes / No, no app needed, so you can see who's in.",
+  9: "This is a movie card.",
+  12: "Expanded, a movie card shows its trailers. Tap one to watch it.",
+  13: "Invite friends to watch a movie with you. They get a link with the movie and a simple Yes / No, no app needed, so you can see who's in.",
   15: "This shows which lists a movie appears in. Add or remove a movie from any list.",
 };
 

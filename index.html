@@ -6253,6 +6253,8 @@ const WORDING = {
   who_partner:  ["My partner", "I watch with a partner"],
   who_kids:     ["Young kids", "I watch with young kids"],
   find_hint:    ["Title, actor, director", "Search movies and shows by title, actor, director or creator"],
+  about_lead:   ["Cascade follows movies through cinema, rental and streaming, and tells you when one reaches a place you watch.",
+                 "Cascade follows movies and shows through cinema, rental and streaming, and tells you when one reaches a place you watch."],
   taste_sub:    ["What your ratings say you go for. Every Wow, Enjoyed, So-so, Disliked and Never moves it.",
                  "Built from your ratings of movies and shows"],
 };
@@ -17103,6 +17105,7 @@ function renderAbout(){
   $("aboutBody").innerHTML=`
     <div class="ostop"><button class="osback" type="button" onclick="closeAbout()" aria-label="Back">←</button>
       <h2 class="osh">About</h2></div>
+    <p class="ossub" id="aboutLead">${T("about_lead")}</p>
     <div class="flabel">Contact</div>
     <button class="applybtn" id="aboutScreenContact" type="button" style="width:100%;margin:0 0 8px">Contact us</button>
     <div class="flabel">Legal</div>
@@ -17117,7 +17120,7 @@ function renderAbout(){
       <p>Powered by <a href="https://api.watchmode.com" target="_blank" rel="noopener">Watchmode &#8599;</a></p>
       <p>Streaming availability by <a href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch &#8599;</a></p>
       <p>Cascade is not affiliated with any streaming service, and does not play or host video.
-        Watching a film still needs whatever subscription or purchase the service asks for.</p>
+        Watching a movie still needs whatever subscription or purchase the service asks for.</p>
     </div>
     <div class="flabel">Build</div>
     <div class="pnote" id="aboutBuild">—</div>`;
@@ -17197,36 +17200,36 @@ const MEMBERSHIP_ENABLED = true;   // CAS-971: the membership is real now — iO
 // the code above, not from memory, and must stay true of the build it ships in.
 const HELP_ARTICLES = [
   {slug:"what-is-an-agent", title:"What is a list?", refs:[],
-   summary:"A list is a standing search that keeps watching, and you can add films to it by hand too.",
-   body:"A list doesn't have to be built up film by film. It's a standing search: you tell it what you're after — genres, how far back, an age rating, a minimum score — and it keeps watching the whole catalogue for anything that matches, for as long as it exists.\n\nA film doesn't need you to add it. The moment it qualifies — because it's just been released, its score just cleared your bar, or it just reached a window you're tracking — Cascade finds it on its own. Edit a list's settings and the same thing happens immediately: everything already found is re-checked against the new answer, so a list never needs maintaining by hand.\n\nYou can still add a film to any list yourself, and you can start an empty list and fill it that way, like a “Next watches” list."},
+   summary:"A list is a standing search that keeps watching, and you can add movies to it by hand too.",
+   body:"A list doesn't have to be built up movie by movie. It's a standing search: you tell it what you're after — genres, how far back, an age rating, a minimum score — and it keeps watching the whole catalogue for anything that matches, for as long as it exists.\n\nA movie doesn't need you to add it. The moment it qualifies — because it's just been released, its score just cleared your bar, or it just reached a window you're tracking — Cascade finds it on its own. Edit a list's settings and the same thing happens immediately: everything already found is re-checked against the new answer, so a list never needs maintaining by hand.\n\nYou can still add a movie to any list yourself, and you can start an empty list and fill it that way, like a “Next watches” list."},
   {slug:"the-score", title:"The score", refs:[],
    summary:"People and Critics, where each comes from, and that it is one figure on one scale.",
-   body:"Every film in Cascade carries one Cascade score, from 0 to 100 — not two separate numbers you have to weigh against each other.\n\nOnce a film is released — including PVOD, rental and streaming — that score is built from two things: what people who watched it thought (People), and what critics thought (Critics). When both exist, the score blends them; when only one does, the score is that one alone.\n\nBefore a film opens in cinemas there's usually nothing to review yet, so its score is built from how much it's being talked about instead — its buzz. If it already carries a People or Critics score — say, from an overseas release — the score blends that in with buzz rather than running on buzz alone. Once it's in cinemas, the same rule carries on: if a People or Critics score exists, the score blends it in with buzz rather than switching over to it outright. Either way it lands on the same 0-100 scale, so a marker you set once means the same thing whether the film is still upcoming or already out.\n\nThat is the public score. Once you've rated films, Cascade can also move a film's score up or down to suit you, and the card then shows a line such as “▲5 from your taste · public score 72”. See “Your taste”."},
+   body:"Every movie in Cascade carries one Cascade score, from 0 to 100 — not two separate numbers you have to weigh against each other.\n\nOnce a movie is released — including PVOD, rental and streaming — that score is built from two things: what people who watched it thought (People), and what critics thought (Critics). When both exist, the score blends them; when only one does, the score is that one alone.\n\nBefore a movie opens in cinemas there's usually nothing to review yet, so its score is built from how much it's being talked about instead — its buzz. If it already carries a People or Critics score — say, from an overseas release — the score blends that in with buzz rather than running on buzz alone. Once it's in cinemas, the same rule carries on: if a People or Critics score exists, the score blends it in with buzz rather than switching over to it outright. Either way it lands on the same 0-100 scale, so a marker you set once means the same thing whether the movie is still upcoming or already out.\n\nThat is the public score. Once you've rated movies, Cascade can also move a movie's score up or down to suit you, and the card then shows a line such as “▲5 from your taste · public score 72”. See “Your taste”."},
   {slug:"badges", title:"Badges", refs:[],
-   summary:"What Landmark, Must-see, Blockbuster and Anticipated mean on a film card.",
-   body:"A film carries at most one badge. It marks how big or talked-about the film is right now — not your own taste.\n\n"
+   summary:"What Landmark, Must-see, Blockbuster and Anticipated mean on a movie card.",
+   body:"A movie carries at most one badge. It marks how big or talked-about the movie is right now — not your own taste.\n\n"
      + BADGE_FILTER_OPTS.map(opt=>`${TENT_BADGE[opt.key].ico} ${TENT_BADGE[opt.key].label} — ${opt.descriptor()}`).join("\n\n")},
   {slug:"setting-the-bar", title:"Setting the bar", refs:["#watchSheet","#wwScreen"],
-   summary:"How a list decides which films are good enough, and the Best 20-80 cap.",
-   body:"There's no minimum-score dial to drag. A list sets its bar through its genres: open a list (tap the switch icon on the list chip) and each genre is Off, Include or Favourite. Include lists a genre's top 25% by Cascade score; Favourite lists every scored film in that genre. In Releases, Include lists every film in the genre.\n\nHow many and in what order caps each stage: choose All or Best 20, 40, 60 or 80, sorted by Score, Release date or A–Z. Best 40 by score keeps the 40 highest-scoring films in each stage (Upcoming, In cinema, Rental, Streaming). More filters narrows a list further — ages, which films, awards and how far back a film was released.\n\nChange any of these and the list is re-checked straight away — no refresh needed. A film that no longer qualifies drops out; one that now does appears. (A film you've set an Alert level for yourself by hand is protected from this — see “Alert and overrides”.) Which windows a list can reach at all is set account-wide in Status tracking."},
+   summary:"How a list decides which movies are good enough, and the Best 20-80 cap.",
+   body:"There's no minimum-score dial to drag. A list sets its bar through its genres: open a list (tap the switch icon on the list chip) and each genre is Off, Include or Favourite. Include lists a genre's top 25% by Cascade score; Favourite lists every scored movie in that genre. In Releases, Include lists every movie in the genre.\n\nHow many and in what order caps each stage: choose All or Best 20, 40, 60 or 80, sorted by Score, Release date or A–Z. Best 40 by score keeps the 40 highest-scoring movies in each stage (Upcoming, In cinema, Rental, Streaming). More filters narrows a list further — ages, which movies, awards and how far back a movie was released.\n\nChange any of these and the list is re-checked straight away — no refresh needed. A movie that no longer qualifies drops out; one that now does appears. (A movie you've set an Alert level for yourself by hand is protected from this — see “Alert and overrides”.) Which windows a list can reach at all is set account-wide in Status tracking."},
   {slug:"the-cascade", title:"The cascade", refs:["#wwScreen"],
    summary:"Cinema to rent to stream, and how Status tracking decides which windows Cascade follows.",
-   body:"A film moves through the same four windows in order: Cinema, Premium, Rent, then Stream. That order is the whole idea behind the name — a film cascades down through them over time, and Cascade follows it through whichever windows you've switched on.\n\nYou choose those windows once, for the whole account, in Status tracking: a window that's on is both listed and alerted. Turn one off and nothing is listed or alerted for it, whatever a list's own settings say. Once a film qualifies for a list, it stays there as it moves on from window to window — it doesn't have to clear a fresh bar each time."},
+   body:"A movie moves through the same four windows in order: Cinema, Premium, Rent, then Stream. That order is the whole idea behind the name — a movie cascades down through them over time, and Cascade follows it through whichever windows you've switched on.\n\nYou choose those windows once, for the whole account, in Status tracking: a window that's on is both listed and alerted. Turn one off and nothing is listed or alerted for it, whatever a list's own settings say. Once a movie qualifies for a list, it stays there as it moves on from window to window — it doesn't have to clear a fresh bar each time."},
   {slug:"watch-on-and-overrides", title:"Alert and overrides", refs:["#wwScreen"],
    summary:"What the Alert button does, what a hand-made override protects, and what a list edit can and cannot undo.",
-   body:"The Alert button on a film is the one answer, per film, for when you want to be told about it: the level you're waiting for — Cinema, Premium, Rent or Stream. Only levels the film can still reach are offered, and once it reaches your level the button reads Can Watch. Cascade picks a level for you automatically when a film is listed, based on the window it just qualified in and the windows you've switched on in Status tracking.\n\nIf you pick the level yourself, that choice is a hand-made override: it's yours, not Cascade's, and it's protected. Editing a list afterwards — changing its genres, its Best cap or its filters — can update everything Cascade decided for itself, but it can never quietly undo a level you set by hand. Even if the film later leaves the list altogether, your own choice for it stays."},
+   body:"The Alert button on a movie is the one answer, per movie, for when you want to be told about it: the level you're waiting for — Cinema, Premium, Rent or Stream. Only levels the movie can still reach are offered, and once it reaches your level the button reads Can Watch. Cascade picks a level for you automatically when a movie is listed, based on the window it just qualified in and the windows you've switched on in Status tracking.\n\nIf you pick the level yourself, that choice is a hand-made override: it's yours, not Cascade's, and it's protected. Editing a list afterwards — changing its genres, its Best cap or its filters — can update everything Cascade decided for itself, but it can never quietly undo a level you set by hand. Even if the movie later leaves the list altogether, your own choice for it stays."},
   {slug:"your-services", title:"Your services", refs:[],
    summary:"Why membership ignores your services but no screen does, and the account-wide services-only switch.",
-   body:"Your services — the ones you've told Cascade you actually pay for — shape almost everything you see: what a list shows when it's scoped to them, what a film's own “where to watch” line says, and what the notify and listing screens show you. They're the lens nearly every screen in the app looks through.\n\nEach list has one STREAMING ON section in its editor: My services, Any service, one named service, or Services I don't have (to see what's on a service you haven't signed up to). There's also one account-wide switch, “Only show films on my services”, in My Streaming Services. While it's on, a list set to My services shows only films on your services. A list set to Any service also lists films on services you don't have, even with that switch on. A list set to one service shows only what's included on that service, and Cinema and Rental stay empty for that list.\n\nMembership is the one thing that doesn't look through it. What you pay for Cascade itself is flat, whether you've told it about one service or ten — your services describe what you can watch, never what Cascade charges you to help you find it."},
+   body:"Your services — the ones you've told Cascade you actually pay for — shape almost everything you see: what a list shows when it's scoped to them, what a movie's own “where to watch” line says, and what the notify and listing screens show you. They're the lens nearly every screen in the app looks through.\n\nEach list has one STREAMING ON section in its editor: My services, Any service, one named service, or Services I don't have (to see what's on a service you haven't signed up to). There's also one account-wide switch, “Only show movies on my services”, in My Streaming Services. While it's on, a list set to My services shows only movies on your services. A list set to Any service also lists movies on services you don't have, even with that switch on. A list set to one service shows only what's included on that service, and Cinema and Rental stay empty for that list.\n\nMembership is the one thing that doesn't look through it. What you pay for Cascade itself is flat, whether you've told it about one service or ten — your services describe what you can watch, never what Cascade charges you to help you find it."},
   {slug:"your-taste", title:"Your taste", refs:["#agentsBtn","openAgentsScreen()","openTrainCascade()"],
    summary:"What Cascade learns from your ratings, score adjustments, alerts per genre and how well it knows you.",
-   body:"Taste is where Cascade shows what it has learned about you. It learns from your ratings — Wow!, Watch Again, Enjoyed, So-so, Disliked and Will never — genre by genre and sub-genre by sub-genre. A genre you set to Never is left out.\n\nWhen it spots a pattern, it moves film scores in that genre up or down to suit you, automatically. Open a genre to see its adjustments, tap any step to set one yourself, or tap Auto to hand it back. A film's card shows how far: the dashed outline marks the public score, and ▲5 under the number means your ratings raised it by 5. Open the card to see why.\n\nEach genre also has its own alerts: Cinema, Rent and Stream. Switch one on and you're told when a film in that genre reaches that window.\n\nHow well Cascade knows you shows how much it has to go on, from Just getting to know you up to Knows you well. While it is still low, a Train Cascade chip appears in Watch with films to rate that teach it the most."},
+   body:"Taste is where Cascade shows what it has learned about you. It learns from your ratings — Wow!, Watch Again, Enjoyed, So-so, Disliked and Will never — genre by genre and sub-genre by sub-genre. A genre you set to Never is left out.\n\nWhen it spots a pattern, it moves movie scores in that genre up or down to suit you, automatically. Open a genre to see its adjustments, tap any step to set one yourself, or tap Auto to hand it back. A movie's card shows how far: the dashed outline marks the public score, and ▲5 under the number means your ratings raised it by 5. Open the card to see why.\n\nEach genre also has its own alerts: Cinema, Rent and Stream. Switch one on and you're told when a movie in that genre reaches that window.\n\nHow well Cascade knows you shows how much it has to go on, from Just getting to know you up to Knows you well. While it is still low, a Train Cascade chip appears in Watch with movies to rate that teach it the most."},
   {slug:"moving", title:"Alerts", refs:["#movingScreen"],
    summary:"What the NEW, CHANGED, SOON and REMINDER chips mean, and the Period choice.",
-   body:"Alerts is where Cascade tells you what's happened lately. The line above a film shows a chip, the reason and how long ago. There are four chips. NEW is a film's first appearance for a given list — something it's never found before. CHANGED is a film the list already had that has moved to a different window. SOON means a film opens in cinemas soon, and REMINDER means it's past its opening weekend — nothing about the film has changed, it's a nudge. A film is never counted as both NEW and CHANGED at once.\n\nPeriod chooses how far back to look — Today, Week, 2 weeks or Month. It starts on Today, and Alerts shows only what falls inside that period, measured back from right now."},
+   body:"Alerts is where Cascade tells you what's happened lately. The line above a movie shows a chip, the reason and how long ago. There are four chips. NEW is a movie's first appearance for a given list — something it's never found before. CHANGED is a movie the list already had that has moved to a different window. SOON means a movie opens in cinemas soon, and REMINDER means it's past its opening weekend — nothing about the movie has changed, it's a nudge. A movie is never counted as both NEW and CHANGED at once.\n\nPeriod chooses how far back to look — Today, Week, 2 weeks or Month. It starts on Today, and Alerts shows only what falls inside that period, measured back from right now."},
   {slug:"notifications", title:"Notifications", refs:["#notifyScreen","#wwScreen"],
    summary:"Exactly what will reach you, by which channel, and when the daily report runs.",
-   body:"Cascade can tell you about a film two ways: as a push notification, and by email. Cascade checks overnight. New films are in Alerts by morning, with one push at about 7:30am. The 5pm email only lists the ones you haven't already seen in the app. Which of those you get is your own choice, in Notification Settings.\n\nWhat actually triggers a notification is a window being switched on in Status tracking — Upcoming, In cinema, Premium, Standard Rent, Streaming: watch in a window and Cascade tells you when a film arrives there. Upcoming has two switches of its own, for a film that hasn't opened yet: When announced (the day it first reaches Cascade) and Opening next week (a week out from its published cinema date). Turn a window off there and nothing on it will alert you.\n\nAlerts are also set for each genre, in Taste: open a genre and switch Cinema, Rent or Stream on or off. A film alerts you in a window only when one of its genres has that switch on. See “Your taste”.\n\nThe push and the email each gather whatever turned up overnight, rather than notifying you separately every time something is found."},
+   body:"Cascade can tell you about a movie two ways: as a push notification, and by email. Cascade checks overnight. New movies are in Alerts by morning, with one push at about 7:30am. The 5pm email only lists the ones you haven't already seen in the app. Which of those you get is your own choice, in Notification Settings.\n\nWhat actually triggers a notification is a window being switched on in Status tracking — Upcoming, In cinema, Premium, Standard Rent, Streaming: watch in a window and Cascade tells you when a movie arrives there. Upcoming has two switches of its own, for a movie that hasn't opened yet: When announced (the day it first reaches Cascade) and Opening next week (a week out from its published cinema date). Turn a window off there and nothing on it will alert you.\n\nAlerts are also set for each genre, in Taste: open a genre and switch Cinema, Rent or Stream on or off. A movie alerts you in a window only when one of its genres has that switch on. See “Your taste”.\n\nThe push and the email each gather whatever turned up overnight, rather than notifying you separately every time something is found."},
   {slug:"your-account-and-data", title:"Your account and data", refs:["#accountScreen"],
    summary:"What is stored, where, and how to delete it.",
    body:`Signed out, everything Cascade knows about you — your lists, what you've watched, your preferences — is stored only on this device, in this browser or app install. Nothing about it reaches anywhere else.\n\nSigned in, that same information is mirrored to your account so it's there again on another device you sign into. Signing out doesn't erase it — it's still on your account, waiting for you to sign back in.\n\nDeleting your account is on the Account screen itself: type DELETE to confirm, and it permanently removes your lists, everything Cascade has found for you, what you've marked watched, your invites and friends, your notification history and your sign-in — there's nothing left to undo.${MEMBERSHIP_ENABLED ? " It doesn't cancel an active App Store subscription, which you'll need to manage separately." : ""}`},
@@ -28427,11 +28430,11 @@ function tutRemoveSampleYou(){
 const TOUR_STEPS = [
   {text:"Welcome to Cascade. Here's a one-minute tour of how it works.", center:true},
   {text:"Cascade has four places. Here's what each one does.", sel:[".hdr-actions"]},
-  {text:"Watch — the films in your lists, organised by where you can watch them: cinema, rental or streaming.", sel:["#moviesBtn"]},
-  {text:"Alerts — films you're tracking that have just arrived somewhere you watch.", sel:["#movingBtn"]},
-  {text:"Find — search any film in Cascade, whether it is in a list or not.", sel:["#findBtn"]},
-  {text:"Lists — each one hunts for a different kind of film for you, every day.", sel:["#agentsBtn"]},
-  {text:"This is a film card. Tap any card to open it.",
+  {text:"Watch — the movies in your lists, organised by where you can watch them: cinema, rental or streaming.", sel:["#moviesBtn"]},
+  {text:"Alerts — movies you're tracking that have just arrived somewhere you watch.", sel:["#movingBtn"]},
+  {text:"Find — search any movie in Cascade, whether it is in a list or not.", sel:["#findBtn"]},
+  {text:"Lists — each one hunts for a different kind of movie for you, every day.", sel:["#agentsBtn"]},
+  {text:"This is a movie card. Tap any card to open it.",
     before(){ showAgentsHome(); tutCaptureCard(); }, wholeCard:true},
   {text:"Opened, it shows the full picture — the story, trailers, cast, and where to watch.",
     before(){ tutExpandCard(true); }, after(){ tutExpandCard(false); }, wholeCard:true},
@@ -28440,18 +28443,18 @@ const TOUR_STEPS = [
     before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.notify",".ctl.casc",".ctl.watch"]},
   {text:"When to watch. Cascade suggests the best time — cinema, rental or streaming — and you can change it any time. Listed for cinema but you'd rather wait? Tell it to wait for streaming. Not for you? Choose Never.",
     scope:"card", sel:[".ctl.notify"]},
-  {text:"Which list it came from. You can hand a film to a different list — spot one the kids would love? Move it to your Family list.",
+  {text:"Which list it came from. You can hand a movie to a different list — spot one the kids would love? Move it to your Family list.",
     scope:"card", sel:[".ctl.casc"]},
   {text:"Seen it? Tell Cascade, and what you thought. Every rating teaches it what you like.",
     scope:"card", sel:[".ctl.watch"]},
   {text:"Public — one score combining what audiences and critics thought.", scope:"card", sel:[".qpub.intitle"]},
-  {text:"You — how much you're likely to enjoy it. It appears once you've rated a few films. It starts from Public, then moves up or down depending on how you've rated films with a similar mix of styles, and gets sharper with every rating.",
+  {text:"You — how much you're likely to enjoy it. It appears once you've rated a few movies. It starts from Public, then moves up or down depending on how you've rated movies with a similar mix of styles, and gets sharper with every rating.",
     before(){ tutInjectSampleYou(); }, after(){ tutRemoveSampleYou(); }, scope:"card", sel:[".qyou"]},
-  {text:"As films you're tracking reach cinemas, rental or your streaming services, they're listed here. We'll email you the same alerts, so you won't miss one.",
+  {text:"As movies you're tracking reach cinemas, rental or your streaming services, they're listed here. We'll email you the same alerts, so you won't miss one.",
     before(){ closeSettings(); openMovingScreen(); }, after(){ showAgentsHome(); }, sel:["#movingGroups"]},
-  {text:"Search the whole catalogue and open any film.",
+  {text:"Search the whole catalogue and open any movie.",
     before(){ closeSettings(); openFindScreen(); }, after(){ showAgentsHome(); }, sel:["#findSearchInput"]},
-  {text:"Lists are fully adjustable. Each one starts with sensible settings. As you rate films Cascade learns your taste and suggests changes to the settings, so it finds more of what you'll love.",
+  {text:"Lists are fully adjustable. Each one starts with sensible settings. As you rate movies Cascade learns your taste and suggests changes to the settings, so it finds more of what you'll love.",
     before(){ closeSettings(); openAgentsScreen(); }, after(){ showAgentsHome(); }, sel:["#agList .agrow"]},
   {text:"Change your streaming services any time from this menu, under My Streaming Services — and see which services suit you best in Streaming Analysis.",
     before(){ closeSettings(); showAgentsHome(); }, sel:["#navMenuBtn"]},
@@ -28838,14 +28841,14 @@ const TOURS = {
   watch:{ title:"Introduction to Cascade", steps:[
     {html:TUT_P("Here's a quick introduction to Cascade."), center:true},
     // All four sections light, then Agent, Database and Alerts fade out one by one, leaving Watch.
-    {html:TUT_P("<b>Watch</b> is the main area, where every film Cascade has found for you lives."),
+    {html:TUT_P("<b>Watch</b> is the main area, where every movie Cascade has found for you lives."),
       sel:["#moviesBtn","#movingBtn","#findBtn","#agentsBtn"], narrow:["#agentsBtn","#findBtn","#movingBtn"],
       before(){ showAgentsHome(); }},
     // Lee, 16 Nov: the moods run is split so each step points at what it talks about — the row, All Latest,
     // the moods made from the setup answers, then how to edit and add moods.
     {html:TUT_P("Your Watch area is organised into <b>lists</b>.", "Lists help you organise your viewing for different occasions."),
       before(){ setWatchMood("releases"); tutMoodRowTo(null); }, sel:[".moodrow"], trail:TUT_W},
-    {html:TUT_P("<b>Releases</b> is your main list: the best films coming to and showing in cinemas, in the genres you've selected."),
+    {html:TUT_P("<b>Releases</b> is your main list: the best movies coming to and showing in cinemas, in the genres you've selected."),
       before(){ tutMoodRowTo(null); }, sel:[`.moodrow .moodchip[data-mood="releases"]`], trail:TUT_W},
     {html:TUT_P("Some lists have been created from the questions you answered during account creation."),
       before(){ tutMoodRowTo([`.moodrow .moodchip[data-mood="me"]`,`.moodrow .moodchip[data-mood="date"]`,`.moodrow .moodchip[data-mood="family"]`]); },
@@ -28854,40 +28857,40 @@ const TOURS = {
     // account has neither.
     // CAS-1785: generic copy (no list names); with neither a service nor a person list it points at + List.
     // CAS-2089: the Introduction's step 6 — what a list can be, in one sentence.
-    {html:TUT_P("You can make a list for anything: genres you love, films the family will enjoy, a favourite actor or director, nominated and award-winning films, a streaming service you have or one you don't, or an empty list you fill yourself, like 'Next watches'."),
+    {html:TUT_P("You can make a list for anything: genres you love, movies the family will enjoy, a favourite actor or director, nominated and award-winning movies, a streaming service you have or one you don't, or an empty list you fill yourself, like 'Next watches'."),
       get sel(){ return tutMadeMoodsSel(); },
       before(){ tutRevealMadeMoods(); }, trail:TUT_W},   // CAS-1785: also reveals + List when neither made list exists
     {html:TUT_P(`Edit any list: tap its <span class="tutico">${MOOD_EDIT_SVG}</span> filter icon.`,
       "Create your own with <b>+ List</b>.", "There's a full tutorial on lists in Menu › Tutorials."),
       before(){ tutMoodRowTo("#moodAddBtn"); }, sel:["#moodAddBtn"], trail:TUT_W},
     {html:TUT_P("Each list lets you see its movies by viewing status."), before(){ setWatchMood("releases"); }, sel:[".stgroups"], trail:TUT_WM},
-    {html:TUT_P("This is a film card."),
+    {html:TUT_P("This is a movie card."),
       before(){ tutExpandCard(false); setWatchMood("releases"); v2CaptureCard(); }, wholeCard:true, trail:TUT_WMS},
-    {html:TUT_P("Every film has a Cascade score, blended from public and critics' opinion."),
+    {html:TUT_P("Every movie has a Cascade score, blended from public and critics' opinion."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".qone",".title .qscore"], trail:TUT_WMS, trailCard:true, demo:"score"},
-    {html:TUT_P("Tap ☆ to star a film in this list.", "Each list keeps its own stars."),
+    {html:TUT_P("Tap ☆ to star a movie in this list.", "Each list keeps its own stars."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".starbtn"], trail:TUT_WMS, trailCard:true, demo:"star", tap:true},
-    {html:TUT_P("Expanded, a film card shows its trailers. Tap one to watch it."),
+    {html:TUT_P("Expanded, a movie card shows its trailers. Tap one to watch it."),
       before(){ tutExpandCard(true); }, scope:"card", sel:[".trailers",".notrailer"], trail:TUT_WMS, trailCard:true},
-    {html:TUT_P("Invite friends to watch a movie with you. They get a link with the film and a simple Yes / No, no app needed, so you can see who's in."),
+    {html:TUT_P("Invite friends to watch a movie with you. They get a link with the movie and a simple Yes / No, no app needed, so you can see who's in."),
       before(){ tutExpandCard(true); }, scope:"card", sel:[".exsharebtn"], trail:TUT_WMS, trailCard:true, needsAccount:true},
-    {html:TUT_P("You can set an alert yourself on any single film."),
+    {html:TUT_P("You can set an alert yourself on any single movie."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.notify"], trail:TUT_WMS, trailCard:true},
     {html:TUT_P("This shows which lists a movie appears in.",
       "Add or remove a movie from any list."),
       before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.oamlist"], trail:TUT_WMS, trailCard:true},
     {html:TUT_P("Seen it? Say what you thought. Every rating teaches Cascade your taste.",
-      "The more films you rate, the better Cascade gets at picking films you'll love."),
+      "The more movies you rate, the better Cascade gets at picking movies you'll love."),
       before(){ showAgentsHome(); tutExpandCard(false); }, scope:"card", sel:[".ctl.watch"], trail:TUT_WMS, trailCard:true},
     // CAS-2089: steps 17-20 leave Watch for Taste. Step 17 notes that the member must be put back on the list and
     // status they started on (tutWatchRestore, run when the tour ends); every after() returns to the Watch listing.
     {html:TUT_P("This is Taste. What Cascade has learned from your ratings lives here."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, center:true},
-    {html:TUT_P("As you rate films, Cascade adjusts public scores to suit you, automatically. You can change any adjustment yourself in Taste."),
+    {html:TUT_P("As you rate movies, Cascade adjusts public scores to suit you, automatically. You can change any adjustment yourself in Taste."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#scoreAdjustTop"], trail:["#agentsBtn"]},
-    {html:TUT_P("Switch on alerts for a genre here, so the films you like most are never missed at the cinema, on rental or on streaming."),
+    {html:TUT_P("Switch on alerts for a genre here, so the movies you like most are never missed at the cinema, on rental or on streaming."),
       // CAS-2128: CAS-2104 removed .oarowalerts; the alert chips only exist inside an open genre row, so open one.
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); tasteTourOpenNow(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#oaList .oarow.oa-open .oaalerts"], trail:["#agentsBtn"]},
@@ -28904,13 +28907,13 @@ const TOURS = {
       get sel(){ return [`.moodrow .moodchip[data-mood="${tutMoodsTourMoodId()}"] .moodedit`]; }, trail:TUT_WM, tap:true},
     // CAS-1789: orientation. Every section closed; the ring visits the four headers ~1.2 s each and ends on More
     // filters (tutListsOrient, via init/run; reduced motion rings all four at once).
-    {html:TUT_P("Each list is divided into key sections: the genres it includes, the streaming services it shows, how many films and in what order, and a set of powerful <b>More filters</b>."),
+    {html:TUT_P("Each list is divided into key sections: the genres it includes, the streaming services it shows, how many movies and in what order, and a set of powerful <b>More filters</b>."),
       before(){ tutListSheet([]); }, init(){ tutListsOrientInit(); }, run(){ tutListsOrientRun(); },
       sel:["#oamGenreSec .oamsechd","#oamSvcSec .oamsechd","#oamHowSec .oamsechd","#oamMoreSec .oamsechd"]},
     {html:TUT_P("Give the list a name. It's the label on the list row."),
       before(){ tutListSheet([]); }, after(){ tutListSheetEnd(); }, sel:["#oamMoodName"]},
     // CAS-1789: opens Genres and rings only the Action row (else the first); the grid is `lit`, so the other rows stay clear.
-    {html:TUT_P("Each list has its own genres. Off leaves a genre out, ✓ includes it, and ♥ makes it a favourite: favourites come first and show more of their films.",
+    {html:TUT_P("Each list has its own genres. Off leaves a genre out, ✓ includes it, and ♥ makes it a favourite: favourites come first and show more of their movies.",
       "For example, for a list of only dramas, switch every other genre off."),
       before(){ tutListSheet(["primary"]); },
       get sel(){ return [tutFirstVisible(document, `#oamFavGrid .favcell[data-style="Action"]`) ? `#oamFavGrid .favcell[data-style="Action"]` : "#oamFavGrid .favcell"]; },
@@ -28921,20 +28924,20 @@ const TOURS = {
     {get html(){ return TUT_P("<b>By search phrase</b>: type an actor, director or title instead of picking genres. <b>Empty list</b> is a list you fill by hand.",
       ...(watchMoods.some(m=>m.id==="fav-person") ? ["During account setup, we set up a list with your favourite actor or director to show you how this is done."] : [])); },
       before(){ tutListSheet(["primary"]); }, sel:["#watchSheet #oamGenreSec .oamfindopt:nth-child(2) .oamfindrad"]},
-    {get html(){ return TUT_P("Show only films included on one of your services, so the whole list is ready to watch tonight.",
+    {get html(){ return TUT_P("Show only movies included on one of your services, so the whole list is ready to watch tonight.",
       ...(watchMoods.some(m=>m.id==="topsvc") ? ["During account setup, we created a list with your most-used streaming service to show you how this is done."] : [])); },
       before(){ tutListSheet([]); }, sel:["#oamSvcSec"], needsServices:true},
     {html:TUT_P("You can build a list from any streaming service, including ones you don't have. It's a good way to judge whether to add a service, or swap one for another."),
       before(){ tutListSheet(["svc"], true); }, sel:["#oamSvcSec .chips:not(.oamothersvcs)","#oamSvcSec .oamothersvcs"], needsServices:true},
-    {html:TUT_P("Choose how many films the list shows, and in what order."),
+    {html:TUT_P("Choose how many movies the list shows, and in what order."),
       before(){ tutListSheet([]); }, sel:["#oamHowSec"]},
-    {html:TUT_P("<b>Show</b> sets how many films the list holds: all of them, or its best 20, 40, 60 or 80. <b>Order</b> sorts them by score, release date or A–Z."),
+    {html:TUT_P("<b>Show</b> sets how many movies the list holds: all of them, or its best 20, 40, 60 or 80. <b>Order</b> sorts them by score, release date or A–Z."),
       before(){ tutListSheet(["how"]); }, sel:['#oamHowSec .mfseg[aria-label="Show"]','#oamHowSec .mfseg[aria-label="Order"]']},
-    {html:TUT_P("<b>More filters</b> narrow it further: age ratings, which films, awards and how far back."),
+    {html:TUT_P("<b>More filters</b> narrow it further: age ratings, which movies, awards and how far back."),
       before(){ tutListSheet([]); }, sel:["#watchSheet .morebtn"]},
-    {html:TUT_P("<b>Who's watching</b> keeps the list to the age ratings you pick. <b>Which films</b> lets you also show films you rated (Wow, Watch Again, Enjoyed or So-so) as full cards that don't use up Best N places, or keep only films with a cinema release."),
+    {html:TUT_P("<b>Who's watching</b> keeps the list to the age ratings you pick. <b>Which movies</b> lets you also show movies you rated (Wow, Watch Again, Enjoyed or So-so) as full cards that don't use up Best N places, or keep only movies with a cinema release."),
       before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(1)","#oamMoreSec .morebody > .wsheetsec:nth-child(2)"]},
-    {html:TUT_P("<b>Awards</b> keeps only films that were nominated or won. <b>How far back</b> limits the list to films from the last 1 to 10 years."),
+    {html:TUT_P("<b>Awards</b> keeps only movies that were nominated or won. <b>How far back</b> limits the list to movies from the last 1 to 10 years."),
       before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(3)","#oamMoreSec .morebody > .wsheetsec:nth-child(4)"]},
     // Only renders for a saved list (the engine skips it on a new one).
     {html:TUT_P("<b>Position</b> moves this list left or right along your list row."),
@@ -28968,7 +28971,7 @@ const TOURS = {
   // Lee, 17 Nov: the Database tutorial — searches "Nolan" on the real Database screen (session-only search,
   // nothing saved), then points at the service chips, a result's "Where it lists" panel and Save as mood.
   database:{ title:"Database tutorial", steps:[
-    {html:TUT_P("<b>Database</b>: every film in Cascade, whether it is in your lists or not."),
+    {html:TUT_P("<b>Database</b>: every movie in Cascade, whether it is in your lists or not."),
       before(){ closeSettings(); openFindScreen(); tutFindSearch(""); }, after(){ tutFindSearch(""); setFindSvc(null); showAgentsHome(); },
       // CAS-1746: only the Database tab is this step's target (it used to ring all four tabs, then fade three).
       sel:["#findBtn"]},
@@ -28978,8 +28981,8 @@ const TOURS = {
       before(){ tutFindSearch("Nolan"); }, sel:["#findSvcFilt"], trail:["#findBtn"], needsServices:true},
     // CAS-1744: the panel's buttons depend on the film (a Premium film has none), so the spotlight goes to the
     // first result whose panel carries a button this step names, and the copy says "when a result has a button".
-    {html:TUT_P("This shows which of your lists the film is in, or why it isn't. When a result has a button, tap it: <b>Show in Watch</b> jumps to the list.",
-      "If a film isn't in a list you'd expect, its button offers a fix, like <b>Add to a list</b> or <b>Open Languages</b>."),
+    {html:TUT_P("This shows which of your lists the movie is in, or why it isn't. When a result has a button, tap it: <b>Show in Watch</b> jumps to the list.",
+      "If a movie isn't in a list you'd expect, its button offers a fix, like <b>Add to a list</b> or <b>Open Languages</b>."),
       before(){ tutFindSearch("Nolan"); },
       get sel(){
         const wrap=$("findListWrap"); if(!wrap) return ["#findListWrap .wilpanel"];
@@ -28988,7 +28991,7 @@ const TOURS = {
         wrap.querySelectorAll("[data-tutwil]").forEach(e=>e.removeAttribute("data-tutwil"));
         pick.setAttribute("data-tutwil","1"); return ["#findListWrap .wilpanel[data-tutwil]"]; },
       trail:["#findBtn"]},
-    {html:TUT_P("Like a search? Tap <b>Save as list</b> to turn it into a list, so its films are always one tap away in Watch."),
+    {html:TUT_P("Like a search? Tap <b>Save as list</b> to turn it into a list, so its movies are always one tap away in Watch."),
       before(){ tutFindSearch("Nolan"); }, sel:["#findSaveAsMoodBtn"], trail:["#findBtn"]},
   ]},
   agent:{ title:"Taste tutorial", steps:[
@@ -29009,7 +29012,7 @@ const TOURS = {
       run(){ tasteOpenBeat(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); },
       get sel(){ return oaOpenStyle ? tasteOpenSel() : tasteRowSel(); }, trail:["#agentsBtn"]},
-    {html:TUT_P("<b>SCORE ADJUSTMENTS</b>: as you rate films, Cascade adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
+    {html:TUT_P("<b>SCORE ADJUSTMENTS</b>: as you rate movies, Cascade adjusts the score of each genre and sub-genre combination, like Sci-fi with Thriller, up or down.",
       "Each sub-genre has a row of steps, from <b>Never</b> to +10. Tap a step to set it yourself. <b>Never</b> hides that combination."),
       // CAS-2132: CAS-2104 lists only rated sub-genres until "Show the others" is tapped, so a fresh tour account
       // has no step rows to ring or name (<b>Never</b>); open the full list for this step.
@@ -29028,7 +29031,7 @@ const TOURS = {
   // Lee, 21 Nov: the Invite a friend tutorial. Signed-in only (the invite button needs an account), so every
   // step is needsAccount. It opens the real invite sheet on the tour card's film and sends nothing.
   invite:{ title:"Invite a friend tutorial", steps:[
-    {html:TUT_P("Watching with someone? Open any film and tap <b>Invite a friend to watch this</b>."),
+    {html:TUT_P("Watching with someone? Open any movie and tap <b>Invite a friend to watch this</b>."),
       before(){ closeSettings(); tutCloseInviteSheet(); tutMenuShow(false); showAgentsHome(); if(tourCardId==null) tutCaptureCard(); tutExpandCard(true); },
       after(){ tutExpandCard(false); }, scope:"card", sel:[".exsharebtn"], trail:TUT_W, trailCard:true, needsAccount:true},
     // CAS-2063: orientation step on the open sheet; nothing is selected or sent. CAS-2067: it lights the sheet's
@@ -29042,7 +29045,7 @@ const TOURS = {
     {html:TUT_P("Suggest a date and add a note if you like. Both are optional."),
       before(){ tutMenuShow(false); tutOpenInviteSheet(); }, after(){ tutCloseInviteSheet(); },
       sel:["#filmInvite .invdaterow","#filmInviteNote"], needsAccount:true},
-    {html:TUT_P("Tap <b>Invite</b>. They get a link with the film and a simple Yes / No. No app needed."),
+    {html:TUT_P("Tap <b>Invite</b>. They get a link with the movie and a simple Yes / No. No app needed."),
       before(){ tutMenuShow(false); tutOpenInviteSheet(); }, after(){ tutCloseInviteSheet(); },
       sel:["#filmInviteSend"], needsAccount:true},
     {html:TUT_P("Their replies arrive in <b>Movie Invites</b>. A number on the Menu tells you when there's a new one."),
@@ -29671,12 +29674,12 @@ function endTutorial(markSeen){
 // Bypasses tutorialSeen()/tourV2Seen() on purpose, same as any other explicit "show me that again" control.
 // CAS-1349: plays the v2 script on a v2 account, the CAS-1317 script on every other account.
 const TUTORIAL_ROWS = [
-  {key:"watch", icon:"watch", name:"Introduction to Cascade", sub:"Lists, the film card, ratings and Taste."},
+  {key:"watch", icon:"watch", name:"Introduction to Cascade", sub:"Lists, the movie card, ratings and Taste."},
   {key:"moods", icon:"watch", name:"Lists", sub:"The powerful filters behind every list."},
   {key:"alerts", icon:"alerts", name:"Alerts", sub:"What Cascade tells you about, and when."},
-  {key:"database", icon:"find", name:"Database", sub:"Finding any film in Cascade."},
+  {key:"database", icon:"find", name:"Database", sub:"Finding any movie in Cascade."},
   {key:"agent", icon:"agent", name:"Taste", sub:"How Cascade tunes scores to your taste."},
-  {key:"invite", icon:"invite", name:"Invite a friend", sub:"Asking someone to watch a film with you.", needsAccount:true},
+  {key:"invite", icon:"invite", name:"Invite a friend", sub:"Asking someone to watch a movie with you.", needsAccount:true},
 ];
 const TUT_FIND_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>`;
 function tutChipHTML(key){

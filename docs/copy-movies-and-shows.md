@@ -10,6 +10,7 @@ flag-on text when it is true. Only these keys use it; all other wording is a pla
 | `who_partner` (onboarding "Who watches" row) | My partner | I watch with a partner |
 | `who_kids` (onboarding "Who watches" row) | Young kids | I watch with young kids |
 | `find_hint` (Database search placeholder) | Title, actor, director | Search movies and shows by title, actor, director or creator |
+| `about_lead` (About page, first sentence, CAS-2351) | Cascade follows movies through cinema, rental and streaming, and tells you when one reaches a place you watch. | Cascade follows movies and shows through cinema, rental and streaming, and tells you when one reaches a place you watch. |
 | `taste_sub` (Taste subtitle) | What your ratings say you go for. Every Wow, Enjoyed, So-so, Disliked and Never moves it. | Built from your ratings of movies and shows |
 
 Not keyed:
