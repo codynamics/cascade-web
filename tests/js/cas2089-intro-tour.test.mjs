@@ -27,7 +27,7 @@ const NEW = [
 ];
 // Steps whose text must equal staging b2f7898's (1-based step numbers in the new tour).
 const UNCHANGED = {
-  4: "Releases is your main list. Use the Movies and Shows buttons to switch. Movies runs from upcoming and now showing to rental and streaming, in every genre.",   // CAS-2367
+  4: "Releases is your main list. It runs from upcoming and now showing to rental and streaming, in every genre.",   // CAS-2367; CAS-2377: shows_enabled off (the engine default) names no Movies/Shows buttons
   5: "Some lists have been created from the questions you answered during account creation.",
   8: "Each list lets you see its movies by viewing status.",
   9: "This is a movie card.",
@@ -46,4 +46,13 @@ test("CAS-2089: every step's text matches the ticket wording", () => {
     assert.ok(want, `step ${i + 1} has an expected string`);
     assert.equal(plain(st.html), want, `step ${i + 1}`);
   });
+});
+test("CAS-2377: step 4 names the Movies and Shows buttons only when shows_enabled is on", () => {
+  const step4 = E.TOURS.watch.steps[3];
+  try {
+    E.setShowsEnabledDirect(true);
+    assert.equal(plain(step4.html), "Releases is your main list. Use the Movies and Shows buttons to switch. Movies runs from upcoming and now showing to rental and streaming, in every genre.");
+    E.setShowsEnabledDirect(false);
+    assert.doesNotMatch(plain(step4.html), /Movies|Shows/);
+  } finally { E.setShowsEnabledDirect(false); }
 });

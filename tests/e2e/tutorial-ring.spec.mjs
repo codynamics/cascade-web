@@ -148,8 +148,6 @@ async function lateScroll(page){
 // anything else the text bolds must be visible. Never widen this to hide a removed control.
 const NOT_A_SCREEN_CONTROL = {
   "watch:Partner": "an example list name in a worked example; a member may have no list of that name",
-  "watch:Movies": "the Movies/Shows buttons only draw when the shows_enabled app_config flag is on and shows have loaded; this guest run has the flag off (CAS-2374; CAS-2367 copy)",
-  "watch:Shows": "same as watch:Movies: drawn only with shows_enabled on and shows loaded (CAS-2374)",
   "watch:Tutorials": "the closing step points at the Menu button; the Tutorials row is inside the closed menu",
   "moods:♥": "the favourite heart is drawn as an icon with no text of its own",
   "alerts:Week": "a Period option; the options sit in the picker's closed listbox, only the current one (Today) shows (CAS-2027)",
@@ -164,12 +162,29 @@ const MODES = [
   { id: "plain", title: "ring centred on its target" },
   { id: "late-scroll", title: "ring still centred after the page is scrolled mid-step" },
   { id: "safe-area", title: `ring centred with a ${INSET}px top safe-area inset` },
+  // CAS-2377: shows_enabled on, the Movies / Shows buttons draw and step 4 names them; they must be on screen.
+  { id: "shows-on", title: "shows_enabled on: the Movies and Shows buttons the copy names are on screen", only: ["watch"] },
 ];
+
+// One stand-in show, so the flag turns on without loading the show catalogue (same stand-in as CAS-2368's spec).
+const SHOW = { id: "tv:1", media: "show", tmdb_id: 1, title: "Alpha", year: "2024", first_air_date: "2022-03-01",
+  latest_season_air_date: "2024-03-01", status_tmdb: "Returning Series", show_type: "Scripted", number_of_seasons: 2,
+  genres: ["Drama"], age_rating: "MA 15+", creators: [], cast: [], offers: [{ service: "Netflix", type: "sub", price: null }],
+  score: 80, trailers: [], status: ["included_streaming"] };
 
 for(const key of TOUR_KEYS){
   for(const mode of MODES){
+    if(mode.only && !mode.only.includes(key)) continue;
     test(`CAS-1943 tutorial ${key} (${mode.id}): ${mode.title}; every <b> control is on screen`, async ({ page }) => {
+      if(mode.id === "shows-on"){
+        await page.route(/\/shows\.json(\?|$)/, r => r.fulfill({ json: { file: "catalogue/shows.test.json", hash: "test", count: 1 } }));
+        await page.route(/shows\.test\.json/, r => r.fulfill({ json: [SHOW] }));
+      }
       await guestOnboarded(page);
+      if(mode.id === "shows-on"){
+        await page.evaluate(() => applyShowsFlag(true));
+        await page.waitForFunction(() => SHOWS_ENABLED === true && SHOWS.length > 0, null, { timeout: 30_000 });
+      }
       await seedSetupAnswers(page);
       if(key === "invite") await fakeSignedIn(page);
       if(mode.id === "safe-area"){
