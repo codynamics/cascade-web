@@ -5250,7 +5250,9 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card:not(.expanded) .ctop.one .title{padding-right:0}
   .card:not(.expanded) .ctop.one .title .qone{top:calc(100% + 4px)}
   /* The dashed outline marks where the public score sits; the solid box rides above it (up) or below it (down). */
-  .qone .qghost{position:absolute;left:0;top:8px;width:44px;height:34px;border-radius:8px;border:1.5px dashed rgba(255,255,255,.6);box-sizing:border-box}
+  .qone .qghost{position:absolute;left:0;top:8px;width:44px;height:34px;border-radius:8px;outline:1.5px dashed rgba(255,255,255,.6);outline-offset:-1.5px;box-sizing:border-box;pointer-events:none}
+  /* CAS-2348: the outline is an outline, not a border or fill, so the empty ghost box paints no box over the score text
+     it sits behind (the solid box above it has z-index:1 and its own background); same pixels as the old border. */
   .qone.up .qghost{top:16px} .qone.down .qghost{top:0}
   .qone.up .qpub small,.qone.down .qpub small{font-size:10px;letter-spacing:0}
   .qone .qpub{position:absolute;left:0;top:8px;z-index:1;background:var(--panel);border:1.5px solid rgba(255,255,255,.3)}

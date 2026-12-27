@@ -345,6 +345,7 @@
     - "closed cards and cards whose score has not moved keep the same height"
   refs:
     - tests/e2e/CAS-2270-score-box-synopsis.spec.mjs
+    - tests/e2e/CAS-2348-score-moved-not-covered.spec.mjs
 - id: WATCH-CAS2279
   part: A
   title: "Film card 'Released' label: cinema date, same-year first-seen date, or the film's year (CAS-2279)"
