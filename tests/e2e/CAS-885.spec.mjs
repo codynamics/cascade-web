@@ -35,6 +35,7 @@ function fakeSupabaseScript(invitesByToken){
           return Promise.resolve({ data: null, error: null });
         },
         from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }),
+                                          in: () => Promise.resolve({ data: [], error: null }),
                                           order: () => Promise.resolve({ data: [], error: null }) }),
                         upsert: () => Promise.resolve({ data: [], error: null }) }),
       };
