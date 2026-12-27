@@ -11808,11 +11808,28 @@ async function applyShowsFlag(value){
   await loadShows();
   if(!showsHash && SHOWS_ENABLED && !showsLoading && !SHOWS.length){ SHOWS_ENABLED = false; paintShowsWording(); }   // CAS-2353: nothing loaded, so the flag stays off
 }
+// CAS-2357: set when the flag/shows changed while a modal held the page; pollCatalogue's next quiet pass repaints.
+let showsUIPending = false;
 function refreshShowsUI(){
   try{
     if($("findBody") && $("findScreen") && $("findScreen").classList.contains("open") && $("findSearchInput")){
       const tw=$("findTypeWrap"); if(tw) tw.innerHTML=findTypeHTML();
       findRenderList();
+    }
+  }catch(e){}
+  paintShowsWording();
+  // CAS-2357: every other show-aware surface that is currently built. Open full screens are repainted in place
+  // (they are what the member is looking at); the Watch top and listing wait for catalogueUIBusy() to clear.
+  try{ if($("tasteScreen") && $("tasteScreen").classList.contains("open")) renderTasteScreen(); }catch(e){}
+  try{ if($("agentsScreen") && $("agentsScreen").classList.contains("open")) renderAgentsScreen(); }catch(e){}
+  try{
+    if(!$("watchTop")) return;
+    if(catalogueUIBusy()){ showsUIPending = true; return; }
+    showsUIPending = false;
+    renderWatchTop();
+    if(accountFanoutSettled()){
+      watchSettledNavKey = null; watchListFilled = false;   // the listing's nav key cannot see the flag: force a full rebuild
+      render();
     }
   }catch(e){}
 }
@@ -11925,6 +11942,8 @@ async function pollCatalogue(){
       }
     }
     if(await applyStagingOverlay()){ invalidateComputeCaches(); dirty = true; }   // CAS-1912 (staging only)
+    if(showsUIPending && !catalogueUIBusy()) dirty = true;   // CAS-2357: a shows repaint deferred behind a modal
+    if(showsUIPending && dirty){ watchSettledNavKey = null; watchListFilled = false; showsUIPending = false; }
     if(dirty){
       recomputeFound();                                 // data is live now regardless of whether we paint it
       if(!catalogueUIBusy()) render();
@@ -31497,9 +31516,17 @@ function acctFetchKeepalive(init){
   // signed in, the same reasoning CAS-488 gives pollCatalogue. A failed read or a missing row never blocks:
   // there is nothing to gate against, and an unreachable account is already covered by the acctTableFail
   // banner — this flag is reserved for "we positively know this build is too old".
+  // CAS-2357: set once the shows flag has been read this app start; a boot read that found no client yet retries
+  // once, when CascadeAuth announces (it dispatches cascade-auth-change as soon as its client exists).
+  let buildGateRetry = null;
   async function checkBuildGate(){
     const c = client();
-    if(!c) return;
+    if(!c){
+      if(buildGateRetry) window.removeEventListener("cascade-auth-change", buildGateRetry);
+      buildGateRetry = () => { if(!client()) return; window.removeEventListener("cascade-auth-change", buildGateRetry); buildGateRetry = null; checkBuildGate(); };
+      window.addEventListener("cascade-auth-change", buildGateRetry);
+      return;
+    }
     const { data, error } = await c.from("app_config").select("key,value").in("key", ["min_client_build","update_url","shows_enabled"]);
     if(error || !data) return;
     // CAS-2347: the shows flag rides the same read. A missing row means off (the app is the film-only app).

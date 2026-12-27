@@ -47,17 +47,19 @@ function makeContext(localStorageStore){
   // test implicitly ran under) rather than falling through to the permissive node() stub below — the prefs
   // poll's own gate reads it directly, so a test needs to flip it to "hidden" and back for real.
   let docVisibilityState = "visible";
-  let docGetElementById = null;
+  let docGetElementById = null, docQuerySelector = null;
   const doc = new Proxy({}, {
     get(t, k){
       if(k === "querySelectorAll" || k === "getElementsByClassName" || k === "getElementsByTagName") return () => [];
       if(k === "visibilityState") return docVisibilityState;
       if(k === "getElementById" && docGetElementById) return docGetElementById;   // CAS-1458: a test may override
+      if(k === "querySelector" && docQuerySelector) return docQuerySelector;   // CAS-2357: same, for catalogueUIBusy()
       return node();
     },
     set(t, k, v){
       if(k === "visibilityState"){ docVisibilityState = v; return true; }
       if(k === "getElementById"){ docGetElementById = v; return true; }
+      if(k === "querySelector"){ docQuerySelector = v; return true; }
       return true;
     },
   });
@@ -925,7 +927,7 @@ if(typeof window.CascadeAuth === "undefined"){
   showSeasonChip, SHOW_PROGRESS_STATES, showProgress, showRatings, showProgressLabel,
   // CAS-2340: list type (Movies | Shows), Shows-list matching, Releases · Shows, the Shows-only filters.
   moodMedium, filmInOneAgentMood, showInOneAgentMood, showsListRows, showsListStatusCounts, releasesShowsMood, RELEASES_SHOWS_ID,
-  renderWatchTop, setWatchStageDirect(k){ window.setWatchStage(k); },   // CAS-2341
+  renderWatchTop, renderTasteScreen, setWatchStageDirect(k){ window.setWatchStage(k); },   // CAS-2341, CAS-2357
   oamToggleShowInMood, watchStageStopsNow, renderOamMoodSheetBody, oamGenresFor, setOamDraftMedium: window.setOamDraftMedium,
   set oamDraft(v){ oamDraft = v; }, openOamMoodSheetForNew: window.openOamMoodSheetForNew, setWatchMoodSelDirect(v){ watchMoodSel = v; }, setWatchTabDirect(v){ watchTab = v; },
   get findType(){ return findType; }, setFindTypeDirect(t){ findType = t; },
