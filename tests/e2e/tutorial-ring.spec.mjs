@@ -148,6 +148,8 @@ async function lateScroll(page){
 // anything else the text bolds must be visible. Never widen this to hide a removed control.
 const NOT_A_SCREEN_CONTROL = {
   "watch:Partner": "an example list name in a worked example; a member may have no list of that name",
+  "watch:Movies": "the Movies/Shows buttons only draw when the shows_enabled app_config flag is on and shows have loaded; this guest run has the flag off (CAS-2374; CAS-2367 copy)",
+  "watch:Shows": "same as watch:Movies: drawn only with shows_enabled on and shows loaded (CAS-2374)",
   "watch:Tutorials": "the closing step points at the Menu button; the Tutorials row is inside the closed menu",
   "moods:♥": "the favourite heart is drawn as an icon with no text of its own",
   "alerts:Week": "a Period option; the options sit in the picker's closed listbox, only the current one (Today) shows (CAS-2027)",
