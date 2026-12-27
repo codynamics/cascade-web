@@ -116,3 +116,14 @@
     - "with shows_enabled off for the same account, none of this appears"
   refs:
     - "#wtMini"
+- id: SHOWS-009
+  part: B
+  title: "Shows (flag on): Releases - Shows stays chosen for 60 seconds and still lists shows (CAS-2364, CAS-2366)"
+  how: browser
+  area:
+    - tv-shows
+  expect:
+    - "at 390x844 with shows_enabled on, tapping Shows in the Releases box leaves Shows pressed and Movies not pressed after 60 seconds, through the 30s saved-view poll"
+    - "after the 60 seconds the list still shows the same show cards and no film cards"
+  refs:
+    - tests/e2e/CAS-2366-shows-stays-chosen.spec.mjs

@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-338 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+339 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -738,6 +738,9 @@
   - on staging at 390x844 Menu -> Tutorials lists every tour with a plain title and short copy, nothing clipped, no invented count or urgency
   - each row opens its tour; the seen state matches what was played
   - no console error
+- [ ] **SHOWS-009** Shows (flag on): Releases - Shows stays chosen for 60 seconds and still lists shows (CAS-2364, CAS-2366) _(browser, auto)_
+  - at 390x844 with shows_enabled on, tapping Shows in the Releases box leaves Shows pressed and Movies not pressed after 60 seconds, through the 30s saved-view poll
+  - after the 60 seconds the list still shows the same show cards and no film cards
 - [ ] **SHOWSREV-001** Review: TV shows (flag on) at 390x844 - Watch top, Shows list, show card and Taste, copy and layout _(claude, manual)_
   - on staging at 390x844 with shows_enabled on for a fresh lee+ address, open Watch, make a Shows list, open a show card, then open Taste
   - right means: the Releases box (Movies, Shows) and My lists box read correctly; the show card shows its score box, progress and season controls; Taste shows the SHOWS rows, the count line and the SHOWS ONLY tag
