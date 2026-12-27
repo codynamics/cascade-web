@@ -10507,12 +10507,70 @@ function showBadgeList(m){
   const d=showDaysSince(m.latest_season_air_date), seasons=m.number_of_seasons||(m.seasons||[]).length||1;
   const score = typeof m.score==="number" ? m.score : -1;
   if(seasons<=1 && d!=null && d>=0 && d<=90) out.push("New series");
-  if(seasons>=2 && score>=80) out.push("Returning hit");
+  // CAS-2358: at most one status badge. "Returning hit" only for a Returning Series, never beside Ended/Cancelled.
+  if(m.status_tmdb==="Returning Series" && seasons>=2 && score>=80) out.push("Returning hit");
   if(ended && d!=null && d>=0 && d<=180) out.push("Final season");
   else if(ended) out.push("Ended");
-  if(cancelled) out.push("Cancelled");
+  else if(cancelled) out.push("Cancelled");
   return out;
 }
+// CAS-2358: the closed show card's Alert and list buttons, the same two controls and place as the movie card's row.
+// Show alerts are one switch per genre (Taste), and a Shows list holds a show by rule or by hand.
+const showAlertGenres = m => (m.genres||[]).filter(g=>typeof g==="string");
+function showAlertOnFor(m){ const c=oneAgentCriteria(); return !!c && showAlertGenres(m).some(g=>oaShowAlertOn(c, g)); }
+function showAlertBtnHTML(m){
+  const ida=escA(m.id), on=showAlertOnFor(m);
+  const title=on ? "Alert: you'll be told about new seasons of shows in the genres you switched on. Tap to change." : "Alert: tap to choose whether you're told about new seasons in this show's genres.";
+  return `<button type="button" class="ctl notify showalert${on?" on":""}" data-cid="${ida}" onclick="openShowAlertPanel('${ida}',this)"
+      aria-haspopup="true" aria-expanded="false" aria-pressed="${on}" title="${escA(title)}" aria-label="${escA(title)}">
+    <span class="cmini"><i class="cfill" style="width:${on?100:0}%;--fc:var(--green)"></i><span class="cic">${ICON.bell||""}</span>
+      <span class="clab${on?"":" dim"}">Alert</span><span class="ctog">${ICON.chev}</span></span></button>`;
+}
+function showListsReal(){ return oamMoodsListReal().filter(mo=>moodMedium(mo)==="shows" && mo.id!==RELEASES_SHOWS_ID); }
+function showListChipHTML(m){
+  const ida=escA(m.id);
+  const moods=showListsReal().filter(mo=>showInOneAgentMood(m, mo));
+  const lbl=moods.length ? (moods.length>1 ? `${moods[0].name} +${moods.length-1}` : moods[0].name) : "Add to list";
+  const title=moods.length ? `In your lists: ${moods.map(x=>x.name).join(", ")}. Tap to change.` : "Not in any Shows list yet. Tap to add.";
+  return `<button type="button" class="ctl oamlist showlist" data-lid="${ida}" onclick="openShowListPanel('${ida}',this)"
+      aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
+    <span class="cmini"><i class="cfill" style="width:${moods.length?100:0}%;--fc:var(--accent)"></i>
+      <span class="cic">${ICON.deck}</span><span class="clab${moods.length?"":" dim"}">${esc(lbl)}</span>
+      <span class="ctog">${ICON.chev}</span></span></button>`;
+}
+function showOpenPanel(btn, cls, rowsHTML){
+  const open=btn.closest(".actions").querySelector(".cpop");
+  const mine=open && open.classList.contains(cls);
+  closeWatchPanel();
+  if(mine) return;
+  const card=btn.closest(".card"); if(card) card.classList.add("popopen");
+  armPanelAnchor();
+  const pop=document.createElement("div");
+  pop.className="cpop "+cls+" al-c";
+  pop.innerHTML=rowsHTML;
+  btn.closest(".actions").appendChild(pop);
+  positionPanel(pop, btn);
+  btn.classList.add("open"); btn.setAttribute("aria-expanded","true");
+  snapToWatchPanelAnchor();
+}
+window.openShowListPanel=(id, btn)=>{
+  const m=titleById(id); if(!m) return;
+  const rows=showListsReal();
+  showOpenPanel(btn, "showlpop", `<div class="csegs">${rows.length ? rows.map(mo=>{
+    const on=showInOneAgentMood(m, mo);
+    return `<button type="button" class="cseg${on?" on":""}" aria-pressed="${on}" onclick="pickShowList('${escA(id)}','${escA(mo.id)}')"><span class="cl">${esc(mo.name)}</span></button>`;
+  }).join("") : `<span class="cl">No Shows list yet</span>`}</div>`);
+};
+window.pickShowList=(id, moodId)=>{ closeWatchPanel(); if(oamToggleShowInMood(id, moodId)) repaintShowCard(id); };
+window.openShowAlertPanel=(id, btn)=>{
+  const m=titleById(id), c=oneAgentCriteria(); if(!m) return;
+  const gs=showAlertGenres(m);
+  showOpenPanel(btn, "showapop", `<div class="csegs">${c && gs.length ? gs.map(g=>{
+    const on=oaShowAlertOn(c, g);
+    return `<button type="button" class="cseg${on?" on":""}" aria-pressed="${on}" onclick="pickShowAlert('${escA(id)}','${escA(g)}')"><span class="cl">${esc(g)} ${on?"On":"Off"}</span></button>`;
+  }).join("") : `<span class="cl">Sign in to set show alerts</span>`}</div>`);
+};
+window.pickShowAlert=(id, genre)=>{ closeWatchPanel(); oaToggleShowAlert(genre); repaintShowCard(id); };
 function showScoreBoxHTML(m){
   if(typeof m.score!=="number") return `<span class="qone" title="Not enough votes to score this yet"><span class="qpub none"><b>&ndash;</b><small>SCORE</small></span></span>`;
   const v=Math.round(m.score), band=v>=85?"hi":v>=70?"mid":"lo";
@@ -10570,13 +10628,13 @@ function showCardHTML(m, typeTag=false){
         <div class="metaline">${meta}</div>
         ${m.synopsis?`<p class="synopsis">${esc(m.synopsis)}</p>`:""}
         ${badges?`<div class="mrow r-scores showbadges">${badges}</div>`:""}
-        <div class="incard">${showSeasonBoxesHTML(m)}${eps}${creators}${cast}</div>
+        ${expanded ? `<div class="incard">${showSeasonBoxesHTML(m)}${eps}${creators}${cast}</div>` : ""}
       </div>
     </div>
     <div class="bandw"><div class="avail2">${relHTML}${cap}</div></div>
     <div class="cfoot">
       ${wtw}
-      <div class="actions">${showProgressBtnHTML(m)}</div>
+      <div class="actions">${showAlertBtnHTML(m)}${showListChipHTML(m)}${showProgressBtnHTML(m)}</div>
     </div>
     <div class="expand">${trailersHTML(m, expanded)}</div>
   </div>`;
@@ -13745,6 +13803,7 @@ window.toggleExpand=id=>{
   expandedSet.has(id)?expandedSet.delete(id):expandedSet.add(id);
   const on=expandedSet.has(id);
   logEvent("card_expand", {id, on, tab: watchTab, scr: $("movingScreen").classList.contains("open") ? "moving" : "watch"});
+  if(isShowId(id)){ repaintShowCard(id); return; }   // CAS-2358: a show's season boxes/credits exist only in its expanded markup
   // CAS-868: Moving is an overlay — the Watch listing sits underneath it in the DOM, carrying its own copy
   // of the same film's card with the SAME id. getElementById/querySelector only ever return the FIRST of
   // those in document order (Watch's, since it renders before the overlay), so a tap on Moving's copy was

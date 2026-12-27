@@ -923,7 +923,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // pure seams the Database search, the show card and the Progress states are asserted through.
   get SHOWS(){ return SHOWS; }, set SHOWS(v){ SHOWS = v; _showsById = null; }, get SHOWS_ENABLED(){ return SHOWS_ENABLED; },
   T, renderAbout, HELP_ARTICLES, TOURS, TOUR_STEPS, TUTORIAL_ROWS, TUT_BANNERS, oafWhoHTML, oafWelcomeHTML, setShowsEnabledDirect(v){ SHOWS_ENABLED = v; },   // CAS-2344
-  titleById, applyShowsFlag, loadShows, findShowsOn, findSortedRows, findTypeHTML, findCountText, showCardHTML, showBadgeList,
+  titleById, applyShowsFlag, loadShows, findShowsOn, findSortedRows, findTypeHTML, findCountText, showCardHTML, showBadgeList, expandedSet,
   showSeasonChip, SHOW_PROGRESS_STATES, showProgress, showRatings, showProgressLabel,
   // CAS-2340: list type (Movies | Shows), Shows-list matching, Releases · Shows, the Shows-only filters.
   moodMedium, filmInOneAgentMood, showInOneAgentMood, showsListRows, showsListStatusCounts, releasesShowsMood, RELEASES_SHOWS_ID,
