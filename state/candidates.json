@@ -1566,7 +1566,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Bisha K. Ali",
       "Iman Vellani",
@@ -1597,7 +1597,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.0717,
+    "popularity": 1.1452,
     "popularity_percentile": 90.905,
     "poster": "/6m0rG2bS90FOlUaxEq8ZPCTQMei.jpg",
     "probe_count": 1,
@@ -1930,7 +1930,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": "Shawn C. Phillips, Lauren Francesca",
+    "director": "Lauren Francesca, Shawn C. Phillips",
     "first_seen": "2026-09-16",
     "genres": [
       "Horror",
@@ -2028,7 +2028,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Tim Donaghy",
       "Tommy Martino",
@@ -2037,10 +2037,7 @@
     ],
     "cinema_date": null,
     "cinema_release": false,
-    "collection": {
-      "id": 1745820,
-      "name": "Untold Collection"
-    },
+    "collection": null,
     "culture": "Western",
     "director": "David Terry Fine",
     "first_seen": "2026-09-16",
@@ -2068,7 +2065,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2213,
+    "popularity": 0.4897,
     "popularity_percentile": 77.717,
     "poster": "/pArr12pr825SWb06ihiWesJsuR0.jpg",
     "probe_count": 1,
@@ -2886,7 +2883,7 @@
     "last_probed": "2026-12-27",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event",
       "hoyts"
@@ -3288,6 +3285,7 @@
     "videos": [],
     "window_dates": {
       "in_cinema": "2026-09-30",
+      "released": "2026-12-27",
       "upcoming": "2026-09-10"
     },
     "wm_critic_score": null,
@@ -3632,7 +3630,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Anthony Aguirre",
       "Stephon Alexander",
@@ -3675,7 +3673,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3082,
+    "popularity": 0.7598,
     "popularity_percentile": 99.088,
     "poster": "/24EXccaDuDEMYp7eVvsCicj5K41.jpg",
     "probe_count": 1,
@@ -6655,12 +6653,6 @@
       {
         "format": null,
         "price": null,
-        "service": "Amazon Video",
-        "type": "rent"
-      },
-      {
-        "format": null,
-        "price": null,
         "service": "Fetch TV",
         "type": "rent"
       },
@@ -8481,7 +8473,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Elvis Mitchell",
       "Margaret Avery",
@@ -8518,7 +8510,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.5778,
+    "popularity": 1.054,
     "popularity_percentile": 97.407,
     "poster": "/5ZJaBhx92ZC7COaQ8QQX6fCBqel.jpg",
     "probe_count": 1,
@@ -19258,7 +19250,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Daniel Craig",
       "Rami Malek",
@@ -19296,7 +19288,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7821,
+    "popularity": 0.8444,
     "popularity_percentile": 92.749,
     "poster": "/wHsfL0ub95Xr6GK6tJUpmVnrT1J.jpg",
     "probe_count": 1,
@@ -36267,7 +36259,7 @@
     "award": null,
     "award_text": "1 win & 1 nomination total",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Hiep Tran-Nghia",
       "Dustin Nguyen",
@@ -36330,7 +36322,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "active",
-    "popularity": 1.7617,
+    "popularity": 0.7729,
     "poster": "/1JpJK5nOQWBl6aaft1Tt1ymD3kK.jpg",
     "probe_count": 0,
     "rating_band": 5.5,
@@ -54094,7 +54086,7 @@
     "wm_critic_score": 39,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1718638",
-    "wm_popularity_percentile": 99.75,
+    "wm_popularity_percentile": 99.74,
     "wm_user_rating": 5.8,
     "worldwide_gross": 51147812,
     "year": "2024"
@@ -71392,7 +71384,7 @@
     "last_probed": "2026-12-21",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "hoyts"
     ],
@@ -87014,7 +87006,7 @@
     ],
     "outcome": "no_score",
     "poll_tier": "slow",
-    "popularity": 0.3327,
+    "popularity": 0.5993,
     "poster": "/lCNuIr2u1On31Xu2qlhgdDeGun0.jpg",
     "probe_count": 1,
     "release_dates": [],
@@ -88390,7 +88382,7 @@
     "last_probed": "2026-12-23",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event",
       "hoyts"
@@ -98701,7 +98693,7 @@
     "wm_critic_score": 32,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1731656",
-    "wm_popularity_percentile": 99.95,
+    "wm_popularity_percentile": 99.94,
     "wm_user_rating": 5.6,
     "worldwide_gross": 213835967,
     "year": "2026"
@@ -104582,7 +104574,7 @@
     "last_probed": "2026-12-21",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event",
       "hoyts"
@@ -105278,7 +105270,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1171145-crime-101/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -105329,11 +105321,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 12.6438,
     "poster": "/tVvpFIoteRHNnoZMhdnwIVwJpCA.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 7.0,
     "release_dates": [
       {
@@ -105404,8 +105396,9 @@
       "included_streaming": "2026-07-12"
     },
     "wm_critic_score": 78,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.98,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1740944",
+    "wm_popularity_percentile": 99.92,
     "wm_user_rating": 7.0,
     "worldwide_gross": 72900246,
     "year": "2026"
@@ -108877,7 +108870,7 @@
     "award": null,
     "award_text": "16 wins & 10 nominations total",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Jake Holley",
       "Colin McCalla",
@@ -108944,7 +108937,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "active",
-    "popularity": 1.4139,
+    "popularity": 1.8273,
     "poster": "/1vW8CLfLfZ3KAG52G7a6ET3s61N.jpg",
     "probe_count": 0,
     "rating_band": 6.0,
@@ -109714,6 +109707,9 @@
     "tmdb_not_found_streak": 0,
     "trailers": [],
     "videos": [],
+    "window_dates": {
+      "included_streaming": "2026-12-27"
+    },
     "wm_critic_score": null,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "11125392",
@@ -116871,7 +116867,7 @@
     "cinema_release": true,
     "collection": null,
     "culture": "Spanish/Latin",
-    "director": "Alois Di Leo, S\u00e9rgio Machado",
+    "director": "S\u00e9rgio Machado, Alois Di Leo",
     "first_seen": "2026-09-16",
     "genres": [
       "Animation",
@@ -118625,12 +118621,6 @@
       {
         "format": null,
         "price": null,
-        "service": "Foxtel Now",
-        "type": "sub"
-      },
-      {
-        "format": null,
-        "price": null,
         "service": "Netflix Standard with Ads",
         "type": "sub"
       },
@@ -119129,7 +119119,7 @@
       }
     ],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event"
     ],
@@ -122220,7 +122210,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1198994-send-help/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -122247,11 +122237,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 16.3364,
     "poster": "/zbJWVHOtj3ljBzWgL1P8pxP03Up.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -122322,8 +122312,9 @@
       "included_streaming": "2026-07-12"
     },
     "wm_critic_score": 84,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.95,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1759209",
+    "wm_popularity_percentile": 99.94,
     "wm_user_rating": 6.9,
     "worldwide_gross": 94041481,
     "year": "2026"
@@ -124157,7 +124148,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1202033-enola-holmes-3/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -124172,11 +124163,11 @@
         "type": "sub"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 7.8604,
     "poster": "/7kRYHH9H9PjBFwz1FprbHB2AAjI.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 5.5,
     "release_dates": [
       {
@@ -124233,9 +124224,10 @@
       "included_streaming": "2026-08-05"
     },
     "wm_critic_score": 62,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.9,
-    "wm_user_rating": 5.6,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1761194",
+    "wm_popularity_percentile": 99.78,
+    "wm_user_rating": 5.9,
     "worldwide_gross": null,
     "year": "2026"
   },
@@ -130732,7 +130724,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Indian",
-    "director": "Shiboprosad Mukherjee, Nandita Roy",
+    "director": "Nandita Roy, Shiboprosad Mukherjee",
     "first_seen": "2026-09-16",
     "genres": [
       "Family",
@@ -136171,7 +136163,7 @@
     ],
     "outcome": "no_score",
     "poll_tier": "slow",
-    "popularity": 1.7943,
+    "popularity": 1.8627,
     "poster": "/eZCmOxnnwrQjEU5s0CGZHUOqkLV.jpg",
     "probe_count": 1,
     "release_dates": [
@@ -145483,7 +145475,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1228710-the-mandalorian-and-grogu/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -145510,11 +145502,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 30.1553,
     "poster": "/uwMKWjcNID0D9jjplsjkQS2OrB4.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -145586,9 +145578,10 @@
       "included_streaming": "2026-09-04"
     },
     "wm_critic_score": 57,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 100.0,
-    "wm_user_rating": 7.0,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1781431",
+    "wm_popularity_percentile": 99.98,
+    "wm_user_rating": 6.9,
     "worldwide_gross": 345166617,
     "year": "2026"
   },
@@ -157662,7 +157655,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1242265-fuze/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -157719,11 +157712,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 8.7309,
     "poster": "/oMFdQE5hMJ9JjhNORegwTo0GKmh.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -157772,8 +157765,9 @@
       "included_streaming": "2026-08-22"
     },
     "wm_critic_score": 66,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.96,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1789292",
+    "wm_popularity_percentile": 99.66,
     "wm_user_rating": 6.5,
     "worldwide_gross": 2890908,
     "year": "2025"
@@ -159397,7 +159391,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1243006-h-is-for-hawk/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -159460,11 +159454,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 2.4592,
     "poster": "/eg301AEGyYX4gtc0A8DEXQ0VMhK.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -159536,8 +159530,9 @@
       "included_streaming": "2026-09-20"
     },
     "wm_critic_score": null,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 98.0,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1789789",
+    "wm_popularity_percentile": 97.79,
     "wm_user_rating": 6.8,
     "worldwide_gross": null,
     "year": "2025"
@@ -173000,7 +172995,7 @@
     "last_probed": "2026-12-22",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event",
       "hoyts"
@@ -173132,12 +173127,6 @@
         "format": null,
         "price": null,
         "service": "Apple TV Store",
-        "type": "rent"
-      },
-      {
-        "format": null,
-        "price": null,
-        "service": "Amazon Video",
         "type": "rent"
       },
       {
@@ -178752,7 +178741,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": "Claudette King, Vya Pulavorty",
+    "director": "Vya Pulavorty, Claudette King",
     "first_seen": "2026-09-16",
     "genres": [
       "Comedy",
@@ -180938,7 +180927,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1272837-28-years-later-the-bone-temple/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -180983,11 +180972,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 14.1031,
     "poster": "/kK1BGkG3KAvWB0WMV1DfOx9yTMZ.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 7.0,
     "release_dates": [
       {
@@ -181059,8 +181048,9 @@
       "rental": "2026-07-12"
     },
     "wm_critic_score": 86,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.93,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1810796",
+    "wm_popularity_percentile": 99.94,
     "wm_user_rating": 7.4,
     "worldwide_gross": 58527279,
     "year": "2026"
@@ -182967,7 +182957,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1275779-disclosure-day/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -182994,11 +182984,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "active",
     "popularity": 34.3654,
     "poster": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -183069,9 +183059,10 @@
       "rental": "2026-07-22"
     },
     "wm_critic_score": 77,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 100.0,
-    "wm_user_rating": 6.6,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1826919",
+    "wm_popularity_percentile": 99.99,
+    "wm_user_rating": 6.5,
     "worldwide_gross": 244633645,
     "year": "2026"
   },
@@ -185048,7 +185039,7 @@
     "cinema_release": true,
     "collection": null,
     "culture": "Western",
-    "director": "Tasman Colquist, Kirrily Snape",
+    "director": "Kirrily Snape, Tasman Colquist",
     "first_seen": "2026-09-16",
     "genres": [
       "Music",
@@ -185888,7 +185879,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Jinjett Wattanasin",
       "Korranid Laosubinprasoet",
@@ -185927,7 +185918,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.8881,
+    "popularity": 2.2675,
     "poster": "/7klz3E77cWZxORXppFZc5s3k0ul.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -190663,7 +190654,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1284465-the-death-of-robin-hood/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -190702,11 +190693,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 14.2738,
     "poster": "/13MmRwmG5NmaMfU8qNrtgGXisiD.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.0,
     "release_dates": [
       {
@@ -190761,9 +190752,10 @@
       "included_streaming": "2026-11-14",
       "pvod": "2026-08-02"
     },
-    "wm_critic_score": 64,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 100.0,
+    "wm_critic_score": 66,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1818991",
+    "wm_popularity_percentile": 99.92,
     "wm_user_rating": 6.1,
     "worldwide_gross": 9896460,
     "year": "2026"
@@ -192063,7 +192055,7 @@
     "last_probed": "2026-12-23",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "hoyts"
     ],
@@ -192609,7 +192601,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1287322-christy/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -192666,11 +192658,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 4.3827,
     "poster": "/fDsxBOmBFL57QtKM9kTJ3AQU8lD.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -192724,8 +192716,9 @@
       "included_streaming": "2026-07-22"
     },
     "wm_critic_score": 62,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.77,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1820868",
+    "wm_popularity_percentile": 99.39,
     "wm_user_rating": 6.8,
     "worldwide_gross": 2343418,
     "year": "2025"
@@ -192759,7 +192752,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": "Cori Stanton, Miller Sargeant",
+    "director": "Cori Stanton, Claudette King",
     "first_seen": "2026-09-16",
     "genres": [
       "Thriller",
@@ -196005,7 +195998,7 @@
     "award": null,
     "award_text": "1 nomination total",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Fatima Dechawaleekul",
       "Kirana Pipityakorn",
@@ -196042,20 +196035,20 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.4581,
+    "popularity": 2.2704,
     "poster": "/8J1XOJ5vfYhRx48VjhyhzDPbCwL.jpg",
     "probe_count": 0,
     "rating_band": 6.5,
     "release_dates": [
       {
-        "date": "2025-04-09",
-        "region": "AU",
-        "type": 1
-      },
-      {
         "date": "2025-05-01",
         "region": "AU",
         "type": 3
+      },
+      {
+        "date": "2025-04-09",
+        "region": "AU",
+        "type": 1
       }
     ],
     "settled_since": "2026-07-22",
@@ -199222,7 +199215,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1292415-beast/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -199231,11 +199224,11 @@
         "type": "sub"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 5.5643,
     "poster": "/7NrvUI3vnW8H3rD7ExKcTL7KRcQ.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.0,
     "release_dates": [
       {
@@ -199280,9 +199273,10 @@
     "window_dates": {
       "included_streaming": "2026-07-12"
     },
-    "wm_critic_score": null,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.93,
+    "wm_critic_score": 55,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1824313",
+    "wm_popularity_percentile": 99.77,
     "wm_user_rating": 6.0,
     "worldwide_gross": 1843284,
     "year": "2026"
@@ -201635,7 +201629,7 @@
     "award": null,
     "award_text": "",
     "budget": 24000000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sivakarthikeyan",
       "Rukmini Vasanth",
@@ -201674,7 +201668,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.8136,
+    "popularity": 2.5885,
     "poster": "/dw3Dllz1gV7186m7clqNDnI9R28.jpg",
     "probe_count": 0,
     "rating_band": 6.5,
@@ -202147,7 +202141,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1297842-goat/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -202210,11 +202204,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 17.2025,
     "poster": "/wfuqMlaExcoYiUEvKfVpUTt1v4u.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -202286,8 +202280,9 @@
       "rental": "2026-07-12"
     },
     "wm_critic_score": 72,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.98,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1827938",
+    "wm_popularity_percentile": 99.97,
     "wm_user_rating": 6.8,
     "worldwide_gross": 193566330,
     "year": "2026"
@@ -202840,7 +202835,7 @@
     "award": null,
     "award_text": "",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kavin Raj",
       "Preethi Asrani",
@@ -202874,7 +202869,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.3574,
+    "popularity": 2.136,
     "poster": "/rLO7zY3JuEwkNSvXDM9rTD3kGg4.jpg",
     "probe_count": 0,
     "rating_band": 6.0,
@@ -204450,7 +204445,7 @@
     "last_probed": "2026-12-24",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event",
       "hoyts"
@@ -204674,7 +204669,7 @@
     "last_probed": "2026-12-23",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event",
       "hoyts"
@@ -212515,7 +212510,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 2.366,
+    "popularity": 2.5817,
     "poster": "/oJJquv1sg5XMTIyNHxEm0KLo696.jpg",
     "probe_count": 0,
     "release_dates": [
@@ -217667,7 +217662,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1315772-minions-monsters/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -217694,11 +217689,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "active",
     "popularity": 32.7988,
     "poster": "/4LwvU9SZc8QQzW1X1FAPhNbXnEU.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -217770,8 +217765,9 @@
       "rental": "2026-07-22"
     },
     "wm_critic_score": 80,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 100.0,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1840434",
+    "wm_popularity_percentile": 99.98,
     "wm_user_rating": 6.5,
     "worldwide_gross": 526259745,
     "year": "2026"
@@ -218165,7 +218161,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1316092-wuthering-heights/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -218216,11 +218212,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 14.8197,
     "poster": "/tHEUPDaoE9qZHNT6d6Bo4jKedbr.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.0,
     "release_dates": [
       {
@@ -218292,7 +218288,8 @@
       "rental": "2026-07-20"
     },
     "wm_critic_score": 56,
-    "wm_fields_fetched_at": "2026-09-10",
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1840687",
     "wm_popularity_percentile": 99.94,
     "wm_user_rating": 6.3,
     "worldwide_gross": 241601072,
@@ -219440,7 +219437,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1317149-i-swear/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -219503,11 +219500,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 13.597,
     "poster": "/vUwyhNWBKkSwK8ELvEeBRwV724h.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 8.0,
     "release_dates": [
       {
@@ -219589,9 +219586,10 @@
       "rental": "2026-07-22"
     },
     "wm_critic_score": 83,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.91,
-    "wm_user_rating": 8.6,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1841426",
+    "wm_popularity_percentile": 99.93,
+    "wm_user_rating": 8.5,
     "worldwide_gross": 15564404,
     "year": "2025"
   },
@@ -219650,7 +219648,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1317288-marty-supreme/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -219739,11 +219737,11 @@
       }
     ],
     "oscar_detail_checked": true,
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 16.8747,
     "poster": "/lYWEXbQgRTR4ZQleSXAgRbxAjvq.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 7.0,
     "release_dates": [
       {
@@ -219815,8 +219813,9 @@
       "rental": "2026-07-20"
     },
     "wm_critic_score": 91,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.93,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1841518",
+    "wm_popularity_percentile": 99.96,
     "wm_user_rating": 7.7,
     "worldwide_gross": 192406422,
     "year": "2025"
@@ -223246,7 +223245,7 @@
     "award": null,
     "award_text": "1 win & 3 nominations total",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Lexi Venter",
       "Embeth Davidtz",
@@ -223313,7 +223312,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "active",
-    "popularity": 1.4738,
+    "popularity": 1.0402,
     "poster": "/5V59yYkVfqrhMIcKGdJZRxqWb3H.jpg",
     "probe_count": 0,
     "rating_band": 6.5,
@@ -226001,6 +226000,9 @@
     "tmdb_not_found_streak": 0,
     "trailers": [],
     "videos": [],
+    "window_dates": {
+      "included_streaming": "2026-12-27"
+    },
     "wm_critic_score": null,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1845044",
@@ -226403,7 +226405,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1322692-saipan/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -226466,11 +226468,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 1.0274,
     "poster": "/5Af6vLWQk8gj5099GhgpgY0jCiu.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 6.5,
     "release_dates": [
       {
@@ -226519,9 +226521,10 @@
       "included_streaming": "2026-07-22"
     },
     "wm_critic_score": 63,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 97.49,
-    "wm_user_rating": 6.5,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1845344",
+    "wm_popularity_percentile": 94.07,
+    "wm_user_rating": 6.4,
     "worldwide_gross": null,
     "year": "2025"
   },
@@ -228575,7 +228578,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1325734-the-drama/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -228632,11 +228635,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 19.575,
     "poster": "/rnIOUhzwJDfgQakx8EjoNyItKgs.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 7.0,
     "release_dates": [
       {
@@ -228713,8 +228716,9 @@
       "rental": "2026-07-12"
     },
     "wm_critic_score": 68,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.98,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1847379",
+    "wm_popularity_percentile": 99.97,
     "wm_user_rating": 7.3,
     "worldwide_gross": 134670180,
     "year": "2026"
@@ -231180,7 +231184,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1327819-hoppers/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -231207,11 +231211,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 27.9598,
     "poster": "/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 7.0,
     "release_dates": [
       {
@@ -231282,8 +231286,9 @@
       "included_streaming": "2026-07-12"
     },
     "wm_critic_score": 84,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.99,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1892965",
+    "wm_popularity_percentile": 99.97,
     "wm_user_rating": 7.4,
     "worldwide_gross": 389685783,
     "year": "2026"
@@ -231300,7 +231305,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": "Lilliahna Wiles, Amy Djakovic",
+    "director": "Lilliahna Wiles, Eumene Kim",
     "first_seen": "2026-09-16",
     "genres": [
       "Animation"
@@ -232917,7 +232922,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1330021-remarkably-bright-creatures/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -232932,11 +232937,11 @@
         "type": "sub"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 11.4596,
     "poster": "/9HcEqn3D4J6b2Z0jK54id9nA0fr.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 7.0,
     "release_dates": [
       {
@@ -232976,9 +232981,10 @@
     "window_dates": {
       "included_streaming": "2026-08-05"
     },
-    "wm_critic_score": 70,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.93,
+    "wm_critic_score": 71,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1850369",
+    "wm_popularity_percentile": 99.89,
     "wm_user_rating": 7.8,
     "worldwide_gross": null,
     "year": "2026"
@@ -237597,7 +237603,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1339588-finding-emily/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -237648,11 +237654,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 3.5359,
     "poster": "/bfEQ6C702oPsN4kzIiY7n4JsrxF.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 7.0,
     "release_dates": [
       {
@@ -237694,9 +237700,10 @@
       "included_streaming": "2026-12-12"
     },
     "wm_critic_score": 66,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.83,
-    "wm_user_rating": 7.1,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1855499",
+    "wm_popularity_percentile": 99.47,
+    "wm_user_rating": 7.0,
     "worldwide_gross": 3129126,
     "year": "2026"
   },
@@ -237900,7 +237907,7 @@
       }
     ],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event"
     ],
@@ -238728,7 +238735,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1340206-tuner/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-12-27",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -238785,11 +238792,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "scored",
     "poll_tier": "slow",
     "popularity": 12.6878,
     "poster": "/5OvA3i9wZs5jHu0DCrfmXlzAM67.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "rating_band": 7.0,
     "release_dates": [
       {
@@ -238862,8 +238869,9 @@
       "pvod": "2026-07-20"
     },
     "wm_critic_score": 85,
-    "wm_fields_fetched_at": "2026-09-10",
-    "wm_popularity_percentile": 99.93,
+    "wm_fields_fetched_at": "2026-12-27",
+    "wm_id": "1855928",
+    "wm_popularity_percentile": 99.95,
     "wm_user_rating": 7.4,
     "worldwide_gross": 13505364,
     "year": "2026"
@@ -239736,7 +239744,7 @@
     ],
     "window_dates": {
       "in_cinema": "2026-08-20",
-      "rental": "2026-09-22",
+      "included_streaming": "2026-12-27",
       "upcoming": "2026-07-21"
     },
     "wm_critic_score": 38,
@@ -259460,12 +259468,6 @@
       {
         "format": null,
         "price": null,
-        "service": "Amazon Video",
-        "type": "rent"
-      },
-      {
-        "format": null,
-        "price": null,
         "service": "Fetch TV",
         "type": "rent"
       },
@@ -277450,7 +277452,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Bill Maher"
     ],
@@ -277479,7 +277481,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.2243,
+    "popularity": 3.4484,
     "poster": "/wa7MdHEzHxwMqXy2bPA5pD5VDVY.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -283165,7 +283167,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "R. Madhavan",
       "Fatima Sana Shaikh",
@@ -283203,7 +283205,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.4469,
+    "popularity": 1.1495,
     "poster": "/qusjoDePti9etsaq9DgyYSj2Sq8.jpg",
     "probe_count": 0,
     "rating_band": 6.0,
@@ -283552,7 +283554,7 @@
     "last_probed": "2026-12-25",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event"
     ],
@@ -285559,7 +285561,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Abimana Aryasatya",
       "Almanzo Konoralma",
@@ -285612,7 +285614,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 17.0301,
+    "popularity": 8.0635,
     "poster": "/zxcMdx0w5Zmg8yZuuiS7CJ8vOea.jpg",
     "probe_count": 1,
     "release_dates": [
@@ -285631,7 +285633,7 @@
       "rental"
     ],
     "synopsis": "In a notorious prison, an invisible force begins killing inmates brutally, compelling enemy gangs and corrupt guards to work together as they try to survive the mounting bloodshed.",
-    "title": "Ghost in the Cell",
+    "title": "Ghost In The Cell",
     "tmdb_id": 1393326,
     "tmdb_not_found_streak": 0,
     "trailers": [
@@ -288319,7 +288321,7 @@
     "wm_critic_score": null,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1906607",
-    "wm_popularity_percentile": 99.94,
+    "wm_popularity_percentile": 99.95,
     "wm_user_rating": 4.1,
     "worldwide_gross": null,
     "year": "2026"
@@ -290917,7 +290919,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Maya da Costa",
       "Myra Molloy",
@@ -290979,7 +290981,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 9.5578,
+    "popularity": 12.0108,
     "poster": "/gbP30EOIwUW0HZY9BwQMTRrk8uX.jpg",
     "probe_count": 5,
     "release_dates": [
@@ -292172,7 +292174,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Gabrielle Kaur Cheema"
     ],
@@ -292214,7 +292216,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 0.3349,
+    "popularity": 1.0315,
     "poster": "/1sLOREWAOBqboIzGUPnKqW3p4p8.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -292923,7 +292925,7 @@
     "offers": [],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 0.3925,
+    "popularity": 0.5046,
     "poster": "/vfWwbjOgN5XtZD6MWgvoLQDZkRk.jpg",
     "probe_count": 0,
     "release_dates": [
@@ -295049,7 +295051,7 @@
     "last_probed": "2026-12-25",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event",
       "hoyts"
@@ -295536,7 +295538,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Chris Hansen",
       "Mark de Rond",
@@ -295586,7 +295588,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.4977,
+    "popularity": 1.4486,
     "poster": "/jq9BGaBpGmlrJJsFEMAVlfpLkYh.jpg",
     "probe_count": 0,
     "rating_band": 6.5,
@@ -319437,7 +319439,7 @@
     "last_probed": "2026-12-25",
     "offers": [],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "hoyts"
     ],
@@ -329461,7 +329463,7 @@
       "included_streaming"
     ],
     "synopsis": "Set in 1986, during a scorching Aussie summer, three best friends' celebration at a beach house turns into a blood-soaked fight for survival when a prank goes horribly wrong.",
-    "title": "Penny Lane Is Dead",
+    "title": "Penny Lane is Dead",
     "tmdb_id": 1428766,
     "tmdb_not_found_streak": 0,
     "trailers": [
@@ -341640,12 +341642,6 @@
       {
         "format": null,
         "price": null,
-        "service": "Amazon Video",
-        "type": "rent"
-      },
-      {
-        "format": null,
-        "price": null,
         "service": "Fetch TV",
         "type": "rent"
       },
@@ -343462,7 +343458,7 @@
     "wm_critic_score": 41,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1959567",
-    "wm_popularity_percentile": 99.93,
+    "wm_popularity_percentile": 99.92,
     "wm_user_rating": 5.6,
     "worldwide_gross": null,
     "year": "2026"
@@ -349639,7 +349635,7 @@
     "award": null,
     "award_text": "",
     "budget": 1042843,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Bharath Srinivasan",
       "Bhavani Sre",
@@ -349675,7 +349671,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.1016,
+    "popularity": 2.1358,
     "poster": "/ApDBzqTF6aroJV7IuMgRwrCET2.jpg",
     "probe_count": 0,
     "rating_band": 6.0,
@@ -350454,7 +350450,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1446027-lantana/watch?locale=AU",
     "language": "en",
     "last_polled": "2026-09-06",
-    "last_probed": null,
+    "last_probed": "2026-12-27",
     "offers": [
       {
         "format": null,
@@ -350523,11 +350519,11 @@
         "type": "buy"
       }
     ],
-    "outcome": "unprobed",
+    "outcome": "no_wm_id",
     "poll_tier": "slow",
     "popularity": 1.3205,
     "poster": "/fbozPjUpYnYUFcSuyX2s1lO3VQG.jpg",
-    "probe_count": 0,
+    "probe_count": 1,
     "release_dates": [
       {
         "date": "2025-03-10",
@@ -354309,7 +354305,7 @@
     "award": null,
     "award_text": "",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Brijendra Kala",
       "Sidharth Bhardwaj",
@@ -354347,7 +354343,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "active",
-    "popularity": 0.5842,
+    "popularity": 0.648,
     "poster": "/y8TXtIXg2qkZ3uHipRu9O6s9EKQ.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -359923,7 +359919,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Manoj Bajpayee",
       "Divya Dutta",
@@ -359961,7 +359957,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 28.7661,
+    "popularity": 6.2521,
     "poster": "/e4N7M52cBbyi24xLga8yI6yt1u1.jpg",
     "probe_count": 3,
     "release_dates": [],
@@ -384333,7 +384329,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kimi Antonelli",
       "Toto Wolff",
@@ -384370,7 +384366,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.4278,
+    "popularity": 1.2298,
     "poster": "/dvhMN5xl8ZdkTnvCJMQVUlwD5iv.jpg",
     "probe_count": 0,
     "release_dates": [
@@ -387119,7 +387115,7 @@
     "offers": [],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 0.976,
+    "popularity": 1.0982,
     "poster": "/wWyVBhbo7RxDyecjgYGNs3InUyM.jpg",
     "probe_count": 0,
     "release_dates": [
@@ -408041,7 +408037,7 @@
     "award": null,
     "award_text": "",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Daniel Roebuck",
       "Marsha Dietlein",
@@ -408091,7 +408087,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "active",
-    "popularity": 0.9172,
+    "popularity": 1.0095,
     "poster": "/u0jo6gwhaaoDzthfOcjpNWAHuk7.jpg",
     "probe_count": 0,
     "rating_band": 6.5,
@@ -411977,7 +411973,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "active",
-    "popularity": 2.9318,
+    "popularity": 2.6138,
     "poster": "/wcjyHnvWtohsGrZHcNTEBwO2ooY.jpg",
     "probe_count": 0,
     "release_dates": [
@@ -431238,7 +431234,7 @@
     ],
     "outcome": "no_score",
     "poll_tier": "slow",
-    "popularity": 0.492,
+    "popularity": 0.4756,
     "poster": "/pba4mTD4WyYtaSe2WI8aB04xHIa.jpg",
     "probe_count": 1,
     "release_dates": [],
@@ -448606,6 +448602,12 @@
       {
         "format": null,
         "price": null,
+        "service": "Filmzie",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
         "service": "Amazon Video",
         "type": "rent"
       },
@@ -450148,7 +450150,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Spanish/Latin",
-    "director": "Hern\u00e1n Pepe, Pablo Ratto",
+    "director": "Pablo Ratto, Hern\u00e1n Pepe",
     "first_seen": "2026-09-16",
     "genres": [
       "Documentary"
@@ -459677,7 +459679,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Bertie Gregory"
     ],
@@ -459706,7 +459708,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.188,
+    "popularity": 1.7759,
     "poster": "/oCuxThFeyca7HiWK5qQ7wVNQmYH.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -474256,7 +474258,7 @@
     "offers": [],
     "outcome": "no_wm_id",
     "poll_tier": "slow",
-    "popularity": 0.0544,
+    "popularity": 0.0257,
     "poster": "/f7YkHXReGzVadmnnMo2IP0ARGmw.jpg",
     "probe_count": 2,
     "release_dates": [
@@ -484683,7 +484685,7 @@
     "outcome": "unprobed",
     "poll_tier": "slow",
     "popularity": 1.1512,
-    "poster": "/f1jmziQoYNMgOw0ZxKIxs7W9cwb.jpg",
+    "poster": "/voSyaKGIxMhJZuTpuvzNl3Fi4aU.jpg",
     "probe_count": 0,
     "release_dates": [],
     "status": [
@@ -496209,7 +496211,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 2.33,
+    "popularity": 2.3574,
     "poster": "/rzfLTNnLaHtVGXQWQPJ8r7OwzmO.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -512559,7 +512561,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Rosie Darling Tucker",
       "Becky Borczon",
@@ -512608,7 +512610,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 0.2941,
+    "popularity": 1.3954,
     "poster": "/fOJE0MYz5RN1kYgddFxnVGVAtr1.jpg",
     "probe_count": 0,
     "rating_band": 7.0,
@@ -517046,7 +517048,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Dave Chappelle"
     ],
@@ -517080,7 +517082,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.25,
+    "popularity": 1.4055,
     "poster": "/534y0Pt72VEAUTV3THKpMxzCoB3.jpg",
     "probe_count": 0,
     "rating_band": 6.5,
@@ -528379,9 +528381,9 @@
   "1621421": {
     "age_rating": null,
     "age_rating_src": null,
-    "availability_confidence": "estimated",
-    "availability_source": "tmdb_providers",
-    "budget": 4684,
+    "availability_confidence": "confirmed",
+    "availability_source": "tmdb_date",
+    "budget": 2000,
     "cache_stamped_at": "2026-12-27",
     "cast": [
       "Hasan Dilber",
@@ -528389,8 +528391,8 @@
       "Jacinta Bonett",
       "Sean Kelly"
     ],
-    "cinema_date": null,
-    "cinema_release": false,
+    "cinema_date": "2026-12-30",
+    "cinema_release": true,
     "collection": null,
     "culture": "Western",
     "director": "Saman Bani",
@@ -528399,28 +528401,31 @@
       "Drama"
     ],
     "imdb_id": null,
-    "jw_link": null,
     "language": "en",
-    "last_polled": "2026-12-27",
     "last_probed": null,
     "offers": [],
     "outcome": "unprobed",
-    "poll_tier": "slow",
+    "poll_tier": "none",
     "popularity": 1.1149,
-    "poster": null,
+    "poster": "/nTSJKrAkGEVRBU1YtoTHWUd0d7N.jpg",
     "probe_count": 0,
-    "release_dates": [],
+    "release_dates": [
+      {
+        "date": "2026-12-30",
+        "region": "AU",
+        "type": 3
+      }
+    ],
     "status": [
       "upcoming"
     ],
     "synopsis": "Two friends have a heated rivalry over a game of billiards, though their rivalry goes a lot deeper than billiards.",
     "title": "Breaking Point",
     "tmdb_id": 1621421,
-    "tmdb_not_found_streak": 0,
     "trailers": [],
     "videos": [],
     "worldwide_gross": null,
-    "year": "----"
+    "year": "2026"
   },
   "162145": {
     "first_seen": "2026-11-13",
@@ -528920,7 +528925,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 0.7011,
+    "popularity": 0.6284,
     "poster": "/tHPMQFFmAMdTwg9s2hDlsSIyW2a.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -533153,6 +533158,12 @@
       {
         "format": null,
         "price": null,
+        "service": "Fetch TV",
+        "type": "rent"
+      },
+      {
+        "format": null,
+        "price": null,
         "service": "Apple TV Store",
         "type": "buy"
       },
@@ -533160,6 +533171,12 @@
         "format": null,
         "price": null,
         "service": "Amazon Video",
+        "type": "buy"
+      },
+      {
+        "format": null,
+        "price": null,
+        "service": "Fetch TV",
         "type": "buy"
       }
     ],
@@ -541743,7 +541760,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 2.5377,
+    "popularity": 2.2312,
     "poster": "/5nBdSASVFRkujhH98p39myBSEIC.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -542827,12 +542844,12 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Simon Farnaby",
       "Jim Howick",
-      "Ben Willbond",
-      "Laurence Rickard"
+      "Martha Howe-Douglas",
+      "Lolly Adefope"
     ],
     "cinema_date": null,
     "cinema_release": false,
@@ -542871,8 +542888,8 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 10.2542,
-    "poster": "/vdRbC8masrQDyhFHLOGECEMllPV.jpg",
+    "popularity": 12.8507,
+    "poster": "/2gpk2qdgMGCvju44Lp04rTBT86G.jpg",
     "probe_count": 1,
     "release_dates": [],
     "status": [
@@ -542885,8 +542902,8 @@
     "trailers": [
       "iLKGXt5JHKk",
       "enE6YJoy-n0",
-      "eScEV48YjT8",
-      "oxBF55fjFQw"
+      "q7cK4La6OZ8",
+      "eScEV48YjT8"
     ],
     "videos": [
       {
@@ -542902,6 +542919,13 @@
         "official": true,
         "published": "2026-06-22",
         "type": "Trailer"
+      },
+      {
+        "key": "q7cK4La6OZ8",
+        "name": "Ghosts: The Possession of Button House is available to watch at home on December 7th.",
+        "official": true,
+        "published": "2026-12-04",
+        "type": "Teaser"
       },
       {
         "key": "eScEV48YjT8",
@@ -542922,13 +542946,6 @@
         "name": "race you to the cinema?",
         "official": true,
         "published": "2026-10-14",
-        "type": "Teaser"
-      },
-      {
-        "key": "4gT8U--u8aY",
-        "name": "we're counting down the days...",
-        "official": true,
-        "published": "2026-10-07",
         "type": "Teaser"
       }
     ],
@@ -545994,6 +546011,12 @@
       {
         "format": null,
         "price": null,
+        "service": "Plex",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
         "service": "Apple TV Store",
         "type": "rent"
       },
@@ -546737,7 +546760,7 @@
         "type": "Teaser"
       }
     ],
-    "worldwide_gross": 8371161,
+    "worldwide_gross": 8433336,
     "year": "2026"
   },
   "1649529": {
@@ -547913,7 +547936,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.7335,
+    "popularity": 1.7043,
     "poster": "/vajGff87GT6JfCi45K4bPquLbom.jpg",
     "probe_count": 0,
     "rating_band": 5.5,
@@ -550601,7 +550624,7 @@
     "jw_link": "https://www.themoviedb.org/movie/1654581-nyyi-nvelli/watch?locale=AU",
     "language": "hi",
     "last_polled": "2026-12-27",
-    "last_probed": "2026-12-27",
+    "last_probed": null,
     "offers": [
       {
         "format": null,
@@ -550616,7 +550639,7 @@
         "type": "sub"
       }
     ],
-    "outcome": "scored",
+    "outcome": "no_score",
     "poll_tier": "slow",
     "popularity": 7.5085,
     "poster": "/aZEKuzGt7ObqoKjTM4kcMd0klYy.jpg",
@@ -550632,11 +550655,6 @@
     "tmdb_not_found_streak": 0,
     "trailers": [],
     "videos": [],
-    "wm_critic_score": null,
-    "wm_fields_fetched_at": "2026-12-27",
-    "wm_id": "11114782",
-    "wm_popularity_percentile": 99.83,
-    "wm_user_rating": 4.7,
     "worldwide_gross": null,
     "year": "2026"
   },
@@ -572097,7 +572115,8 @@
     "director": "Marco Deufemia",
     "first_seen": "2026-12-22",
     "genres": [
-      "Romance"
+      "Romance",
+      "Drama"
     ],
     "imdb_id": "tt41634269",
     "jw_link": "https://www.themoviedb.org/movie/1695819-a-royal-stables-christmas/watch?locale=AU",
@@ -572133,7 +572152,7 @@
     "outcome": "unprobed",
     "poll_tier": "slow",
     "popularity": 2.4583,
-    "poster": "/1qmDtcGNYEmPsYjYU02Dt7MvYf3.jpg",
+    "poster": "/gCkSDVzTwCkqGAO6Yl6T6cLeRDt.jpg",
     "probe_count": 0,
     "release_dates": [],
     "settled_since": "2026-12-27",
@@ -585421,7 +585440,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "George Michael",
       "Andrew Ridgeley",
@@ -585477,7 +585496,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.1737,
+    "popularity": 1.4841,
     "poster": "/l0ButzlJ2amtW8WpPPMI8Jrs5Z0.jpg",
     "probe_count": 1,
     "release_dates": [],
@@ -597934,7 +597953,7 @@
     "poll_tier": "none",
     "popularity": 0.097,
     "poster": null,
-    "probe_count": 97,
+    "probe_count": 98,
     "release_dates": [
       {
         "date": "2027-04-01",
@@ -611861,7 +611880,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.7213,
+    "popularity": 1.5077,
     "poster": "/ncab4UU3ZpIv6PwMEg0jlgQEjxe.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -612058,7 +612077,7 @@
       }
     ],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event",
       "hoyts"
@@ -614024,7 +614043,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 3.5987,
+    "popularity": 3.3623,
     "poster": "/4qHHkaiKVF3gscQV3r2G3Mz3UGH.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -618478,7 +618497,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Benny Emmanuel",
       "Kristyan Ferrer",
@@ -618515,7 +618534,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 19.2389,
+    "popularity": 3.0773,
     "poster": "/chZa8Jd9kSDj11bekGjwwotFPEw.jpg",
     "probe_count": 3,
     "release_dates": [],
@@ -618626,7 +618645,7 @@
     "wm_critic_score": null,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "11236214",
-    "wm_popularity_percentile": 99.9,
+    "wm_popularity_percentile": 99.89,
     "wm_user_rating": 3.3,
     "worldwide_gross": null,
     "year": "2026"
@@ -618781,7 +618800,7 @@
     "offers": [],
     "outcome": "no_wm_id",
     "poll_tier": "active",
-    "popularity": 0.0945,
+    "popularity": 0.1227,
     "poster": null,
     "probe_count": 1,
     "release_dates": [
@@ -625671,7 +625690,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 0.161,
+    "popularity": 0.2136,
     "poster": "/gcP7JDb365ee8zICpuatVEczH0x.jpg",
     "probe_count": 0,
     "release_dates": [],
@@ -626249,7 +626268,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Rob Lowe",
       "Demi Moore",
@@ -626286,7 +626305,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 10.7861,
+    "popularity": 2.4588,
     "poster": "/dydflxYhZ0UCS5gaz8iCKFcEAvE.jpg",
     "probe_count": 4,
     "release_dates": [
@@ -641165,7 +641184,7 @@
     "wm_critic_score": null,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "11237407",
-    "wm_popularity_percentile": 98.89,
+    "wm_popularity_percentile": 98.86,
     "wm_user_rating": null,
     "worldwide_gross": null,
     "year": "2026"
@@ -646364,20 +646383,27 @@
     "year": "1980"
   },
   "1891131": {
-    "age_rating": null,
-    "age_rating_src": null,
+    "age_rating": "M",
+    "age_rating_src": "AU",
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": null,
     "cache_stamped_at": "2026-12-27",
-    "cast": [],
-    "cinema_date": null,
+    "cast": [
+      "Poppy Williams",
+      "Ylva Broddesson",
+      "Annie Pazeski",
+      "Ashleigh Gordon"
+    ],
+    "cinema_date": "2026-11-19",
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": null,
+    "director": "Ylva Broddesson",
     "first_seen": "2026-12-27",
-    "genres": [],
+    "genres": [
+      "Drama"
+    ],
     "imdb_id": null,
     "jw_link": null,
     "language": "en",
@@ -646385,13 +646411,19 @@
     "last_probed": "2026-12-27",
     "offers": [],
     "outcome": "no_wm_id",
-    "poll_tier": "slow",
+    "poll_tier": "active",
     "popularity": null,
-    "poster": null,
+    "poster": "/uKDaV9LlbP5Ste1DyMJbhDPpTYA.jpg",
     "probe_count": 1,
-    "release_dates": [],
+    "release_dates": [
+      {
+        "date": "2026-11-19",
+        "region": "AU",
+        "type": 2
+      }
+    ],
     "status": [
-      "upcoming"
+      "in_cinema"
     ],
     "synopsis": "Alice is THE it girl with a feisty attitude. However, to achieve her dreams she must learn to work with  her polar opposite; Darcy. Can they set aside their differences and become friends?",
     "title": "Ain't No Stars In The City",
@@ -646400,7 +646432,7 @@
     "trailers": [],
     "videos": [],
     "worldwide_gross": null,
-    "year": "----"
+    "year": "2026"
   },
   "1891159": {
     "age_rating": null,
@@ -646409,15 +646441,24 @@
     "availability_source": "tmdb_providers",
     "budget": null,
     "cache_stamped_at": "2026-12-27",
-    "cast": [],
+    "cast": [
+      "Daniel Adkins",
+      "Patrick Thomasson",
+      "Harry McGrath",
+      "Sam Thomasson"
+    ],
     "cinema_date": null,
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": null,
+    "director": "Jason Top",
     "first_seen": "2026-12-27",
-    "genres": [],
-    "imdb_id": null,
+    "genres": [
+      "Crime",
+      "Action",
+      "Drama"
+    ],
+    "imdb_id": "tt54107695",
     "jw_link": null,
     "language": "en",
     "last_polled": "2026-12-27",
@@ -646426,20 +646467,20 @@
     "outcome": "no_wm_id",
     "poll_tier": "slow",
     "popularity": null,
-    "poster": null,
+    "poster": "/Am0T4e1ygehgDuJKsqh3x6K5ezg.jpg",
     "probe_count": 1,
     "release_dates": [],
     "status": [
       "upcoming"
     ],
-    "synopsis": "",
+    "synopsis": "A Remake of the first gabagool movie",
     "title": "Gabagool",
     "tmdb_id": 1891159,
     "tmdb_not_found_streak": 0,
     "trailers": [],
     "videos": [],
     "worldwide_gross": null,
-    "year": "----"
+    "year": "2026"
   },
   "18913": {
     "first_seen": "2026-11-13",
@@ -668606,7 +668647,7 @@
       "name": "Ten Minutes Older... (Collection)"
     },
     "culture": "Western",
-    "director": "Wim Wenders, Jim Jarmusch",
+    "director": "Spike Lee, V\u00edctor Erice",
     "first_seen": "2026-12-06",
     "genres": [
       "Drama",
@@ -674855,6 +674896,8 @@
     "age_rating_src": "AU",
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
+    "award": "nominated",
+    "award_text": "Nominated for 4 Oscars.",
     "budget": 24000000,
     "cache_stamped_at": "2026-12-27",
     "cast": [
@@ -674915,6 +674958,27 @@
         "price": null,
         "service": "YouTube",
         "type": "buy"
+      }
+    ],
+    "oscar_detail": [
+      {
+        "category": "Cinematography",
+        "person": "Oswald Morris",
+        "result": "Nominated"
+      },
+      {
+        "category": "Costume Design",
+        "person": "Tony Walton",
+        "result": "Nominated"
+      },
+      {
+        "category": "Art Direction",
+        "result": "Nominated"
+      },
+      {
+        "category": "Music (Adaptation Score)",
+        "person": "Quincy Jones",
+        "result": "Nominated"
       }
     ],
     "outcome": "unprobed",
@@ -686891,6 +686955,12 @@
       {
         "format": null,
         "price": null,
+        "service": "SBS On Demand",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
         "service": "Fetch TV",
         "type": "rent"
       },
@@ -688248,7 +688318,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Galia Mayer",
       "Silverio Palacios",
@@ -688325,7 +688395,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.1323,
+    "popularity": 1.2278,
     "popularity_percentile": 94.822,
     "poster": "/njGHy8ZKtREjWbZnGBN5rwpxFzL.jpg",
     "probe_count": 1,
@@ -695068,6 +695138,12 @@
         "price": null,
         "service": "Stan",
         "type": "sub"
+      },
+      {
+        "format": null,
+        "price": null,
+        "service": "7plus",
+        "type": "free"
       },
       {
         "format": null,
@@ -725110,7 +725186,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 1500000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Parker Sawyers",
       "Tika Sumpter",
@@ -725172,7 +725248,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.1781,
+    "popularity": 0.8212,
     "popularity_percentile": 92.829,
     "poster": "/fEbIZkufqHFMeSpwxH270txk5Ao.jpg",
     "probe_count": 1,
@@ -729183,7 +729259,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 7000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Margherita Buy",
       "Nanni Moretti",
@@ -729232,7 +729308,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.5107,
+    "popularity": 0.8268,
     "popularity_percentile": 96.058,
     "poster": "/fkTsusFtFE5qvYkzFIben1aKsTn.jpg",
     "probe_count": 1,
@@ -736265,7 +736341,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 5000000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Talat Bulut",
       "Mert Turak",
@@ -736307,7 +736383,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.6923,
+    "popularity": 2.2371,
     "popularity_percentile": 96.529,
     "poster": "/baXozaGF8180QrZFuqlPrlLqCQc.jpg",
     "probe_count": 1,
@@ -752058,7 +752134,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Emi Nitta",
       "Aya Uchida",
@@ -752109,7 +752185,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.5039,
+    "popularity": 2.201,
     "popularity_percentile": 96.114,
     "poster": "/niZYdH5EVKlA6ww3BEGVR8aWwEO.jpg",
     "probe_count": 1,
@@ -759333,7 +759409,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 13000000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Ranveer Singh",
       "Anil Kapoor",
@@ -759384,7 +759460,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.746,
+    "popularity": 2.7459,
     "popularity_percentile": 95.949,
     "poster": "/AqFX6282JM2ollS4XTFp6t6Dwa9.jpg",
     "probe_count": 1,
@@ -759880,7 +759956,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 3300000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Pyotr Fyodorov",
       "Anastasiya Mikulchina",
@@ -759912,7 +759988,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7889,
+    "popularity": 2.7733,
     "popularity_percentile": 95.147,
     "poster": "/hPeYCHutYtsHibDiSDAfJ4SYedk.jpg",
     "probe_count": 2,
@@ -773532,7 +773608,7 @@
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Nicole Monosky"
     ],
@@ -773553,7 +773629,7 @@
     "offers": [],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.2481,
+    "popularity": 0.1751,
     "popularity_percentile": 94.9,
     "poster": "/28rqgMVYxQqa5ylKb1JFmvEpxfi.jpg",
     "probe_count": 1,
@@ -773681,6 +773757,12 @@
         "price": null,
         "service": "Magellan TV",
         "type": "sub"
+      },
+      {
+        "format": null,
+        "price": null,
+        "service": "Filmzie",
+        "type": "free"
       },
       {
         "format": null,
@@ -776093,7 +776175,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Michael Moore",
       "Dr. Pasi Sahlberg",
@@ -776203,7 +776285,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8522,
+    "popularity": 1.4464,
     "popularity_percentile": 93.573,
     "poster": "/58gW2Uty2cAsgBgwC58vT2Z9SVt.jpg",
     "probe_count": 1,
@@ -776665,7 +776747,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 1126036,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Frank Zappa",
       "Mike Keneally",
@@ -776679,8 +776761,8 @@
     "director": "Alex Winter",
     "first_seen": "2026-09-16",
     "genres": [
-      "Music",
-      "Documentary"
+      "Documentary",
+      "Music"
     ],
     "imdb_id": "tt4881578",
     "jw_link": "https://www.themoviedb.org/movie/353047-zappa/watch?locale=AU",
@@ -776769,7 +776851,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7302,
+    "popularity": 1.6024,
     "popularity_percentile": 98,
     "poster": "/qQVsDHZ2JZ4dEtAZVMmZqfH4xpG.jpg",
     "probe_count": 1,
@@ -781216,7 +781298,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Koki Uchiyama",
       "Nobunaga Shimazaki",
@@ -781258,7 +781340,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7892,
+    "popularity": 0.9976,
     "popularity_percentile": 99.088,
     "poster": "/jxAiYwh0HYCQuu5NwE0auKbfPRB.jpg",
     "probe_count": 1,
@@ -781788,7 +781870,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 250000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Feng Xiaogang",
       "Xu Qing",
@@ -781827,7 +781909,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 2.3428,
+    "popularity": 3.0188,
     "popularity_percentile": 96.92,
     "poster": "/hVttIfMDjQwHdVpUYhxdBamkl02.jpg",
     "probe_count": 1,
@@ -784602,7 +784684,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "C.T. Fletcher",
       "Steve Austin",
@@ -784663,7 +784745,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.6969,
+    "popularity": 0.6309,
     "popularity_percentile": 97.297,
     "poster": "/ootH91mMLHufXOEEJTgzLgVlTiy.jpg",
     "probe_count": 1,
@@ -790162,7 +790244,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Romane Bohringer"
     ],
@@ -790208,7 +790290,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 0.7167,
+    "popularity": 0.647,
     "popularity_percentile": 88.065,
     "poster": "/1dsr8UvUXSswar7oqMCBaLlCwyf.jpg",
     "probe_count": 1,
@@ -795112,7 +795194,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Vijay",
       "Samantha Ruth Prabhu",
@@ -795181,7 +795263,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8129,
+    "popularity": 2.8916,
     "popularity_percentile": 94.975,
     "poster": "/f6BhexotEqO3GejXa3FopBNGL6M.jpg",
     "probe_count": 1,
@@ -800363,7 +800445,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 11089000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Checco Zalone",
       "Eleonora Giovanardi",
@@ -800420,7 +800502,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 0.9957,
+    "popularity": 2.1193,
     "popularity_percentile": 96.605,
     "poster": "/oJ9w9tHdkLOs2hTJ4SAsBC0Bqtg.jpg",
     "probe_count": 1,
@@ -804500,7 +804582,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kirsten Johnson",
       "Jacques Derrida",
@@ -804573,7 +804655,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.8859,
+    "popularity": 1.9318,
     "popularity_percentile": 96.521,
     "poster": "/p1Od99QxnzCB9vKu9uxkZQlPZQ5.jpg",
     "probe_count": 1,
@@ -806544,7 +806626,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Rolf Lassg\u00e5rd",
       "Kjersti Tveter\u00e5s",
@@ -806581,7 +806663,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.3709,
+    "popularity": 1.664,
     "popularity_percentile": 97.049,
     "poster": "/3jE3pFIN42ykmgcMLwDGjqwcmUI.jpg",
     "probe_count": 1,
@@ -809828,10 +809910,10 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 641000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
-      "Richie Jen",
       "Gordon Lam Ka-tung",
+      "Richie Jen",
       "Jordan Chan Siu-chun",
       "To Yin-Gor"
     ],
@@ -809839,7 +809921,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Chinese",
-    "director": "Frank Hui, Jevons Au Man-Kit",
+    "director": "Jevons Au Man-Kit, Frank Hui",
     "first_seen": "2026-09-16",
     "genres": [
       "Drama",
@@ -809884,7 +809966,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8745,
+    "popularity": 2.5117,
     "popularity_percentile": 93.395,
     "poster": "/jhsLDrUx1Oc22daT5GBnhsD53CJ.jpg",
     "probe_count": 1,
@@ -813807,7 +813889,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 10000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Tahar Rahim",
       "Emmanuelle Seigner",
@@ -813868,7 +813950,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.3638,
+    "popularity": 0.9685,
     "popularity_percentile": 97.345,
     "poster": "/mQqBhQAC1SH9OscUtB4oZ3X1QbG.jpg",
     "probe_count": 1,
@@ -815835,7 +815917,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kengo Hioki",
       "Kotaro Tsukada",
@@ -815867,7 +815949,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.1353,
+    "popularity": 0.4634,
     "popularity_percentile": 93.482,
     "poster": "/hRl0lkgyCjYSCvVjxHU7caOiEgB.jpg",
     "probe_count": 1,
@@ -816006,7 +816088,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Madhav Abhyankar",
       "Hemant Dhome",
@@ -816055,7 +816137,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 0.4563,
+    "popularity": 0.4684,
     "popularity_percentile": 93.85,
     "poster": "/foWFbGSX34ezzlhinx9KXzJaCbb.jpg",
     "probe_count": 1,
@@ -820188,7 +820270,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Viola Davis",
       "Hayden Panettiere",
@@ -820261,7 +820343,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.3641,
+    "popularity": 2.8687,
     "popularity_percentile": 97.537,
     "poster": "/9HBvD29HeQf0DeQx2ec4TgmRtS7.jpg",
     "probe_count": 1,
@@ -825242,7 +825324,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 2791874,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Oulaya Amamra",
       "D\u00e9borah Lukumuena",
@@ -825279,7 +825361,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2644,
+    "popularity": 1.5723,
     "popularity_percentile": 96.595,
     "poster": "/gOwIZPNFstt9BWUyekMzSF2Wzd1.jpg",
     "probe_count": 1,
@@ -826066,6 +826148,12 @@
         "format": null,
         "price": null,
         "service": "Tubi TV",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
+        "service": "Filmzie",
         "type": "free"
       },
       {
@@ -835958,7 +836046,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Fan Bingbing",
       "Guo Tao",
@@ -836026,9 +836114,9 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.7275,
+    "popularity": 4.1324,
     "popularity_percentile": 96.259,
-    "poster": "/oDuRRD2p0NVKP1gDPvGNjY7K6fl.jpg",
+    "poster": "/hc8OG5TGeyFhbezPNKNgmEUhWK3.jpg",
     "probe_count": 1,
     "release_dates": [
       {
@@ -838966,7 +839054,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 4650000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Bence Szalay",
       "Piroska M\u00f3ga",
@@ -838998,7 +839086,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.1142,
+    "popularity": 0.898,
     "popularity_percentile": 96.216,
     "poster": "/uaL59BF0jcHsvqxx3SSho3ZLAiY.jpg",
     "probe_count": 1,
@@ -840137,7 +840225,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Arun Vijay",
       "Mahima Nambiar",
@@ -840182,7 +840270,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.658,
+    "popularity": 1.1632,
     "popularity_percentile": 94.476,
     "poster": "/s1BkwHbHA4iH0vurfZlgTjBdETd.jpg",
     "probe_count": 1,
@@ -842001,7 +842089,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sridevi",
       "Nawazuddin Siddiqui",
@@ -842064,7 +842152,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.5797,
+    "popularity": 2.3829,
     "popularity_percentile": 96.57,
     "poster": "/3aZhDbPRMPUZd2mCCeETnxZq1On.jpg",
     "probe_count": 1,
@@ -842131,7 +842219,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Serena Williams",
       "Venus Williams",
@@ -842162,7 +842250,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 0.6548,
+    "popularity": 0.4681,
     "popularity_percentile": 94.517,
     "poster": "/n6RHfOP2tcqhqm26n65Sbq3f2qB.jpg",
     "probe_count": 1,
@@ -846091,7 +846179,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Son Ye-jin",
       "Park Hae-il",
@@ -846166,7 +846254,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.2243,
+    "popularity": 2.9521,
     "popularity_percentile": 95.485,
     "poster": "/sLPHjuCySL3re0qtdz3XJQdx61I.jpg",
     "probe_count": 1,
@@ -846246,7 +846334,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Lene Cecilia Sparrok",
       "Mia Sparrok",
@@ -846301,7 +846389,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.0419,
+    "popularity": 1.0508,
     "popularity_percentile": 94.573,
     "poster": "/vSQWzjzmZONLGDPnzWa1e7xRfr8.jpg",
     "probe_count": 1,
@@ -852288,8 +852376,8 @@
     "age_rating_src": null,
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
-    "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "budget": 475000,
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Vishnu Vishal",
       "Amala Paul",
@@ -852358,7 +852446,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.5693,
+    "popularity": 2.8924,
     "popularity_percentile": 95.468,
     "poster": "/mRObdeazn263na5zXzZSRJTBvi7.jpg",
     "probe_count": 1,
@@ -852398,7 +852486,7 @@
     "wm_fields_fetched_at": "2026-09-17",
     "wm_popularity_percentile": 95.4,
     "wm_user_rating": 7.3,
-    "worldwide_gross": null,
+    "worldwide_gross": 8150000,
     "year": "2018"
   },
   "412865": {
@@ -864422,7 +864510,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Usain Bolt",
       "Neymar",
@@ -864495,7 +864583,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.3708,
+    "popularity": 1.7666,
     "popularity_percentile": 97.598,
     "poster": "/ak7IufApenKjfbe2Xbg0NsuPPRa.jpg",
     "probe_count": 1,
@@ -867157,7 +867245,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Stephen Anthony Bailey",
       "Madison Lawlor",
@@ -867195,7 +867283,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.087,
+    "popularity": 1.1683,
     "popularity_percentile": 94.131,
     "poster": "/643I1ehH8ldJ7QtWiY6qtegQ1o5.jpg",
     "probe_count": 1,
@@ -871854,6 +871942,12 @@
       {
         "format": null,
         "price": null,
+        "service": "Filmzie",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
         "service": "Apple TV Store",
         "type": "rent"
       },
@@ -872676,7 +872770,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 670000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "\u00c7a\u011flar Ertu\u011frul",
       "Ufuk Bayraktar",
@@ -872711,7 +872805,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8543,
+    "popularity": 2.2209,
     "popularity_percentile": 94.595,
     "poster": "/dYCqrxuCuzhfgbYJbO2HN4zTeqa.jpg",
     "probe_count": 1,
@@ -881057,7 +881151,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Daisuke Ono",
       "Maaya Sakamoto",
@@ -881107,7 +881201,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.2999,
+    "popularity": 1.5848,
     "popularity_percentile": 96.526,
     "poster": "/4jU2Bdk1MB2OvP4BBvTJIPQc0BF.jpg",
     "probe_count": 1,
@@ -881663,12 +881757,6 @@
         "format": null,
         "price": null,
         "service": "Tubi TV",
-        "type": "free"
-      },
-      {
-        "format": null,
-        "price": null,
-        "service": "Filmzie",
         "type": "free"
       },
       {
@@ -887544,7 +887632,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Jung Woo-sung",
       "Kwak Do-won",
@@ -887585,7 +887673,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.4663,
+    "popularity": 3.5748,
     "popularity_percentile": 99.001,
     "poster": "/zCXpkcMAUxtOp55bWMpBZjpHr5g.jpg",
     "probe_count": 1,
@@ -888519,7 +888607,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Johnny Harris",
       "Ian McShane",
@@ -888593,7 +888681,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7414,
+    "popularity": 2.2322,
     "popularity_percentile": 96.466,
     "poster": "/kvL3CZRILLJ9STxRadGXI0MOeac.jpg",
     "probe_count": 1,
@@ -890381,7 +890469,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Deng Chao",
       "Eddie Peng",
@@ -890419,7 +890507,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.572,
+    "popularity": 2.4503,
     "popularity_percentile": 95.333,
     "poster": "/qGQHrrodfrpvRRm9OuJ7s6KmFkA.jpg",
     "probe_count": 1,
@@ -891802,7 +891890,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [],
     "cinema_date": null,
     "cinema_release": false,
@@ -891834,7 +891922,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.2889,
+    "popularity": 0.74,
     "popularity_percentile": 92.612,
     "poster": "/iRv1CdpC5c3HVlYZ8oZonSYcNEF.jpg",
     "probe_count": 1,
@@ -893534,7 +893622,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 7000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Catherine Frot",
       "Catherine Deneuve",
@@ -893583,7 +893671,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.3839,
+    "popularity": 1.5482,
     "popularity_percentile": 96.223,
     "poster": "/wBrJGrTmUaGeJVPxAqJT2iZHQCA.jpg",
     "probe_count": 1,
@@ -895638,7 +895726,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Vijay Sethupathi",
       "Trisha Krishnan",
@@ -895693,7 +895781,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3514,
+    "popularity": 2.7304,
     "popularity_percentile": 91.077,
     "poster": "/nrVloCa2hCFOztRF1DZU2jnWIiQ.jpg",
     "probe_count": 1,
@@ -897324,7 +897412,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Mrunal Thakur",
       "Richa Chadha",
@@ -897361,7 +897449,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.2977,
+    "popularity": 2.5933,
     "popularity_percentile": 96.285,
     "poster": "/qiCMgBHncFnH9IGn5KPWRz0hEDv.jpg",
     "probe_count": 1,
@@ -906188,7 +906276,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 335000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Joe Cocker",
       "Pam Cocker",
@@ -906232,7 +906320,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.9416,
+    "popularity": 0.3566,
     "popularity_percentile": 90.034,
     "poster": "/gz9u6ur4o3TiA9kuabhzaKSF81u.jpg",
     "probe_count": 1,
@@ -907954,7 +908042,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "L\u00e9a Drucker",
       "Denis M\u00e9nochet",
@@ -908004,7 +908092,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.7882,
+    "popularity": 1.9848,
     "popularity_percentile": 95.403,
     "poster": "/h0c6zFIbYqn5H5mxVqQuI0PNY9D.jpg",
     "probe_count": 1,
@@ -908120,7 +908208,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Virginie Efira",
       "Niels Schneider",
@@ -908159,7 +908247,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.9844,
+    "popularity": 1.9322,
     "popularity_percentile": 97.146,
     "poster": "/phFDdkD7BHrKsISBOZrj9Q4gRIL.jpg",
     "probe_count": 1,
@@ -910270,7 +910358,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Richard Christy",
       "Nick LaMantia",
@@ -910319,7 +910407,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.2341,
+    "popularity": 0.6678,
     "popularity_percentile": 94.742,
     "poster": "/5QlxJOksntOzBQVSJYcK0HG7DzH.jpg",
     "probe_count": 1,
@@ -915451,7 +915539,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sivakarthikeyan",
       "Fahadh Faasil",
@@ -915501,7 +915589,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.0926,
+    "popularity": 0.8807,
     "popularity_percentile": 96.794,
     "poster": "/2G17C0aDyKT98s4KZZCvyJ7w3cZ.jpg",
     "probe_count": 1,
@@ -918725,7 +918813,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Deepak Chopra",
       "Marianne Williamson",
@@ -918780,7 +918868,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3947,
+    "popularity": 2.6126,
     "popularity_percentile": 96.718,
     "poster": "/cUKnUVQuWjxgjfMU2wzWUwOqEFS.jpg",
     "probe_count": 1,
@@ -919276,7 +919364,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Dulquer Salmaan",
       "Sai Dhanshika",
@@ -919309,7 +919397,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.9263,
+    "popularity": 1.4681,
     "popularity_percentile": 97.732,
     "poster": "/iiDvCA9ry3G9SwAP5oKpDFH75YO.jpg",
     "probe_count": 1,
@@ -919849,7 +919937,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 3369762,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Johannes Holopainen",
       "Samuli Jaskio",
@@ -919908,7 +919996,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4354,
+    "popularity": 2.0169,
     "popularity_percentile": 98.343,
     "poster": "/owdppgwOYuuXAXHHY7YvvS0rOJs.jpg",
     "probe_count": 1,
@@ -920849,7 +920937,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": "Emeric Pressburger, Michael Powell",
+    "director": "Michael Powell, Emeric Pressburger",
     "first_seen": "2026-09-16",
     "genres": [
       "Drama",
@@ -922830,7 +922918,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Taylor Schilling",
       "Brian Tyree Henry",
@@ -922897,9 +922985,9 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3993,
+    "popularity": 1.7477,
     "popularity_percentile": 95.944,
-    "poster": "/vUhBEVwzvLsbWRnUNQsWkj7luAE.jpg",
+    "poster": "/gy5VaQpkwrqMXTxjImw4KiWvfhP.jpg",
     "probe_count": 1,
     "release_dates": [
       {
@@ -927336,12 +927424,6 @@
       {
         "format": null,
         "price": null,
-        "service": "Filmzie",
-        "type": "free"
-      },
-      {
-        "format": null,
-        "price": null,
         "service": "Apple TV Store",
         "type": "rent"
       },
@@ -929340,7 +929422,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Hamilton Morris",
       "Bryan Brown",
@@ -929458,7 +929540,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.0539,
+    "popularity": 1.3758,
     "popularity_percentile": 94.81,
     "poster": "/szJdZCSiEIYybmPymoP2UTEvOUC.jpg",
     "probe_count": 1,
@@ -931329,7 +931411,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 2000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Nick Offerman",
       "Kiersey Clemons",
@@ -931411,7 +931493,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.3959,
+    "popularity": 1.3755,
     "popularity_percentile": 94.989,
     "poster": "/h1wKptD8iXJbtAUSz9OlXS3q4Co.jpg",
     "probe_count": 1,
@@ -934310,7 +934392,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 4000000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Art Parkinson",
       "Emily Flain",
@@ -934385,7 +934467,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.1406,
+    "popularity": 2.6992,
     "popularity_percentile": 95.467,
     "poster": "/tUlO39EcZzPlKS4JOhlUansgKFJ.jpg",
     "probe_count": 1,
@@ -934892,7 +934974,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Honor Swinton Byrne",
       "Tilda Swinton",
@@ -934903,14 +934985,13 @@
     "cinema_release": true,
     "collection": {
       "id": 583369,
-      "name": "The Souvenir Collection"
+      "name": "The Souvenir Duology"
     },
     "culture": "Western",
     "director": "Joanna Hogg",
     "first_seen": "2026-09-16",
     "genres": [
-      "Drama",
-      "Romance"
+      "Drama"
     ],
     "imdb_id": "tt6992978",
     "jw_link": "https://www.themoviedb.org/movie/473021-the-souvenir-part-ii/watch?locale=AU",
@@ -934969,7 +935050,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 2.4856,
+    "popularity": 1.699,
     "popularity_percentile": 97.161,
     "poster": "/fYNvmZ1vW7bNcUhrAzYjUBgKJWP.jpg",
     "probe_count": 1,
@@ -935883,7 +935964,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Michael Caine",
       "David Bailey",
@@ -935964,7 +936045,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3685,
+    "popularity": 2.1228,
     "popularity_percentile": 95.796,
     "poster": "/yiSX8gGmy7zXPdLAe7rJEqMjygs.jpg",
     "probe_count": 1,
@@ -936986,7 +937067,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Ryuichi Sakamoto",
       "Leonardo DiCaprio",
@@ -937072,7 +937153,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8749,
+    "popularity": 1.707,
     "popularity_percentile": 96.02,
     "poster": "/3HoDechba9wJhTUPOZTwxJBkh1Z.jpg",
     "probe_count": 1,
@@ -937876,7 +937957,7 @@
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Koji Yakusho",
       "Tori Matsuzaka",
@@ -937905,7 +937986,7 @@
     "offers": [],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4987,
+    "popularity": 2.7029,
     "popularity_percentile": 98.437,
     "poster": "/gpMqk6o8mT3bQSRez1Y04bd6dua.jpg",
     "probe_count": 1,
@@ -941104,7 +941185,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kandido Uranga",
       "Uma Bracaglia",
@@ -941143,7 +941224,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8353,
+    "popularity": 2.0417,
     "popularity_percentile": 94.372,
     "poster": "/ltpi1uLkvx2BKHWwbpMjqdAtdHn.jpg",
     "probe_count": 1,
@@ -942104,7 +942185,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 3000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Aldebert"
     ],
@@ -942182,7 +942263,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2081,
+    "popularity": 0.9372,
     "popularity_percentile": 87.241,
     "poster": "/jprquSROhLbm9ZsPWXaVROuBcie.jpg",
     "probe_count": 1,
@@ -943184,7 +943265,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Golshifteh Farahani",
       "Emmanuelle Bercot",
@@ -943246,7 +943327,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4681,
+    "popularity": 1.6592,
     "popularity_percentile": 94.728,
     "poster": "/fgVoQyioqX2Q78lnBO7CYqQ8eOZ.jpg",
     "probe_count": 1,
@@ -945005,7 +945086,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kristin Scott Thomas",
       "Lambert Wilson",
@@ -945078,7 +945159,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.6833,
+    "popularity": 0.7098,
     "popularity_percentile": 94.504,
     "poster": "/bBr8agu2JGoRb4Ztfzuk23B1wRj.jpg",
     "probe_count": 1,
@@ -952312,7 +952393,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Baek Yoon-sik",
       "Sung Dong-il",
@@ -952352,7 +952433,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.6414,
+    "popularity": 3.0443,
     "popularity_percentile": 93.784,
     "poster": "/uKKXrkxlLXGhS6OtSUESe8NXKV5.jpg",
     "probe_count": 1,
@@ -953420,7 +953501,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "David Kross",
       "Freya Mavor",
@@ -953495,7 +953576,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.6672,
+    "popularity": 1.3425,
     "popularity_percentile": 97.173,
     "poster": "/nNPsc5USXEr90FoFaXXljaC1O3r.jpg",
     "probe_count": 1,
@@ -956429,7 +956510,7 @@
     "offers": [],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 0.4181,
+    "popularity": 0.3386,
     "poster": "/e5eSwjserQhd4AoE2iWwIQqNTGX.jpg",
     "probe_count": 0,
     "release_dates": [
@@ -959834,7 +959915,7 @@
     "award": "nominated",
     "award_text": "Nominated for 2 Oscars.",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Ruth Bader Ginsburg",
       "Jane C. Ginsburg",
@@ -959912,7 +959993,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.9307,
+    "popularity": 2.1265,
     "popularity_percentile": 93.91,
     "poster": "/vIenhDe9DuvxODJOIpMjBheYlcS.jpg",
     "probe_count": 1,
@@ -960059,7 +960140,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Ian Schrager",
       "Steve Rubell",
@@ -960174,7 +960255,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3001,
+    "popularity": 1.1973,
     "popularity_percentile": 95.872,
     "poster": "/x10hLXIQVGJ5n0Nn2pLVTKBNxXK.jpg",
     "probe_count": 1,
@@ -961055,7 +961136,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Valene Kane",
       "Shazad Latif",
@@ -961130,7 +961211,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.7039,
+    "popularity": 1.3905,
     "popularity_percentile": 95.98,
     "poster": "/znkwk7R4wb0JpT0Lc3a0sAPnnD0.jpg",
     "probe_count": 1,
@@ -963754,7 +963835,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 1600000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Mame Bineta Sane",
       "Amadou Mbow",
@@ -963793,9 +963874,9 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8334,
+    "popularity": 1.6405,
     "popularity_percentile": 95.374,
-    "poster": "/zRnZM6HqglFK31MYyrTSQVlj1dQ.jpg",
+    "poster": "/8lvXZaJ1Lq1RRxSxwkKo0uepvX7.jpg",
     "probe_count": 1,
     "release_dates": [],
     "settled_since": "2026-09-17",
@@ -966496,7 +966577,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kurt Waldheim"
     ],
@@ -966530,7 +966611,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.2292,
+    "popularity": 0.673,
     "popularity_percentile": 93.031,
     "poster": "/1evd0xDPQJ7mGVrsiICCKKtDaox.jpg",
     "probe_count": 1,
@@ -968090,7 +968171,7 @@
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Takumi Saitoh",
       "Seiko Matsuda",
@@ -968114,7 +968195,7 @@
     "offers": [],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2222,
+    "popularity": 2.4115,
     "popularity_percentile": 95.127,
     "poster": "/n3PF0LTjWHTRASdfoj5mU9UiwHp.jpg",
     "probe_count": 1,
@@ -972227,7 +972308,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 4700000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Ajay Devgn",
       "Saurabh Shukla",
@@ -972263,7 +972344,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4133,
+    "popularity": 2.7617,
     "popularity_percentile": 94.587,
     "poster": "/qx3m9mRUmDZUVQeAe7CAzFX7xCB.jpg",
     "probe_count": 1,
@@ -972766,7 +972847,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Soubin Shahir",
       "Samuel Abiola Robinson",
@@ -972817,9 +972898,9 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.7113,
+    "popularity": 1.1743,
     "popularity_percentile": 92.962,
-    "poster": "/53yLPoLX8c9nAGLfmnNdF01zrNc.jpg",
+    "poster": "/iyxaHXxzLrIz4pxVkrqVGysn6b5.jpg",
     "probe_count": 1,
     "release_dates": [],
     "settled_since": "2026-09-17",
@@ -973782,7 +973863,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 10000000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "James Arnold Taylor",
       "Troy Baker",
@@ -973856,7 +973937,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 3.2524,
+    "popularity": 1.8669,
     "popularity_percentile": 97.647,
     "poster": "/zxz7Qo3GhiHkkFl26tWJ3uIwXiJ.jpg",
     "probe_count": 1,
@@ -974338,7 +974419,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Pope Francis",
       "Ignazio Oliva",
@@ -974411,7 +974492,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 2.1624,
+    "popularity": 1.1526,
     "popularity_percentile": 97.097,
     "poster": "/4pGMnjyebbDY33AkWqaJbvC5eEo.jpg",
     "probe_count": 1,
@@ -977471,6 +977552,13 @@
       }
     ],
     "outcome": "scored",
+    "pending_downgrade": {
+      "runs": 1,
+      "since": "2026-12-27",
+      "to": [
+        "rental"
+      ]
+    },
     "poll_tier": "slow",
     "popularity": 0.4932,
     "popularity_percentile": 84.248,
@@ -991692,7 +991780,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sanaa Lathan",
       "Ricky Whittle",
@@ -991731,7 +991819,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7104,
+    "popularity": 1.6912,
     "popularity_percentile": 97.985,
     "poster": "/lxXsGqxUwSxypffv8hn3r332jf4.jpg",
     "probe_count": 1,
@@ -991775,7 +991863,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Rosy Rodriguez",
       "Zaira Romero",
@@ -991849,7 +991937,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3291,
+    "popularity": 1.4187,
     "popularity_percentile": 97.808,
     "poster": "/wS5tfqh2vPVaV8PZASZNRYAQgMr.jpg",
     "probe_count": 1,
@@ -992673,12 +992761,6 @@
         "format": null,
         "price": null,
         "service": "Tubi TV",
-        "type": "free"
-      },
-      {
-        "format": null,
-        "price": null,
-        "service": "Filmzie",
         "type": "free"
       },
       {
@@ -997142,7 +997224,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 4500000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Paulo Avelino",
       "Carlo Aquino",
@@ -997182,7 +997264,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7422,
+    "popularity": 1.5478,
     "popularity_percentile": 96.039,
     "poster": "/fZuIWrzsqoeVlyWBJIek8crGSFz.jpg",
     "probe_count": 1,
@@ -1001316,7 +1001398,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Mark Duplass",
       "Ray Romano",
@@ -1001354,7 +1001436,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8766,
+    "popularity": 2.0655,
     "popularity_percentile": 96.291,
     "poster": "/gtssTSvNgY8132hPRtp1DbciYJ6.jpg",
     "probe_count": 1,
@@ -1004804,7 +1004886,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 750000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Barry Corbin",
       "Coby Ryan McLaughlin",
@@ -1004861,7 +1004943,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.537,
+    "popularity": 1.1864,
     "popularity_percentile": 96.223,
     "poster": "/aJONVlmZHCPvdm4R6S4K1sFXr3n.jpg",
     "probe_count": 1,
@@ -1007017,7 +1007099,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Tilda Cobham-Hervey",
       "Danielle Macdonald",
@@ -1007049,20 +1007131,20 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3172,
+    "popularity": 1.3813,
     "popularity_percentile": 96.825,
     "poster": "/gpAkNeMzrSTJX2YIYcuwfqBrEqS.jpg",
     "probe_count": 1,
     "release_dates": [
       {
-        "date": "2020-08-22",
-        "region": "AU",
-        "type": 1
-      },
-      {
         "date": "2020-08-28",
         "region": "AU",
         "type": 3
+      },
+      {
+        "date": "2020-08-22",
+        "region": "AU",
+        "type": 1
       }
     ],
     "settled_since": "2026-09-17",
@@ -1007638,6 +1007720,12 @@
         "format": null,
         "price": null,
         "service": "Tubi TV",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
+        "service": "Filmzie",
         "type": "free"
       },
       {
@@ -1015897,7 +1015985,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Anwulika Alphonsus",
       "Precious Mariam Sanusi",
@@ -1015928,7 +1016016,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.3812,
+    "popularity": 1.1636,
     "popularity_percentile": 97.044,
     "poster": "/z4u8WhPExORqRnx6BAZkSvguAHy.jpg",
     "probe_count": 1,
@@ -1021355,7 +1021443,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 4735684,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Karra Elejalde",
       "Eduard Fern\u00e1ndez",
@@ -1021430,7 +1021518,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 2.5193,
+    "popularity": 2.5454,
     "popularity_percentile": 97.868,
     "poster": "/pbuMcrQBXngZS7wMOTKRCmQAjCN.jpg",
     "probe_count": 1,
@@ -1021602,7 +1021690,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Iv\u00e1n Kamar\u00e1s",
       "Csaba M\u00e1rton",
@@ -1021660,7 +1021748,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.429,
+    "popularity": 1.3192,
     "popularity_percentile": 84.027,
     "poster": "/wE88Mwcs90Cr3sGxEzLSgnTS7uE.jpg",
     "probe_count": 1,
@@ -1021701,7 +1021789,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "John Chester",
       "Molly Chester",
@@ -1021797,7 +1021885,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4373,
+    "popularity": 1.3091,
     "popularity_percentile": 88.104,
     "poster": "/xpR9OdRibETfuWNrdxStAJDRU7A.jpg",
     "probe_count": 1,
@@ -1023972,7 +1024060,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Nguyen Phuong Tra My",
       "Tr\u1ea7n N\u1eef Y\u00ean Kh\u00ea",
@@ -1024063,7 +1024151,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.6049,
+    "popularity": 2.0937,
     "popularity_percentile": 96.169,
     "poster": "/lU5WzfaCT5WbqNY6JvdNkvf0ngd.jpg",
     "probe_count": 1,
@@ -1028744,7 +1028832,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Ami Koshimizu",
       "Runa Tamano",
@@ -1028788,7 +1028876,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.1189,
+    "popularity": 1.5933,
     "popularity_percentile": 91.435,
     "poster": "/h2F3eBFxrjuM5tFmBPiTiIkfaFr.jpg",
     "probe_count": 1,
@@ -1033128,6 +1033216,12 @@
       {
         "format": null,
         "price": null,
+        "service": "Filmzie",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
         "service": "YouTube",
         "type": "rent"
       },
@@ -1036007,13 +1036101,13 @@
       {
         "format": null,
         "price": null,
-        "service": "Netflix",
+        "service": "BINGE",
         "type": "sub"
       },
       {
         "format": null,
         "price": null,
-        "service": "Netflix Standard with Ads",
+        "service": "Binge Amazon Channel",
         "type": "sub"
       },
       {
@@ -1037016,7 +1037110,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Takahiro Sakurai",
       "Yuichi Nakamura",
@@ -1037057,7 +1037151,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.8971,
+    "popularity": 2.2821,
     "popularity_percentile": 85.403,
     "poster": "/soUBnuYDrPLmURRtMUiJ6tqvFrM.jpg",
     "probe_count": 1,
@@ -1040842,7 +1040936,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Michael Abbott Jr.",
       "Virginia Newcomb",
@@ -1040905,7 +1040999,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.3626,
+    "popularity": 1.3464,
     "popularity_percentile": 97.805,
     "poster": "/vURitOcmtcH8Dr1bWryTvfkeyJX.jpg",
     "probe_count": 1,
@@ -1041117,7 +1041211,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Ronald Shusett",
       "Roger Christian",
@@ -1041208,7 +1041302,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.3917,
+    "popularity": 1.2612,
     "popularity_percentile": 96.805,
     "poster": "/bsLijGBQgJCLh5TpWNTubNzkYGu.jpg",
     "probe_count": 1,
@@ -1043754,7 +1043848,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Fabrice Luchini",
       "Camille Cottin",
@@ -1043834,7 +1043928,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.435,
+    "popularity": 0.8712,
     "popularity_percentile": 97.339,
     "poster": "/dkliBAyyb4XVm3Wr234yMRV0qCd.jpg",
     "probe_count": 1,
@@ -1045508,7 +1045602,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 1000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Veronica Ng\u00f4",
       "Phan Thanh Nhien",
@@ -1045550,7 +1045644,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4063,
+    "popularity": 1.8978,
     "popularity_percentile": 95.279,
     "poster": "/6LON0M5qfRb8M2XqKnUvOpCBq3Z.jpg",
     "probe_count": 1,
@@ -1047121,7 +1047215,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Aya Uchida",
       "Ayane Sakura",
@@ -1047164,7 +1047258,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.003,
+    "popularity": 3.0925,
     "popularity_percentile": 94.754,
     "poster": "/nlgrBVlXCXf72rYPxKOnzH0eZ59.jpg",
     "probe_count": 1,
@@ -1047808,7 +1047902,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Duncan Allcock",
       "Kjetil Ove Alvestad",
@@ -1047869,7 +1047963,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.6545,
+    "popularity": 2.1767,
     "popularity_percentile": 93.865,
     "poster": "/zfTNsILhmDiChJJ7Zxxl8IUvkUM.jpg",
     "probe_count": 1,
@@ -1050842,7 +1050936,7 @@
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Pietro Orlando",
       "Alessandro Antonelli"
@@ -1050864,7 +1050958,7 @@
     "offers": [],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.3311,
+    "popularity": 0.8076,
     "popularity_percentile": 93.978,
     "poster": "/sZd21f945K5aPZlJr8HPFCqfWVv.jpg",
     "probe_count": 2,
@@ -1051040,7 +1051134,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Cosmo Jarvis",
       "Barry Keoghan",
@@ -1051132,7 +1051226,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.0798,
+    "popularity": 1.4618,
     "popularity_percentile": 97.692,
     "poster": "/svqlPJDCaKGSRFDk8a3zp19xjwf.jpg",
     "probe_count": 1,
@@ -1060583,7 +1060677,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Peta Murgatroyd",
       "Robert Krantz",
@@ -1060594,7 +1060688,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": "J. J. Englert, Robert Krantz",
+    "director": "Robert Krantz, J. J. Englert",
     "first_seen": "2026-09-16",
     "genres": [
       "Comedy",
@@ -1060639,7 +1060733,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.0057,
+    "popularity": 1.0499,
     "popularity_percentile": 92.254,
     "poster": "/d2hkZoeL9urftGeF8dN1RBafZsN.jpg",
     "probe_count": 1,
@@ -1061657,7 +1061751,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Naphat Siangsomboon",
       "Pimchanok Luevisadpaibul",
@@ -1061695,7 +1061789,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.2586,
+    "popularity": 1.7951,
     "popularity_percentile": 96.357,
     "poster": "/ifJLg5uc0KQVrp8heSHwOFpBRK1.jpg",
     "probe_count": 1,
@@ -1063006,7 +1063100,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Payman Maadi",
       "Navid Mohammadzadeh",
@@ -1063075,7 +1063169,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.5271,
+    "popularity": 3.3431,
     "popularity_percentile": 98.607,
     "poster": "/ujNhy2Vu7S1FHuwePMIYMkIbGTj.jpg",
     "probe_count": 1,
@@ -1065661,7 +1065755,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sabrina Carpenter",
       "Steven Ogg",
@@ -1065692,7 +1065786,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.1976,
+    "popularity": 1.2502,
     "popularity_percentile": 89.472,
     "poster": "/chTc0F8B9YOiwZDea5LJ8h2q2Qx.jpg",
     "probe_count": 1,
@@ -1070425,7 +1070519,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Louise Lacoste",
       "Camille Cottin",
@@ -1070464,7 +1070558,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.1582,
+    "popularity": 1.23,
     "popularity_percentile": 96.085,
     "poster": "/mLd9FVJTwnPO3ERv82ea5IZo6Hl.jpg",
     "probe_count": 1,
@@ -1071677,7 +1071771,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Alireza Goudarzi",
       "Mahour Alvand",
@@ -1071750,7 +1071844,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.3576,
+    "popularity": 0.8466,
     "popularity_percentile": 97.402,
     "poster": "/m4eEYReAL3rua5hGVbdOtw6PDza.jpg",
     "probe_count": 1,
@@ -1074963,7 +1075057,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Roberto Saviano",
       "Leilani Farha",
@@ -1075030,7 +1075124,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.4916,
+    "popularity": 0.9116,
     "popularity_percentile": 94.632,
     "poster": "/b7a9j6iXrurQTJkU8u9NL1CSj8X.jpg",
     "probe_count": 1,
@@ -1082622,7 +1082716,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sidharth Malhotra",
       "Kiara Advani",
@@ -1082662,9 +1082756,9 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7843,
+    "popularity": 2.7623,
     "popularity_percentile": 93.604,
-    "poster": "/zGvFnwoXJKrYnKhoVPytqkqCJ8V.jpg",
+    "poster": "/eRtfIbRaw0jYGRME4dT57GkxMpf.jpg",
     "probe_count": 1,
     "release_dates": [],
     "settled_since": "2026-09-17",
@@ -1089940,7 +1090034,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Rachel Brosnahan",
       "Raj Mukherji",
@@ -1089970,7 +1090064,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.6868,
+    "popularity": 0.8129,
     "popularity_percentile": 95.045,
     "poster": "/9Ni66pwT73dIhYNtf6k3jeGB9I0.jpg",
     "probe_count": 1,
@@ -1091735,7 +1091829,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 20000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Lucy Lawless",
       "John Rhys-Davies",
@@ -1091793,7 +1091887,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.1369,
+    "popularity": 2.2962,
     "popularity_percentile": 97.685,
     "poster": "/tozlkmWRBT7orZIVnX6nSs7QQbI.jpg",
     "probe_count": 1,
@@ -1095540,7 +1095634,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Tom Sizemore",
       "Andrew Steel",
@@ -1095601,7 +1095695,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.0364,
+    "popularity": 2.2178,
     "popularity_percentile": 97.23,
     "poster": "/pJGAUwBVql7dYGfAOpYYe0EmqZ7.jpg",
     "probe_count": 1,
@@ -1098173,7 +1098267,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Angela Bassett"
     ],
@@ -1098202,7 +1098296,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.4897,
+    "popularity": 1.3139,
     "popularity_percentile": 97.77,
     "poster": "/vY0Ii7TZJ1vf5GMRtK17TY8BHCw.jpg",
     "probe_count": 1,
@@ -1102355,6 +1102449,12 @@
       {
         "format": null,
         "price": null,
+        "service": "Filmzie",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
         "service": "Amazon Video",
         "type": "rent"
       },
@@ -1104738,7 +1104838,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Amit Sadh",
       "Manjari Fadnnis",
@@ -1104770,7 +1104870,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.5118,
+    "popularity": 2.1774,
     "popularity_percentile": 92.162,
     "poster": "/abzKYvfeFYCLJvwc4ZUpdU3YQ7Q.jpg",
     "probe_count": 1,
@@ -1105072,7 +1105172,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Barbara Sukowa",
       "Martine Chevallier",
@@ -1105122,7 +1105222,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.4794,
+    "popularity": 2.2001,
     "popularity_percentile": 93.636,
     "poster": "/itPHi7V84mUOYuvD3t0QK2oWfVP.jpg",
     "probe_count": 1,
@@ -1109629,7 +1109729,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Alex Lewis",
       "Marcus Lewis",
@@ -1109668,7 +1109768,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.5797,
+    "popularity": 1.2093,
     "popularity_percentile": 94.968,
     "poster": "/v5D745JdnDLVaFsp0eTmSoV8OBV.jpg",
     "probe_count": 1,
@@ -1110852,7 +1110952,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 11450000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Allu Arjun",
       "Pooja Hegde",
@@ -1110886,7 +1110986,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.121,
+    "popularity": 3.5299,
     "popularity_percentile": 96.747,
     "poster": "/2rzORJaegE2bbKNVkQXbZCeV0BP.jpg",
     "probe_count": 1,
@@ -1114084,7 +1114184,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Cecilia Roth",
       "Miguel \u00c1ngel Sol\u00e1",
@@ -1114123,7 +1114223,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2097,
+    "popularity": 1.0627,
     "popularity_percentile": 92.46,
     "poster": "/bw4Sk7pXeZOw65mDWuOIy2oKYdv.jpg",
     "probe_count": 1,
@@ -1114853,7 +1114953,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Mrunmayee Deshpande",
       "Trupti Toradmal",
@@ -1114888,7 +1114988,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.4596,
+    "popularity": 0.7578,
     "popularity_percentile": 93.863,
     "poster": "/dLDIgIUkh2iD7tHzkj5sTYvqC8d.jpg",
     "probe_count": 1,
@@ -1116082,7 +1116182,7 @@
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": 6244195,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "So Ji-sub",
       "Kim Yun-jin",
@@ -1116108,7 +1116208,7 @@
     "offers": [],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4902,
+    "popularity": 2.871,
     "popularity_percentile": 96.958,
     "poster": "/lmU2Pg2skqGjjBu3OzT9S7y2jCy.jpg",
     "probe_count": 2,
@@ -1132904,7 +1133004,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Carlo Gonella",
       "Sergio Cauda",
@@ -1132971,7 +1133071,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 0.93,
+    "popularity": 0.8546,
     "popularity_percentile": 86.372,
     "poster": "/A8kuHpb1AKvRVbYbxBK4hua008p.jpg",
     "probe_count": 1,
@@ -1137916,7 +1138016,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sam Neill",
       "Michael Caton",
@@ -1138014,7 +1138114,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7608,
+    "popularity": 2.5872,
     "popularity_percentile": 96.742,
     "poster": "/o2WkyqJE2QiXkFPi8MZiYUiwbeL.jpg",
     "probe_count": 1,
@@ -1148680,7 +1148780,7 @@
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Maryam Moghaddam",
       "Alireza Sanifar",
@@ -1148704,7 +1148804,7 @@
     "offers": [],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.7229,
+    "popularity": 1.5531,
     "popularity_percentile": 93.152,
     "poster": "/8yTPga1RA9BFsgKNFFPf7c4jELx.jpg",
     "probe_count": 1,
@@ -1150736,7 +1150836,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kushee Ravi",
       "Dheekshith Shetty",
@@ -1150774,7 +1150874,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.7757,
+    "popularity": 2.077,
     "popularity_percentile": 97.189,
     "poster": "/aLGHAdEW9iliiIOtWoUxqxyHtiB.jpg",
     "probe_count": 1,
@@ -1151052,7 +1151152,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kirk Johnson"
     ],
@@ -1151092,7 +1151192,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.1777,
+    "popularity": 1.5979,
     "popularity_percentile": 96.599,
     "poster": "/sbCp2w4DMSe6FCV1plyHgRO2lxq.jpg",
     "probe_count": 1,
@@ -1151261,12 +1151361,6 @@
         "format": null,
         "price": null,
         "service": "Tubi TV",
-        "type": "free"
-      },
-      {
-        "format": null,
-        "price": null,
-        "service": "Filmzie",
         "type": "free"
       },
       {
@@ -1154008,7 +1154102,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Juan Manuel Azcona",
       "Ahcitz Azcona",
@@ -1154081,7 +1154175,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.6689,
+    "popularity": 2.2574,
     "popularity_percentile": 99.065,
     "poster": "/d5pR1usBcFZZVKh9E3prYWhV9Me.jpg",
     "probe_count": 1,
@@ -1156796,7 +1156890,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Candela Pe\u00f1a",
       "Sergi L\u00f3pez",
@@ -1156857,7 +1156951,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.6195,
+    "popularity": 1.6456,
     "popularity_percentile": 97.067,
     "poster": "/1obMrruD22NLwC1YpjrFcs14ZjM.jpg",
     "probe_count": 1,
@@ -1158621,7 +1158715,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Daniel Br\u00fchl",
       "Peter Kurth",
@@ -1158695,7 +1158789,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.2373,
+    "popularity": 1.2834,
     "popularity_percentile": 97.104,
     "poster": "/uCDPV0QtbQkKILMzQlCUd7kDnjX.jpg",
     "probe_count": 1,
@@ -1165976,7 +1166070,7 @@
     "trailers": [],
     "videos": [],
     "window_dates": {
-      "included_streaming": "2026-09-17"
+      "released": "2026-12-27"
     },
     "wm_critic_score": 83,
     "wm_fields_fetched_at": "2026-09-17",
@@ -1180088,7 +1180182,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Kento Yamazaki",
       "Kaya Kiyohara",
@@ -1180126,9 +1180220,9 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.9277,
+    "popularity": 2.7947,
     "popularity_percentile": 94.521,
-    "poster": "/n82h2wqgV5VjviHHWShBoOSBy.jpg",
+    "poster": "/mDxrR2zyv9AqW7C5q7yRTZ3zAZx.jpg",
     "probe_count": 1,
     "release_dates": [],
     "settled_since": "2026-09-17",
@@ -1184961,7 +1185055,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Barry Gibb",
       "Andy Gibb",
@@ -1185035,7 +1185129,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.9254,
+    "popularity": 1.3736,
     "popularity_percentile": 93.115,
     "poster": "/yyodIRVfyXXC9Z4Lq3b1u9ZqL4E.jpg",
     "probe_count": 1,
@@ -1191291,7 +1191385,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sandra Ng Kwan-yu",
       "Louis Cheung",
@@ -1191328,7 +1191422,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.6939,
+    "popularity": 2.275,
     "popularity_percentile": 88.306,
     "poster": "/zLO2uXFvic6tDQCvNFpZbJNCJGN.jpg",
     "probe_count": 1,
@@ -1191382,7 +1191476,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Tao Tsuchiya",
       "Haruka Fukuhara",
@@ -1191433,9 +1191527,9 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.366,
+    "popularity": 2.949,
     "popularity_percentile": 94.754,
-    "poster": "/fKUsPOcpFQpdZYsmro4bVAonp93.jpg",
+    "poster": "/5N9a7bkt3cldZps5Zal3lN4dgy7.jpg",
     "probe_count": 1,
     "release_dates": [
       {
@@ -1196393,7 +1196487,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Anastasia Budiashkina",
       "Thea Brogli",
@@ -1196466,7 +1196560,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 0.6646,
+    "popularity": 2.1464,
     "popularity_percentile": 93.549,
     "poster": "/weLIf43ZUoGj1SuI3PLLlYSZW6L.jpg",
     "probe_count": 1,
@@ -1197803,7 +1197897,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Andreu Lacondeguy",
       "Brandon Semenuk",
@@ -1197833,7 +1197927,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.5631,
+    "popularity": 1.0583,
     "popularity_percentile": 91.213,
     "poster": "/1S9jXlNiamObi1esuBgImbOhsEB.jpg",
     "probe_count": 1,
@@ -1206144,7 +1206238,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Charmaine Bingwa",
       "Eliane Umuhire",
@@ -1206181,7 +1206275,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2678,
+    "popularity": 1.0407,
     "popularity_percentile": 95.324,
     "poster": "/2McwkzqZ5uOZsBOGEjCDRni8Qf7.jpg",
     "probe_count": 1,
@@ -1207240,7 +1207334,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Chris Gonzales",
       "Nathan-Andrew Hight",
@@ -1207272,7 +1207366,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.1037,
+    "popularity": 1.0037,
     "popularity_percentile": 87.73,
     "poster": "/8Zlahf77fpgpEA7R3TnkETmUp8m.jpg",
     "probe_count": 1,
@@ -1213470,7 +1213564,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Frankie Corzo",
       "Joey Rich",
@@ -1213506,7 +1213600,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.3414,
+    "popularity": 0.9484,
     "popularity_percentile": 91.372,
     "poster": "/wUtkEHwdXuwOC0jwWOObFh9sIFN.jpg",
     "probe_count": 1,
@@ -1213629,7 +1213723,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Jacques-Yves Cousteau",
       "Philippe Cousteau",
@@ -1213660,7 +1213754,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2778,
+    "popularity": 1.1806,
     "popularity_percentile": 98.068,
     "poster": "/qS1wLXuGjyXgsBoGW3gaok40IaU.jpg",
     "probe_count": 1,
@@ -1215342,9 +1215436,12 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
-      "Misha Defonseca"
+      "Misha Defonseca",
+      "Jane Daniel",
+      "Evelyne Haendel",
+      "Sharon Sergeant"
     ],
     "cinema_date": null,
     "cinema_release": false,
@@ -1215353,8 +1215450,7 @@
     "director": "Sam Hobkinson",
     "first_seen": "2026-09-16",
     "genres": [
-      "Documentary",
-      "Mystery"
+      "Documentary"
     ],
     "imdb_id": "tt13648220",
     "jw_link": "https://www.themoviedb.org/movie/776552-misha-and-the-wolves/watch?locale=AU",
@@ -1215377,7 +1215473,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.1279,
+    "popularity": 0.9941,
     "popularity_percentile": 94.579,
     "poster": "/1wjefBDTCMnrij8fB472op30CjO.jpg",
     "probe_count": 1,
@@ -1215864,7 +1215960,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Itziar Itu\u00f1o",
       "Haizea Carneros",
@@ -1215940,7 +1216036,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.0335,
+    "popularity": 2.2408,
     "popularity_percentile": 95.587,
     "poster": "/cqvw0kxVQ4HPYFZYRzESNGr4psz.jpg",
     "probe_count": 1,
@@ -1222453,12 +1222549,6 @@
       {
         "format": null,
         "price": null,
-        "service": "Amazon Video",
-        "type": "rent"
-      },
-      {
-        "format": null,
-        "price": null,
         "service": "Fetch TV",
         "type": "rent"
       },
@@ -1222855,7 +1222945,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Josephine Arendsen",
       "Aiko Beemsterboer",
@@ -1222894,7 +1222984,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.1154,
+    "popularity": 1.6663,
     "popularity_percentile": 96.074,
     "poster": "/6codIHEKVYwbQ9Ey6CNoqWA9yxD.jpg",
     "probe_count": 1,
@@ -1222935,7 +1223025,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Raechelle Banno",
       "Karina Banno",
@@ -1222976,7 +1223066,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.5451,
+    "popularity": 1.1616,
     "popularity_percentile": 91.943,
     "poster": "/6EXF4IpBB7BiOYmmoFZTpwv08Wi.jpg",
     "probe_count": 1,
@@ -1223909,7 +1223999,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Bella Ramsey",
       "Ameerah Falzon-Ojo",
@@ -1223950,7 +1224040,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.9602,
+    "popularity": 1.8082,
     "popularity_percentile": 96.81,
     "poster": "/3vm7LOe7DhkiA7umBhslQy9MdkY.jpg",
     "probe_count": 1,
@@ -1224123,7 +1224213,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Samantha Morton",
       "Tom Felton",
@@ -1224197,7 +1224287,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.1642,
+    "popularity": 1.366,
     "popularity_percentile": 91.462,
     "poster": "/pRYbrkvHV2TCt2dT0G8aGoFK2hR.jpg",
     "probe_count": 1,
@@ -1226333,7 +1226423,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Troye Sivan",
       "Viveik Kalra",
@@ -1226383,7 +1226473,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2362,
+    "popularity": 1.2045,
     "popularity_percentile": 93.972,
     "poster": "/eTD5TXjNbQ9c0BawMquBCO667yE.jpg",
     "probe_count": 1,
@@ -1228142,7 +1228232,7 @@
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Soleil Moon Frye",
       "Stephen Dorff",
@@ -1228166,7 +1228256,7 @@
     "offers": [],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.6842,
+    "popularity": 2.0485,
     "popularity_percentile": 93.316,
     "poster": "/5yK7ySo3E3w1JDjqq9WNk9oIwsw.jpg",
     "probe_count": 2,
@@ -1230470,7 +1230560,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Matthew Modine",
       "Roger Rignack",
@@ -1230509,7 +1230599,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7356,
+    "popularity": 1.24,
     "popularity_percentile": 95.724,
     "poster": "/qZJuctnatinO0OpnruGOWaT4Bga.jpg",
     "probe_count": 1,
@@ -1233605,7 +1233695,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": "Mark Ryan, Mark Johnston",
+    "director": "Mark Johnston, Mark Ryan",
     "first_seen": "2026-09-16",
     "genres": [
       "Documentary"
@@ -1241383,12 +1241473,6 @@
       {
         "format": null,
         "price": null,
-        "service": "Foxtel Now",
-        "type": "sub"
-      },
-      {
-        "format": null,
-        "price": null,
         "service": "DocPlay",
         "type": "sub"
       },
@@ -1242685,7 +1242769,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Vaidehi Parshurami",
       "Amey Wagh",
@@ -1242718,7 +1242802,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.4924,
+    "popularity": 1.0683,
     "popularity_percentile": 96.673,
     "poster": "/8EyjDeroeRcCTqH6q17ycPTAO9Q.jpg",
     "probe_count": 1,
@@ -1247486,7 +1247570,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 2000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Bhavin Rabari",
       "Richa Meena",
@@ -1247559,7 +1247643,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 0.8353,
+    "popularity": 1.9678,
     "popularity_percentile": 96.338,
     "poster": "/3tvIGzDfcCQjRv8ZTzlEMoszT0j.jpg",
     "probe_count": 1,
@@ -1247639,7 +1247723,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Neil Maskell",
       "David Hayman",
@@ -1247713,7 +1247797,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.9443,
+    "popularity": 2.5851,
     "popularity_percentile": 95.682,
     "poster": "/oapxWncDc5ztrge3ycpvaZIMcf3.jpg",
     "probe_count": 1,
@@ -1250438,7 +1250522,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sajid Khan Nasiri"
     ],
@@ -1250481,7 +1250565,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.1988,
+    "popularity": 1.0966,
     "popularity_percentile": 96.5,
     "poster": "/t9MpZRJ5wNG1dr2fokwS1FBi6rb.jpg",
     "probe_count": 1,
@@ -1256805,7 +1256889,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Nani",
       "Nazriya Nazim",
@@ -1256844,7 +1256928,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.5147,
+    "popularity": 2.4156,
     "popularity_percentile": 98.159,
     "poster": "/yzMsEhiW8ip3hweLCnu48t4RdWD.jpg",
     "probe_count": 1,
@@ -1261380,7 +1261464,7 @@
     "wm_critic_score": 49,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1637385",
-    "wm_popularity_percentile": 99.87,
+    "wm_popularity_percentile": 99.86,
     "wm_user_rating": 5.4,
     "worldwide_gross": 44856736,
     "year": "2026"
@@ -1262813,7 +1262897,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Vincent Munier",
       "Sylvain Tesson",
@@ -1262891,7 +1262975,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4679,
+    "popularity": 1.6684,
     "popularity_percentile": 91.705,
     "poster": "/sWGaJQDoJFbkshYdABhctrAtx7N.jpg",
     "probe_count": 1,
@@ -1264107,7 +1264191,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "JISOO",
       "JENNIE",
@@ -1264139,7 +1264223,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.6898,
+    "popularity": 1.7855,
     "popularity_percentile": 93.289,
     "poster": "/566zbgHAqxuptKwuyBX7BwbnHD0.jpg",
     "probe_count": 1,
@@ -1270226,7 +1270310,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 1000000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Brent Smith",
       "Zach Myers",
@@ -1270269,7 +1270353,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.1478,
+    "popularity": 1.2272,
     "popularity_percentile": 85.369,
     "poster": "/9KIIfabZu8aW7Pu3krDgSmsMX2g.jpg",
     "probe_count": 1,
@@ -1271083,7 +1271167,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Billie Eilish",
       "Gustavo Dudamel",
@@ -1271115,7 +1271199,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.5585,
+    "popularity": 0.8553,
     "popularity_percentile": 91.87,
     "poster": "/m0f9sDiwYlEtfhUWxc5F2ZW7wfq.jpg",
     "probe_count": 1,
@@ -1273613,7 +1273697,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Jermaine O'Neal",
       "Stephen Jackson",
@@ -1273622,10 +1273706,7 @@
     ],
     "cinema_date": null,
     "cinema_release": false,
-    "collection": {
-      "id": 1745820,
-      "name": "Untold Collection"
-    },
+    "collection": null,
     "culture": "Western",
     "director": "Floyd Russ",
     "first_seen": "2026-09-16",
@@ -1273654,7 +1273735,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.7303,
+    "popularity": 1.3292,
     "popularity_percentile": 91.147,
     "poster": "/bjvxSGfghSNTgfVDf3nQ4sJCVJX.jpg",
     "probe_count": 1,
@@ -1273878,7 +1273959,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Christy Martin",
       "Mike Tyson",
@@ -1273887,10 +1273968,7 @@
     ],
     "cinema_date": null,
     "cinema_release": false,
-    "collection": {
-      "id": 1745820,
-      "name": "Untold Collection"
-    },
+    "collection": null,
     "culture": "Western",
     "director": "Laura Brownson",
     "first_seen": "2026-09-16",
@@ -1273918,7 +1273996,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.2587,
+    "popularity": 2.1434,
     "popularity_percentile": 97.053,
     "poster": "/gjjM0z1tRY5S4KjxXVNp7BRTOxG.jpg",
     "probe_count": 1,
@@ -1276982,7 +1277060,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "John Cho",
       "Mia Isaac",
@@ -1277019,7 +1277097,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.9408,
+    "popularity": 1.4992,
     "popularity_percentile": 93.244,
     "poster": "/lUPrLn7g5x0jrPP5pZWMVGlQy2s.jpg",
     "probe_count": 1,
@@ -1287862,7 +1287940,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Toru Furuya",
       "Shunsuke Takeuchi",
@@ -1287914,7 +1287992,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.1813,
+    "popularity": 2.4032,
     "popularity_percentile": 96.959,
     "poster": "/h59l93jcYhMAgrZYVgCcuAEM7e9.jpg",
     "probe_count": 1,
@@ -1288837,7 +1288915,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Tony Torres",
       "Aaron M. Abelto",
@@ -1288877,7 +1288955,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.2222,
+    "popularity": 1.2209,
     "popularity_percentile": 96.914,
     "poster": "/aKjjMZGN0alumchdttJuoPx3p04.jpg",
     "probe_count": 1,
@@ -1290339,7 +1290417,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sarp Akkaya",
       "Aleyna \u00d6zge\u00e7en",
@@ -1290376,7 +1290454,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.864,
+    "popularity": 1.0892,
     "popularity_percentile": 92.171,
     "poster": "/41eH50AJ6D4olMC0oErSMwDD9WY.jpg",
     "probe_count": 1,
@@ -1290817,7 +1290895,7 @@
     "wm_critic_score": 39,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1596532",
-    "wm_popularity_percentile": 99.91,
+    "wm_popularity_percentile": 99.9,
     "wm_user_rating": 5.0,
     "worldwide_gross": 207500287,
     "year": "2024"
@@ -1293748,7 +1293826,7 @@
     "availability_confidence": "estimated",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Alain Chabat",
       "Laurent Lafitte",
@@ -1293773,7 +1293851,7 @@
     "offers": [],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.0881,
+    "popularity": 1.7174,
     "popularity_percentile": 86.866,
     "poster": "/yTsaoXtBndypAQJj5C16d3Zmfxf.jpg",
     "probe_count": 2,
@@ -1296427,7 +1296505,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 4.3198,
+    "popularity": 4.3518,
     "poster": "/nqpBWqXqK5y0RczF5efEp1BNQ2H.jpg",
     "probe_count": 0,
     "release_dates": [
@@ -1296634,7 +1296712,7 @@
     "cinema_release": false,
     "collection": null,
     "culture": "Western",
-    "director": "Brian Stillman, Kelley Slagle",
+    "director": "Kelley Slagle, Brian Stillman",
     "first_seen": "2026-09-16",
     "genres": [
       "Documentary"
@@ -1303082,7 +1303160,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Sin\u00e9ad O'Connor",
       "John Reynolds",
@@ -1303138,9 +1303216,9 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.269,
+    "popularity": 0.7001,
     "popularity_percentile": 98.641,
-    "poster": "/2GndW8LtfOonZsqmV3XKgxvmNeY.jpg",
+    "poster": "/tssO3etzp0eKXjtVvIiFZhqUst6.jpg",
     "probe_count": 1,
     "release_dates": [],
     "status": [
@@ -1303730,8 +1303808,13 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
-    "cast": [],
+    "cache_stamped_at": "2026-12-27",
+    "cast": [
+      "Diana, Princess of Wales",
+      "King Charles III of the United Kingdom",
+      "Elizabeth II of the United Kingdom",
+      "Queen Elizabeth the Queen Mother"
+    ],
     "cinema_date": "2022-08-11",
     "cinema_release": true,
     "collection": null,
@@ -1303817,7 +1303900,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.4547,
+    "popularity": 4.9948,
     "popularity_percentile": 97.789,
     "poster": "/kNU8gzCuoYuZr1hl36xAlCAxFwF.jpg",
     "probe_count": 1,
@@ -1306840,7 +1306923,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 4600000,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Paul Kircher",
       "Vincent Lacoste",
@@ -1306919,7 +1307002,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.2402,
+    "popularity": 1.2503,
     "popularity_percentile": 97.843,
     "poster": "/qHRlWadU9QFZNP5TZcyEJVwYP2B.jpg",
     "probe_count": 1,
@@ -1318146,7 +1318229,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": 1850000,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Shah Rukh Khan",
       "Salman Khan",
@@ -1318178,7 +1318261,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.829,
+    "popularity": 2.7225,
     "poster": "/uYhjsC9gCKhxiG2enkCJgdLOXjB.jpg",
     "probe_count": 1,
     "release_dates": [
@@ -1318562,7 +1318645,7 @@
       }
     ],
     "on_screen": true,
-    "on_screen_checked": "2026-12-26",
+    "on_screen_checked": "2026-12-27",
     "on_screen_src": [
       "event"
     ],
@@ -1319022,7 +1319105,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Reg\u00e9-Jean Page"
     ],
@@ -1319056,7 +1319139,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.1299,
+    "popularity": 1.2473,
     "popularity_percentile": 94.644,
     "poster": "/c7cA49RgpTYgk7Db3XAzb8vExAD.jpg",
     "probe_count": 1,
@@ -1319795,7 +1319878,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Thanawat Wattanaputi",
       "Ranee Campen",
@@ -1319833,7 +1319916,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "active",
-    "popularity": 1.5409,
+    "popularity": 2.0176,
     "popularity_percentile": 92.105,
     "poster": "/281qQxPxuzzWmKBSJ8rr8lTz07i.jpg",
     "probe_count": 1,
@@ -1321649,7 +1321732,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Olivia Rodrigo",
       "Dan Nigro",
@@ -1321681,7 +1321764,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.663,
+    "popularity": 1.4525,
     "popularity_percentile": 97.105,
     "poster": "/v8tVvNTIDL2KP7a5iLDtqF2NhNL.jpg",
     "probe_count": 1,
@@ -1322780,7 +1322863,7 @@
     "wm_critic_score": 44,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1684871",
-    "wm_popularity_percentile": 99.8,
+    "wm_popularity_percentile": 99.79,
     "wm_user_rating": 5.8,
     "worldwide_gross": null,
     "year": "2025"
@@ -1327535,7 +1327618,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Elon Musk",
       "Douglas Hurley",
@@ -1327572,7 +1327655,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 1.1289,
+    "popularity": 0.8011,
     "popularity_percentile": 95.562,
     "poster": "/yUN0g7gJwr2JhqNZBYJS2obkxU2.jpg",
     "probe_count": 1,
@@ -1327915,7 +1327998,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Wang Zhenxi",
       "Fei Fei"
@@ -1327992,7 +1328075,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.0843,
+    "popularity": 1.5052,
     "poster": "/h0gWCKUwROWll8ZzyEuaUJTsigA.jpg",
     "probe_count": 0,
     "release_dates": [
@@ -1330686,7 +1330769,7 @@
     "wm_critic_score": 26,
     "wm_fields_fetched_at": "2026-12-27",
     "wm_id": "1679904",
-    "wm_popularity_percentile": 99.72,
+    "wm_popularity_percentile": 99.71,
     "wm_user_rating": 4.9,
     "worldwide_gross": 24109036,
     "year": "2024"
@@ -1334334,7 +1334417,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-27",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Jennifer Lopez",
       "Ben Affleck",
@@ -1334372,7 +1334455,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 2.0174,
+    "popularity": 1.6032,
     "popularity_percentile": 97.828,
     "poster": "/jUVglxBw7KSkcVEhvfJs1eipPnk.jpg",
     "probe_count": 1,
@@ -1337980,8 +1338063,6 @@
     "age_rating_src": "AU",
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
-    "award": "nominated",
-    "award_text": "Nominated for 1 Oscar.",
     "budget": 5000000,
     "cache_stamped_at": "2026-12-27",
     "cast": [
@@ -1338044,12 +1338125,6 @@
         "price": null,
         "service": "Amazon Video",
         "type": "buy"
-      }
-    ],
-    "oscar_detail": [
-      {
-        "category": "Writing (Screenplay Written Directly For The Screen)",
-        "result": "Nominated"
       }
     ],
     "outcome": "unprobed",
@@ -1342539,6 +1342614,18 @@
       {
         "format": null,
         "price": null,
+        "service": "Beamafilm",
+        "type": "sub"
+      },
+      {
+        "format": null,
+        "price": null,
+        "service": "Beamafilm",
+        "type": "free"
+      },
+      {
+        "format": null,
+        "price": null,
         "service": "JustWatch TV Store",
         "type": "rent"
       },
@@ -1342558,6 +1342645,12 @@
         "format": null,
         "price": null,
         "service": "YouTube",
+        "type": "rent"
+      },
+      {
+        "format": null,
+        "price": null,
+        "service": "Beamafilm",
         "type": "rent"
       },
       {
@@ -1342596,8 +1342689,9 @@
         "type": 5
       }
     ],
+    "settled_since": "2026-12-27",
     "status": [
-      "rental"
+      "included_streaming"
     ],
     "synopsis": "Three lifelong friends travel to Key West, Florida to be bridesmaids in the surprise wedding of their college girlfriend Marilyn. Once there, sisterhoods are rekindled, the past rises up again in all its glory, and there\u2019s enough sparks, drinks, and romance to change all their lives in ways they never expected.",
     "title": "The Fabulous Four",
@@ -1348699,7 +1348793,7 @@
     "availability_confidence": "confirmed",
     "availability_source": "tmdb_providers",
     "budget": null,
-    "cache_stamped_at": "2026-11-25",
+    "cache_stamped_at": "2026-12-27",
     "cast": [
       "Yerkebulan Daiyrov",
       "Ondassyn Bessikbassov",
@@ -1348766,7 +1348860,7 @@
     ],
     "outcome": "scored",
     "poll_tier": "slow",
-    "popularity": 0.4637,
+    "popularity": 2.35,
     "popularity_percentile": 94.787,
     "poster": "/jwecpfFZErkJCxzDtnj2sGeU8OT.jpg",
     "probe_count": 1,
@@ -1353696,7 +1353790,7 @@
     ],
     "outcome": "unprobed",
     "poll_tier": "slow",
-    "popularity": 1.7913,
+    "popularity": 1.8018,
     "poster": "/kVdN99IPZgQSUKVkAPWb9ZnCkhz.jpg",
     "probe_count": 0,
     "rating_band": 5.5,
