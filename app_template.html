@@ -11767,7 +11767,7 @@ async function loadShows(){
     let res; try{ res = await fetch(SHOWS_POINTER_URL, {cache:"no-cache"}); }catch(e){ return false; }
     if(!res || !res.ok) return false;
     let pointer = null; try{ pointer = await res.json(); }catch(e){}
-    if(!pointer || !pointer.file) return false;
+    if(!pointer || !pointer.file){ console.warn("shows.json is not a show pointer; shows stay off"); return false; }   // CAS-2353: e.g. the SPA fallback HTML
     if(pointer.hash && pointer.hash===showsHash) return false;
     const fres = await fetch(catalogueFileUrl(pointer.file), {cache:"no-cache"});
     if(!fres || !fres.ok) return false;
@@ -11787,6 +11787,7 @@ async function applyShowsFlag(value){
   SHOWS_ENABLED = on;
   if(!on){ SHOWS = []; showsHash = null; _showsById = null; findType = "all"; refreshShowsUI(); return; }
   await loadShows();
+  if(!showsHash && SHOWS_ENABLED && !showsLoading && !SHOWS.length){ SHOWS_ENABLED = false; }   // CAS-2353: nothing loaded, so the flag stays off
 }
 function refreshShowsUI(){
   try{

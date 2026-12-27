@@ -13,6 +13,10 @@ class PromoteDataGuard(unittest.TestCase):
     def test_data_only_passes(self):
         self.assertEqual(run(["movies.json", "catalogue.json", "catalogue/catalogue.abc.json"]), 0)
 
+    def test_shows_pointer_passes(self):  # CAS-2353
+        self.assertEqual(run(["shows.json", "catalogue/shows.abc.json"]), 0)
+        self.assertNotEqual(run(["shows.json", "app_template.html"]), 0)
+
     def test_code_path_fails(self):
         self.assertNotEqual(run(["movies.json", "app_template.html"]), 0)
 
