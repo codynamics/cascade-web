@@ -8642,7 +8642,7 @@ function sortMoviesBy(a,b,key){
     case "rt": return (b.wm_critic_score||0)-(a.wm_critic_score||0);
     case "gross": return (b.worldwide_gross||0)-(a.worldwide_gross||0);
     case "popularity": return byPopularity(a,b);
-    case "cinema": return (b.cinema_date||"").localeCompare(a.cinema_date||"");
+    case "cinema": return sortReleaseDateOf(b).localeCompare(sortReleaseDateOf(a));   // CAS-2359: shows use their latest season date
     case "title": return a.title.localeCompare(b.title);
     default: return (ratingOf(b)||0)-(ratingOf(a)||0);   // the same accessor as byRatingDesc
   }
@@ -8687,12 +8687,17 @@ const PRE_RELEASE_SORTS=new Set(["availability","title","cinema","cascade","you"
 // goes last on every stage, and every tie (equal date, or both absent) reads by title — never by which
 // agent is open (cinema, below, is never read here) and never by filmOwnerOrder (listingGroups' own
 // tie-break is skipped too, since this already resolves to a non-zero title order).
+// CAS-2359: a show has no cinema_date; its release date is its latest season's air date (else its first), so the
+// Release-date sort orders Shows lists by that instead of tying every show and falling through to A-Z.
+const sortReleaseDateOf = m => (m.media==="show" ? (m.latest_season_air_date || m.first_air_date) : m.cinema_date) || "";
 function byCinemaDate(a,b,asc){
-  const da=a.cinema_date||"", db=b.cinema_date||"";
+  const da=sortReleaseDateOf(a), db=sortReleaseDateOf(b);
   if(!da && !db) return a.title.localeCompare(b.title);
   if(!da) return 1;
   if(!db) return -1;
-  return (asc ? da.localeCompare(db) : db.localeCompare(da)) || a.title.localeCompare(b.title);
+  if(da!==db) return asc ? da.localeCompare(db) : db.localeCompare(da);
+  const sa=typeof a.score==="number"?a.score:-1, sb=typeof b.score==="number"?b.score:-1;   // CAS-2359: score breaks a date tie
+  return (sb-sa) || a.title.localeCompare(b.title);
 }
 const sortForKey = (g,key,cinema,isUserSort) =>
     // CAS-1325: an explicit "cinema" pick (isUserSort — a selected mood always makes one) owns its own
@@ -23458,7 +23463,8 @@ function showReleasedSince(s, cutoff){
 // Off / Include / Favourite on the show's mapped genres, the Streaming-on service, ages, "By search phrase", How far back).
 function showInOneAgentMood(s, mood){
   if(!isShowRec(s) || !showStatusOf(s)) return false;
-  if(mood.id===RELEASES_SHOWS_ID) return true;
+  // CAS-2359: the feed takes every show with a status inside its How far back window (0 = Any, the movie Releases default).
+  if(mood.id===RELEASES_SHOWS_ID) return !(mood.years && !showReleasedSince(s, yearsCutoff(mood.years)));
   const id=s.id;
   if((mood.out||[]).includes(id)) return false;
   if((mood.in||[]).includes(id)) return true;
@@ -23489,8 +23495,9 @@ function oamApplyShowsCap(rows, mood, heldThisTab){
 // "Release" order for shows: upcoming soonest first, everything else newest air date first (as Releases does for movies).
 function showsReleaseOrder(rows){
   const d=s=>s.latest_season_air_date || s.first_air_date || "";
-  const up=rows.filter(s=>showStatusOf(s)==="upcoming").sort((a,b)=>d(a).localeCompare(d(b)));
-  const rest=rows.filter(s=>showStatusOf(s)!=="upcoming").sort((a,b)=>d(b).localeCompare(d(a)));
+  const sc=s=>typeof s.score==="number" ? s.score : -1;   // CAS-2359: score breaks a date tie
+  const up=rows.filter(s=>showStatusOf(s)==="upcoming").sort((a,b)=>d(a).localeCompare(d(b)) || sc(b)-sc(a));
+  const rest=rows.filter(s=>showStatusOf(s)!=="upcoming").sort((a,b)=>d(b).localeCompare(d(a)) || sc(b)-sc(a));
   return [...up, ...rest];
 }
 function showsSortRows(rows, mood){
