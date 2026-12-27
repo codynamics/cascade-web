@@ -4833,10 +4833,13 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     color:var(--dim);font:600 12.5px/1 var(--font-body);cursor:pointer;white-space:nowrap;
     user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   /* CAS-2341: flag-on Watch top — Releases + My lists boxes; stops reuse .stgrp/.stsegs and the selected style */
-  .lbxrow{flex-wrap:nowrap}
-  .lbxrow .lrel{flex:none}
-  .lbxrow .lmine{flex:1 1 0;min-width:0}
-  .lbxrow .moodrow.stsegs{display:flex;gap:calc(4px * var(--zoomcomp));overflow-x:auto}
+  /* The whole row is the one sideways scroller (.moodrow): both boxes are as wide as their lists and slide together. */
+  .lbxrow.moodrow{position:relative;gap:calc(8px * var(--zoomcomp));align-items:stretch;margin-top:10px}
+  .lbxrow .lbox{flex:none}
+  /* one box per status: the name keeps the room, so Upcoming and Streaming stay on one line */
+  .stgrp.ssolo{flex:1 1 auto;padding:calc(3px * var(--zoomcomp))}
+  .stgroups .ssolo .stagestop{padding:0 calc(2px * var(--zoomcomp))}
+  @media (max-width:379px){ .stgroups:has(.ssolo){gap:4px} .stgrp.ssolo{padding:2px} .stgroups .ssolo .stagestop{padding:0} }
   .lstop{background:none;border-color:transparent;height:40px;border-radius:8px;padding:0 10px;gap:6px}
   .lstop.on{background:var(--sel-bg);border-color:var(--sel-bd)}
   .lstop.feed,.lstop.pinned{border-color:transparent}
@@ -4950,13 +4953,16 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      data-stage="in_cinema" override just above, for the three single-word stops that have no space to
      break at — it only ever engages once a word genuinely has nowhere else to go. */
   .stgroups .stagestop .stagename{white-space:normal;overflow-wrap:anywhere}
+  /* fitStageNames() sizes every status name together (--stfs) so each stays on one line; wrapping above is only the
+     fallback for a screen where even its smallest size does not fit. */
+  .stgroups.stfit .stagestop .stagename{white-space:nowrap;font-size:var(--stfs,12px);letter-spacing:0}
   /* CAS-1163: "Now showing" (data-stage="in_cinema", renderWatchTop's own renamed label — the longest of
      the four) is the one stop CAS-1247's fix above was named for; at enlarged text sizes it can still run
      out of room even after the --zoomcomp easing above. Scoped to this one stop only, so the other three
      (already proven to fit at every real phone width) keep the CAS-1247 guarantee unchanged — letting this
      one wrap to two lines, with .stagestop's min-height (not height) free to grow for it, beats the name
      bleeding past its own button's edge into its neighbour. */
-  .stgroups .stagestop[data-stage="in_cinema"] .stagename{white-space:normal}
+  .stgroups:not(.stfit) .stagestop[data-stage="in_cinema"] .stagename{white-space:normal}
   @media (max-width:409px){
     .stgrp{padding:4px}
     .stsegs{gap:2px}
@@ -12425,7 +12431,7 @@ function renderWatchTop(){
   const homeStops=stops.filter(s=>s.tabKey!=="in_cinema");
   // CAS-2341: flag on, every status is its own box (no Cinema / Home group labels); flag off keeps today's two groups.
   const lstopOn = SHOWS_ENABLED && oneAgentCriteria();
-  const soloBox = s => `<div class="stgrp" style="flex:${STAGE_GROUP_FLEX(stopLabel(s))} 1 0"><div class="stsegs" role="group" aria-label="${escA(stopLabel(s))} stage">${stopHTML(s)}</div></div>`;
+  const soloBox = s => `<div class="stgrp ssolo"><div class="stsegs" role="group" aria-label="${escA(stopLabel(s))} stage">${stopHTML(s)}</div></div>`;
   const stageHTML = lstopOn ? `<div class="stgroups">${stops.map(soloBox).join("")}</div>`
     : `<div class="stgroups">${groupHTML("Cinema", cinemaStops)}${groupHTML("Home", homeStops)}</div>`;
   // CAS-2110: Train Cascade shows only while the knows-you score is under 40%; if it was selected and has now
@@ -12456,14 +12462,14 @@ function renderWatchTop(){
     + (trainOn ? `<div class="mooddivider" aria-hidden="true"></div><button type="button" class="moodchip train${watchMoodSel==="train"?" on":""}" data-mood="train" aria-pressed="${watchMoodSel==="train"}" onclick="onMoodChipTap('train')"><span aria-hidden="true">◎</span>Train Cascade</button>` : "");
   // CAS-1300: innerHTML always restarts a fresh .moodrow at scrollLeft 0, so the previous row's position has
   // to be captured before it's thrown away and reapplied (or adjusted) on the new one below.
-  const prevRow=el.querySelector(".moodrow:not(.relrow)");   // CAS-2363: the Releases box is also a .moodrow (REAL-021/tours find its chips there); the scroller is My lists
+  const prevRow=el.querySelector(".moodrow");
   const prevScrollLeft=prevRow ? prevRow.scrollLeft : 0;
   // CAS-1413: a re-render that keeps the same selected mood (focus/visibility reconcile, prefs poll) must not
   // move the row — only a changed selection brings the selected chip into view.
   const prevSel=prevRow ? prevRow.dataset.sel : null;
   watchTopKySigSeen = watchTopKySig();
-  // CAS-2341 (flag on): Releases box (Movies, Shows) + My lists box (the member's own lists, scrolling sideways).
-  // The My lists scroller is still the .moodrow, so scroll memory, drag-to-reorder and the tours keep working.
+  // CAS-2341 (flag on): Releases box (Movies, Shows) + My lists box (the member's own lists). The .moodrow is the row
+  // around BOTH boxes, so they scroll sideways together; scroll memory, drag-to-reorder and the tours all act on it.
   const lstopHTML = (m, medium, aria) => {
     const on=m.id===watchMoodSel, feed=m.id==="releases"||m.id===RELEASES_SHOWS_ID;
     const label = m.id==="releases" ? "Movies" : m.id===RELEASES_SHOWS_ID ? "Shows" : moodDisplayName(m);
@@ -12473,11 +12479,11 @@ function renderWatchTop(){
   let topHTML;
   if(lstopOn){
     const own=moods.filter(m=>m.id!=="releases");
-    const relBox=`<div class="stgrp lbox lrel"><div class="stgrplbl">Releases</div><div class="moodrow relrow stsegs" role="group" aria-label="Releases">`
+    const relBox=`<div class="stgrp lbox lrel"><div class="stgrplbl">Releases</div><div class="stsegs" role="group" aria-label="Releases">`
       + (releasesMood ? lstopHTML(releasesMood,"movies") : "") + lstopHTML(releasesShowsMood(), "shows") + `</div></div>`;
-    const myBox=`<div class="stgrp lbox lmine"><div class="stgrplbl">My lists</div><div class="moodrow stsegs" role="group" aria-label="My lists" data-sel="${escA(watchMoodSel)}">`
+    const myBox=`<div class="stgrp lbox lmine"><div class="stgrplbl">My lists</div><div class="stsegs" role="group" aria-label="My lists">`
       + own.map(m=>lstopHTML(m, moodMedium(m))).join("") + addHTML + `</div></div>`;
-    topHTML=`<div class="stgroups lbxrow">${relBox}${myBox}</div>`;
+    topHTML=`<div class="moodrow lbxrow" data-sel="${escA(watchMoodSel)}">${relBox}${myBox}</div>`;
   } else {
     topHTML=`<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>`;
   }
@@ -12485,10 +12491,42 @@ function renderWatchTop(){
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();
-  const newRow=el.querySelector(".moodrow:not(.relrow)");
+  const newRow=el.querySelector(".moodrow");
   if(prevRow && prevSel===watchMoodSel) newRow.scrollLeft=prevScrollLeft;
   else moodRowShowSelected(newRow, prevScrollLeft);
   wireMoodRowDrag(newRow);
+  fitStageNames();
+}
+// One font size for all the status names, the largest (12px down to 6.5px, which is only reached on the narrowest phone at the largest text size) at which every name fits its own button on one
+// line, on this screen and at this text size. Re-run whenever #watchTop changes width (rotation, resize, being shown,
+// text-size setting) and once the fonts have loaded.
+const STAGE_FONT_MAX=12, STAGE_FONT_MIN=6.5;
+let stageFitObs=null, stageFitW=-1;
+function fitStageNames(){
+  const el=document.getElementById("watchTop");
+  if(!el || !el.querySelectorAll) return;
+  if(!stageFitObs && typeof ResizeObserver==="function"){
+    stageFitObs=new ResizeObserver(()=>{ if(el.clientWidth!==stageFitW) fitStageNames(); });
+    stageFitObs.observe(el);
+    const fr=document.fonts && document.fonts.ready;
+    if(fr && typeof fr.then==="function") fr.then(fitStageNames);
+  }
+  stageFitW=el.clientWidth;
+  if(!stageFitW) return;
+  el.querySelectorAll(".stgroups").forEach(g=>{
+    const stops=[...g.querySelectorAll(".stagestop")];
+    if(!stops.length) return;
+    g.classList.add("stfit");
+    const fits=()=>stops.every(b=>{
+      const n=b.querySelector(".stagename"), cs=getComputedStyle(b);
+      return n.offsetWidth<=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)+.5;
+    });
+    for(let f=STAGE_FONT_MAX; f>=STAGE_FONT_MIN; f-=.5){
+      g.style.setProperty("--stfs", f+"px");
+      if(fits()) return;
+    }
+    g.classList.remove("stfit"); g.style.removeProperty("--stfs");
+  });
 }
 // CAS-1300: sets .moodrow's own scrollLeft so the selected chip is fully visible, without ever touching the
 // page's scroll position (scrollIntoView is unusable here — it scrolls the page vertically too). If the chip
@@ -12510,9 +12548,8 @@ function moodRowShowSelected(row, prevScrollLeft){
 const MOOD_LIFT_MS = 450, MOOD_LIFT_SLOP = 8, MOOD_EDGE_ZONE = 32, MOOD_EDGE_SPEED = 8;
 function wireMoodRowDrag(row){
   if(!row) return;
-  const pinnedChip=row.querySelector(".moodchip.pinned");
-  // CAS-2341: with the flag on the pinned Releases stop sits in its own box outside this row.
-  const pinnedId=pinnedChip ? pinnedChip.dataset.mood : (row.closest("#watchTop")&&row.closest("#watchTop").querySelector('.moodchip.pinned[data-mood="releases"]') ? "releases" : null);
+  // Only Releases · Movies is a saved list; the Shows feed is pinned too but never part of the saved order.
+  const pinnedId=row.querySelector('.moodchip.pinned[data-mood="releases"]') ? "releases" : null;
   let press=null, drag=null, edgeRAF=null, pan=null;
   const clearPress=()=>{ if(press) clearTimeout(press.timer); press=null; };
   // CAS-1300: desktop mouse support — a vertical wheel pans the row, and a press-and-drag that moves beyond
@@ -29262,7 +29299,7 @@ function closeWatchSheetQuiet(){
 }
 // Scrolls the mood row (horizontally only) so `sel` is in view, or back to its start when sel is null.
 function tutMoodRowTo(sel){
-  const row=document.querySelector(".moodrow:not(.relrow)"); if(!row) return;
+  const row=document.querySelector(".moodrow"); if(!row) return;
   const scroller = row.scrollWidth>row.clientWidth ? row : (row.querySelector(".moodscroll")||row);
   if(!sel){ scroller.scrollLeft=0; return; }
   // CAS-1581: `sel` may be a list — the row is then scrolled so those chips are on screen together where they
@@ -29434,7 +29471,7 @@ function tutScrollIntoPlace(step){
     els[0].scrollIntoView({block:"center", inline: els.length>1 ? "nearest" : "center"});
     // A step that points at nothing in the mood row, but trails the selected list chip, brings the row back to
     // its start if that chip has been scrolled out of sight (else its trail ring would sit over empty space).
-    const row=document.querySelector(".moodrow:not(.relrow)");
+    const row=document.querySelector(".moodrow");
     if(row && !els.some(e=>row.contains(e)) && (tutCurrent.trail||[]).some(e=>row.contains(e) && !tutFullyInRow(e,row))) tutMoodRowTo(null);   // CAS-2153: half-hidden counts too
     return;
   }
@@ -29650,7 +29687,7 @@ function tutorialReposition(){
   const clipTop = inCard ? tutStickyBottom() : -Infinity;
   const clip = b => { if(b.y>=clipTop) return b; const y=clipTop; return {...b, y, h:Math.max(0, b.y+b.h-y)}; };
   // CAS-2153: a trail chip half-hidden in the mood row is clipped to the row's visible box (no ring over empty space).
-  const rowEl=document.querySelector(".moodrow:not(.relrow)");
+  const rowEl=document.querySelector(".moodrow");
   const clipRow = (el,b) => {
     if(!rowEl || el===tourCardEl || !rowEl.contains(el)) return b;
     const pr=rowEl.getBoundingClientRect(), x0=Math.max(b.x,pr.left), x1=Math.min(b.x+b.w,pr.right);

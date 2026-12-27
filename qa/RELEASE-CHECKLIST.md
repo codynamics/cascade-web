@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-339 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+340 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -402,7 +402,7 @@
   - a Shows list draws only from shows, with genre Off / Include / Favourite (Kids, Reality), service, Best N, ages, phrase, how-far-back and Status / Length / Progress filters, and has no In Cinema stop
   - the Releases - Shows feed lists shows in air-date order with no hand edits
 - [ ] **SHOWS-002** Shows (flag on): the Watch top has a Releases box (Movies, Shows) and a My lists box _(unit, auto)_
-  - the Releases box offers Movies and Shows; the My lists box shows a clapperboard or TV icon per list and scrolls sideways
+  - the Releases box offers Movies and Shows; the My lists box shows a clapperboard or TV icon per list; the two boxes scroll sideways together as one row
   - one box per status with no Cinema / Home labels; a Shows list has three status stops; switching list type falls back to Streaming
 - [ ] **SHOWS-003** Shows (flag on): show ratings feed the single Taste, with a SHOWS alert row per genre _(unit, auto)_
   - a show rating counts towards the same genre and sub-genre learning as a movie, at movie weight
@@ -741,10 +741,14 @@
 - [ ] **SHOWS-009** Shows (flag on): Releases - Shows stays chosen for 60 seconds and still lists shows (CAS-2364, CAS-2366) _(browser, auto)_
   - at 390x844 with shows_enabled on, tapping Shows in the Releases box leaves Shows pressed and Movies not pressed after 60 seconds, through the 30s saved-view poll
   - after the 60 seconds the list still shows the same show cards and no film cards
+- [ ] **SHOWS-010** Shows (flag on): Releases and My lists slide as one row and every status name stays on one line (CAS-2368) _(browser, auto)_
+  - swiping the lists row moves the Releases box and the My lists box together; neither box scrolls on its own
+  - the selected list is brought into view, and hold-and-drag still reorders My lists
+  - Upcoming, Now showing, Rental and Streaming each stay on one line, all at one size, from 320px to 430px wide and at the largest text size
 - [ ] **SHOWSREV-001** Review: TV shows (flag on) at 390x844 - Watch top, Shows list, show card and Taste, copy and layout _(claude, manual)_
   - on staging at 390x844 with shows_enabled on for a fresh lee+ address, open Watch, make a Shows list, open a show card, then open Taste
   - right means: the Releases box (Movies, Shows) and My lists box read correctly; the show card shows its score box, progress and season controls; Taste shows the SHOWS rows, the count line and the SHOWS ONLY tag
-  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll outside the My lists box; no console error
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll outside the row holding the Releases and My lists boxes; no console error
   - with shows_enabled off for the same account, none of this appears
 - [ ] **WATCH-013** Review: Watch at 390x844 - Cinema releases naming, film card and Watch On read right _(claude, manual)_
   - on staging at 390x844 the Watch list shows the 'Cinema releases' naming, each film card's poster, title and Watch On control fully on screen with no clipped or overlapping text
