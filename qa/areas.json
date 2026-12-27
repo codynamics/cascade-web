@@ -374,6 +374,16 @@
   ]
  },
  {
+  "id": "tv-shows",
+  "group": "Cascade app",
+  "name": "TV shows (shows_enabled flag): lists, Watch top, Taste, show_progress, alerts",
+  "applies": [
+   "bench",
+   "real",
+   "review"
+  ]
+ },
+ {
   "id": "ad-signin",
   "group": "Admin website",
   "name": "Sign-in and admin-only access",

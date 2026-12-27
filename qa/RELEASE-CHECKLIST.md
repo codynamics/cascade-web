@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-328 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+337 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -397,6 +397,31 @@
   - with 47px of top padding on the page (the app's env(safe-area-inset-top) consumption, simulated), the ring centre is within 2px of the target-union centre on every step of every tour
 - [ ] **TUT-RING-SCROLL** Tutorial ring stays centred on its target after the page is scrolled mid-step (CAS-1943) _(browser, auto)_
   - scroll the page during each step, wait for the scroll to end, and the ring centre is still within 2px of the target-union centre (the CAS-1941 late-scroll defect)
+- [ ] **SHOWS-001** Shows (flag on): a list has a type, Movies or Shows, and a Shows list matches only shows _(unit, auto)_
+  - a new list takes a type (Movies by default); the type is locked after the list is made
+  - a Shows list draws only from shows, with genre Off / Include / Favourite (Kids, Reality), service, Best N, ages, phrase, how-far-back and Status / Length / Progress filters, and has no In Cinema stop
+  - the Releases - Shows feed lists shows in air-date order with no hand edits
+- [ ] **SHOWS-002** Shows (flag on): the Watch top has a Releases box (Movies, Shows) and a My lists box _(unit, auto)_
+  - the Releases box offers Movies and Shows; the My lists box shows a clapperboard or TV icon per list and scrolls sideways
+  - one box per status with no Cinema / Home labels; a Shows list has three status stops; switching list type falls back to Streaming
+- [ ] **SHOWS-003** Shows (flag on): show ratings feed the single Taste, with a SHOWS alert row per genre _(unit, auto)_
+  - a show rating counts towards the same genre and sub-genre learning as a movie, at movie weight
+  - each genre has a MOVIES alert row (existing, unchanged) and a SHOWS alert row (default Off); the count line reads like 24 movies · 9 shows
+  - Kids and Reality appear only when used or rated, with a SHOWS ONLY tag and a dash for Movies
+- [ ] **SHOWS-004** Shows (flag on): the Database screen and show cards load the shows catalogue and record show progress _(unit, auto)_
+  - shows.json and its catalogue file are fetched only when the flag is on; show ids are ignored where a movie id is expected
+  - a show card shows its progress and season controls and repaints when progress or a rating changes
+- [ ] **SHOWS-005** Shows: show_progress is private to its owner and refuses a bulk delete _(sql, auto)_
+  - show_progress has row-level security on, with an owner-only policy
+  - the block_bulk_delete trigger stops a delete of many rows at once
+  - the shows_enabled flag is seeded false, and the migration is additive and safe to run twice
+- [ ] **SHOWS-006** Shows (flag on): the monitor reads the shows catalogue and writes show alerts once per member per show per season _(unit, auto)_
+  - the seven show moments (announced, premiere_week, new_season_on_service, renewed, on_service, leaving, ended) are written once per member per show per season
+  - a show is admitted only through the member's own Shows lists or a follow
+  - Alerts has All / Movies / Shows chips and a SHOW tag per card; email and push carry the tag and show copy
+- [ ] **SHOWS-007** Shows (flag off): no shows screen, list type, Taste row or alert appears and the app is unchanged _(unit, auto)_
+  - with shows_enabled off, no shows.json request is made and no shows UI shows: no list type control, no Releases - Shows feed, no SHOWS rows in Taste, no Shows chip or SHOW tag in Alerts
+  - the monitor writes no show moments and sends no show email or push
 - [ ] **WATCH-001** Header carries Watch, Alerts, Find and Agents in one row at every phone width _(browser, auto)_
   - four nav items share one row at 390 and 430 px, menu on the far right, one shared selected style
 - [ ] **WATCH-002** Watch top has two stage groups and moods, collapses only on a tap _(browser, auto)_
@@ -713,6 +738,11 @@
   - on staging at 390x844 Menu -> Tutorials lists every tour with a plain title and short copy, nothing clipped, no invented count or urgency
   - each row opens its tour; the seen state matches what was played
   - no console error
+- [ ] **SHOWSREV-001** Review: TV shows (flag on) at 390x844 - Watch top, Shows list, show card and Taste, copy and layout _(claude, manual)_
+  - on staging at 390x844 with shows_enabled on for a fresh lee+ address, open Watch, make a Shows list, open a show card, then open Taste
+  - right means: the Releases box (Movies, Shows) and My lists box read correctly; the show card shows its score box, progress and season controls; Taste shows the SHOWS rows, the count line and the SHOWS ONLY tag
+  - the copy reads correctly and makes sense; nothing is clipped, overlapping or off screen; no sideways scroll outside the My lists box; no console error
+  - with shows_enabled off for the same account, none of this appears
 - [ ] **WATCH-013** Review: Watch at 390x844 - Cinema releases naming, film card and Watch On read right _(claude, manual)_
   - on staging at 390x844 the Watch list shows the 'Cinema releases' naming, each film card's poster, title and Watch On control fully on screen with no clipped or overlapping text
   - copy is truthful: no agent name, no invented count, urgency or timer
@@ -875,6 +905,10 @@
   - production public.schema_migrations equals the file list of supabase/migrations/ at the release commit
 - [ ] **REL-007** Production migrations match the repo's migrations list before the promote _(sql, auto)_
   - before the promote, production public.schema_migrations equals the file list of supabase/migrations/ at the release commit, or production lacks schema the new build needs
+- [ ] **SHOWS-008** Shows on the deployed staging site (flag on): a Shows list, a show card and its progress work for a signed-in account _(browser, auto)_
+  - on the deployed staging site with shows_enabled on for the test account, a Shows list can be made and shows from the live shows catalogue appear in it
+  - a show's progress is set, survives signing out and back in, and shows in the Watch top Releases - Shows box
+  - WAITS FOR: shows_enabled turned on for the deployed-smoke test account and a deployed-areas spec for it, neither of which exists yet
 
 ## Post-production check
 
