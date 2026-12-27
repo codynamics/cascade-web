@@ -918,6 +918,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // CAS-2347: TV shows — SHOWS is reassigned wholesale by loadShows/applyShowsFlag, so a getter; the rest are the
   // pure seams the Database search, the show card and the Progress states are asserted through.
   get SHOWS(){ return SHOWS; }, set SHOWS(v){ SHOWS = v; _showsById = null; }, get SHOWS_ENABLED(){ return SHOWS_ENABLED; },
+  T, oafWhoHTML, oafWelcomeHTML, setShowsEnabledDirect(v){ SHOWS_ENABLED = v; },   // CAS-2344
   titleById, applyShowsFlag, loadShows, findShowsOn, findSortedRows, findTypeHTML, findCountText, showCardHTML, showBadgeList,
   showSeasonChip, SHOW_PROGRESS_STATES, showProgress, showRatings, showProgressLabel,
   // CAS-2340: list type (Movies | Shows), Shows-list matching, Releases · Shows, the Shows-only filters.

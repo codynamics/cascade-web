@@ -5860,7 +5860,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
       <div class="splashword">CASCADE</div>
       <!-- CAS-257: the tagline. Directly under the wordmark, so the first thing after the name says what
            the thing IS — the bullets below say what it does. -->
-      <div class="splashtag">Your movie search engine</div>
+      <div class="splashtag" id="splashTag">Your movie search engine</div>
       <div class="splashsub">Cinema, rentals and your streaming services, in one place.</div>
       <!-- CAS-258: all five windows Cascade follows, not four — Purchase was missing, which made the strip
            quietly untrue about what the app tracks. Split 2 / 3: before it is home, then home. -->
@@ -6244,6 +6244,22 @@ bootMark("t_movies");   // CAS-1985
 // shows-related is behind the app_config flag `shows_enabled` (applyShowsFlag): off = no fetch, no UI, SHOWS stays [].
 let SHOWS = [];
 let SHOWS_ENABLED = false;
+// CAS-2344: keyed wording. T(key) is today's text with the flag off and the movies-and-shows text with it on.
+// Used only for the keys below (docs/copy-movies-and-shows.md lists them); everything else is a plain edit.
+const WORDING = {
+  tagline:      ["Your movie search engine", "Your movie and TV watching engine"],
+  welcome_lead: ["Cascade brings <b class=\"wc\">cinema</b>, <b class=\"wr\">rentals</b> and your <b class=\"ws\">streaming services</b> together, and scores every film on your taste.",
+                 "Cascade brings <b class=\"wc\">cinema</b>, <b class=\"wr\">rentals</b> and your <b class=\"ws\">streaming services</b> together, and scores every movie and show on your taste."],
+  who_partner:  ["My partner", "I watch with a partner"],
+  who_kids:     ["Young kids", "I watch with young kids"],
+  find_hint:    ["Title, actor, director", "Search movies and shows by title, actor, director or creator"],
+  taste_sub:    ["What your ratings say you go for. Every Wow, Enjoyed, So-so, Disliked and Never moves it.",
+                 "Built from your ratings of movies and shows"],
+};
+function T(key){ const w=WORDING[key]; return w ? w[SHOWS_ENABLED?1:0] : ""; }
+function paintShowsWording(){
+  try{ const t=document.getElementById("splashTag"); if(t) t.textContent=T("tagline"); }catch(e){}
+}
 let showsHash = null, showsLoading = false, _showsById = null;
 const isShowId = id => typeof id === "string" && id.startsWith("tv:");
 // The one lookup from a stored id to its record: "tv:<n>" resolves from SHOWS, everything else from MOVIES.
@@ -11785,9 +11801,10 @@ async function applyShowsFlag(value){
   const on = value===true || value==="true";
   if(on===SHOWS_ENABLED && (!on || showsHash)) return;
   SHOWS_ENABLED = on;
+  paintShowsWording();
   if(!on){ SHOWS = []; showsHash = null; _showsById = null; findType = "all"; refreshShowsUI(); return; }
   await loadShows();
-  if(!showsHash && SHOWS_ENABLED && !showsLoading && !SHOWS.length){ SHOWS_ENABLED = false; }   // CAS-2353: nothing loaded, so the flag stays off
+  if(!showsHash && SHOWS_ENABLED && !showsLoading && !SHOWS.length){ SHOWS_ENABLED = false; paintShowsWording(); }   // CAS-2353: nothing loaded, so the flag stays off
 }
 function refreshShowsUI(){
   try{
@@ -14760,21 +14777,21 @@ function tasteStatsHTML(T){
 }
 function renderTasteScreen(){
   const el = $("tasteBody"); if(!el) return;
-  const T = tasteProfile();
+  const TP = tasteProfile();
   const head = `
     <div class="ostop"><button class="osback" type="button" onclick="closeTasteScreen()" aria-label="Back">←</button><h2 class="osh">Your taste</h2></div>
-    <p class="ossub">What your ratings say you go for. Every Wow, Enjoyed, So-so, Disliked and Never moves it.</p>`;
-  const stats = tasteStatsHTML(T);
-  if(T.n === 0){
+    <p class="ossub">${esc(T("taste_sub"))}</p>`;
+  const stats = tasteStatsHTML(TP);
+  if(TP.n === 0){
     el.innerHTML = `${head}${stats}
       <p class="tnote">Give a rating on a film you've watched, or say Never to one you wouldn't, and your map starts here.</p>`;
     return;
   }
   el.innerHTML = `${head}${stats}
-    ${renderStyleMapSection(T)}
-    ${renderScoresSection(T)}
-    ${renderAgesSection(T)}
-    ${renderLatestSection(T)}`;
+    ${renderStyleMapSection(TP)}
+    ${renderScoresSection(TP)}
+    ${renderAgesSection(TP)}
+    ${renderLatestSection(TP)}`;
 }
 // Your taste card icon (Lee, 2026-10-15): the card's icon is a FIXED picture, not drawn from the account's data — a live
 // mini grid of a person's four most-judged styles came out all one teal for anyone with a clear taste. The
@@ -24887,7 +24904,7 @@ function oafWelcomeHTML(){
   // (cinema, or streaming in Australia) instead of the three illustrated benefit rows.
   const fan = oafWelcomePosters().map((m,i)=>`<div class="oafdposter" style="--i:${i};background-image:url(https://image.tmdb.org/t/p/w185${m.poster})"></div>`).join("");
   return `<h2 class="osh">Let's find your films.</h2>
-    <p class="obintrotext oafwlead">Cascade brings <b class="wc">cinema</b>, <b class="wr">rentals</b> and your <b class="ws">streaming services</b> together, and scores every film on your taste.</p>
+    <p class="obintrotext oafwlead">${T("welcome_lead")}</p>
     ${fan ? `<div class="oafdposters oafwfan" aria-hidden="true">${fan}</div>` : ""}
     <p class="oafwtaps">A few quick taps and your first films are ready.</p>
     <p class="oafwlater">You can change anything later.</p>`;
@@ -25066,7 +25083,7 @@ function oafWhoTileHTML(key, label, explainer, svg){
 function oafWhoHTML(){
   return `<h2 class="osh">Who watches movies with you?</h2>
     <p class="ossub">Tap anyone you regularly watch with. Each gets their own list of films you'll all enjoy.</p>
-    <div class="whotiles">${oafWhoTileHTML("you","Just me","Your own list",OAF_WHO_ICON_1)}${oafWhoTileHTML("partner","My partner","Films for the two of you",OAF_WHO_ICON_1)}${oafWhoTileHTML("children","Young kids","Family-friendly films",OAF_WHO_ICON_2)}</div>
+    <div class="whotiles">${oafWhoTileHTML("you","Just me","Your own list",OAF_WHO_ICON_1)}${oafWhoTileHTML("partner",T("who_partner"),"Films for the two of you",OAF_WHO_ICON_1)}${oafWhoTileHTML("children",T("who_kids"),"Family-friendly films",OAF_WHO_ICON_2)}</div>
     <h3 class="whoagehd" id="oafAgeHd">How old are you?</h3>
     <p class="whoagesub">You can change this later in the app.</p>
     ${oafAgeTilesHTML()}`;
@@ -26421,7 +26438,7 @@ function renderFindScreen(){
       <div class="findfield">
         <input id="findSearchInput" class="search" type="text" inputmode="search" autocomplete="off"
                enterkeyhint="search"
-               placeholder="Title, actor, director" aria-label="Search titles, actors, directors — commas to combine"
+               placeholder="${escA(T("find_hint"))}" aria-label="Search titles, actors, directors — commas to combine"
                oninput="onFindSearchInput(this.value)" onkeydown="onFindSearchKeydown(event)">
         <button class="searchclear" id="findSearchClear" aria-label="Clear search" type="button" hidden
                 onmousedown="event.preventDefault()"
