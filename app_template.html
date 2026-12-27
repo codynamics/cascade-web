@@ -10528,7 +10528,7 @@ function showAlertBtnHTML(m){
   const title=on ? "Alert: you'll be told about new seasons of shows in the genres you switched on. Tap to change." : "Alert: tap to choose whether you're told about new seasons in this show's genres.";
   return `<button type="button" class="ctl notify showalert${on?" on":""}" data-cid="${ida}" onclick="openShowAlertPanel('${ida}',this)"
       aria-haspopup="true" aria-expanded="false" aria-pressed="${on}" title="${escA(title)}" aria-label="${escA(title)}">
-    <span class="cmini"><i class="cfill" style="width:${on?100:0}%;--fc:var(--green)"></i><span class="cic">${ICON.bell||""}</span>
+    <span class="cmini"><i class="cfill" style="width:${on?100:0}%;--fc:var(--green)"></i><span class="cic">${on ? ICON.watched : WIN_ICON.upcoming}</span>
       <span class="clab${on?"":" dim"}">Alert</span><span class="ctog">${ICON.chev}</span></span></button>`;
 }
 function showListsReal(){ return oamMoodsListReal().filter(mo=>moodMedium(mo)==="shows" && mo.id!==RELEASES_SHOWS_ID); }
