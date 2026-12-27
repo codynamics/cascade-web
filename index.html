@@ -12456,7 +12456,7 @@ function renderWatchTop(){
     + (trainOn ? `<div class="mooddivider" aria-hidden="true"></div><button type="button" class="moodchip train${watchMoodSel==="train"?" on":""}" data-mood="train" aria-pressed="${watchMoodSel==="train"}" onclick="onMoodChipTap('train')"><span aria-hidden="true">◎</span>Train Cascade</button>` : "");
   // CAS-1300: innerHTML always restarts a fresh .moodrow at scrollLeft 0, so the previous row's position has
   // to be captured before it's thrown away and reapplied (or adjusted) on the new one below.
-  const prevRow=el.querySelector(".moodrow");
+  const prevRow=el.querySelector(".moodrow:not(.relrow)");   // CAS-2363: the Releases box is also a .moodrow (REAL-021/tours find its chips there); the scroller is My lists
   const prevScrollLeft=prevRow ? prevRow.scrollLeft : 0;
   // CAS-1413: a re-render that keeps the same selected mood (focus/visibility reconcile, prefs poll) must not
   // move the row — only a changed selection brings the selected chip into view.
@@ -12473,7 +12473,7 @@ function renderWatchTop(){
   let topHTML;
   if(lstopOn){
     const own=moods.filter(m=>m.id!=="releases");
-    const relBox=`<div class="stgrp lbox lrel"><div class="stgrplbl">Releases</div><div class="stsegs" role="group" aria-label="Releases">`
+    const relBox=`<div class="stgrp lbox lrel"><div class="stgrplbl">Releases</div><div class="moodrow relrow stsegs" role="group" aria-label="Releases">`
       + (releasesMood ? lstopHTML(releasesMood,"movies") : "") + lstopHTML(releasesShowsMood(), "shows") + `</div></div>`;
     const myBox=`<div class="stgrp lbox lmine"><div class="stgrplbl">My lists</div><div class="moodrow stsegs" role="group" aria-label="My lists" data-sel="${escA(watchMoodSel)}">`
       + own.map(m=>lstopHTML(m, moodMedium(m))).join("") + addHTML + `</div></div>`;
@@ -12485,7 +12485,7 @@ function renderWatchTop(){
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();
-  const newRow=el.querySelector(".moodrow");
+  const newRow=el.querySelector(".moodrow:not(.relrow)");
   if(prevRow && prevSel===watchMoodSel) newRow.scrollLeft=prevScrollLeft;
   else moodRowShowSelected(newRow, prevScrollLeft);
   wireMoodRowDrag(newRow);
@@ -29262,7 +29262,7 @@ function closeWatchSheetQuiet(){
 }
 // Scrolls the mood row (horizontally only) so `sel` is in view, or back to its start when sel is null.
 function tutMoodRowTo(sel){
-  const row=document.querySelector(".moodrow"); if(!row) return;
+  const row=document.querySelector(".moodrow:not(.relrow)"); if(!row) return;
   const scroller = row.scrollWidth>row.clientWidth ? row : (row.querySelector(".moodscroll")||row);
   if(!sel){ scroller.scrollLeft=0; return; }
   // CAS-1581: `sel` may be a list — the row is then scrolled so those chips are on screen together where they
@@ -29434,7 +29434,7 @@ function tutScrollIntoPlace(step){
     els[0].scrollIntoView({block:"center", inline: els.length>1 ? "nearest" : "center"});
     // A step that points at nothing in the mood row, but trails the selected list chip, brings the row back to
     // its start if that chip has been scrolled out of sight (else its trail ring would sit over empty space).
-    const row=document.querySelector(".moodrow");
+    const row=document.querySelector(".moodrow:not(.relrow)");
     if(row && !els.some(e=>row.contains(e)) && (tutCurrent.trail||[]).some(e=>row.contains(e) && !tutFullyInRow(e,row))) tutMoodRowTo(null);   // CAS-2153: half-hidden counts too
     return;
   }
@@ -29650,7 +29650,7 @@ function tutorialReposition(){
   const clipTop = inCard ? tutStickyBottom() : -Infinity;
   const clip = b => { if(b.y>=clipTop) return b; const y=clipTop; return {...b, y, h:Math.max(0, b.y+b.h-y)}; };
   // CAS-2153: a trail chip half-hidden in the mood row is clipped to the row's visible box (no ring over empty space).
-  const rowEl=document.querySelector(".moodrow");
+  const rowEl=document.querySelector(".moodrow:not(.relrow)");
   const clipRow = (el,b) => {
     if(!rowEl || el===tourCardEl || !rowEl.contains(el)) return b;
     const pr=rowEl.getBoundingClientRect(), x0=Math.max(b.x,pr.left), x1=Math.min(b.x+b.w,pr.right);
