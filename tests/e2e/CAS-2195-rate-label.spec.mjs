@@ -11,7 +11,7 @@ test("CAS-2195 AC1: unrated card reads Rate, the panel opens, choosing Enjoyed s
   await expect(first).toBeVisible();
   const btn = first.locator(".ctl.watch");
   await expect(btn.locator(".clab")).toHaveText("Rate");
-  await expect(btn).toHaveAttribute("aria-label", "Rate this film — say whether you've seen it and what you thought");
+  await expect(btn).toHaveAttribute("aria-label", "Rate this movie — say whether you've seen it and what you thought");
 
   await btn.click();
   await expect(page.locator(".cpop .cseg").first()).toBeVisible();

@@ -38,7 +38,7 @@ async function seedAndOpenTaste(page){
 
 test("CAS-2147: tagline, Score adjustments box order, opened genre titles", async ({ page }) => {
   await seedAndOpenTaste(page);
-  await expect(page.locator("#agentsBody .agstag")).toHaveText("Personalised film ratings");
+  await expect(page.locator("#agentsBody .agstag")).toHaveText("Personalised movie ratings");
   const order = await page.evaluate(() => [...document.querySelectorAll("#agentsBody > *")].map(e => e.id || e.className));
   const i = order.indexOf("knowsYouCard"), j = order.indexOf("scoreAdjustBox");
   expect(i).toBeGreaterThanOrEqual(0);

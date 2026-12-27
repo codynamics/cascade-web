@@ -43,6 +43,6 @@ test("CAS-1125 AC1: channel buttons are hidden on an unselected row and shown on
 test("CAS-1125 AC3: recommendMessageFor(\"Sam\",\"lee+c20\") returns exactly the new text, ignoring the friend's name", () => {
   assert.equal(
     E.recommendMessageFor("Sam", "lee+c20"),
-    "Hi there — I've been using Cascade to find and keep track of films I mean to see. Thought you'd like it. — lee+c20",
+    "Hi there — I've been using Cascade to find and keep track of movies I mean to see. Thought you'd like it. — lee+c20",
   );
 });

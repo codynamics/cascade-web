@@ -9,7 +9,7 @@ async function toWelcome(page){
   await freshApp(page);
   await page.waitForFunction(() => document.querySelector("#splashCta"));
   await page.locator("#splashCta").click();
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
 }
 
 test("CAS-2066 AC2a/b: landing says Your movie search engine, with exactly three chips", async ({ page }) => {

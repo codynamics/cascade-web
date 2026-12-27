@@ -25,7 +25,7 @@ test("CAS-1113 AC2: msnValueLine reads the new single-score copy, windows in lad
   const c = E.normCascade({ kind: "stream", status: [],
     watchMarkers: { in_cinema: 60, rent: 60, stream: 60 } });
   assert.equal(E.msnValueLine(c),
-    "Lists films scoring 60+ at the cinema, to rent or streaming — and follows each one from window to window. Under 60, not listed.");
+    "Lists movies scoring 60+ at the cinema, to rent or streaming — and follows each one from window to window. Under 60, not listed.");
 });
 
 test("CAS-1113 AC3: msnTrackAreaHTML draws exactly one handle", () => {

@@ -32,7 +32,7 @@ test("CAS-2176: two boxes, no tag/Skip/Apply, helper, muted chips, compact pills
   await expect(page.locator(".lg")).toHaveCount(0);
   await box2.locator(".oahelpbtn").click();
   const help = box2.locator(".oahelp");
-  await expect(help).toContainText("Cascade works out an adjustment for each pair of genres from the films you've rated, compared with how you rate films in general. It updates them automatically as you rate.");
+  await expect(help).toContainText("Cascade works out an adjustment for each pair of genres from the movies you've rated, compared with how you rate movies in general. It updates them automatically as you rate.");
   await expect(help).toContainText("set by you");
   await expect(help).toContainText("Tap any step to set it yourself. Tap Auto to hand it back to Cascade.");
   await expect(help).not.toContainText("suggest");

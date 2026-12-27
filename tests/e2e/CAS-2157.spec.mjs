@@ -8,7 +8,7 @@ async function toWelcome(page){
   await freshApp(page);
   await page.waitForFunction(() => document.querySelector("#splashCta"));
   await page.locator("#splashCta").click();
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
 }
 
 test("CAS-2157 AC1: no services picked shows no count line and no fan on either screen", async ({ page }) => {
@@ -24,7 +24,7 @@ test("CAS-2157 AC1: no services picked shows no count line and no fan on either 
   await expect(page.locator("#oafInner .oafdposters")).toHaveCount(0);
   await expect(page.locator("#membFound")).toHaveCount(0);
   await expect(page.locator("#membScreen .oafdposters")).toHaveCount(0);
-  expect(await page.locator("#membScreen").innerText()).not.toContain("0 films");
+  expect(await page.locator("#membScreen").innerText()).not.toContain("0 movies");
 });
 
 // CAS-2170: the heading block keeps a clear gap under the sub line when the count line and fan are left out.

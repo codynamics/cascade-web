@@ -10,7 +10,7 @@ const base = (o = {}) => ({ signedIn: true, now: Date.parse("2026-11-22T00:00:00
 
 test("reminder text carries the current % and the cross is its only button", () => {
   const html = E.rnudgeCardHTML("reminder", "", 23);
-  assert.match(html, /Cascade knows you 23% — rating films you've seen raises it\./);
+  assert.match(html, /Cascade knows you 23% — rating movies you've seen raises it\./);
   assert.equal((html.match(/<button/g) || []).length, 1);
 });
 test("reminder absent at 40%+, present at 39%", () => {

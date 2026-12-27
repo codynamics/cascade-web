@@ -56,7 +56,7 @@ test("the app loads and onboarding renders", async ({ page }) => {
   // gotoStep moves onto the incoming pane the instant it's created) is what makes this locator
   // resolve to exactly one element even mid-slide, instead of racing the 460ms slide against the
   // fixed 120ms wait below.
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");   // CAS-1344: one-agent welcome
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");   // CAS-1344: one-agent welcome
   await page.locator("#oafCta").click();
   await expect(page.locator("#oafInner .osh")).toContainText("Who watches movies with you?");
 });
@@ -109,7 +109,7 @@ test("Watch listing has no horizontal overflow and the header stays sticky (CAS-
   expect(headerPosition).toBe("sticky");
 });
 
-test("a film card's Watched control lands an answer", async ({ page }) => {
+test("a movie card's Watched control lands an answer", async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
@@ -134,7 +134,7 @@ async function toCinemaReleases(page){
 
 // CAS-1037: toggleFilmOpt used to repaint the chip and leave the panel open — the one place a level pick
 // didn't dismiss its menu the way the Watched panel's pickWatch always has.
-test("a film card's Watch On control dismisses its panel after picking a level (CAS-1037)", async ({ page }) => {
+test("a movie card's Watch On control dismisses its panel after picking a level (CAS-1037)", async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
@@ -902,7 +902,7 @@ test("CAS-740 AC4: a signed-in user whose account already holds agents is never 
 
   await expect(page.locator("#splashCta")).toBeVisible();
   await page.locator("#splashCta").click();
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");   // CAS-1344: one-agent welcome
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");   // CAS-1344: one-agent welcome
   await page.locator("#oafCta").click();
   await expect(page.locator("#oafInner .osh")).toContainText("Who watches movies with you?");   // proves the wizard actually opened
 
@@ -2156,7 +2156,7 @@ test("CAS-2087: list sheet finds films By genre, By search phrase or as an Empty
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
   await page.evaluate(() => { if (!oamSecOpen.has("primary")) window.oamToggleSec("primary"); });
   const sec = page.locator("#oamGenreSec");
-  await expect(sec.locator(".wsheethd")).toHaveText(/How this list finds films/i);
+  await expect(sec.locator(".wsheethd")).toHaveText(/How this list finds movies/i);
   const radios = sec.locator('input[type="radio"]');
   await expect(radios).toHaveCount(3);
   expect(await radios.evaluateAll(els => els.map(e => e.value))).toEqual(["genre", "phrase", "empty"]);

@@ -29,7 +29,7 @@ test("CAS-2110 AC2: chip present under 40%, tagged cards, rating refills, chip g
   });
   expect(info.n).toBeGreaterThan(0);
   expect(info.tags).toBe(true);
-  await expect(page.locator("#trainBanner")).toContainText("New films to rate");   // CAS-2194
+  await expect(page.locator("#trainBanner")).toContainText("New movies to rate");   // CAS-2194
   // Rate one train film: it leaves the list. CAS-2194: the batch is frozen, so nothing refills it until 10 are rated.
   const res = await page.evaluate(() => {
     const before = trainState().items;

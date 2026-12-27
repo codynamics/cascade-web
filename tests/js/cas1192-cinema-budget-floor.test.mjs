@@ -92,7 +92,7 @@ test("CAS-1192 AC6: budgetCell reads \"≈ Studio\" and inferScaleWhy names the 
   const m = topBandFixture();
   assert.match(E.budgetCell(m), /≈ Studio/, "budgetCell did not render \"≈ Studio\" for the AC1 fixture");
   assert.equal(E.inferScaleWhy(m),
-    "No budget has been published for this film. It is in cinemas on general release and among the "
-    + "most popular films showing, and most films like that were made at Studio scale or bigger. It is "
+    "No budget has been published for this movie. It is in cinemas on general release and among the "
+    + "most popular movies showing, and most movies like that were made at Studio scale or bigger. It is "
     + "an estimate, not a figure Cascade holds.");
 });

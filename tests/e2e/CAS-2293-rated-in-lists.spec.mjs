@@ -79,6 +79,6 @@ test("CAS-2293: the settings sheet shows four chips and no Include-watched switc
   const body = page.locator("#watchSheetBody");
   await expect(body.locator(".ratedchip")).toHaveText(["Wow", "Watch Again", "Enjoyed", "So-so"]);
   await expect(body.locator(".ratedchip.on")).toHaveText(["Wow"]);
-  await expect(body).not.toContainText("Include films I've watched");
-  await expect(body).toContainText("Also show films I rated");
+  await expect(body).not.toContainText("Include movies I've watched");
+  await expect(body).toContainText("Also show movies I rated");
 });

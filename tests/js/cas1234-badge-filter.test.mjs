@@ -82,14 +82,14 @@ test("CAS-1234 AC1: watchVisibleRows and filmInWatchRows's own badge gate always
 test("CAS-1234 AC2: the descriptor percentages are derived from the ladder constants", () => {
   const mustsee = E.BADGE_FILTER_OPTS.find(o => o.key === "mustsee");
   const before = mustsee.descriptor();
-  assert.equal(before, `The top ${100 - E.BUZZ_PCTL[3]}% most talked-about new films`);
+  assert.equal(before, `The top ${100 - E.BUZZ_PCTL[3]}% most talked-about new movies`);
 
   const saved = E.BUZZ_PCTL[3];
   try{
     E.BUZZ_PCTL[3] = 90;
     const after = mustsee.descriptor();
     assert.notEqual(after, before, "AC2: changing the constant must change the descriptor text");
-    assert.equal(after, "The top 10% most talked-about new films");
+    assert.equal(after, "The top 10% most talked-about new movies");
   } finally{
     E.BUZZ_PCTL[3] = saved;
   }

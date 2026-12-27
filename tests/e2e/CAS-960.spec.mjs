@@ -65,7 +65,7 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
     await freshApp(page);
     await page.locator("#splashCta").click();
     await expect(page.locator("#oafScreen")).toHaveClass(/open/);
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
     const { detail } = await scanSurface(page, "onboarding — #oafScreen welcome", "#oafScreen");
     expect(detail).toEqual([]);
     const unnamed = await page.evaluate(() => [...document.querySelectorAll("#oafScreen button")]
@@ -102,7 +102,7 @@ test.describe("CAS-960 axe scan — zero serious/critical on the five named surf
     // .expand fades in over .3s (opacity transition): axe measures mid-fade colours as low contrast, so scan
     // only once the fade has finished.
     await expect.poll(() => card.locator(".expand").evaluate(e => getComputedStyle(e).opacity)).toBe("1");
-    const { detail } = await scanSurface(page, "the film card (expanded)");
+    const { detail } = await scanSurface(page, "the movie card (expanded)");
     expect(detail).toEqual([]);
   });
 
@@ -220,7 +220,7 @@ test("Dynamic Type: onboarding does not clip and the CTA stays reachable (CAS-96
   await assertNoOverflow(page, "onboarding — splash");
 
   await page.locator("#splashCta").click();
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
   await expect(page.locator("#oafCta")).toBeInViewport();
   await assertNoOverflow(page, "onboarding — #oafScreen welcome");
 });
@@ -239,7 +239,7 @@ test("Dynamic Type: Watch, the film card, Agents and Moving do not clip (CAS-960
     const ex = c && c.querySelector(".expand");
     return !!ex && ex.getAnimations().length === 0 && getComputedStyle(ex).maxHeight === "560px";
   });
-  await assertNoOverflow(page, "the film card (expanded)");
+  await assertNoOverflow(page, "the movie card (expanded)");
 
   await openAgentsScreenFromNav(page);
   await expect(page.locator("#agentsScreen")).toHaveClass(/open/);
@@ -290,7 +290,7 @@ test.describe("reduced motion (CAS-960 AC7)", () => {
     await expect(page.locator("#splashCta")).toBeVisible();
     await assertNoAnimation(page, "onboarding — splash");
     await page.locator("#splashCta").click();
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
     await assertNoAnimation(page, "onboarding — #oafScreen welcome");
   });
 
@@ -302,7 +302,7 @@ test.describe("reduced motion (CAS-960 AC7)", () => {
     const card = page.locator("#groups .card").first();
     await card.locator(".title").click();
     await expect(card).toHaveClass(/expanded/);
-    await assertNoAnimation(page, "the film card (expanded)");
+    await assertNoAnimation(page, "the movie card (expanded)");
 
     await openAgentsScreenFromNav(page);
     await expect(page.locator("#agentsScreen")).toHaveClass(/open/);

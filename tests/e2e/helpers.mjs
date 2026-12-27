@@ -285,7 +285,7 @@ export async function freshAppSignedIn(page){
   return gotoFresh(page);
 }
 
-/** Read the integer out of a "28 films match right now" / "Continue · 28 films" style string. */
+/** Read the integer out of a "28 movies match right now" / "Continue · 28 films" style string. */
 export const numberIn = s => {
   const m = String(s == null ? "" : s).replace(/,/g, "").match(/-?\d+/);
   return m ? Number(m[0]) : null;
@@ -332,7 +332,7 @@ export async function walkToServices(page, kind){
   // CAS-1691: welcome, who (age + partner answered; Under 18 / No keeps the walk short), services.
   // `kind` is kept for callers' signatures; where-you-watch is no longer asked (all three windows are on).
   const cta = page.locator("#oafCta");
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");   // welcome
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");   // welcome
   await cta.click();
   await answerWho(page);
   await cta.click();
@@ -374,7 +374,7 @@ export const ctaCount = page => ctaLocator(page).textContent().then(numberIn);
 
 /** Press Continue until the flow ends, landing on the membership page. CAS-911: this now walks
  * v2_services → v2_done (the roster commits here) → membership — generic enough that no step name
- * needs to be known here. Returns the done screen's "films already found" count (oafDoneFound),
+ * needs to be known here. Returns the done screen's "movies already found" count (oafDoneFound),
  * a roster-wide figure read off onbFlow.workingAgents, whichever generator committed it. */
 export async function finishFlow(page){
   // CAS-1344: from the services step (or wherever the caller left the one-agent flow) to membership:
@@ -484,7 +484,7 @@ export async function settleListing(page, timeout = 30_000){
  * hand-set CascadeAuth object (which never fires it). This is the exact route CAS-740's own AC4 test
  * (smoke.spec.mjs) proves works: splashGo() always calls flowStart() with no idea yet whether the device is
  * signed in, so a fake getSession() that doesn't resolve until the test calls it explicitly reproduces that
- * ordering deterministically — landing on v2_about ("Let's find your films.", #onbStepInner
+ * ordering deterministically — landing on v2_about ("Let's find your movies.", #onbStepInner
  * .obhd) first, then afterSignIn() exits the wizard once the (fake, resolved) session says the account
  * already has agents. Replaces three specs' former local bootSignedIn copies, each of which instead waited
  * on `#obWho` — a v1 "who's watching" onboarding screen the v2 rework deleted outright (zero hits left in
@@ -512,7 +512,7 @@ export async function bootAlreadySignedIn(page, { supabaseScript, resolveFnName,
   // splashGo() always starts the wizard (flowStart()) before the (deferred, async) auth module has had any
   // chance to answer whether this device is signed in — mirrors CAS-740 AC4's own first assertion after
   // this same click (smoke.spec.mjs).
-  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");   // CAS-1344: one-agent welcome
+  await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");   // CAS-1344: one-agent welcome
   await page.evaluate(name => window[name](), resolveFnName);
   // CAS-1159 requeue: 5000ms here (and below) was tight enough that e2e-full's heavier parallel-shard load
   // occasionally lost the race even though the mechanism itself is correct (CAS-886.spec.mjs:88 saw this) —

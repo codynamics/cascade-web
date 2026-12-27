@@ -231,7 +231,7 @@ test("CAS-978: a non-broken category sends no diagnostics at all", async ({ page
   await finishFlow(page);
   await toListing(page);
   await openFromAccount(page);
-  await page.locator("#feedbackCatChips .chip", { hasText: "A film is wrong or missing" }).click();
+  await page.locator("#feedbackCatChips .chip", { hasText: "A movie is wrong or missing" }).click();
   await expect(page.locator("#feedbackDiagWrap")).toBeHidden();
   await page.locator("#feedbackEmail").fill("cas978@example.com");
   await page.locator("#feedbackMsg").fill("Wrong poster on this title.");

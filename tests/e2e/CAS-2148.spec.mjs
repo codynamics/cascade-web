@@ -39,6 +39,6 @@ test("CAS-2148: at 40% or more there is no box", async ({ page }) => {
     try { return knowsYouCardHTML(); } finally { knowsYou = real; }
   });
   expect(html).not.toContain("knowsYouTrainBox");
-  expect(html).not.toContain("Rate films in");
+  expect(html).not.toContain("Rate movies in");
   expect(html).not.toContain("Most useful next");
 });

@@ -45,7 +45,7 @@ test("the reminder card has no button but the dismiss cross; the Taste card (CAS
   const rem = E.rnudgeCardHTML("reminder", "", 12);
   assert.equal((rem.match(/<button/g) || []).length, 1);
   assert.match(rem, /class="x"/);
-  assert.match(rem, /Cascade knows you 12% — rating films you've seen raises it\./);
+  assert.match(rem, /Cascade knows you 12% — rating movies you've seen raises it\./);
   const t = E.rnudgeCardHTML("taste", ADJ.text);
   assert.equal((t.match(/<button/g) || []).length, 1);
   assert.doesNotMatch(t, /See Taste|🎯/);

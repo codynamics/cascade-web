@@ -176,10 +176,10 @@ test("CAS-753 AC4: on with no services picked shows the honest dead end, not a s
   // CAS-1901: the message and its button appear once on Watch, and the toggle is named by its real label.
   await expect(page.locator("#groups .ctabtn, #cascDetail .ctabtn")).toHaveCount(1);
   await expect(page.locator("#cascDetail .warnnote")).toHaveCount(0);
-  await expect(empty).toContainText('"Only show films on my services"');
+  await expect(empty).toContainText('"Only show movies on my services"');
   await expect(empty).not.toContainText("Show only available on my services");
   // CAS-1908: the headline names the toggle by its exact label and uses no internal "scope" jargon.
-  await expect(empty.locator(".eh")).toContainText("Only show films on my services");
+  await expect(empty.locator(".eh")).toContainText("Only show movies on my services");
   await expect(empty.locator(".eh")).not.toContainText(/scope/i);
 
   // CAS-1900: the button opens the Menu's My Streaming Services screen, with no "My Cascade" text.
@@ -190,7 +190,7 @@ test("CAS-753 AC4: on with no services picked shows the honest dead end, not a s
   expect(await page.evaluate(() => menuStepOn)).toBe(true);
 });
 
-test("CAS-753 AC5: a cinema/upcoming film (no offers) is unaffected by the toggle either way", async ({ page }) => {
+test("CAS-753 AC5: a cinema/upcoming movie (no offers) is unaffected by the toggle either way", async ({ page }) => {
   const cascadeId = await toWatchScreen(page, "cinema");
   await page.evaluate(({ cascadeId, id }) => {
     MOVIES.push({ tmdb_id: id, title: "CAS-753 — Upcoming Untouched", status: ["upcoming"], offers: [],

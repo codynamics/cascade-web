@@ -89,7 +89,7 @@ test("AC2: windowFollowed is false for an OFF window even once a later window is
 test("AC3: msnValueLine names the ON windows at the shared score, and reads Off once every window is OFF", () => {
   const c = E.normCascade({ kind: "stream", status: [], trackV: 2, watchMarkers: { in_cinema: 67, rent: null, stream: 67 } });
   assert.equal(E.msnValueLine(c),
-    "Lists films scoring 67+ at the cinema or streaming — and follows each one from window to window. Under 67, not listed.");
+    "Lists movies scoring 67+ at the cinema or streaming — and follows each one from window to window. Under 67, not listed.");
 
   const off = E.normCascade({ kind: "stream", status: [], watchMarkers: { in_cinema: null, rent: null, stream: null } });
   assert.equal(E.msnValueLine(off), "Off — this list isn't tracking anything.");

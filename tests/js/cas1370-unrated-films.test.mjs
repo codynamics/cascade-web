@@ -152,8 +152,8 @@ test("CAS-1388 AC3: the CAS-1364 \"Include watched films in <mood>\" offer still
   E.watched.add(film.tmdb_id);
   try{
     const r = E.oamWilCase(film, c);
-    assert.match(r.sentence, /It would be in Movie night, but that list doesn't include watched films\./);
-    assert.ok(r.buttons.some(b => b.label === "Include watched films in Movie night"));
+    assert.match(r.sentence, /It would be in Movie night, but that list doesn't include watched movies\./);
+    assert.ok(r.buttons.some(b => b.label === "Include watched movies in Movie night"));
   } finally {
     E.watched.delete(film.tmdb_id);
     E.watchMoods.length = 0; E.watchMoods.push(...savedMoods);

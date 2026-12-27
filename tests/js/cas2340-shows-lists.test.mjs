@@ -117,7 +117,7 @@ test("CAS-2340: flag on — a new list shows the type control and 'finds shows' 
   E.renderOamMoodSheetBody();
   assert.match(body.innerHTML, /THIS LIST IS FOR/);
   assert.match(body.innerHTML, /Chosen when the list is made\. A list holds movies or shows, not both\./);
-  assert.match(body.innerHTML, /HOW THIS LIST FINDS FILMS/);
+  assert.match(body.innerHTML, /HOW THIS LIST FINDS MOVIES/);
   E.setOamDraftMedium("shows");
   assert.match(body.innerHTML, /HOW THIS LIST FINDS SHOWS/);
   assert.equal(E.oamDraft.medium, "shows");
