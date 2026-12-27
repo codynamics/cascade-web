@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-341 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+342 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -751,6 +751,11 @@
   - the season (Season N or Limited series) and the status badge sit on their own row under the synopsis, not on the genre line
   - a show has the star at the right of its release row; starring it marks that show only and it leads the list next time it opens
   - the opened card shows the series row, then one sentence explaining the score that says show, then seasons, episodes, creators and cast
+- [ ] **SHOWS-012** Shows (flag on): Shows lists honour My services as movie lists do, and a long name takes two lines (CAS-2379) _(browser, auto)_
+  - with Only show films on my services on, a Shows list set to My services and Releases - Shows hold only shows on a service the member has; upcoming shows always stay
+  - set to Any service the list holds every match; set to one service only that service; a hand-added show stays whatever its service
+  - a service that only shows are on, such as Hayu, can be picked in the member's streaming services
+  - a name too long for one line shows on two lines, on show and movie cards, with one line of synopsis so the card keeps the standard height
 - [ ] **SHOWSREV-001** Review: TV shows (flag on) at 390x844 - Watch top, Shows list, show card and Taste, copy and layout _(claude, manual)_
   - on staging at 390x844 with shows_enabled on for a fresh lee+ address, open Watch, make a Shows list, open a show card, then open Taste
   - right means: the Releases box (Movies, Shows) and My lists box read correctly; the show card shows its score box, progress and season controls; Taste shows the SHOWS rows, the count line and the SHOWS ONLY tag

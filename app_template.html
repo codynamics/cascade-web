@@ -968,6 +968,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     font-size:16.5px;font-weight:750;line-height:1.25;cursor:pointer}
   .titletext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .card.expanded .titletext,.filmpage .titletext{overflow:visible;white-space:normal;text-overflow:clip}
+  /* A name too long for one line takes two on the closed card, and the synopsis gives up its second line for it, so the
+     card keeps the standard height. titleTwoLines() decides which cards get .t2. */
+  .card:not(.expanded) .ctop.t2 .titletext{white-space:normal;font-size:15px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .card:not(.expanded) .ctop.hasmatch.t2 .synopsis{-webkit-line-clamp:1}
+  .card:not(.expanded) .ctop.hasmatch.one.t2 .title .qone{top:calc(100% + 1px)}
   /* CAS-1763: at the largest text scale (--ui-scale 1.6) the expanded card's text column is ~88px beside the 112px
      poster, and the title was squeezed to 0 width by the rating/cert chips (nowrap row, titletext min-width:0). The
      expanded row wraps instead, so the title takes a line of its own; unchanged wherever the row already fits. */
@@ -10323,6 +10328,37 @@ function oamMetaGenresHTML(m, c){
   const fav = !!(mood && genres.length && oamMoodGenreState(mood, c, genres[0])==="fav");
   return genres.map((g,i)=> (i===0 && fav) ? `<span class="favgenre">♥ ${esc(g)}</span>` : esc(g)).join(", ");
 }
+// Does this name need two lines on a closed card? Measured against a real card drawn once per screen width and text size,
+// so no card has to be laid out twice. False wherever there is nothing to measure with.
+let _titleFit=null, _titleCanvas=null; const _titleW=new Map();
+function titleFit(){
+  const list=document.querySelector("#groups .list") || document.getElementById("groups");
+  if(!list || !list.clientWidth || typeof getComputedStyle!=="function") return null;
+  const fontsIn=!document.fonts || document.fonts.status!=="loading";
+  const key=[list.clientWidth, innerWidth, fontsIn].join("|");
+  if(_titleFit && _titleFit.key===key) return _titleFit;
+  const box=document.createElement("div");
+  box.style.cssText="height:0;overflow:hidden;visibility:hidden"; box.setAttribute("aria-hidden","true");
+  box.innerHTML=`<div class="card"><div class="cbody"><div class="ctop hasmatch one"><div class="ptomb"><div class="poster"></div></div><div class="title"><span class="titletext">A</span><span class="cert">M</span></div></div></div></div>`;
+  box.firstChild.style.contentVisibility="visible";
+  list.appendChild(box);
+  const t=box.querySelector(".title"), tt=box.querySelector(".titletext"), c=box.querySelector(".cert");
+  const fs=getComputedStyle(tt), cs=getComputedStyle(c), font=x=>`${x.fontWeight} ${x.fontSize} ${x.fontFamily}`;
+  _titleFit={key, w:t.clientWidth, gap:parseFloat(getComputedStyle(t).columnGap)||6, font:font(fs), certFont:font(cs)};
+  box.remove(); _titleW.clear();
+  return _titleFit;
+}
+function titleTwoLines(title, cert, tagText=""){
+  const f=titleFit(); if(!f || !f.w) return false;
+  const k=title+"|"+cert+"|"+tagText;
+  if(_titleW.has(k)) return _titleW.get(k);
+  if(!_titleCanvas) _titleCanvas=document.createElement("canvas").getContext("2d");
+  const g=_titleCanvas; if(!g) return false;
+  g.font=f.certFont; let used=g.measureText(cert||"?").width+f.gap;
+  if(tagText) used+=g.measureText(tagText).width+f.gap+22;   // the MOVIE / SHOW tag's own padding and margin
+  g.font=f.font; const two=g.measureText(title).width > f.w-used;
+  _titleW.set(k, two); return two;
+}
 function cardTopHTML(m, inWatch=false, typeTag=false){
   const id=m.tmdb_id;
   const syn = m.synopsis ? `<p class="synopsis">${esc(m.synopsis)}</p>` : "";
@@ -10361,7 +10397,7 @@ function cardTopHTML(m, inWatch=false, typeTag=false){
   const rowScore = oneAgentC ? oneScoreTextHTML(m) : signedIn ? publicLozengeHTML(m, "inrow") : "";
   // CAS-179: one grid, one order — title · genres·language · synopsis · money · scores · awards, with
   // the poster spanning down to the scores row and the scale badge tucked under it beside the awards.
-  return `<div class="ctop${signedIn?" hasmatch":""}${signedIn && !oneAgentC && !matchBadge?" nomatch":""}${oneAgentC?" one":""}">
+  return `<div class="ctop${signedIn?" hasmatch":""}${signedIn && !oneAgentC && !matchBadge?" nomatch":""}${oneAgentC?" one":""}${oneAgentC && titleTwoLines(m.title, m.age_rating, typeTag?"MOVIE":"")?" t2":""}">
       <!-- CAS-276: the tombstone is the POSTER, and nothing else. -->
       <div class="ptomb">
         <div class="poster"${posterAttr}>${play}</div>
@@ -10609,7 +10645,16 @@ function showSeasonBoxesHTML(m){
 function showCardHTML(m, typeTag=false, inWatch=false){
   const id=m.id, ida=escA(id), expanded=expandedSet.has(id);
   let offers=dedupOffers(m.offers||[]);
-  if(prefsActive()) offers=offers.filter(o=>myService(o));
+  // As on a movie card (CAS-1324): on Watch the account switch decides, a list's own service stays and leads, and a list
+  // set to Any service shows where the title is even when the member does not have it.
+  const listMood = inWatch && oneAgentCriteria() ? currentOamMood() : null, listSvc = oamMoodEffectiveSvc(listMood);
+  const anyList = !!(listMood && listMood.anySvc);
+  if((inWatch ? (!ignoreScope && accountScopedFor()) : prefsActive()) && !anyList)
+    offers=offers.filter(o=>myService(o) || (listSvc && svcCanon(o.service)===listSvc));
+  if(listSvc){
+    const onList=o=>(o.type==="sub"||o.type==="free") && svcCanon(o.service)===listSvc;
+    offers=[...offers.filter(onList), ...offers.filter(o=>!onList(o))];
+  }
   const svcLine=savingsHTML(offers, offers.length>0);
   const wtw = offers.length ? `<div class="wtw">${offers.map(o=>`<div class="wtwrow">
       <span class="svc"><span class="tt ${o.type}">${TYPE_LABEL[o.type]||o.type}</span>${svcName(o.service)}</span>
@@ -10640,7 +10685,7 @@ function showCardHTML(m, typeTag=false, inWatch=false){
   const eps = m.number_of_episodes ? `<div class="credit"><span class="clbl">Episodes</span><div class="cval">${esc(String(m.number_of_episodes))}</div></div>` : "";
   return `<div class="card show densescores ${expanded?'expanded':''}" id="card-${ida}" data-typetag="${typeTag?1:0}" data-inwatch="${inWatch?1:0}">
     <div class="cbody" onclick="cardTap(event,'${ida}')">
-      <div class="ctop hasmatch one">
+      <div class="ctop hasmatch one${titleTwoLines(m.title, m.age_rating, typeTag?"SHOW":"")?" t2":""}">
         <div class="ptomb"><div class="poster"${posterAttr}>${play}</div></div>
         <div class="title">${typeTag?`<span class="mtag show">SHOW</span>`:""}<span class="titletext">${esc(m.title)}</span>${cert}${showScoreBoxHTML(m)}</div>
         <div class="metaline">${meta}</div>
@@ -11854,6 +11899,18 @@ async function fetchCatalogueFile(url){
 }
 // CAS-2347: the show catalogue. Pointer -> hashed file, exactly like the film catalogue, but a plain fetch: the
 // film catalogue's Cache API helper deletes every other cached file, which would evict the film catalogue.
+// A service that carries shows but few or no movies (Hayu, Kocowa) must still be there to pick. The lists are built from
+// the movies at start-up, so any service only the shows know is added at the end when they load.
+function addShowServices(){
+  [[SUB_SERVICES,["sub","free"],"prefSubChips",prefs.sub],[STORE_SERVICES,["rent","buy"],"prefStoreChips",prefs.store]].forEach(([list,types,box,set])=>{
+    const names=new Set();
+    SHOWS.forEach(s=>(s.offers||[]).forEach(o=>{ if(types.includes(o.type)) names.add(svcCanon(o.service)); }));
+    const extra=[...names].filter(n=>n && !list.includes(n)).sort((a,b)=>a.localeCompare(b));
+    if(!extra.length) return;
+    list.push(...extra);
+    if($(box)) addChips(box, list, set, "svc", svcName);
+  });
+}
 async function loadShows(){
   if(!SHOWS_ENABLED || showsLoading) return false;
   showsLoading = true;
@@ -11869,6 +11926,7 @@ async function loadShows(){
     if(!Array.isArray(records) || !SHOWS_ENABLED) return false;   // the flag may have flipped off while this was in flight
     SHOWS = records.filter(r=>r && isShowId(r.id));
     _showsById = null; showsHash = pointer.hash || "loaded";
+    addShowServices();
     refreshShowsUI();
     return true;
   } finally { showsLoading = false; }
@@ -23486,7 +23544,7 @@ function oamGenresFor(medium){ return medium==="shows" ? [...ONE_AGENT_SETUP_STY
 function releasesShowsMood(){
   const stored=watchMoods.find(m=>m && m.id===RELEASES_SHOWS_ID);
   return {...oamMoodDefaultFields(), name:"Releases \u00b7 Shows", find:"genre", sort:"release", show:"80", ...(stored||{}),
-    id:RELEASES_SHOWS_ID, medium:"shows", in:[], out:[], handOnly:false, svc:null, anySvc:true};
+    id:RELEASES_SHOWS_ID, medium:"shows", in:[], out:[], handOnly:false, svc:null, anySvc:false};
 }
 function releasesShowsAvailable(){ return SHOWS_ENABLED; }
 const SHOW_STATUS_KEYS=["upcoming","rental","included_streaming"];
@@ -23516,10 +23574,20 @@ function showReleasedSince(s, cutoff){
 }
 // Membership for a SHOWS list: draws only from SHOWS, with the movie list's own rules where they apply (genre
 // Off / Include / Favourite on the show's mapped genres, the Streaming-on service, ages, "By search phrase", How far back).
+// My services for a show, as matchesServices is for a movie: upcoming is never held back; streaming needs a sub/free
+// offer on a service the member has; rental needs a store they use (TMDB lists a show's purchase, never a rental).
+function showOnMyServices(s){
+  const st=showStatusOf(s);
+  if(st==="upcoming") return true;
+  const types = st==="rental" ? ["rent","buy"] : ["sub","free"];
+  return (s.offers||[]).some(o=>types.includes(o.type) && myService(o));
+}
+// The account switch applies unless the list is set to Any service or to one service, exactly as on a movie list.
+function showPassesMyServices(s, mood){ return !accountScopedFor() || oamMoodSkipsMyServices(mood) || showOnMyServices(s); }
 function showInOneAgentMood(s, mood){
   if(!isShowRec(s) || !showStatusOf(s)) return false;
   // CAS-2359: the feed takes every show with a status inside its How far back window (0 = Any, the movie Releases default).
-  if(mood.id===RELEASES_SHOWS_ID) return !(mood.years && !showReleasedSince(s, yearsCutoff(mood.years)));
+  if(mood.id===RELEASES_SHOWS_ID) return showPassesMyServices(s, mood) && !(mood.years && !showReleasedSince(s, yearsCutoff(mood.years)));
   const id=s.id;
   if((mood.out||[]).includes(id)) return false;
   if((mood.in||[]).includes(id)) return true;
@@ -23527,6 +23595,7 @@ function showInOneAgentMood(s, mood){
   if(svc && !filmIncludedOnService(s, svc)) return false;
   if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
   if(oamMoodFind(mood)==="empty") return false;
+  if(!showPassesMyServices(s, mood)) return false;
   if(!showFilterOk(s, mood)) return false;
   if(mood.ages && mood.ages.length){ const age=oamFilmAge(s); if(age && !mood.ages.includes(age)) return false; }
   if(mood.years && !showReleasedSince(s, yearsCutoff(mood.years))) return false;

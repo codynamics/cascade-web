@@ -154,3 +154,16 @@
   refs:
     - tests/e2e/CAS-2378-show-card-like-movie.spec.mjs
     - tests/js/cas2347-shows-database.test.mjs
+- id: SHOWS-012
+  part: B
+  title: "Shows (flag on): Shows lists honour My services as movie lists do, and a long name takes two lines (CAS-2379)"
+  how: browser
+  area:
+    - tv-shows
+  expect:
+    - "with Only show films on my services on, a Shows list set to My services and Releases - Shows hold only shows on a service the member has; upcoming shows always stay"
+    - "set to Any service the list holds every match; set to one service only that service; a hand-added show stays whatever its service"
+    - "a service that only shows are on, such as Hayu, can be picked in the member's streaming services"
+    - "a name too long for one line shows on two lines, on show and movie cards, with one line of synopsis so the card keeps the standard height"
+  refs:
+    - tests/e2e/CAS-2379-show-services-long-names.spec.mjs
