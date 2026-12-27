@@ -32127,6 +32127,7 @@ function acctFetchKeepalive(init){
     watchMoodLanded = false;   // CAS-1960
     closeAllScreenLayers();   // CAS-2099
     wipeAccountLocalState();
+    if(window.CascadeAccountStore && window.CascadeAccountStore.acctStoreReset) window.CascadeAccountStore.acctStoreReset();   // CAS-2356
     replaceCascades([]);
     watched.clear(); disliked.clear(); blocked.clear(); indifferent.clear(); wowed.clear(); enjoyed.clear();
     Object.keys(notify).forEach(id=>delete notify[id]);
@@ -33848,6 +33849,10 @@ function acctFetchKeepalive(init){
       localStorage.setItem(opQueueKey(), JSON.stringify(plain));
     }catch(e){}
   }
+  // CAS-2356: a sign-out must not leave the signed-out account's rows in the in-memory mirror — the next account
+  // to sign in on this same page (no reload) would read them as its own (accountHasConfirmedCascades, cascadeAccountRow,
+  // the cascade-confirmed check before an agent_films push). Emptied in place so a held reference stays valid.
+  function acctStoreReset(){ Object.keys(acctStore).forEach(t => { delete acctStore[t]; }); }
   function ensureQueueForCurrentUid(){
     if(uid() !== queueUid) loadQueue();
   }
@@ -34191,7 +34196,7 @@ function acctFetchKeepalive(init){
   }
 
   window.CascadeAccountStore = {
-    acctLoad, acctOp, sendQueue,
+    acctLoad, acctOp, sendQueue, acctStoreReset,
     get acctStore(){ return acctStore; },
     // CAS-1096: ensures this uid's persisted queue is loaded before handing it back — a caller reading
     // .queue right after a reload (a load function's own pending-row overlay, reconcileOnReturn's pending
