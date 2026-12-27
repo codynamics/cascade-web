@@ -12510,6 +12510,7 @@ function fitStageNames(){
     stageFitObs.observe(el);
     const fr=document.fonts && document.fonts.ready;
     if(fr && typeof fr.then==="function") fr.then(fitStageNames);
+    if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitStageNames);   // a font that arrives later is wider than the fallback it replaces
   }
   stageFitW=el.clientWidth;
   if(!stageFitW) return;
@@ -12537,6 +12538,15 @@ function moodRowShowSelected(row, prevScrollLeft){
   if(!chip){ row.scrollLeft=prevScrollLeft||0; return; }
   const lo=chip.offsetLeft+chip.offsetWidth-row.clientWidth, hi=chip.offsetLeft;
   row.scrollLeft = lo<=hi ? Math.min(hi, Math.max(lo, prevScrollLeft||0)) : hi;
+  // The offset* sizes above are whole pixels and the page is zoomed (--ui-scale), so the chip can still be a pixel or
+  // more past the edge. Close whatever gap is really left on screen.
+  for(let i=0; i<4; i++){
+    const rr=row.getBoundingClientRect(), cr=chip.getBoundingClientRect();
+    if(cr.width>rr.width) return;
+    const over = cr.right>rr.right ? cr.right-rr.right : cr.left<rr.left ? cr.left-rr.left : 0;
+    if(!over) return;
+    row.scrollLeft += Math.sign(over)*Math.ceil(Math.abs(over));
+  }
 }
 // CAS-1290: press-and-hold reorder for the mood row's own chips (never #moodAddBtn, which neither moves nor
 // is a drop target). Mirrors wireAgentsDrag's capture-on-child/listen-on-ancestor pattern, but there's no

@@ -92,6 +92,25 @@ test("CAS-2368: selecting a list keeps it in view, and Releases scrolls back", a
   }
 });
 
+test("CAS-2368: the selected list is fully inside the row at every phone width", async ({ page }) => {
+  await boot(page, 390);
+  const cut = [];
+  for (let w = 320; w <= 430; w += 10) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await page.waitForTimeout(60);
+    for (const id of ["l3", "releases", "l2", "l1"]) {
+      await page.evaluate(i => setWatchMood(i), id);
+      const over = await page.evaluate(i => {
+        const row = document.querySelector("#watchTop .moodrow").getBoundingClientRect();
+        const r = document.querySelector(`#watchTop .moodchip[data-mood="${i}"]`).getBoundingClientRect();
+        return Math.max(r.right - row.right, row.left - r.left);
+      }, id);
+      if (over > 1) cut.push([w, id, over]);
+    }
+  }
+  expect(cut).toEqual([]);
+});
+
 test("CAS-2368: hold and drag still reorders My lists, with Releases never moved", async ({ page }) => {
   await boot(page, 390);
   await page.evaluate(() => setWatchMood("l1"));
@@ -111,16 +130,18 @@ for (const w of [320, 360, 375, 390, 402, 430]) {
     await boot(page, w);
     for (const scale of [1.12, 1.6]) {
       await page.evaluate(s => document.documentElement.style.setProperty("--ui-scale", String(s)), scale);
-      await page.waitForTimeout(200);
-      const r = await page.evaluate(() => [...document.querySelectorAll("#watchTop .stagestop")].map(b => {
-        const n = b.querySelector(".stagename"), rg = document.createRange(); rg.selectNodeContents(n);
-        const nb = n.getBoundingClientRect(), bb = b.getBoundingClientRect();
-        return { t: n.textContent, lines: new Set([...rg.getClientRects()].map(x => Math.round(x.top))).size,
-          size: parseFloat(getComputedStyle(n).fontSize), inside: nb.left >= bb.left - .5 && nb.right <= bb.right + .5 };
-      }));
-      expect(r.length).toBe(4);
-      expect(new Set(r.map(x => x.size)).size).toBe(1);
-      for (const x of r) { expect(x.lines, x.t).toBe(1); expect(x.inside, x.t).toBe(true); }
+      // polled: the names are re-fitted when the browser reports the new width or a late font
+      await expect(async () => {
+        const r = await page.evaluate(() => [...document.querySelectorAll("#watchTop .stagestop")].map(b => {
+          const n = b.querySelector(".stagename"), rg = document.createRange(); rg.selectNodeContents(n);
+          const nb = n.getBoundingClientRect(), bb = b.getBoundingClientRect();
+          return { t: n.textContent, lines: new Set([...rg.getClientRects()].map(x => Math.round(x.top))).size,
+            size: parseFloat(getComputedStyle(n).fontSize), inside: nb.left >= bb.left - .5 && nb.right <= bb.right + .5 };
+        }));
+        expect(r.length).toBe(4);
+        expect(new Set(r.map(x => x.size)).size).toBe(1);
+        for (const x of r) { expect(x.lines, x.t).toBe(1); expect(x.inside, x.t).toBe(true); }
+      }).toPass({ timeout: 5_000 });
     }
   });
 }
