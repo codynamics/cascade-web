@@ -35,8 +35,12 @@ def agent_name_for(cascades, user_id) -> str:
     return FALLBACK_AGENT_NAME   # CAS-1692: the stored name is kept on the record but never shown
 
 
-def headline_for(agent_name: str, n: int) -> str:
-    return f"{agent_name} found {n} film{'' if n == 1 else 's'} for you"
+def headline_for(agent_name: str, n: int, shows_enabled: bool = False, kind: str = "movie") -> str:
+    """CAS-2352: general text says "movies" (flag off) or "movies and shows" (flag on); a headline about exactly
+    one title names that title's own type (`kind` is "movie" or "show")."""
+    if n == 1:
+        return f"{agent_name} found 1 {kind} for you"
+    return f"{agent_name} found {n} {'movies and shows' if shows_enabled else 'movies'} for you"
 
 
 def batch_id_of(rows):

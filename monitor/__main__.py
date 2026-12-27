@@ -145,6 +145,9 @@ def _delete_push_token(store, device_token: str) -> None:
         print(f"[monitor] could not delete push token: {err} - it may be retried next run.")
 
 
+from .shows import flag_on as shows_flag  # noqa: E402
+
+
 def _store_call(store, name, default, **kwargs):
     """Call an optional store method. A store that predates CAS-185 (or a hand-rolled one in a
     test) simply does not have these, and a monitor run must not die over a preference table —
@@ -189,7 +192,7 @@ def _refresh_headline(store, batch_id, agent_name) -> None:
     try:
         n = len(ids_fn(batch_id))
         if n:
-            upd_fn(batch_id, {"headline": headline_for(agent_name, n)})
+            upd_fn(batch_id, {"headline": headline_for(agent_name, n, shows_flag(store))})
     except Exception as err:  # noqa: BLE001
         print(f"[monitor] could not refresh the batch headline: {err}")
 
@@ -575,7 +578,8 @@ def main(argv=None) -> int:
         reply_pairs = replies_by_user.get(user_id, [])
         replies = [f for _, f in reply_pairs]
         watch_windows = (account_prefs.get(str(user_id)) or {}).get("watchWindows")
-        digest = render_digest(hits, replies=replies, scores=scores, watch_windows=watch_windows)
+        digest = render_digest(hits, replies=replies, scores=scores, watch_windows=watch_windows,
+                               shows_enabled=shows_flag(store))
         pref = prefs_for(prefs, user_id)
         email = pref["email_address"] or store.fetch_user_email(user_id)
         print(f"[monitor] user {user_id} ({email or 'email unknown'}): "
@@ -717,7 +721,7 @@ def main(argv=None) -> int:
                 # only what's delivered
                 digest = render_digest(
                     mailable, replies=[f for _, f in mail_replies], scores=scores, watch_windows=watch_windows,
-                    batch_id=batch_id,
+                    batch_id=batch_id, shows_enabled=shows_flag(store),
                     kind="catchup_alert" if any(h.transition.moment == "catchup" for h in mailable) else "daily_alert")
                 email_attempted += 1
                 try:

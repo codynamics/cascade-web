@@ -635,7 +635,8 @@ def _compact_groups(ordered_hits):
     return groups
 
 
-def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_windows=None, answers=None) -> dict:
+def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_windows=None, answers=None,
+                    shows_enabled=False) -> dict:
     """The catch-up email: compact cards under the three group headings, "See all in Cascade" at the top
     and the bottom. Each group keeps the Me list's own order (the hits arrive in it); the non-catch-up
     group is ordered by score like any digest."""
@@ -644,7 +645,8 @@ def _render_catchup(hits, site_url, replies, scores, kind, batch_id, esc, watch_
     ordered = cu + other
     n = len({h.transition.movie_id for h in ordered})
     agent = "Cascade"
-    subject = headline_for(agent, n)
+    only = ordered[0].transition.movie_id if n == 1 else None
+    subject = headline_for(agent, n, shows_enabled, "show" if (only is not None and is_show_id(str(only))) else "movie")
     see_all = _see_all_link(site_url, batch_id, kind, "see_all")
     groups = _compact_groups(ordered)
 
@@ -773,7 +775,7 @@ RECAP_KIND = "recap"
 
 def render_recap(recap, site_url: str = None, taste_line=None) -> dict:
     """{'subject', 'html', 'text'} for the day-7 recap: a SNAPSHOT of what Cascade is watching for the member - the
-    genres with alerts switched on (and which windows) and the films they switched an alert on for by hand (the
+    genres with alerts switched on (and which windows) and the movies they switched an alert on for by hand (the
     window each waits for and where it is now) - and one line on how to change either. Never a relist of the
     week's alerts: no counts, no per-film answer buttons. It is an email of its own, never merged into an alert
     email (CAS-2026)."""
@@ -781,7 +783,7 @@ def render_recap(recap, site_url: str = None, taste_line=None) -> dict:
     esc = _html.escape
     genres = list(recap.get("genres") or [])
     films = list(recap.get("films") or [])
-    change = "Change either any time in Cascade: Alerts for genres, the bell on a film for a single film."
+    change = "Change either any time in Cascade: Alerts for genres, the bell on a movie for a single movie."
     href = track_url(site_url, RECAP_KIND, "change_alerts")
     intro = "Here is what Cascade is watching for you."
     text = [RECAP_SUBJECT, intro, ""]
@@ -814,8 +816,8 @@ def render_recap(recap, site_url: str = None, taste_line=None) -> dict:
         text.append("None switched on yet.")
         html += f'<div style="{sub}">None switched on yet.</div>'
     html += '</td></tr>'
-    text += ["", "FILMS YOU SWITCHED AN ALERT ON FOR"]
-    html += f'<tr><td style="padding-top:16px;"><div style="{label}">Films you switched an alert on for</div>'
+    text += ["", "MOVIES YOU SWITCHED AN ALERT ON FOR"]
+    html += f'<tr><td style="padding-top:16px;"><div style="{label}">Movies you switched an alert on for</div>'
     if films:
         html += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
         for f in films:
@@ -915,9 +917,18 @@ def _wrap_html(body_rows, site_url, kind, esc) -> str:
     )
 
 
+def _digest_header(ordered, shows_enabled) -> str:
+    """CAS-2352: the digest's intro line. General text: "N movies for you today", or "N movies and shows" with the
+    server-side flag on. One title names its own type ("1 show for you today")."""
+    if len(ordered) == 1:
+        word = "show" if is_show_id(str(ordered[0].transition.movie_id)) else "movie"
+        return f"1 {word} for you today"
+    return f"{len(ordered)} {'movies and shows' if shows_enabled else 'movies'} for you today"
+
+
 def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_windows=None,
                   today=None, kind: str = "daily_alert", batch_id=None, answers=None,
-                  taste_line=None, tip=None) -> dict:
+                  taste_line=None, tip=None, shows_enabled: bool = False) -> dict:
     """Return {'subject', 'html', 'text'} for one user's consolidated digest (CAS-1196: one card
     per film, no status/agent section headings — see the per-film helpers above).
 
@@ -948,7 +959,8 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
     scores = scores or {}
     today = today or _dt.datetime.now(_dt.timezone.utc).date()
     if any(h.transition.moment == "catchup" for h in hits):
-        return _render_catchup(hits, site_url, replies, scores, kind, batch_id, _html.escape, watch_windows, answers)
+        return _render_catchup(hits, site_url, replies, scores, kind, batch_id, _html.escape, watch_windows, answers,
+                               shows_enabled)
     ordered = _ordered_by_score(hits, scores)
     tag_movies = any(is_show_id(str(h.transition.movie_id)) for h in hits)   # CAS-2343: MOVIE tags only beside a SHOW
     subject = digest_subject(ordered, replies, scores=scores, today=today)
@@ -965,7 +977,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
     if replies:
         text_lines.extend(_replies_block_text(replies))
     if shown:
-        text_lines.append(f"{len(ordered)} film{'' if len(ordered) == 1 else 's'} for you today")
+        text_lines.append(_digest_header(ordered, shows_enabled))
         text_lines.append("")
         for h in shown:
             text_lines.extend(_card_text(h, _score_of(scores, h.transition.movie_id), today, site_url, kind,
@@ -987,7 +999,7 @@ def render_digest(hits, site_url: str = None, replies=None, scores=None, watch_w
     if replies:
         body_rows += _replies_block_html(replies, esc)
     if shown:
-        header_text = "1 film for you today" if len(ordered) == 1 else f"{len(ordered)} films for you today"
+        header_text = _digest_header(ordered, shows_enabled)
         body_rows += (
             '<tr><td style="padding-bottom:4px;">'
             f'<div style="font-size:20px;font-weight:800;color:#141A2A;">{esc(header_text)}</div>'

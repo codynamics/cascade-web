@@ -72,12 +72,27 @@ REAL_MOMENT_SAID = {
 }
 
 
+# CAS-2352: the show wording a show push title opens with (the title itself follows).
+SHOW_PUSH_LEAD = {
+    "show_announced": "New show:",
+    "show_premiere_week": "Show premiere:",
+    "show_new_season_on_service": "New season of",
+    "show_renewed": "New season dated:",
+    "show_on_service": "New show on your service:",
+    "show_leaving": "Show leaving:",
+    "show_ended": "Show ended:",
+}
+
+
 def push_copy(hit) -> dict:
     """{'title', 'body'} for one monitor.matching.Hit, moment-appropriate (CAS-465 build step 2)."""
     t = hit.transition
+    if t.moment in SHOW_PUSH_LEAD:   # CAS-2352: a show's push opens with show wording
+        return {"title": f"{SHOW_PUSH_LEAD[t.moment]} {t.title}",
+                "body": f"{t.title} {REAL_MOMENT_SAID.get(t.moment, t.moment)}."}
     if t.moment == "announced":
         return {
-            "title": "New match from Cascade",
+            "title": "New movie match from Cascade",   # CAS-2352: a movie's push opens with movie wording
             "body": f"{t.title} just joined Cascade — matches what Cascade is watching for you.",
         }
     said = REAL_MOMENT_SAID.get(t.moment, t.moment)

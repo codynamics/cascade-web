@@ -31,7 +31,7 @@ class RenderTests(unittest.TestCase):
 
     def test_subject_falls_back_when_sender_name_and_film_missing(self):
         self.assertEqual(email_subject(_row(sender_name=None, film_title=None)),
-                          "A friend invited you to watch a film")
+                          "A friend invited you to watch a movie")
 
     def test_email_contains_recipient_sender_and_film(self):
         email = render_email(_row(sender_name="lee", to_name="Priya", film_title="Test Film"))

@@ -94,7 +94,7 @@ class FindBatches(unittest.TestCase):
         self.assertEqual(len({(b["user_id"], b["sydney_date"]) for b in batches}), len(batches))
         for b in batches:
             self.assertEqual(b["kind"], "daily")
-            self.assertRegex(b["headline"], r"^.+ found \d+ films? for you$")
+            self.assertRegex(b["headline"], r"^.+ found \d+ movies? for you$")
 
     def test_a_second_find_the_same_night_joins_the_same_batch(self):
         store = self._store()
@@ -112,7 +112,7 @@ class FindBatches(unittest.TestCase):
 
     def test_ensure_batch_is_get_or_create_and_a_catchup_upgrades_a_daily_batch(self):
         store = InMemoryStore()
-        a = ensure_batch(store, "u", "2026-11-22", "daily", "X found 1 film for you")
+        a = ensure_batch(store, "u", "2026-11-22", "daily", "X found 1 movie for you")
         b = ensure_batch(store, "u", "2026-11-22", "catchup")
         self.assertEqual(a["id"], b["id"])
         self.assertEqual(store.fetch_alert_batch("u", "2026-11-22")["kind"], "catchup")
@@ -310,10 +310,10 @@ class CatchUp(unittest.TestCase):
                 _row(2, "u1", 1, "Cinema One", moment="catchup", detail={"stage": "cinema"}),
                 _row(3, "u1", 2, "Coming One", moment="catchup", detail={"stage": "coming"})]
         copy = push_copy_for(rows, "Max")
-        self.assertEqual(copy["title"], "Cascade found 3 films for you")
+        self.assertEqual(copy["title"], "Cascade found 3 movies for you")
         self.assertEqual(copy["body"], "Cinema One, Coming One and 1 more.")
         self.assertEqual(push_copy_for(rows[:2], "Max")["body"], "Cinema One and Streamer.")
-        self.assertEqual(push_copy_for(rows[:1], "Cascade")["title"], "Cascade found 1 film for you")
+        self.assertEqual(push_copy_for(rows[:1], "Cascade")["title"], "Cascade found 1 movie for you")
 
     def test_the_catchup_email_has_the_groups_in_order_compact_cards_and_see_all_top_and_bottom(self):
         store = self._store()
@@ -335,7 +335,7 @@ class CatchUp(unittest.TestCase):
             email_phase(store, list(today.values()), EMAIL_NOW, send=send,
                         scores_fn=lambda ids: {i: 80 for i in ids}, target_user="user-A")
         to, subject, html, text = send.call_args.args[:4]
-        self.assertRegex(subject, r"found \d+ films? for you$")
+        self.assertRegex(subject, r"found \d+ movies? for you$")
         order = [html.index(f">{h}</div>") for h in ("In Cinema", "Stream (included)", "Also found for you")]   # CAS-2010: the app's own sections
         self.assertEqual(order, sorted(order))
         self.assertNotIn(">Upcoming</div>", html)                 # an empty group is left out

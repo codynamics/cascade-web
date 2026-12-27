@@ -441,14 +441,14 @@ class InviteRepliesRenderTests(unittest.TestCase):
         d = render_digest([], site_url="https://x.test/", replies=[self._reply()])
         for part in (d["html"], d["text"]):
             self.assertNotIn("films for you today", part)
-            self.assertNotIn("film for you today", part)
+            self.assertNotIn("movie for you today", part)
 
     def test_no_replies_leaves_shape_unchanged(self):
         hits = [_hit("Rent Riser", "hits_rent", cascade="Drama rentals", price=6.99)]
         d = render_digest(hits, site_url="https://x.test/")
         self.assertNotIn("Replies to your invites", d["html"])
         self.assertNotIn("Replies to your invites", d["text"])
-        self.assertIn("film for you today", d["html"])
+        self.assertIn("movie for you today", d["html"])
 
     def test_replies_block_html_escapes_user_content(self):
         replies = [self._reply(to_name="<script>", film_title="A & B")]

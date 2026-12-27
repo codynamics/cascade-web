@@ -26,7 +26,7 @@ from .catchup import STAGE_ORDER
 from .emailer import format_invite_reply, render_digest, render_recap, render_tip, send_via_resend
 from .matching import Hit, agent_channels, compute_scores, delivery_plan, prefs_for
 from .pusher import send_via_apns
-from .shows import is_show_id, load_shows
+from .shows import flag_on, is_show_id, load_shows
 from . import recap as recap_mod
 from . import tasteline
 from . import tips as tips_mod
@@ -86,19 +86,21 @@ def _catchup_first(rows) -> list:
     return sorted(rows, key=key)
 
 
-def push_copy_for(rows, agent_name: str = "Your agent") -> dict:
+def push_copy_for(rows, agent_name: str = "Your agent", shows_enabled: bool = False) -> dict:
     """{'title', 'body'} for ONE member's push covering `rows` (their unread alerts from last night).
     Built only from the real rows: the count of distinct films, and the first one or two titles.
     CAS-1535: the title leads with the member's own agent's name ("Max found 10 films for you")."""
-    titles, seen = [], set()
+    titles, seen, ids = [], set(), []
     for r in _catchup_first(rows):
         mid = str(r.get("movie_id"))
         if mid in seen:
             continue
         seen.add(mid)
-        titles.append(r.get("title") or "A film")
+        ids.append(mid)
+        titles.append(r.get("title") or "A movie")
     n = len(titles)
-    title = headline_for("Cascade", n)   # CAS-1692: no agent names
+    # CAS-1692: no agent names; CAS-2352: movies / movies and shows, one title names its own type
+    title = headline_for("Cascade", n, shows_enabled, "show" if (n == 1 and is_show_id(ids[0])) else "movie")
     if n == 1:
         body = f"{titles[0]} is in your Alerts."
     elif n == 2:
@@ -123,7 +125,7 @@ def _batch_for_rows(store, user_id, rows, cascades_by_id, headline: str = None):
         names = {str(r.get("movie_id")) for r in rows}
         batch = ensure_batch(store, user_id, sydney_date(newest.get("found_at") or _dt.datetime.now(_dt.timezone.utc)),
                              "daily", headline or headline_for(agent_name_for(cascades_by_id.values(), user_id),
-                                                               len(names)))
+                                                               len(names), flag_on(store)))
         batch_id = str(batch["id"]) if batch else None
     if batch_id and unstamped:
         store.set_notification_batch([r.get("id") for r in unstamped], batch_id)
@@ -168,7 +170,7 @@ def push_phase(store, now: _dt.datetime, send=send_via_apns, dry_run: bool = Fal
         if not pref["in_app"] or not tokens:
             print(f"[monitor] push: {user_id} has in-app off or no registered device - no push.")
             continue
-        copy = push_copy_for(mine, agent_name_for(cascades_by_id.values(), user_id))
+        copy = push_copy_for(mine, agent_name_for(cascades_by_id.values(), user_id), flag_on(store))
         # CAS-1535: the push opens the night's batch in Alerts. A legacy row from before batches gets one
         # now; if that fails the push still goes, just without the batch link.
         try:
@@ -331,7 +333,8 @@ def email_phase(store, today_movies, now: _dt.datetime, send=send_via_resend, sc
                            for r in replies],
             scores=scores, watch_windows=(user_prefs.get(user_id) or {}).get("watch_windows"), today=now.date(),
             kind="catchup_alert" if catchup else "unseen_alert", batch_id=batch_id, answers=answers,
-            taste_line=taste_line, tip=None if catchup else tips_due.get(user_id))
+            taste_line=taste_line, tip=None if catchup else tips_due.get(user_id),
+            shows_enabled=flag_on(store))
         tip = None if catchup else tips_due.get(user_id)
         print(f"[monitor] email: {user_id} ({email}): {len(hits)} unseen alert(s), {len(replies)} "
               f"invite reply(s){', taste line' if taste_line else ''} - subject: {digest['subject']!r}")

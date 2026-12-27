@@ -31,7 +31,7 @@ class NoAgentNames(unittest.TestCase):
         self.assertIn("cascade", (copy["title"] + copy["body"]).lower())
 
     def test_headline_never_uses_the_stored_name(self):
-        self.assertEqual(headline_for(agent_name_for(CASCADES, "u1"), 1), "Cascade found 1 film for you")
+        self.assertEqual(headline_for(agent_name_for(CASCADES, "u1"), 1), "Cascade found 1 movie for you")
 
 
 if __name__ == "__main__":

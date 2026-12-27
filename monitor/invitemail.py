@@ -52,7 +52,7 @@ def invite_url(row) -> str:
 
 def email_subject(row) -> str:
     sender = row.get("sender_name") or "A friend"
-    film = row.get("film_title") or "a film"
+    film = row.get("film_title") or "a movie"
     return f"{sender} invited you to watch {film}"
 
 
@@ -64,7 +64,7 @@ def render_email(row, movie=None) -> dict:
     subject = email_subject(row)
     to_name = row.get("to_name") or "there"
     sender = row.get("sender_name") or "A friend"
-    film = row.get("film_title") or "a film"
+    film = row.get("film_title") or "a movie"
     url = track_url(invite_url(row), "invite", "view_invite")
     poster = (movie or {}).get("poster")
     suggested_date = row.get("suggested_date")

@@ -1,7 +1,7 @@
 """CAS-1756: the "Did you know?" tips in a new member's first days.
 
 Day 3 (Sydney calendar days from sign-up): you can make a list of award winners and nominees.
-Day 5: Cascade keeps analysing which streaming services carry the films you most want to watch (Streaming Analysis).
+Day 5: Cascade keeps analysing which streaming services carry the movies you most want to watch (Streaming Analysis).
 (A "what you're missing" tip was dropped by Lee, 6 Dec 2026 - there is no day-7 tip.)
 
 How: a short section at the foot of that day's 17:00 alert email; on a day with no alert email, its own small email

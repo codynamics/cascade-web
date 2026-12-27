@@ -106,7 +106,7 @@ def snapshot(user_id, cascades, film_watches, today_by_id) -> dict:
             continue
         mid = str(w.get("movie_id"))
         movie = today_by_id.get(mid) or {}
-        films.append({"movie_id": mid, "title": movie.get("title") or w.get("title") or f"Film {mid}",
+        films.append({"movie_id": mid, "title": movie.get("title") or w.get("title") or f"Movie {mid}",
                       "windows": words, "where": where_now(movie)})
     films.sort(key=lambda f: (f["title"].lower(), f["movie_id"]))
     return {"genres": sorted(genres.items()), "films": films}

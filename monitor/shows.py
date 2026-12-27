@@ -51,6 +51,18 @@ FOLLOWING_STATES = ("watching", "up_to_date", "finished")
 DONE_STATES = ("finished", "dropped")
 
 
+def flag_on(store) -> bool:
+    """CAS-2352: the server-side `app_config.shows_enabled` flag, read from the store; a store without it (or one
+    that cannot be read) is flag off, the same honest default show_hits_for_run uses."""
+    fn = getattr(store, "fetch_shows_enabled", None)
+    if not callable(fn):
+        return False
+    try:
+        return bool(fn())
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def is_show_id(movie_id) -> bool:
     return isinstance(movie_id, str) and movie_id.startswith("tv:")
 
