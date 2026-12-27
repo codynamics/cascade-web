@@ -308,7 +308,7 @@ test("real user on the deployed site", async ({ page }) => {
       catch(e){ if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) throw e; }
     }
     const cta = page.locator("#oafCta");
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
     await cta.click();
     await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
     await page.locator('.agetile[data-val="18plus"]').click();
@@ -476,7 +476,7 @@ test("promo code applied after the sign-in code keeps the onboarding answers", a
     }
     step("P1 first-run questions");
     const cta = page.locator("#oafCta");
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
     await cta.click();
     await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
     await page.locator('.agetile[data-val="18plus"]').click();
@@ -583,7 +583,7 @@ test("sign-up after another account signed out in the same tab keeps the onboard
       catch(e){ if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) throw e; }
     }
     const cta = page.locator("#oafCta");
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
     await cta.click();
     await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
     await page.locator('.agetile[data-val="18plus"]').click();

@@ -169,7 +169,7 @@ test.describe("real site: every app area", () => {
     await page.waitForFunction(() => document.querySelector("#oafScreen.open") || document.querySelector("#splashCta"));
     if(!(await page.evaluate(() => !!document.querySelector("#oafScreen.open")))) await page.locator("#splashCta").click();
     const cta = page.locator("#oafCta");
-    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your films.");
+    await expect(page.locator("#oafInner .osh")).toContainText("Let's find your movies.");
     await cta.click();
     await expect(page.locator("#oafInner .osh")).toHaveText("Who watches movies with you?");
     await page.locator('.agetile[data-val="18plus"]').click();
