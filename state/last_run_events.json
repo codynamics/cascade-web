@@ -1,1 +1,70 @@
-[]
+[
+  {
+    "tmdb_id": 1375441,
+    "title": "Primetime",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Amazon Prime Video",
+      "Amazon Prime Video with Ads"
+    ],
+    "detected": "2026-12-28"
+  },
+  {
+    "tmdb_id": 1375441,
+    "title": "Primetime",
+    "kind": "left",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-28"
+  },
+  {
+    "tmdb_id": 308266,
+    "title": "War Dogs",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Netflix",
+      "Netflix Standard with Ads"
+    ],
+    "detected": "2026-12-28"
+  },
+  {
+    "tmdb_id": 308266,
+    "title": "War Dogs",
+    "kind": "left",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-28"
+  },
+  {
+    "tmdb_id": 1354518,
+    "title": "100 Nights of Hero",
+    "kind": "arrived",
+    "new_window": "included_streaming",
+    "label": "Included Streaming",
+    "services": [
+      "Amazon Prime Video",
+      "Amazon Prime Video with Ads"
+    ],
+    "detected": "2026-12-28"
+  },
+  {
+    "tmdb_id": 1354518,
+    "title": "100 Nights of Hero",
+    "kind": "left",
+    "lost_window": "rental",
+    "label": "Standard Rental (~$7)",
+    "detected": "2026-12-28"
+  },
+  {
+    "tmdb_id": 507527,
+    "title": "Getting Grace",
+    "kind": "left",
+    "lost_window": "included_streaming",
+    "label": "Included Streaming",
+    "detected": "2026-12-28"
+  }
+]
