@@ -167,3 +167,16 @@
     - "a name too long for one line shows on two lines, on show and movie cards, with one line of synopsis so the card keeps the standard height"
   refs:
     - tests/e2e/CAS-2379-show-services-long-names.spec.mjs
+- id: SHOWS-013
+  part: B
+  title: "Shows (flag on): per-season services - a show lists if any season is on my services, each season row carries its services (CAS-2381)"
+  how: browser
+  area:
+    - tv-shows
+  expect:
+    - "a show is held by My services, and by a list set to one service, when any aired season is on that service; a show with no season data behaves as before"
+    - "the season lozenge reads the latest season and its month and year, such as Season 14 - Oct 2026 or Limited series - Mar 2025"
+    - "the opened card lists one row per season, newest first: S and number, month and year, then a lozenge per service; my services come first in green with a tick, the others lighter with no tick; a season with no streaming offer says Not streaming, an undated renewed season says TBA"
+    - "at 390px no season row runs past the card, and the service lozenges wrap onto a second line"
+  refs:
+    - tests/e2e/CAS-2381-season-services.spec.mjs

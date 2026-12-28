@@ -22,10 +22,10 @@ test("CAS-2358 AC1: closed show card has score box, synopsis, three buttons and 
   assert.match(closed, /class="qone"/);
   assert.match(closed, /class="synopsis"/);
   assert.equal((closed.match(/<button type="button" class="ctl /g) || []).length, 3);
-  assert.doesNotMatch(closed, /class="sbox|seasonsrow|class="seasons"|Creators|Episodes/);
+  assert.doesNotMatch(closed, /class="srow|seasonsrow|class="seasons"|Creators|Episodes/);
   E.expandedSet.add(m.id);
   const open = E.showCardHTML(m);
-  assert.match(open, /class="sbox"/);
+  assert.match(open, /class="srow"/);
   assert.match(open, /seasonsrow/);
   E.expandedSet.delete(m.id);
 });

@@ -4918,6 +4918,19 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .sbox b{display:block;font-size:12px}
   .sbox small{font-size:10.5px;color:#9a98b8}
   .sbox.tbd{border-style:dashed;color:#9a98b8}
+  /* CAS-2381: one row per season, newest first; my services green with a tick, the others lighter */
+  .credit.seasonsrow{display:block}
+  .credits.incard .credit.seasonsrow .clbl{display:block;flex:none;margin-bottom:6px}
+  .srows{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .srow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);box-sizing:border-box;max-width:100%;min-width:0}
+  .srow .sn b{font-size:14px;margin-right:10px}
+  .srow .sn small{font-size:12px;color:#9a98b8}
+  .srow.tbd{border-style:dashed}
+  .slzs{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;margin-left:auto;min-width:0}
+  .slz{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;line-height:1.3;padding:2px 8px;border-radius:7px;border:1px solid transparent;white-space:nowrap}
+  .slz.mine{background:rgba(52,199,130,.16);color:#6fe0a8;border-color:rgba(52,199,130,.45)}
+  .slz.other{background:transparent;color:#9a98b8;border-color:rgba(255,255,255,.16)}
+  .slz.none{color:#9a98b8;font-weight:600;padding-right:0}
   .findtype{margin-top:6px}
   .findsavepick{display:inline-flex;align-items:center;gap:6px;font-size:13px}
   .gemtag{display:inline;padding:0;border:0;background:none;font-size:13px;font-weight:500;line-height:1.3;color:#9a98b8}   /* CAS-2289: one quiet grey line, only the diamond is teal */
@@ -10544,9 +10557,30 @@ function showProgressLabel(m, state){
   if(st==="watching"){ const p=showProgress.get(m.id); return `Watching S${p && p.season!=null ? p.season : showSeasonNo(m)}`; }
   return SHOW_PROGRESS_STATES.find(s=>s.key===st).lbl;
 }
+// CAS-2381: the latest season's own month and four-digit year (its air_date, else the show's latest_season_air_date).
+function showSeasonMonYear(iso){ const [y,mo]=String(iso||"").split("-"); return y && +mo>=1 && +mo<=12 ? `${MONTHS[+mo-1]} ${y}` : ""; }
 function showSeasonChip(m){
-  if(m.show_type==="Miniseries") return "Limited series";
-  return "Season "+showSeasonNo(m);
+  const n=showSeasonNo(m), sn=(m.seasons||[]).find(x=>x.n===n);
+  const d=showSeasonMonYear((sn && sn.air_date) || m.latest_season_air_date);
+  return (m.show_type==="Miniseries" ? "Limited series" : "Season "+n) + (d ? " \u00b7 "+d : "");
+}
+// CAS-2381: per-season services (CAS-2380's seasons[].offers). A show with no season offers falls back to its show-level offers.
+const showHasSeasonOffers = m => (m.seasons||[]).some(s=>Array.isArray(s.offers));
+const showAiredSeasons = m => (m.seasons||[]).filter(s=>s.air_date && s.air_date<=TODAY);
+const showStreamOffers = list => (list||[]).filter(o=>o.type==="sub"||o.type==="free");
+function showSeasonRowsHTML(m, listMood){
+  const returning = m.status_tmdb==="Returning Series", data=showHasSeasonOffers(m);
+  const listSvc=oamMoodEffectiveSvc(listMood), anyList=!!(listMood && listMood.anySvc);
+  const rows=(m.seasons||[]).filter(s=>s.air_date || returning).slice().sort((a,b)=>b.n-a.n).map(s=>{
+    if(!s.air_date) return `<div class="srow tbd" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>TBA</small></span></div>`;
+    const seen=new Set(), svcs=[];
+    showStreamOffers(s.offers).forEach(o=>{ const k=svcCanon(o.service); if(seen.has(k)) return; seen.add(k);
+      svcs.push({name:svcName(o.service), mine: anyList || k===listSvc || myService(o)}); });
+    const lz=[...svcs.filter(x=>x.mine).map(x=>`<span class="slz mine">\u2713 ${esc(x.name)}</span>`), ...svcs.filter(x=>!x.mine).map(x=>`<span class="slz other">${esc(x.name)}</span>`)];
+    const right = lz.length ? lz.join("") : (data && s.air_date<=TODAY ? `<span class="slz none">Not streaming</span>` : "");
+    return `<div class="srow" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>${esc(showSeasonMonYear(s.air_date))}</small></span>${right?`<span class="slzs">${right}</span>`:""}</div>`;
+  });
+  return rows.length ? `<div class="credit seasonsrow"><span class="clbl">Seasons</span><div class="srows">${rows.join("")}</div></div>` : "";
 }
 // The show's own badges. Never Budget, Gross, Blockbuster or an award.
 function showBadgeList(m){
@@ -10635,16 +10669,10 @@ function showProgressBtnHTML(m){
       <span class="cic">${ICON.eye}</span><span class="clab${st==="none"?" dim":""}">${esc(lbl)}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
 }
-function showSeasonBoxesHTML(m){
-  const returning = m.status_tmdb==="Returning Series";
-  const boxes=(m.seasons||[]).filter(s=>s.air_date || returning).map(s=>s.air_date
-    ? `<div class="sbox"><b>S${s.n}</b><small>${esc(String(s.air_date).slice(0,4))}</small></div>`
-    : `<div class="sbox tbd" title="Renewed, no date yet"><b>S${s.n}</b><small>TBA</small></div>`);
-  return boxes.length ? `<div class="credit seasonsrow"><span class="clbl">Seasons</span><div class="cval"><div class="seasons">${boxes.join("")}</div></div></div>` : "";
-}
 function showCardHTML(m, typeTag=false, inWatch=false){
   const id=m.id, ida=escA(id), expanded=expandedSet.has(id);
   let offers=dedupOffers(m.offers||[]);
+  if(showHasSeasonOffers(m)) offers=dedupOffers([...offers.filter(o=>o.type!=="sub" && o.type!=="free"), ...showAiredSeasons(m).flatMap(s=>showStreamOffers(s.offers))]);   // CAS-2381
   // As on a movie card (CAS-1324): on Watch the account switch decides, a list's own service stays and leads, and a list
   // set to Any service shows where the title is even when the member does not have it.
   const listMood = inWatch && oneAgentCriteria() ? currentOamMood() : null, listSvc = oamMoodEffectiveSvc(listMood);
@@ -10691,7 +10719,7 @@ function showCardHTML(m, typeTag=false, inWatch=false){
         <div class="metaline">${meta}</div>
         ${m.synopsis?`<p class="synopsis">${esc(m.synopsis)}</p>`:""}
         <div class="mrow r-scores showinfo">${info}${expanded && oneC ? oneScoreTextHTML(m) : ""}</div>
-        ${expanded ? `<div class="credits incard">${showSeasonBoxesHTML(m)}${eps}${creators}${cast}</div>` : ""}
+        ${expanded ? `<div class="credits incard">${showSeasonRowsHTML(m, listMood)}${eps}${creators}${cast}</div>` : ""}
       </div>
     </div>
     <div class="bandw"><div class="avail2">${relHTML}${cap}${starBtn}</div></div>
@@ -23435,6 +23463,7 @@ function oamMoodEffectiveSvc(mood){ return (mood && mood.svc && SUB_SERVICES.inc
 function oamMoodSkipsMyServices(mood){ return !!(mood && (mood.anySvc || oamMoodEffectiveSvc(mood))); }
 // "Included streaming" on a service: a sub/free offer whose canonical name matches. Rent/buy never count.
 function filmIncludedOnService(m, service){
+  if(m.media==="show" && showHasSeasonOffers(m)) return showAiredSeasons(m).some(s=>showStreamOffers(s.offers).some(o=>svcCanon(o.service)===service));   // CAS-2381
   return (m.offers||[]).some(o => (o.type==="sub" || o.type==="free") && svcCanon(o.service)===service);
 }
 function oamFilmMatchesAwards(m, awards){
@@ -23580,6 +23609,7 @@ function showOnMyServices(s){
   const st=showStatusOf(s);
   if(st==="upcoming") return true;
   const types = st==="rental" ? ["rent","buy"] : ["sub","free"];
+  if(st!=="rental" && showHasSeasonOffers(s)) return showAiredSeasons(s).some(x=>showStreamOffers(x.offers).some(o=>myService(o)));   // CAS-2381
   return (s.offers||[]).some(o=>types.includes(o.type) && myService(o));
 }
 // The account switch applies unless the list is set to Any service or to one service, exactly as on a movie list.

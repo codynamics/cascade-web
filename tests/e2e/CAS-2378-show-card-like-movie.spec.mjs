@@ -75,7 +75,7 @@ for (const w of [320, 390, 430]) {
         shows: shows.map(c => { const cb = c.getBoundingClientRect(), q = c.querySelector(".qone .qpub").getBoundingClientRect(),
           hit = c.querySelector(".synopsis").getBoundingClientRect();
           return { rows: rows(c), h: cb.height, scoreIn: q.top >= cb.top && q.bottom <= cb.bottom && q.right <= cb.right,
-            box: c.querySelector(".qone").textContent, syn: hit.height > 0, info: [...c.querySelector(".showinfo").children].map(e => e.textContent),
+            box: c.querySelector(".qone").textContent, syn: hit.height > 0, info: [...c.querySelector(".showinfo").children].map(e => e.textContent.replace(/ · .*$/, "")),
             meta: c.querySelector(".metaline").textContent, buttons: c.querySelectorAll(".actions > .ctl").length }; }) };
     });
     expect(r.shows.map(s => s.box)).toEqual(["89▲9", "78▼8", "84SCORE", "–SCORE"]);

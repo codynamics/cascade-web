@@ -104,8 +104,8 @@ test("CAS-2347 AC4: a show card never renders Budget, Gross or a dot trail; its 
   assert.doesNotMatch(html, /Budget|Gross|Blockbuster|wdot|r-money|r-awards/);
   assert.match(html, /class="ctl watch showprog"/);
   assert.match(html, /Released<\/span><b>1 Mar 24/);
-  assert.match(html, /seasonchip">Season 4</);
-  E.expandedSet.add(E.SHOWS[0].id); assert.match(E.showCardHTML(E.SHOWS[0]), /class="sbox tbd"/, "a renewed-but-undated season is a dashed box"); E.expandedSet.delete(E.SHOWS[0].id);
+  assert.match(html, /seasonchip">Season 4 · Mar 2024</);
+  E.expandedSet.add(E.SHOWS[0].id); assert.match(E.showCardHTML(E.SHOWS[0]), /class="srow tbd"/, "a renewed-but-undated season is a dashed TBA row"); E.expandedSet.delete(E.SHOWS[0].id);
   assert.deepEqual(Array.from(E.SHOW_PROGRESS_STATES, s => s.key), ["none", "watching", "up_to_date", "finished", "dropped"]);
   assert.deepEqual(Array.from(E.SHOW_PROGRESS_STATES, s => E.showProgressLabel(E.SHOWS[0], s.key)),
     ["Not started", "Watching S4", "Up to date", "Finished", "Dropped"]);
@@ -115,9 +115,9 @@ test("CAS-2347: season chip and badges follow the rules", () => {
   const E = loadEngine();
   const d = n => { const t = new Date(Date.parse(E.window.TODAY || new Date().toISOString().slice(0, 10)) - n * 864e5); return t.toISOString().slice(0, 10); };
   const today = new Date().toISOString().slice(0, 10);
-  assert.equal(E.showSeasonChip(show(1, "A", { show_type: "Miniseries" })), "Limited series");
-  assert.equal(E.showSeasonChip(show(1, "A", { number_of_seasons: 1, seasons: [{ n: 1, air_date: "2024-01-01" }] })), "Season 1");
-  assert.equal(E.showSeasonChip(show(1, "A")), "Season 4");
+  assert.equal(E.showSeasonChip(show(1, "A", { show_type: "Miniseries" })), "Limited series · Mar 2024");
+  assert.equal(E.showSeasonChip(show(1, "A", { number_of_seasons: 1, seasons: [{ n: 1, air_date: "2024-01-01" }] })), "Season 1 · Jan 2024");
+  assert.equal(E.showSeasonChip(show(1, "A")), "Season 4 · Mar 2024");
   const one = { number_of_seasons: 1, seasons: [{ n: 1, air_date: today }], latest_season_air_date: today };
   assert.ok(E.showBadgeList(show(1, "A", one)).includes("New series"));
   assert.ok(E.showBadgeList(show(1, "A", { score: 85 })).includes("Returning hit"));
