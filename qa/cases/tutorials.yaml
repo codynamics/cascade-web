@@ -14,7 +14,9 @@
   expect:
     - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
     - "the Introduction to Cascade shows every number 1 to 20 for a signed-in member, with and without suggestions: no step number is skipped (CAS-2178)"
+    - "CAS-2387: on the Streaming stage the Introduction's alert step rings the alert chip (reads Can Watch) and its copy names that label; the ring centre is within 2 px of the chip"
   refs:
+    - tests/e2e/CAS-2387.spec.mjs
     - tests/e2e/tutorials.spec.mjs
     - "#tutorialsScreen"
     - "#tutHole"

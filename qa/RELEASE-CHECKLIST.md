@@ -364,6 +364,7 @@
 - [ ] **TUT-001** Every tour walks end to end with no step skipped _(browser, auto)_
   - from Menu -> Tutorials each tour's step index advances through every step (tutorialAdvance skips a step whose target is missing, which is the failure this case catches)
   - the Introduction to Cascade shows every number 1 to 20 for a signed-in member, with and without suggestions: no step number is skipped (CAS-2178)
+  - CAS-2387: on the Streaming stage the Introduction's alert step rings the alert chip (reads Can Watch) and its copy names that label; the ring centre is within 2 px of the chip
 - [ ] **TUT-002** Tour spotlight and card are positioned correctly under UI zoom _(browser, auto)_
   - #tutHole and #tutCard geometry matches the target under Chromium zoom:var(--ui-scale)
 - [ ] **TUT-003** Replaying the tour from Account while Moving is open skips covered steps _(browser, auto)_

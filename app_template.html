@@ -29139,7 +29139,14 @@ const TOURS = {
       before(){ tutExpandCard(true); }, scope:"card", sel:[".trailers",".notrailer"], trail:TUT_WMS, trailCard:true},
     {html:TUT_P("Invite friends to watch a movie with you. They get a link with the movie and a simple Yes / No, no app needed, so you can see who's in."),
       before(){ tutExpandCard(true); }, scope:"card", sel:[".exsharebtn"], trail:TUT_WMS, trailCard:true, needsAccount:true},
-    {html:TUT_P("You can set an alert yourself on any single movie."),
+    // CAS-2387: the ringed chip is the alert control, but it reads "Can Watch" once the movie is watchable (e.g. on
+    // the Streaming stage). Read after before(), so the copy names whichever label the ringed button actually shows.
+    {get html(){
+        const lab=tourCardEl && tourCardEl.querySelector(".actions .ctl.notify .clab");
+        const t=lab ? lab.textContent.trim() : "";
+        return t && t!=="Alert"
+          ? TUT_P("You can set an alert yourself on any single movie.", `That's the <b>${esc(t)}</b> button: it is the alert control, and it reads Can Watch once the movie is ready to watch.`)
+          : TUT_P("You can set an alert yourself on any single movie."); },
       before(){ tutExpandCard(false); }, scope:"card", sel:[".ctl.notify"], trail:TUT_WMS, trailCard:true},
     {html:TUT_P("This shows which lists a movie appears in.",
       "Add or remove a movie from any list."),
