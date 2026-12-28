@@ -927,9 +927,9 @@
 - [ ] **REL-007** Production migrations match the repo's migrations list before the promote _(sql, auto)_
   - before the promote, production public.schema_migrations equals the file list of supabase/migrations/ at the release commit, or production lacks schema the new build needs
 - [ ] **SHOWS-008** Shows on the deployed staging site (flag on): a Shows list, a show card and its progress work for a signed-in account _(browser, auto)_
-  - on the deployed staging site with shows_enabled on for the test account, a Shows list can be made and shows from the live shows catalogue appear in it
-  - a show's progress is set, survives signing out and back in, and shows in the Watch top Releases - Shows box
-  - WAITS FOR: shows_enabled turned on for the deployed-smoke test account and a deployed-areas spec for it, neither of which exists yet
+  - on the deployed staging site with shows_enabled on, the signed-in test account opens Releases - Shows from the Watch top and it lists show cards from the live shows catalogue (no film cards)
+  - a show card opens, its progress is set to Up to date, the progress is saved to the account's show_progress, and it is still set after a reload
+  - when shows_enabled is off on the staging site the case is Blocked (reason names the flag), never Pass; the flag is not changed by the spec
 
 ## Post-production check
 

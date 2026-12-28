@@ -317,6 +317,43 @@ test.describe("real site: every app area", () => {
     await expect.poll(() => page.evaluate(() => watched.size), { timeout: 15_000 }).toBeGreaterThan(0);
   });
 
+  // CAS-2384: SHOWS-008. The shows flag (app_config.shows_enabled) is site-wide on staging and is NOT changed here; when it
+  // is off the case is skipped with a BLOCKED reason (recorded Blocked by the workflow, never Pass).
+  test("SHOWS-008 Shows on the deployed staging site: a Shows list, a show card and its progress", async () => {
+    await toWatch(page);
+    const flagOn = await page.waitForFunction(() => typeof SHOWS_ENABLED !== "undefined" && SHOWS_ENABLED === true && SHOWS.length > 0, null, { timeout: 30_000 }).then(() => true, () => false);
+    test.skip(!flagOn, "BLOCKED: shows_enabled is off (or the shows catalogue did not load) on the staging site; turn the flag on in app_config to run SHOWS-008");
+    // The Shows list: Releases - Shows, chosen from the Watch top.
+    const chip = page.locator('.moodchip[data-mood="releases_shows"]');
+    await expect(chip).toBeVisible();
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.locator("#groups .card.show").count(), { message: "SHOWS: the Shows list lists no show cards", timeout: 30_000 }).toBeGreaterThan(0);
+    expect(await page.locator("#groups .card:not(.show)").count(), "SHOWS: the Shows list holds film cards").toBe(0);
+    // The show card, then its progress.
+    const card = page.locator("#groups .card.show").first();
+    const id = (await card.getAttribute("id") || "").replace(/^card-/, "");
+    expect(id, "SHOWS: the show card has no show id").toMatch(/^tv:/);
+    await card.locator(".titletext").first().click();
+    if(await page.locator("#filmPage.open").count()){
+      await page.locator("#filmPage .fpclose button").first().click();
+      await expect(page.locator("#filmPage")).not.toHaveClass(/open/);
+    }
+    await card.locator(".ctl.showprog").click();
+    await page.locator('.cpop .cseg[data-key="up_to_date"]').click();
+    await expect.poll(() => page.evaluate(sid => (showProgress.get(sid) || {}).state, id), { timeout: 15_000 }).toBe("up_to_date");
+    // Saved on the account (a row in show_progress), then still there after a reload.
+    await expect.poll(() => page.evaluate(async sid => {
+      const r = await window.CascadeAuth.client.from("show_progress").select("state").eq("show_id", sid);
+      return r.error ? "error: " + r.error.message : ((r.data || [])[0] || {}).state || "none";
+    }, id), { message: "SHOWS: the progress was not saved to the account", timeout: 30_000, intervals: [2_000] }).toBe("up_to_date");
+    await page.reload();
+    await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES), null, { timeout: 60_000 });
+    await page.waitForFunction(() => window.CascadeAuth && window.CascadeAuth.status === "signed-in", null, { timeout: 60_000 });
+    await expect.poll(() => page.evaluate(sid => typeof showProgress !== "undefined" && (showProgress.get(sid) || {}).state, id),
+      { message: "SHOWS: the progress is gone after a reload", timeout: 60_000 }).toBe("up_to_date");
+  });
+
   test("REAL-050 Database: the whole catalogue is searchable", async () => {
     await toWatch(page);
     await page.locator("#findBtn").click();
