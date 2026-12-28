@@ -24,6 +24,18 @@ def _token(sub):
     return "%s.%s.sig" % (enc({"alg": "HS256"}), enc({"sub": sub}))
 
 
+ADM = "33333333-3333-3333-3333-333333333333"
+
+
+def _admin_ok(path):
+    v = path.split("?")[0]
+    return 200, {"analytics_admins": '[{"user_id": "%s"}]' % ADM,
+                 "admin_members": '[{"user_id": "u1", "events": 5}]',
+                 "admin_member_emails": '[{"email": "a@b.co"}]',
+                 "admin_member_activity": '[{"feature": "x", "events": 2}]',
+                 "admin_cascades": '[{"name": "n"}]'}[v]
+
+
 class Fake:
     def __init__(self, **kw):
         self.t = 0
@@ -35,7 +47,8 @@ class Fake:
         cf = {"server": "cloudflare", "cf-ray": "1-SYD", "cache-control": "public, max-age=0", "x-frame-options": "DENY"}
         self.d.update(hosting=(dict(cf), {"cache-control": "public, max-age=0", "x-frame-options": "DENY"}))
         self.d.update(admin_page=(200, ADMIN_OK), anon_views={v: (200, "[]") for v in pc.ADMIN_VIEWS},
-                      token=_token(QA), qa_read=lambda path: (200, "[]"))
+                      token=_token(QA), qa_read=lambda path: (200, "[]"),
+                      admin_token=_token(ADM), admin_read=_admin_ok)
         self.d.update(kw)
         self.sent = []
 
@@ -76,6 +89,12 @@ class Fake:
 
     def qa_read(self, path, token):
         return self.d["qa_read"](path)
+
+    # CAS-2385
+    def admin_access_token(self): return self.d["admin_token"]
+
+    def admin_read(self, path, token):
+        return self.d["admin_read"](path)
 
 
 class ProdCheck(unittest.TestCase):
@@ -241,6 +260,39 @@ class ProdCheck(unittest.TestCase):
         self.assertFalse(pc.check_admin_nonadmin_refused(Fake(qa_read=listed), QA)[0])
         leaks = lambda p: (200, '[{"user_id": "x"}]') if p.startswith("admin_members") else (200, "[]")
         self.assertFalse(pc.check_admin_nonadmin_refused(Fake(qa_read=leaks), QA)[0])
+
+    def test_admin_signed_in(self):
+        rows = {"analytics_admins": '[{"user_id": "%s"}]' % ADM,
+                "admin_members": '[{"user_id": "u1", "events": 5}]',
+                "admin_member_emails": '[{"email": "a@b.co"}]',
+                "admin_member_activity": '[{"feature": "x", "events": 2}]',
+                "admin_cascades": '[{"name": "n"}]'}
+        read = lambda over=None: (lambda p: (200, {**rows, **(over or {})}[p.split("?")[0]]))
+        self.assertTrue(pc.check_admin_signed_in(Fake(admin_read=read()), C1)[0])
+        with self.assertRaises(pc.Blocked) as cm:
+            pc.check_admin_signed_in(Fake(admin_token=""), C1)
+        self.assertIn("PROD_ADMIN_ACCESS_TOKEN", str(cm.exception))
+        with self.assertRaises(pc.Blocked):  # expired
+            pc.check_admin_signed_in(Fake(admin_read=lambda p: (401, "expired")), C1)
+        with self.assertRaises(pc.SetupError):  # lee+c1's token
+            pc.check_admin_signed_in(Fake(admin_token=_token(C1)), C1)
+        self.assertFalse(pc.check_admin_signed_in(Fake(admin_read=read({"analytics_admins": "[]"})), C1)[0])
+        for view, bad in (("admin_members", "[]"), ("admin_members", '[{"user_id": "u", "events": "5"}]'),
+                          ("admin_member_emails", '[{"email": ""}]'), ("admin_cascades", "{}"),
+                          ("admin_member_activity", '[{"feature": "x", "events": null}]')):
+            self.assertFalse(pc.check_admin_signed_in(Fake(admin_read=read({view: bad})), C1)[0], (view, bad))
+        down = lambda p: (200, rows["analytics_admins"]) if p.startswith("analytics_admins") else (500, "")
+        self.assertFalse(pc.check_admin_signed_in(Fake(admin_read=down), C1)[0])
+
+    def test_admin_signed_in_blocked_is_never_pass(self):
+        import contextlib
+        import io as _io
+        fresh = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)).isoformat()
+        out = _io.StringIO()
+        with contextlib.redirect_stdout(out):
+            pc.run(Fake(published=fresh, admin_token=""), "abc123", QA)
+        self.assertIn("BLOCKED admin-signed-in", out.getvalue())
+        self.assertNotIn("PASS admin-signed-in", out.getvalue())
 
     def test_blocked_is_never_pass(self):
         import contextlib

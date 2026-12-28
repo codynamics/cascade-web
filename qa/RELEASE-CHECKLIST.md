@@ -942,10 +942,11 @@
 - [ ] **ACCT-015** Production: About opens from the Menu with the QA account's data present (read-only) _(claude, manual)_
   - on cascademovies.com for the production QA account, the About screen (Menu -> About) opens and shows its data; no external link is followed beyond opening it
   - no invite or recommendation is sent to anyone real, nothing is deleted; never lee+c1
-- [ ] **ADMIN-005** Admin site on production, signed in as an admin, shows its figures (planned) _(claude, manual)_
-  - signed in as an admin: Dashboard, Members, Movie data and System health each show their figures; nothing is edited, sent or deleted
-  - the admin site's reported database version matches the production release
-  - WAITS FOR: a production admin sign-in for the check (a secret holding an access token for an admin account), which does not exist yet; ADMIN-008 and ADMIN-009 cover only the signed-out and non-admin parts
+- [ ] **ADMIN-005** Admin site on production, signed in as an admin, shows its figures _(claude, manual)_
+  - with the access token of a production admin account (listed in analytics_admins, never lee+c1), the admin member views give figures: admin_members and admin_member_activity (event counts are numbers), admin_member_emails (each row has an email) and admin_cascades (each row has a name); none is empty or in an error state
+  - read-only: GET reads only; nothing is created, edited, sent or deleted
+  - needs the GitHub secret PROD_ADMIN_ACCESS_TOKEN (an access token for an admin account), passed to the prod-check step's environment; if it is absent or expired the case reports BLOCKED naming it, never PASS
+  - covers only the data the Dashboard and Members tabs and the cascades list read; it does not drive the admin site's own screens and does not look at System health or the database version (ad-health, ad-compat)
 - [ ] **ADMIN-008** Admin site on production loads, shows its sign-in step and shows nothing to a signed-out visitor _(claude, manual)_
   - https://cascade-admin.pages.dev loads (200), shows its sign-in step and keeps the signed-in area hidden
   - the served page carries no member email, table row or figure

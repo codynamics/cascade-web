@@ -34,6 +34,8 @@ FUNCTIONS = {
 ADMIN_SITE = "https://cascade-admin.pages.dev"
 ADMIN_VIEWS = ("admin_members", "admin_member_emails", "admin_cascades")
 ADMIN_TOKEN_SECRET = "PROD_QA_ACCESS_TOKEN"
+# CAS-2385: access token for a production ADMIN account (ADMIN-005); absent = BLOCKED, never PASS
+ADMIN_SIGNIN_SECRET = "PROD_ADMIN_ACCESS_TOKEN"
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 # CAS-2312: production is Cloudflare Pages (project cascade-production), served exactly like staging.
@@ -236,6 +238,76 @@ def check_admin_nonadmin_refused(io, qa_user):
     return True, "QA account is not an admin and the admin member views give it no rows"
 
 
+def _jwt_claims(token):
+    import base64
+    try:
+        part = token.split(".")[1]
+        c = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+        return c if isinstance(c, dict) else {}
+    except Exception:
+        return {}
+
+
+def _rows(status, body):
+    """Parsed row list of a 200 REST read, else None."""
+    if status != 200:
+        return None
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return None
+    return data if isinstance(data, list) else None
+
+
+def _numeric(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def check_admin_signed_in(io, blocked_id):
+    """ADMIN-005. Read-only. Covers ad-dashboard (admin_member_activity event counts), ad-members (admin_members
+    and admin_member_emails) and ad-moviedata (admin_cascades): with an ADMIN account's access token each read
+    returns rows with the figures the admin tabs show. It does not drive the admin site's own screens and does
+    not look at System health or the site/database version (ad-health, ad-compat). Needs the secret
+    PROD_ADMIN_ACCESS_TOKEN; without it the case is Blocked, never Pass."""
+    token = io.admin_access_token()
+    if not token:
+        raise Blocked("%s is not set; cannot sign in as a production admin" % ADMIN_SIGNIN_SECRET)
+    claims = _jwt_claims(token)
+    sub = claims.get("sub")
+    if not sub or not UUID_RE.match(str(sub)):
+        raise SetupError("%s is not an access token (no user id in it)" % ADMIN_SIGNIN_SECRET)
+    if str(claims.get("email") or "").lower() == BLOCKED_EMAIL or (blocked_id and str(sub).lower() == str(blocked_id).lower()):
+        raise SetupError("%s is the token of %s - refusing to use it" % (ADMIN_SIGNIN_SECRET, BLOCKED_EMAIL))
+    st, text = io.admin_read("analytics_admins?select=user_id&user_id=eq.%s" % sub, token)
+    listed = _rows(st, text)
+    if listed is None:
+        raise Blocked("%s was not accepted by production (status %s); it may have expired" % (ADMIN_SIGNIN_SECRET, st))
+    if not listed:
+        return False, "the account in %s is not listed in analytics_admins - it must be an admin" % ADMIN_SIGNIN_SECRET
+    problems, seen = [], []
+    # (view, area, a field that must be present and numeric (None = no numeric field), a field that must be non-empty text)
+    for view, area, num, text_field in (
+            ("admin_members", "ad-members", "events", "user_id"),
+            ("admin_member_emails", "ad-members", None, "email"),
+            ("admin_member_activity", "ad-dashboard", "events", "feature"),
+            ("admin_cascades", "ad-moviedata", None, "name")):
+        st, body = io.admin_read("%s?select=*&limit=5" % view, token)
+        rows = _rows(st, body)
+        if rows is None:
+            problems.append("%s: error state (status %s)" % (view, st))
+        elif not rows:
+            problems.append("%s: no rows" % view)
+        elif any(not (isinstance(r, dict) and str(r.get(text_field) or "").strip()) for r in rows):
+            problems.append("%s: a row has an empty %s" % (view, text_field))
+        elif num and any(not _numeric(r.get(num)) for r in rows):
+            problems.append("%s: %s is not a number" % (view, num))
+        else:
+            seen.append("%s(%s)" % (view, area))
+    if problems:
+        return False, "; ".join(problems)
+    return True, "admin token is in analytics_admins and reads show figures: " + ", ".join(seen)
+
+
 def check_alert(io, qa_user, wait=ALERT_WAIT_SECONDS, poll=30):
     """One hits_stream test alert to qa_user only; ledger row, push stamp and email stamp within `wait` s."""
     prefs = io.channel_prefs(qa_user) or {}
@@ -259,7 +331,8 @@ def check_alert(io, qa_user, wait=ALERT_WAIT_SECONDS, poll=30):
 
 
 def run(io, release, qa_user):
-    qa_user = check_qa_user(qa_user, io.user_id_for_email(BLOCKED_EMAIL))
+    blocked_id = io.user_id_for_email(BLOCKED_EMAIL)
+    qa_user = check_qa_user(qa_user, blocked_id)
     checks = [
         ("hosting", lambda: check_hosting(io)),
         ("version", lambda: check_version(io, release)),
@@ -269,6 +342,7 @@ def run(io, release, qa_user):
         ("health-and-uptime", lambda: check_health_and_uptime(io)),
         ("admin-signed-out", lambda: check_admin_signed_out(io)),
         ("admin-nonadmin-refused", lambda: check_admin_nonadmin_refused(io, qa_user)),
+        ("admin-signed-in", lambda: check_admin_signed_in(io, blocked_id)),
         ("test-alert", lambda: check_alert(io, qa_user)),
     ]
     failed = 0
@@ -302,6 +376,7 @@ class LiveIO:
         self.out_dir = os.path.join(env.get("RUNNER_TEMP", "/tmp"), "prod-check")
         self.admin_url = (env.get("CASCADE_ADMIN_URL") or ADMIN_SITE).rstrip("/")
         self.qa_token = (env.get("PROD_QA_ACCESS_TOKEN") or "").strip()
+        self.admin_token = (env.get(ADMIN_SIGNIN_SECRET) or "").strip()
 
     def _fetch(self, url, headers=None, method="GET", timeout=30):
         # CAS-2207: the admin site's host refuses urllib's default agent string (403), so name the check.
@@ -340,6 +415,12 @@ class LiveIO:
 
     def qa_access_token(self):
         return self.qa_token
+
+    def admin_access_token(self):
+        return self.admin_token
+
+    def admin_read(self, path, token):
+        return self.qa_read(path, token)  # a GET only; never a write
 
     def qa_read(self, path, token):
         return self._status("%s/rest/v1/%s" % (self.url, path), {"apikey": self._anon_key(), "Authorization": "Bearer " + token})
