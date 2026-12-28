@@ -1,9 +1,9 @@
 {
   "generated": "2026-12-28",
-  "multi_season_shows": 2006,
-  "with_season_data": 757,
-  "split": 246,
-  "split_pct": 32.5,
+  "multi_season_shows": 2004,
+  "with_season_data": 758,
+  "split": 248,
+  "split_pct": 32.7,
   "services": {
     "Netflix": {
       "on_some_seasons_only": 38,
@@ -2104,6 +2104,37 @@
       }
     },
     {
+      "title": "Law & Order: Criminal Intent",
+      "seasons": {
+        "1": [
+          "7plus"
+        ],
+        "2": [
+          "7plus",
+          "Foxtel Now"
+        ],
+        "3": [],
+        "4": [],
+        "5": [],
+        "6": [
+          "7plus"
+        ],
+        "7": [
+          "7plus"
+        ],
+        "8": [
+          "7plus",
+          "Foxtel Now"
+        ],
+        "9": [
+          "7plus"
+        ],
+        "10": [
+          "7plus"
+        ]
+      }
+    },
+    {
       "title": "FBI",
       "seasons": {
         "1": [
@@ -2267,25 +2298,6 @@
           "BINGE",
           "Binge Amazon Channel",
           "Foxtel Now"
-        ]
-      }
-    },
-    {
-      "title": "The Lord of the Rings: The Rings of Power",
-      "seasons": {
-        "1": [
-          "9Now",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "2": [
-          "9Now",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "3": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
         ]
       }
     }

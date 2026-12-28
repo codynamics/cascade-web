@@ -1,67 +1,43 @@
 [
   {
-    "tmdb_id": 1375441,
-    "title": "Primetime",
+    "tmdb_id": 1567605,
+    "title": "Ebenezer",
     "kind": "arrived",
-    "new_window": "included_streaming",
-    "label": "Included Streaming",
+    "new_window": "rental",
+    "label": "Standard Rental (~$7)",
     "services": [
-      "Amazon Prime Video",
-      "Amazon Prime Video with Ads"
+      "JustWatch TV Store",
+      "Amazon Video"
     ],
     "detected": "2026-12-28"
   },
   {
-    "tmdb_id": 1375441,
-    "title": "Primetime",
+    "tmdb_id": 1567605,
+    "title": "Ebenezer",
     "kind": "left",
-    "lost_window": "rental",
-    "label": "Standard Rental (~$7)",
+    "lost_window": "in_cinema",
+    "label": "In Cinema",
     "detected": "2026-12-28"
   },
   {
-    "tmdb_id": 308266,
-    "title": "War Dogs",
-    "kind": "arrived",
-    "new_window": "included_streaming",
+    "tmdb_id": 777270,
+    "title": "Belfast",
+    "kind": "left",
+    "lost_window": "included_streaming",
     "label": "Included Streaming",
-    "services": [
-      "Netflix",
-      "Netflix Standard with Ads"
-    ],
     "detected": "2026-12-28"
   },
   {
-    "tmdb_id": 308266,
-    "title": "War Dogs",
+    "tmdb_id": 722798,
+    "title": "The Door into Summer",
     "kind": "left",
-    "lost_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "detected": "2026-12-28"
-  },
-  {
-    "tmdb_id": 1354518,
-    "title": "100 Nights of Hero",
-    "kind": "arrived",
-    "new_window": "included_streaming",
+    "lost_window": "included_streaming",
     "label": "Included Streaming",
-    "services": [
-      "Amazon Prime Video",
-      "Amazon Prime Video with Ads"
-    ],
     "detected": "2026-12-28"
   },
   {
-    "tmdb_id": 1354518,
-    "title": "100 Nights of Hero",
-    "kind": "left",
-    "lost_window": "rental",
-    "label": "Standard Rental (~$7)",
-    "detected": "2026-12-28"
-  },
-  {
-    "tmdb_id": 507527,
-    "title": "Getting Grace",
+    "tmdb_id": 852427,
+    "title": "Kompromat",
     "kind": "left",
     "lost_window": "included_streaming",
     "label": "Included Streaming",

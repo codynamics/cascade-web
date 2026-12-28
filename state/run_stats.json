@@ -1,28 +1,31 @@
 {
   "date": "2026-12-28",
   "tmdb": {
-    "calls": 10238,
+    "calls": 20293,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 1201,
-    "remaining_monthly_credits": 1299,
-    "calls": 67,
+    "quota_used": 1268,
+    "remaining_monthly_credits": 1232,
+    "calls": 130,
     "errors": 0,
-    "mismatch": 0,
-    "mismatch_ids": [],
+    "mismatch": 2,
+    "mismatch_ids": [
+      1439930,
+      1599090
+    ],
     "quarantined": 38
   },
   "oscarbase": {
-    "calls": 750,
+    "calls": 1500,
     "errors": 0,
-    "fetched": 750,
+    "fetched": 1500,
     "rate_limited": 0,
-    "rate_limit_waits": 2,
-    "never_asked_before": 12,
+    "rate_limit_waits": 4,
+    "never_asked_before": 4,
     "never_asked": 0
   },
   "cinema_chains": {
@@ -63,7 +66,7 @@
     }
   },
   "shows": {
-    "season_calls": 7004,
-    "season_seconds": 872
+    "season_calls": 6964,
+    "season_seconds": 1073
   }
 }
