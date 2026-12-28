@@ -6744,6 +6744,9 @@ const SVC_VARIANT_RULES = [
 ];
 // "Paramount+" and "Paramount Plus" are one service written two ways, and neither spelling is wrong.
 const svcSpelling = s => s.replace(/\+/g, " Plus").replace(/\s+/g, " ").trim();
+// CAS-2390: spelling/case aliases, keyed on a case/space/punctuation-blind key, so "BINGE"/"Binge", "BritBox"/"Britbox"
+// and "AcornTV"/"Acorn TV" are one service. Applied after the variant rules, so "Binge Amazon Channel" lands here too.
+const SVC_ALIAS_BY_KEY = {binge:"BINGE", britbox:"BritBox", acorntv:"Acorn TV"};
 function svcCanon(raw){
   let s = svcSpelling(String(raw||"").trim());
   let cut = true;
@@ -6754,7 +6757,8 @@ function svcCanon(raw){
       if(next && next !== s){ s = next; cut = true; }
     }
   }
-  return s || String(raw||"");
+  s = s || String(raw||"");
+  return SVC_ALIAS_BY_KEY[s.toLowerCase().replace(/[^a-z0-9]/g,"")] || s;
 }
 const svcName=s=>SVC_DISPLAY[s]||s;
 // CAS-433: the capsule fuses the window label with the service, so the service name has to be one word to
@@ -10579,7 +10583,7 @@ function showSeasonRowsHTML(m, listMood){
     if(!s.air_date) return `<div class="srow tbd" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>TBA</small></span></div>`;
     const seen=new Set(), svcs=[];
     showStreamOffers(s.offers).forEach(o=>{ const k=svcCanon(o.service); if(seen.has(k)) return; seen.add(k);
-      svcs.push({name:svcName(o.service), mine: oamSvcAccepts(listRule, k) || myService(o)}); });
+      svcs.push({name:svcShort(k), mine: oamSvcAccepts(listRule, k) || myService(o)}); });
     const lz=[...svcs.filter(x=>x.mine).map(x=>`<span class="slz mine">\u2713 ${esc(x.name)}</span>`), ...svcs.filter(x=>!x.mine).map(x=>`<span class="slz other">${esc(x.name)}</span>`)];
     const right = lz.length ? lz.join("") : (data && s.air_date<=TODAY ? `<span class="slz none">Not streaming</span>` : "");
     return `<div class="srow" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>${esc(showSeasonMonYear(s.air_date))}</small></span>${right?`<span class="slzs">${right}</span>`:""}</div>`;
@@ -23474,7 +23478,7 @@ function oamSvcRule(mood){
   const ok=s=>!!s && SUB_SERVICES.includes(s);
   let mine=false, others=false, picks=[];
   if(mood && (mood.svcMine!==undefined || mood.svcOthers!==undefined || Array.isArray(mood.svcPicks))){
-    mine=!!mood.svcMine; others=!!mood.svcOthers; picks=(Array.isArray(mood.svcPicks)?mood.svcPicks:[]).filter(ok);
+    mine=!!mood.svcMine; others=!!mood.svcOthers; picks=[...new Set((Array.isArray(mood.svcPicks)?mood.svcPicks:[]).map(svcCanon))].filter(ok);   // CAS-2390: a pick saved under another spelling still matches
   } else if(mood && ok(mood.svc)) picks=[mood.svc];
   else if(mood && mood.anySvc){ mine=true; others=true; }
   else mine=true;
@@ -24036,8 +24040,11 @@ window.setOamDraftAwards=v=>{ if(!oamDraft) return; oamDraft.awards=v; renderOam
 window.setOamDraftYears=v=>{ if(!oamDraft) return; oamDraft.years=v; renderOamMoodSheetBody(); };
 window.setOamDraftShow=v=>{ if(!oamDraft) return; oamDraft.show=v; renderOamMoodSheetBody(); };
 // CAS-2388: the member's own streaming services / every other one, in chip order.
-const oamMineSvcs=()=>SUB_SERVICES.filter(s=>prefs.sub.has(s));
-const oamOtherSvcs=()=>SUB_SERVICES.filter(s=>!prefs.sub.has(s));
+// CAS-2390: the picker lists streaming services only; rent/buy stores that a feed mislabels as sub/free are dropped.
+const OAM_STORE_KEYS = new Set(["amazonvideo","appletvstore","googleplay","googleplaymovies","itunes","itunesstore"]);
+const oamStreamSvcs=()=>SUB_SERVICES.filter(s=>!OAM_STORE_KEYS.has(svcFoldKey(s)));
+const oamMineSvcs=()=>oamStreamSvcs().filter(s=>prefs.sub.has(s));
+const oamOtherSvcs=()=>oamStreamSvcs().filter(s=>!prefs.sub.has(s));
 // At least one choice always stays on: turning the last one off brings My services back.
 function oamSvcDraftSettle(d){ if(!d.svcMine && !d.svcOthers && !d.svcPicks.size) d.svcMine=true; }
 // A group's "All" chip: on -> off clears the whole group; off -> on takes in the group (its single picks fold in).
