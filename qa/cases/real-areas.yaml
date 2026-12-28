@@ -22,7 +22,7 @@
   area:
     - cinema-list
   expect:
-    - "the Watch list chips show Cinema releases and the account has a list"
+    - "the Watch list chips show the Cinema releases chip (labelled Movies, or Releases with the shows flag off) and the account has a list"
   refs:
     - tests/e2e-deployed/deployed-areas.spec.mjs::REAL-021
 - id: REAL-022

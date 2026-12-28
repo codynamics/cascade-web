@@ -848,7 +848,7 @@
   - version.json on the site is at or past this commit's build
   - CASCADE_CONFIG.ENV is staging; own case so a stale stamp fails only this one
 - [ ] **REAL-021** A new person's Cinema releases list and Me list exist after onboarding _(browser, auto)_
-  - the Watch list chips show Cinema releases and the account has a list
+  - the Watch list chips show the Cinema releases chip (labelled Movies, or Releases with the shows flag off) and the account has a list
 - [ ] **REAL-022** No agent name is asked for or shown on Watch, Alerts, Database or Taste _(browser, auto)_
   - none of the four main screens contains agent-naming text
 - [ ] **REAL-030** Day-one tutorial banners show on Alerts, Database and Taste; X hides one _(browser, auto)_
