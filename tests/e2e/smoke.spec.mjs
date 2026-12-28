@@ -2680,9 +2680,10 @@ test("CAS-1400: mood sheet Genre|Keyword tabs — one-line rows, aligned filter 
   await page.evaluate(() => window.closeWatchSheet());
 });
 
-// CAS-1403: with the account switch "Only show films on my services" on, a mood can opt into "Any service"
-// and so list films on services the user doesn't subscribe to. Picking a single service clears it again.
-test("CAS-1403: Any service chip lists films beyond my services and clears when a single service is picked", async ({ page }) => {
+// CAS-1403 (CAS-2388: "Any service" is now both "All" chips on): with the account switch "Only show films on my
+// services" on, a mood can take in every service and so list films on services the user doesn't subscribe to.
+// Tapping one of the member's own chips turns that group's "All" off again.
+test("CAS-1403: both All chips list films beyond my services and a single service chip turns its All off", async ({ page }) => {
   await toShortlist(page, "cinema");
   await finishFlow(page);
   await toListing(page);
@@ -2709,8 +2710,8 @@ test("CAS-1403: Any service chip lists films beyond my services and clears when 
   await expect(page.locator("#watchSheet")).toHaveClass(/open/);
 
   await page.evaluate(() => { if (!oamSecOpen.has("svc")) window.oamToggleSec("svc"); });   // Lee, 2026-11-22: sheet sections open closed
-  const myBtn = page.locator('#watchSheetBody .chip:text-is("My services")');
-  const anyBtn = page.locator('#watchSheetBody .chip:text-is("Any service")');
+  const myBtn = page.locator('#watchSheetBody .chip:text-is("All my services")');
+  const anyBtn = page.locator('#watchSheetBody .chip:text-is("All services I don\'t have")');
   await expect(myBtn).toHaveAttribute("aria-pressed", "true");
   await expect(anyBtn).toHaveAttribute("aria-pressed", "false");
 
@@ -2728,9 +2729,9 @@ test("CAS-1403: Any service chip lists films beyond my services and clears when 
 
   await page.evaluate(() => window.openOamMoodSheetFor("extra"));
   await page.evaluate(() => { if (!oamSecOpen.has("svc")) window.oamToggleSec("svc"); });   // Lee, 2026-11-22: sheet sections open closed
-  await page.locator("#watchSheetBody .chip[onclick^=\"setOamDraftSvc('\"]").first().click();
-  expect(await page.evaluate(() => oamDraft.anySvc)).toBe(false);
-  expect(await page.evaluate(() => !!oamDraft.svc)).toBe(true);
+  await page.locator("#watchSheetBody .chip[onclick^=\"toggleOamDraftSvc('\"]").first().click();
+  expect(await page.evaluate(() => oamDraft.svcMine)).toBe(false);
+  expect(await page.evaluate(() => oamDraft.svcOthers)).toBe(true);
 });
 
 // CAS-1414: starred films lead their section of a mood, and Best N never cuts a starred film the mood lists.

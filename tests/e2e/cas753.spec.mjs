@@ -111,8 +111,8 @@ test("CAS-753 AC1/AC2: default on hides a film only on an unpicked service; the 
     window.openOamMoodSheetFor("cas753");
     if (!oamSecOpen.has("svc")) window.oamToggleSec("svc");
   });
-  const anyBtn = page.locator('#watchSheetBody .chip:text-is("Any service")');
-  await expect(page.locator('#watchSheetBody .chip:text-is("My services")')).toHaveAttribute("aria-pressed", "true");
+  const anyBtn = page.locator('#watchSheetBody .chip:text-is("All services I don\'t have")');   // CAS-2388: with All my services on, both All chips = every service
+  await expect(page.locator('#watchSheetBody .chip:text-is("All my services")')).toHaveAttribute("aria-pressed", "true");
   await anyBtn.click();
   await page.locator('#watchSheetBody button:text-is("Save")').click();
 

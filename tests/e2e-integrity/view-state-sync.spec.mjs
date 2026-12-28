@@ -63,7 +63,7 @@ test("AC1: A sets the current list to Any service (mine-only off) on the stream 
     await pageA.evaluate(() => {
       window.setWatchTab("stream");
       window.openOamMoodSheetFor(watchMoodSel);
-      window.setOamDraftAnySvc();
+      window.toggleOamDraftSvcGroup("others");   // CAS-2388: with My services on, both All chips = every service (anySvc)
       window.oamSaveMoodFromSheet();
     });
     await pageA.evaluate(() => window.CascadeAccountStore.sendQueue());

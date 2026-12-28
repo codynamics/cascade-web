@@ -44,10 +44,10 @@ test("Your services article matches the list editor", () => {
   const body = article("your-services");
   assert.ok(!/window by window/.test(body));
   assert.ok(!/regardless of what any single list/.test(body));
-  for (const w of ["STREAMING ON", "My services", "Any service", "Services I don't have", "Cinema and Rental stay empty"]) {
+  for (const w of ["STREAMING ON", "All my services", "All services I don't have", "Cinema and Rental stay empty"]  /* CAS-2388 */) {
     assert.ok(body.includes(w), `names ${w}`);
   }
-  for (const w of ["STREAMING ON", "My services", "Any service", "Services I don't have", "Cinema and Rental stay empty", "Only show movies on my services"]) {
+  for (const w of ["STREAMING ON", "All my services", "All services I don't have", "Cinema and Rental stay empty", "Only show movies on my services"]) {
     assert.ok(app.includes(w), `control text "${w}" exists in the app`);
   }
 });

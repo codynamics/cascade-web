@@ -4171,9 +4171,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* Lee, 2026-11-21: PRIMARY SEARCH — one box holding the genre levels and, under them, the name box. */
   .oamprimbox{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:0 0 12px}
   /* Lee, 2026-11-23: "Services I don't have" — dashed, so it reads as a way to more, not a service itself */
-  .chip.oamothersvc{margin-top:10px;border-style:dashed;color:var(--ink)}
-  .chip.oamothersvc span{margin-left:6px;color:var(--accenttext);font-weight:800}
-  .oamothersvcs{margin-top:10px}
+  .chip.oamsvcall{font-weight:800}   /* CAS-2388: each group's "All" chip */
+  #oamSvcSec .subhd{margin-top:12px}
   /* Lee, 2026-11-22: collapsible sections (mockup list-sheet-collapsed-mockup.png) — each a bordered card whose
      header names the section, says what is set, and carries a purple dot (+ purple edge) when changed from default. */
   #watchSheetBody .oamsec{border:1px solid var(--line);background:var(--panel);border-radius:14px;margin:0 0 10px;padding:0;overflow:hidden}
@@ -10453,15 +10452,14 @@ function cardHTML(m, markNew=false, {hideDismiss=false, inWatch=false, typeTag=f
   // screens, not Watch, so they keep following the open agent's own scope via prefsActive(), unchanged.
   const svcScoped = inWatch ? (!ignoreScope && accountScopedFor()) : prefsActive();
   // Lee, 2026-11-23: on a list set to a service you don't have, that service's offers stay on the card.
-  const cardListSvc = (inWatch && !m._fixture) ? oamActiveMoodSvc() : null;
-  if(svcScoped && !m._fixture) offers=offers.filter(o=>myService(o) || (cardListSvc && svcCanon(o.service)===cardListSvc));   // CAS-491: see matchesServices
+  const cardRule = (inWatch && !m._fixture) ? oamActiveMoodSvc() : null;   // CAS-2388: null unless the list narrows by service
+  if(svcScoped && !m._fixture) offers=offers.filter(o=>myService(o) || (cardRule && oamSvcAccepts(cardRule, svcCanon(o.service))));   // CAS-491: see matchesServices
   // Lee, 2026-11-22: a list set to one service (e.g. "Stan") already lists only films included on it, but the
   // card showed whichever of your services came first (Disney, Netflix…), so the list looked unfiltered. On
   // Watch, that service's own included offer now leads, so the card names the service the list is about.
   if(inWatch && !m._fixture){
-    const listSvc=oamActiveMoodSvc();
-    if(listSvc){
-      const onList=o=>(o.type==="sub"||o.type==="free") && svcCanon(o.service)===listSvc;
+    if(cardRule){
+      const onList=o=>(o.type==="sub"||o.type==="free") && oamSvcAccepts(cardRule, svcCanon(o.service));
       offers=[...offers.filter(onList), ...offers.filter(o=>!onList(o))];
     }
   }
@@ -10574,12 +10572,12 @@ const showAiredSeasons = m => (m.seasons||[]).filter(s=>s.air_date && s.air_date
 const showStreamOffers = list => (list||[]).filter(o=>o.type==="sub"||o.type==="free");
 function showSeasonRowsHTML(m, listMood){
   const returning = m.status_tmdb==="Returning Series", data=showHasSeasonOffers(m);
-  const listSvc=oamMoodEffectiveSvc(listMood), anyList=!!(listMood && listMood.anySvc);
+  const listRule=oamSvcRule(listMood);   // CAS-2388: every service the list accepts counts as "mine" here
   const rows=(m.seasons||[]).filter(s=>s.air_date || returning).slice().sort((a,b)=>b.n-a.n).map(s=>{
     if(!s.air_date) return `<div class="srow tbd" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>TBA</small></span></div>`;
     const seen=new Set(), svcs=[];
     showStreamOffers(s.offers).forEach(o=>{ const k=svcCanon(o.service); if(seen.has(k)) return; seen.add(k);
-      svcs.push({name:svcName(o.service), mine: anyList || k===listSvc || myService(o)}); });
+      svcs.push({name:svcName(o.service), mine: oamSvcAccepts(listRule, k) || myService(o)}); });
     const lz=[...svcs.filter(x=>x.mine).map(x=>`<span class="slz mine">\u2713 ${esc(x.name)}</span>`), ...svcs.filter(x=>!x.mine).map(x=>`<span class="slz other">${esc(x.name)}</span>`)];
     const right = lz.length ? lz.join("") : (data && s.air_date<=TODAY ? `<span class="slz none">Not streaming</span>` : "");
     return `<div class="srow" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>${esc(showSeasonMonYear(s.air_date))}</small></span>${right?`<span class="slzs">${right}</span>`:""}</div>`;
@@ -10679,12 +10677,13 @@ function showCardHTML(m, typeTag=false, inWatch=false){
   if(showHasSeasonOffers(m)) offers=dedupOffers([...offers.filter(o=>o.type!=="sub" && o.type!=="free"), ...showAiredSeasons(m).flatMap(s=>showStreamOffers(s.offers))]);   // CAS-2381
   // As on a movie card (CAS-1324): on Watch the account switch decides, a list's own service stays and leads, and a list
   // set to Any service shows where the title is even when the member does not have it.
-  const listMood = inWatch && oneAgentCriteria() ? currentOamMood() : null, listSvc = oamMoodEffectiveSvc(listMood);
-  const anyList = !!(listMood && listMood.anySvc);
+  const listMood = inWatch && oneAgentCriteria() ? currentOamMood() : null, listRule = oamSvcRule(listMood);
+  const anyList = !!listMood && listRule.mine && listRule.others;
+  const listNarrows = !!listMood && oamSvcNarrows(listRule);
   if((inWatch ? (!ignoreScope && accountScopedFor()) : prefsActive()) && !anyList)
-    offers=offers.filter(o=>myService(o) || (listSvc && svcCanon(o.service)===listSvc));
-  if(listSvc){
-    const onList=o=>(o.type==="sub"||o.type==="free") && svcCanon(o.service)===listSvc;
+    offers=offers.filter(o=>myService(o) || (listNarrows && oamSvcAccepts(listRule, svcCanon(o.service))));
+  if(listNarrows){
+    const onList=o=>(o.type==="sub"||o.type==="free") && oamSvcAccepts(listRule, svcCanon(o.service));
     offers=[...offers.filter(onList), ...offers.filter(o=>!onList(o))];
   }
   const svcLine=savingsHTML(offers, offers.length>0);
@@ -12444,17 +12443,18 @@ const STAGE_GROUP_FLEX = label => Math.max(8, label.length);
 function oamActiveMoodSvc(){
   if(!oneAgentCriteria()) return null;
   const mood=currentOamMood(); if(!mood) return null;
-  return oamMoodEffectiveSvc(mood);
+  const r=oamSvcRule(mood);
+  return oamSvcNarrows(r) ? r : null;   // CAS-2388: the list's service rule when it narrows the list, else null
 }
 // A stop's count AS IF the active mood's service weren't set — only ever called while that service IS set
 // (oamActiveMoodSvc already gated it), so the whole app's own single-mood-pool rule never races this
 // save/mutate/restore against anything else reading `mood` in between.
 function oamStageCountWithoutSvc(stop){
   const mood=currentOamMood(); if(!mood) return watchStageCountFor(stop);
-  const prevSvc=mood.svc;
-  mood.svc=null;
+  const prev={svc:mood.svc, anySvc:mood.anySvc, svcMine:mood.svcMine, svcOthers:mood.svcOthers, svcPicks:mood.svcPicks};
+  Object.assign(mood, {svc:null, anySvc:false, svcMine:true, svcOthers:false, svcPicks:[]});
   const n=watchStageCountFor(stop);
-  mood.svc=prevSvc;
+  Object.assign(mood, prev);
   return n;
 }
 function oamFirstNonEmptyHomeStage(){
@@ -12465,7 +12465,7 @@ function oamFirstNonEmptyHomeStage(){
 // instead of a now-dimmed, disabled one, the same "because of the service" test the stage strip itself uses.
 function oamEnsureStageNotDimmedForMood(mood){
   if(!oneAgentCriteria() || !mood) return;
-  const svc=oamMoodEffectiveSvc(mood); if(!svc) return;
+  if(!oamSvcNarrows(oamSvcRule(mood))) return;
   const curKey=watchTab==="in_cinema" ? watchCinemaStage : watchTab;
   const curStop=watchStageStopsNow().find(s=>s.key===curKey); if(!curStop) return;
   if(watchStageCountFor(curStop)>0) return;
@@ -16862,7 +16862,7 @@ function svcAdviceFilms(){
   const oneC=oneAgentCriteria();
   if(oneC){
     const scopeOff={...oneC, myServices:false, status:[], listStatus:[], excludeWatched:false};
-    const moods=oamMoodsListReal().map(md=>({...md, svc:null, anySvc:true, watched:true, rated:OAM_RATED_KEYS.slice()}));
+    const moods=oamMoodsListReal().map(md=>({...md, svc:null, anySvc:true, svcMine:true, svcOthers:true, svcPicks:[], watched:true, rated:OAM_RATED_KEYS.slice()}));
     MOVIES.forEach(m=>{
       if(blocked.has(m.tmdb_id)) return;
       if(moods.some(md=>filmInOneAgentMood(m, md, scopeOff))) byId.set(m.tmdb_id, {m, human:true});
@@ -17448,7 +17448,7 @@ const HELP_ARTICLES = [
    body:"The Alert button on a movie is the one answer, per movie, for when you want to be told about it: the level you're waiting for — Cinema, Premium, Rent or Stream. Only levels the movie can still reach are offered, and once it reaches your level the button reads Can Watch. Cascade picks a level for you automatically when a movie is listed, based on the window it just qualified in and the windows you've switched on in Status tracking.\n\nIf you pick the level yourself, that choice is a hand-made override: it's yours, not Cascade's, and it's protected. Editing a list afterwards — changing its genres, its Best cap or its filters — can update everything Cascade decided for itself, but it can never quietly undo a level you set by hand. Even if the movie later leaves the list altogether, your own choice for it stays."},
   {slug:"your-services", title:"Your services", refs:[],
    summary:"Why membership ignores your services but no screen does, and the account-wide services-only switch.",
-   body:"Your services — the ones you've told Cascade you actually pay for — shape almost everything you see: what a list shows when it's scoped to them, what a movie's own “where to watch” line says, and what the notify and listing screens show you. They're the lens nearly every screen in the app looks through.\n\nEach list has one STREAMING ON section in its editor: My services, Any service, one named service, or Services I don't have (to see what's on a service you haven't signed up to). There's also one account-wide switch, “Only show movies on my services”, in My Streaming Services. While it's on, a list set to My services shows only movies on your services. A list set to Any service also lists movies on services you don't have, even with that switch on. A list set to one service shows only what's included on that service, and Cinema and Rental stay empty for that list.\n\nMembership is the one thing that doesn't look through it. What you pay for Cascade itself is flat, whether you've told it about one service or ten — your services describe what you can watch, never what Cascade charges you to help you find it."},
+   body:"Your services — the ones you've told Cascade you actually pay for — shape almost everything you see: what a list shows when it's scoped to them, what a movie's own “where to watch” line says, and what the notify and listing screens show you. They're the lens nearly every screen in the app looks through.\n\nEach list has one STREAMING ON section in its editor, in two groups. MY SERVICES has All my services (it follows your services as they change) and one chip for each of yours. SERVICES I DON'T HAVE has All services I don't have and one chip for each other service, to see what's on a service you haven't signed up to. Everything is multi-select: combine them, for example All my services plus Hayu, or Netflix and HBO Max plus Hayu. Turn on both \"All\" buttons for every service. There's also one account-wide switch, “Only show movies on my services”, in My Streaming Services. While it's on, a list set to My services alone shows only movies on your services. A list that includes a service you don't have, or both \"All\" buttons, also lists movies on services you don't have, even with that switch on. A list set to named services shows only what's included on them, and Cinema and Rental stay empty for that list.\n\nMembership is the one thing that doesn't look through it. What you pay for Cascade itself is flat, whether you've told it about one service or ten — your services describe what you can watch, never what Cascade charges you to help you find it."},
   {slug:"your-taste", title:"Your taste", refs:["#agentsBtn","openAgentsScreen()","openTrainCascade()"],
    summary:"What Cascade learns from your ratings, score adjustments, alerts per genre and how well it knows you.",
    body:"Taste is where Cascade shows what it has learned about you. It learns from your ratings — Wow!, Watch Again, Enjoyed, So-so, Disliked and Will never — genre by genre and sub-genre by sub-genre. A genre you set to Never is left out.\n\nWhen it spots a pattern, it moves movie scores in that genre up or down to suit you, automatically. Open a genre to see its adjustments, tap any step to set one yourself, or tap Auto to hand it back. A movie's card shows how far: the dashed outline marks the public score, and ▲5 under the number means your ratings raised it by 5. Open the card to see why.\n\nEach genre also has its own alerts: Cinema, Rent and Stream. Switch one on and you're told when a movie in that genre reaches that window.\n\nHow well Cascade knows you shows how much it has to go on, from Just getting to know you up to Knows you well. While it is still low, a Train Cascade chip appears in Watch with movies to rate that teach it the most."},
@@ -23461,15 +23461,40 @@ function oamFilmAge(m){ return AGE_RATING_CANON[m.age_rating] || m.age_rating; }
 // "any of mine" — without ever rewriting the stored mood (oamSaveMoodFromSheet is the only writer).
 // Lee, 2026-11-23: a list may be set to a service you DON'T have ("Services I don't have" in its sheet), e.g. to
 // see what's on Stan before subscribing — so any known streaming service counts, not only your own.
-function oamMoodEffectiveSvc(mood){ return (mood && mood.svc && SUB_SERVICES.includes(mood.svc)) ? mood.svc : null; }
-// A list set to one service, or to Any service, is NOT also limited to your services: the one service already
-// narrows it (and may be one you don't have).
-function oamMoodSkipsMyServices(mood){ return !!(mood && (mood.anySvc || oamMoodEffectiveSvc(mood))); }
-// "Included streaming" on a service: a sub/free offer whose canonical name matches. Rent/buy never count.
-function filmIncludedOnService(m, service){
-  if(m.media==="show" && showHasSeasonOffers(m)) return showAiredSeasons(m).some(s=>showStreamOffers(s.offers).some(o=>svcCanon(o.service)===service));   // CAS-2381
-  return (m.offers||[]).some(o => (o.type==="sub" || o.type==="free") && svcCanon(o.service)===service);
+// CAS-2388: a list's STREAMING ON choice is multi-select: svcMine (follow my services), svcOthers (every service I
+// don't have) and svcPicks (named services). A list saved before that carries only svc/anySvc, mapped here on read:
+// anySvc -> mine + others; svc X -> picks [X]; neither -> mine. At least one is always on.
+function oamSvcRule(mood){
+  const ok=s=>!!s && SUB_SERVICES.includes(s);
+  let mine=false, others=false, picks=[];
+  if(mood && (mood.svcMine!==undefined || mood.svcOthers!==undefined || Array.isArray(mood.svcPicks))){
+    mine=!!mood.svcMine; others=!!mood.svcOthers; picks=(Array.isArray(mood.svcPicks)?mood.svcPicks:[]).filter(ok);
+  } else if(mood && ok(mood.svc)) picks=[mood.svc];
+  else if(mood && mood.anySvc){ mine=true; others=true; }
+  else mine=true;
+  if(!mine && !others && !picks.length) mine=true;
+  return {mine, others, picks};
 }
+// Is this (canonical) service one the list accepts?
+function oamSvcAccepts(rule, k){
+  const mine=prefs.sub.has(k);
+  return (rule.mine && mine) || (rule.others && !mine) || rule.picks.includes(k);
+}
+// My services alone is the default (the account switch decides); mine + others is "every service" (no service
+// requirement). Anything else needs an included (sub/free) offer on an accepted service.
+function oamSvcNarrows(rule){ return !((rule.mine && !rule.picks.length) || (rule.mine && rule.others)) ; }
+// A list that reaches beyond your own services is NOT also limited to them by the account switch.
+function oamMoodSkipsMyServices(mood){ const r=oamSvcRule(mood); return !!mood && (r.others || r.picks.some(k=>!prefs.sub.has(k))); }
+function oamFilmPassesMoodSvc(m, mood){
+  const r=oamSvcRule(mood); if(!oamSvcNarrows(r)) return true;
+  return filmIncludedOnWhere(m, k=>oamSvcAccepts(r, k));
+}
+// "Included streaming" on a service: a sub/free offer whose canonical name matches. Rent/buy never count.
+function filmIncludedOnWhere(m, pred){
+  if(m.media==="show" && showHasSeasonOffers(m)) return showAiredSeasons(m).some(s=>showStreamOffers(s.offers).some(o=>pred(svcCanon(o.service))));   // CAS-2381
+  return (m.offers||[]).some(o => (o.type==="sub" || o.type==="free") && pred(svcCanon(o.service)));
+}
+function filmIncludedOnService(m, service){ return filmIncludedOnWhere(m, k=>k===service); }
 function oamFilmMatchesAwards(m, awards){
   if(awards==="won") return m.award==="won";
   if(awards==="nominated") return awardRank(m)>=1;
@@ -23577,7 +23602,7 @@ function oamGenresFor(medium){ return medium==="shows" ? [...ONE_AGENT_SETUP_STY
 function releasesShowsMood(){
   const stored=watchMoods.find(m=>m && m.id===RELEASES_SHOWS_ID);
   return {...oamMoodDefaultFields(), name:"Releases \u00b7 Shows", find:"genre", sort:"release", show:"80", ...(stored||{}),
-    id:RELEASES_SHOWS_ID, medium:"shows", in:[], out:[], handOnly:false, svc:null, anySvc:false};
+    id:RELEASES_SHOWS_ID, medium:"shows", in:[], out:[], handOnly:false, svc:null, anySvc:false, svcMine:true, svcOthers:false, svcPicks:[]};
 }
 function releasesShowsAvailable(){ return SHOWS_ENABLED; }
 const SHOW_STATUS_KEYS=["upcoming","rental","included_streaming"];
@@ -23625,8 +23650,7 @@ function showInOneAgentMood(s, mood){
   const id=s.id;
   if((mood.out||[]).includes(id)) return false;
   if((mood.in||[]).includes(id)) return true;
-  const svc=oamMoodEffectiveSvc(mood);
-  if(svc && !filmIncludedOnService(s, svc)) return false;
+  if(!oamFilmPassesMoodSvc(s, mood)) return false;
   if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
   if(oamMoodFind(mood)==="empty") return false;
   if(!showPassesMyServices(s, mood)) return false;
@@ -23714,9 +23738,8 @@ function filmInOneAgentMood(m, mood, c){
   if(ratedOp && !(mood.id==="starred" || mood.starredOnly) && !oamMoodRated(mood).includes(ratedOp)) return false;
   // CAS-1384: a mood's own optional streaming service — included (sub/free) offers only, applied to every
   // rule branch below (ordinary moods, Releases and Starred alike).
-  const svc=oamMoodEffectiveSvc(mood);
-  if(mood.handOnly && mood.id!=="releases") return !!ratedOp && !(svc && !filmIncludedOnService(m, svc));
-  if(svc && !filmIncludedOnService(m, svc)) return false;
+  if(mood.handOnly && mood.id!=="releases") return !!ratedOp && oamFilmPassesMoodSvc(m, mood);
+  if(!oamFilmPassesMoodSvc(m, mood)) return false;
   if(mood.id==="releases") return !filmHasNeverGenre(m) && oamFilmMeetsReleasesRules(m, mood, c);   // CAS-2106
   if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
   return oamFilmMeetsMoodRules(m, mood, c);
@@ -23803,7 +23826,7 @@ function oamVisibleRows(){
   const limited = !oamMoodSkipsMyServices(mood) && c.myServices!==false && (prefs.on || anyScope(c));
   let preMineOnlyRows = rows;
   if(limited && !rows.length && !servicesPicked()){
-    const open={...mood, anySvc:true};
+    const open={...mood, svc:null, anySvc:true, svcMine:true, svcOthers:true, svcPicks:[]};
     preMineOnlyRows = oamStagePool().filter(m=>filmInOneAgentMood(m, open, c))
       .filter(m=>filmMatchesWatchedFilter(m) || heldThisTab.has(m.tmdb_id));
     if(wsearch) preMineOnlyRows = preMineOnlyRows.filter(m=>m.title.toLowerCase().includes(wsearch));
@@ -23868,10 +23891,8 @@ function oamMoodDraftFrom(mood){
     out: [...(mood ? (mood.out||[]) : [])],
     // CAS-1384: the sheet always shows the EFFECTIVE service (null if the stored one was dropped from
     // prefs.sub) — reading it here never rewrites the stored mood; only a Save does that.
-    svc: mood ? oamMoodEffectiveSvc(mood) : null,
-    // Lee, 2026-11-09: "Any service" — this mood also lists films on services you don't subscribe to,
-    // even while the account's "Only show films on my services" switch is on. Never set alongside svc.
-    anySvc: mood ? (!!mood.anySvc && !oamMoodEffectiveSvc(mood)) : false,
+    // CAS-2388: multi-select — My services, Services I don't have, and any named services (oamSvcRule maps old lists).
+    ...(()=>{ const r=oamSvcRule(mood); return {svcMine:r.mine, svcOthers:r.others, svcPicks:new Set(r.picks)}; })(),
     // CAS-1390: title/actor/director text filter, same comma-AND matcher as Find (filmMatchesSearch).
     // Lee, 2026-11-20: the name box decides the mode, so a genre list never carries a leftover (ignored) keyword.
     // CAS-2087: each mode keeps its own stored settings, so the phrase survives a switch to another mode and back.
@@ -23889,7 +23910,7 @@ window.openOamMoodSheetFor=id=>{
   const mood=oamMoodsListReal().find(m=>m.id===id); if(!mood) return;
   oamDraft=oamMoodDraftFrom(mood);
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
-  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOtherSvcsOpen=false;
+  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set();
   openWatchSheet();
   { const h=$("watchSheetBody"); tutBannerMount("moods", h, el=>h.prepend(el)); }   // CAS-1534
 };
@@ -23897,7 +23918,7 @@ window.openOamMoodSheetForNew=()=>{
   if(oamMoodsListReal().length>=MOOD_MAX) return;
   oamDraft=oamMoodDraftFrom(null);
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
-  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOtherSvcsOpen=false;
+  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set();
   openWatchSheet();
 };
 // CAS-1756: the "Did you know?" email's awards tip - a new list sheet with the awards filter on (winners and
@@ -23959,12 +23980,13 @@ window.openOamMoodSheetFromFind=(medium)=>{
   const total=medium ? findRowsCache.filter(r=>(r.media==='show')===(medium==='shows')).length : findRowsCache.length;
   closeFindScreen();
   oamDraft={...oamMoodDraftFrom(null), ...fields};
+  if(fields.svc && SUB_SERVICES.includes(fields.svc)){ oamDraft.svcMine=false; oamDraft.svcOthers=false; oamDraft.svcPicks=new Set([fields.svc]); }   // CAS-2388
   oamDraft.mode = fields.people ? "keyword" : "genre";   // CAS-1400
   oamDraft.find = fields.people ? "phrase" : "genre";    // CAS-2087
   oamDraft.fromFind={total, label:fields.name};
   if(medium==="movies" || medium==="shows") oamDraft.medium=medium;   // CAS-2347
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
-  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOtherSvcsOpen=false;
+  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set();
   openWatchSheet();
   logEvent("mood_from_find");
 };
@@ -24007,10 +24029,41 @@ window.toggleOamDraftAge=a=>{ if(!oamDraft) return; oamDraft.ages.has(a)?oamDraf
 window.setOamDraftAwards=v=>{ if(!oamDraft) return; oamDraft.awards=v; renderOamMoodSheetBody(); };
 window.setOamDraftYears=v=>{ if(!oamDraft) return; oamDraft.years=v; renderOamMoodSheetBody(); };
 window.setOamDraftShow=v=>{ if(!oamDraft) return; oamDraft.show=v; renderOamMoodSheetBody(); };
-let oamOtherSvcsOpen=false;
-window.toggleOamOtherSvcs=()=>{ oamOtherSvcsOpen=!oamOtherSvcsOpen; renderOamMoodSheetBody(); };
-window.setOamDraftSvc=v=>{ if(!oamDraft) return; oamDraft.svc=v||null; oamDraft.anySvc=false; renderOamMoodSheetBody(); };
-window.setOamDraftAnySvc=()=>{ if(!oamDraft) return; oamDraft.svc=null; oamDraft.anySvc=true; renderOamMoodSheetBody(); };
+// CAS-2388: the member's own streaming services / every other one, in chip order.
+const oamMineSvcs=()=>SUB_SERVICES.filter(s=>prefs.sub.has(s));
+const oamOtherSvcs=()=>SUB_SERVICES.filter(s=>!prefs.sub.has(s));
+// At least one choice always stays on: turning the last one off brings My services back.
+function oamSvcDraftSettle(d){ if(!d.svcMine && !d.svcOthers && !d.svcPicks.size) d.svcMine=true; }
+// A group's "All" chip: on -> off clears the whole group; off -> on takes in the group (its single picks fold in).
+window.toggleOamDraftSvcGroup=grp=>{ const d=oamDraft; if(!d) return;
+  const key=grp==="mine"?"svcMine":"svcOthers", list=grp==="mine"?oamMineSvcs():oamOtherSvcs();
+  if(d[key]) d[key]=false; else { d[key]=true; list.forEach(s=>d.svcPicks.delete(s)); }
+  oamSvcDraftSettle(d); renderOamMoodSheetBody(); };
+// One service chip. While its group's "All" is on every chip shows on: tapping one turns "All" off and keeps the rest.
+window.toggleOamDraftSvc=name=>{ const d=oamDraft; if(!d) return;
+  const isMine=prefs.sub.has(name), key=isMine?"svcMine":"svcOthers", list=isMine?oamMineSvcs():oamOtherSvcs();
+  if(d[key]){ d[key]=false; list.forEach(s=>{ if(s!==name) d.svcPicks.add(s); }); d.svcPicks.delete(name); }
+  else if(d.svcPicks.has(name)) d.svcPicks.delete(name);
+  else d.svcPicks.add(name);
+  oamSvcDraftSettle(d); renderOamMoodSheetBody(); };
+// The saved fields. svc / anySvc are still written so an older app version reads the list sensibly.
+function oamSvcFieldsFromDraft(d){
+  const picks=[...d.svcPicks];
+  return {svcMine:!!d.svcMine, svcOthers:!!d.svcOthers, svcPicks:picks,
+    svc:(picks.length===1 && !d.svcMine && !d.svcOthers) ? picks[0] : null,
+    anySvc:!!(d.svcMine && d.svcOthers)};
+}
+function oamSvcSummary(d){
+  const nm=s=>oamSvcChipLabel(s), picks=[...d.svcPicks];
+  if(d.svcMine && d.svcOthers) return {text:"Every service", set:true};
+  const lead = d.svcMine ? (prefs.on ? "My services" : "All services") : d.svcOthers ? "Services I don't have" : "";
+  if(!picks.length) return {text:lead, set:!(d.svcMine && !d.svcOthers)};
+  const shown=picks.slice(0,3).map(nm), more=picks.length-shown.length;
+  let list = more>0 ? `${shown.join(", ")} +${more} more`
+    : shown.length>1 ? `${shown.slice(0,-1).join(", ")} + ${shown[shown.length-1]}` : shown[0];
+  if(lead) return {text:`${lead} + ${list}`, set:true};
+  return {text: picks.length===1 ? `${list} only` : list, set:true};
+}
 window.setOamDraftSort=v=>{ if(!oamDraft) return; oamDraft.sort=v; renderOamMoodSheetBody(); };
 // CAS-2087 (supersedes Lee's 2026-11-20 name box under the genres): "By search phrase" is one of three radios in
 // "How this list finds films". Typing in its input never re-renders, so the box keeps focus while typing.
@@ -24060,9 +24113,7 @@ function oamSecSummaries(d, c, posList, posIdx){
     : d.find==="empty"
     ? {text:`Empty list · ${d.in.length} ${d.medium==="shows" ? "show" : "movie"}${d.in.length===1?"":"s"}`, set:true}
     : {text:`By genre · ${nGen} on · ${nFav} favourite${nFav===1?"":"s"}`, set: nFav>0 || nGen<gl.length};
-  const svc = d.svc ? {text:`${oamSvcChipLabel(d.svc)} only`, set:true}
-    : d.anySvc ? {text:"Any service", set:true}
-    : {text: prefs.on ? "My services" : "All services", set:false};
+  const svc = oamSvcSummary(d);
   const how = {text:`${lbl(OAM_SHOW_OPTS, d.show)} · ${d.sort==="score"?"By score":lbl(OAM_SORT_OPTS, d.sort)}`, set: d.show!=="all"};
   const parts=[];
   const shw=d.medium==="shows";
@@ -24177,21 +24228,16 @@ function renderOamMoodSheetBody(){
             <span class="oamfindtxt"><b>${l}</b><i>${sub}</i></span></label>${detail}</div>`; }).join("")}
       </div>`, " oamgensec oamprimary")}
     ${(!isFeed && !d.handOnly && prefs.sub.size) ? sec("svc", "oamSvcSec", "STREAMING ON", `
-      <div class="chips">
-        ${prefs.on ? `<button type="button" class="chip${(d.svc||d.anySvc)?"":" on"}" aria-pressed="${!d.svc&&!d.anySvc}" onclick="setOamDraftSvc(null)">My services</button>
-        <button type="button" class="chip${d.anySvc?" on":""}" aria-pressed="${!!d.anySvc}" onclick="setOamDraftAnySvc()">Any service</button>`
-        : `<button type="button" class="chip${d.svc?"":" on"}" aria-pressed="${!d.svc}" onclick="setOamDraftSvc(null)">All services</button>`}
-        ${SUB_SERVICES.filter(s=>prefs.sub.has(s)).map(s=>{ const on=d.svc===s; return `<button type="button" class="chip${on?" on":""}"
-          aria-pressed="${on}" onclick="setOamDraftSvc('${escA(s)}')">${esc(oamSvcChipLabel(s))}</button>`; }).join("")}
-      </div>
-      ${(()=>{ // Lee, 2026-11-23: "Services I don't have" — reveals every streaming service you aren't signed up to
-        const others=SUB_SERVICES.filter(s=>!prefs.sub.has(s));
-        if(!others.length) return "";
-        const open = oamOtherSvcsOpen || (d.svc && !prefs.sub.has(d.svc));
-        return `<button type="button" class="chip oamothersvc${open?" open":""}" aria-expanded="${open}" onclick="toggleOamOtherSvcs()">Services I don't have <span aria-hidden="true">${open?"&minus;":"+"}</span></button>
-          ${open ? `<div class="chips oamothersvcs">${others.map(s=>{ const on=d.svc===s; return `<button type="button" class="chip${on?" on":""}"
-            aria-pressed="${on}" onclick="setOamDraftSvc('${escA(s)}')">${esc(oamSvcChipLabel(s))}</button>`; }).join("")}</div>` : ""}`; })()}
-      <p class="oamgenreintro">${prefs.on ? "Any service also lists movies on services you don't have. " : ""}Pick one service to see only what's included on it. Cinema and Rental stay empty while a service is picked.</p>`) : ""}
+      ${(()=>{ // CAS-2388: two groups, each led by its own "All" chip; every chip is multi-select
+        const grp=(title, key, cls, allLabel, list)=>`<div class="subhd">${title}</div>
+          <div class="chips ${cls}"><button type="button" class="chip oamsvcall${d[key]?" on":""}" aria-pressed="${!!d[key]}" onclick="toggleOamDraftSvcGroup('${key==="svcMine"?"mine":"others"}')">${esc(allLabel)}</button>
+          ${list.map(s=>{ const on=!!d[key] || d.svcPicks.has(s); return `<button type="button" class="chip${on?" on":""}"
+            aria-pressed="${on}" onclick="toggleOamDraftSvc('${escA(s)}')">${esc(oamSvcChipLabel(s))}</button>`; }).join("")}</div>`;
+        const others=oamOtherSvcs();
+        return grp("MY SERVICES","svcMine","oamminesvcs","All my services",oamMineSvcs())
+          + (others.length ? grp("SERVICES I DON'T HAVE","svcOthers","oamothersvcs","All services I don't have",others) : "");
+      })()}
+      <p class="oamgenreintro">Turn on both "All" buttons for every service.</p>`) : ""}
     ${sec("how", "oamHowSec", "HOW MANY, AND IN WHAT ORDER", `
       <div class="subhd">SHOW</div>
       ${seg(OAM_SHOW_OPTS, d.show, "setOamDraftShow", "Show")}
@@ -24275,8 +24321,7 @@ function oamMoodFromDraft(d){
     awards: d.awards,
     years: d.years,
     in: [...d.in], out: [...d.out],
-    svc: d.svc || null,
-    anySvc: !!d.anySvc && !d.svc,
+    ...oamSvcFieldsFromDraft(d),
     people: (d.people||"").trim(),
     // CAS-2087: find is the switch; mode/handOnly are still written for the previous App Store build.
     find: d.find,
@@ -29200,7 +29245,7 @@ const TOURS = {
       ...(watchMoods.some(m=>m.id==="topsvc") ? ["During account setup, we created a list with your most-used streaming service to show you how this is done."] : [])); },
       before(){ tutListSheet([]); }, sel:["#oamSvcSec"], needsServices:true},
     {html:TUT_P("You can build a list from any streaming service, including ones you don't have. It's a good way to judge whether to add a service, or swap one for another."),
-      before(){ tutListSheet(["svc"], true); }, sel:["#oamSvcSec .chips:not(.oamothersvcs)","#oamSvcSec .oamothersvcs"], needsServices:true},
+      before(){ tutListSheet(["svc"]); }, sel:["#oamSvcSec .chips:not(.oamothersvcs)","#oamSvcSec .oamothersvcs"], needsServices:true},
     {html:TUT_P("Choose how many movies the list shows, and in what order."),
       before(){ tutListSheet([]); }, sel:["#oamHowSec"]},
     {html:TUT_P("<b>Show</b> sets how many movies the list holds: all of them, or its best 20, 40, 60 or 80. <b>Order</b> sorts them by score, release date or A–Z."),
@@ -29381,17 +29426,16 @@ function tutMoodsTourMoodId(){
   return (ms.find(m=>m.id==="me") || ms.find(m=>m.id!=="releases") || ms[0] || {}).id;
 }
 // CAS-1789: puts the list sheet in an exact state — open on the tour's list, with exactly the sections in `open`
-// expanded (and "Services I don't have" expanded or not). Leaving a step never runs its after(), so every step's
+// expanded (CAS-2388: both service groups are always shown). Leaving a step never runs its after(), so every step's
 // before() sets this absolutely. Section toggles only flip a class and touch no draft: nothing is saved.
-function tutListSheet(open, others){
+function tutListSheet(open){
   if(!document.getElementById("watchSheet").classList.contains("open")) openOamMoodSheetFor(tutMoodsTourMoodId());
   ["primary","svc","how","more","pos"].forEach(k=>{ if(oamSecOpen.has(k)!==open.includes(k)) window.oamToggleSec(k); });
-  if(!!others!==oamOtherSvcsOpen) window.toggleOamOtherSvcs();
 }
 // Restores the sheet's section / expand state and closes it unsaved (the sheet resets both on its next open too).
 function tutListSheetEnd(){
   closeWatchSheetQuiet();
-  oamSecOpen=new Set(); oamOtherSvcsOpen=false;
+  oamSecOpen=new Set();
 }
 // Step 2's orientation: all four headers are targets, but only one is lit at a time (tutShut hides the rest).
 function tutListsOrientInit(){
@@ -30474,7 +30518,7 @@ function watchNavKey(){
       const mood=currentOamMood();
       return [
         mood && [mood.styles, mood.favs, mood.show, mood.sort, mood.levels, mood.ages, mood.awards, mood.years,
-                 mood.watched, mood.rated, mood.handOnly, mood.find, mood.starredOnly, mood.in, mood.out, mood.people, mood.cinemaOnly, mood.anySvc],
+                 mood.watched, mood.rated, mood.handOnly, mood.find, mood.starredOnly, mood.in, mood.out, mood.people, mood.cinemaOnly, mood.anySvc, mood.svc, mood.svcMine, mood.svcOthers, mood.svcPicks],
         ALL_GENRES.map(g=>oaBar(c,g)),
         c.combo,
       ];

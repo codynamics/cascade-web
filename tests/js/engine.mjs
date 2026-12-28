@@ -874,6 +874,7 @@ if(typeof window.CascadeAuth === "undefined"){
   // triple directly, the same convention oamMoodBarFor above uses. oamMoodDefaultFields is the blank mood
   // shape (handOnly/watched/etc.) a fixture mood is built from.
   oamFilmMeetsMoodRules, filmInOneAgentMood, oamMoodDefaultFields,
+  oamSvcRule, oamSvcAccepts, oamSvcNarrows, oamFilmPassesMoodSvc, oamMoodSkipsMyServices, oamSvcSummary, oamSvcFieldsFromDraft,   // CAS-2388
   oamMoodRated, OAM_RATED_KEYS,   // CAS-2293
   // CAS-1366: oamFilmMeetsReleasesRules is Releases' own RULES layer, alongside oamFilmMeetsMoodRules above
   // (filmInOneAgentMood dispatches to one or the other by mood.id). ONE_AGENT_MOOD_BUILTINS is the builtin
