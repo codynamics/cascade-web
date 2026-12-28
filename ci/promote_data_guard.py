@@ -8,7 +8,7 @@ import sys
 
 # Exact files and directory prefixes that production surfaces read live from cascademovies.com
 # (app_template.html: CATALOGUE_POINTER_URL -> catalogue.json -> catalogue/<hash>.json).
-ALLOWED_FILES = {"movies.json", "catalogue.json"}
+ALLOWED_FILES = {"movies.json", "catalogue.json", "shows.json"}
 ALLOWED_PREFIXES = ("catalogue/",)
 
 
