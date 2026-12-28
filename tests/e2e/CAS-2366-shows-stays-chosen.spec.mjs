@@ -60,7 +60,9 @@ test("CAS-2366: Releases · Shows is still chosen, and still lists shows, 60 sec
   await showsChip.click();
   await expect(showsChip).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => watchMoodSel)).toBe("releases_shows");
-  const before = await page.locator("#groups .card.show").count();
+  // CAS-2383: Shows honours My services (CAS-2379), so the card count legitimately changes when the first 30s prefs
+  // poll lands. Do not pin an exact count across the poll; assert the list is still shows, and still non-empty.
+  expect(await page.locator("#groups .card.show").count()).toBeGreaterThan(0);
 
   // 60 seconds on the page clock, in 5s steps so the 30s poll (prefsPollTick) fires twice with real timers between.
   for(let i = 0; i < 12; i++){
@@ -74,5 +76,5 @@ test("CAS-2366: Releases · Shows is still chosen, and still lists shows, 60 sec
   await expect(page.locator('.moodchip[data-mood="releases_shows"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('.moodchip[data-mood="releases"]')).toHaveAttribute("aria-pressed", "false");
   expect(await page.locator("#groups .card:not(.show)").count()).toBe(0);
-  expect(await page.locator("#groups .card.show").count()).toBe(before);
+  expect(await page.locator("#groups .card.show").count()).toBeGreaterThan(0);
 });
