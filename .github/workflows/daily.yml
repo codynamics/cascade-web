@@ -1,7 +1,7 @@
 name: Daily AU movie refresh
 
 # Once a day in the cloud: rebuild today's AU catalogue, commit the refreshed app + data (so
-# GitHub Pages serves the latest AND git history carries "yesterday" for the diff), run the
+# the deployed site serves the latest AND git history carries "yesterday" for the diff), run the
 # Contact-us digest, then the night's health assertions. Also runnable on demand from the Actions
 # tab.
 #
@@ -132,9 +132,9 @@ jobs:
               echo "::error::git reset --soft onto origin/staging failed"
               exit 1
             fi
-            git checkout HEAD -- . ':!index.html' ':!movies.json' ':!state' ':!catalogue' ':!catalogue.json'
+            git checkout HEAD -- . ':!index.html' ':!movies.json' ':!state' ':!catalogue' ':!catalogue.json' ':!shows.json'
             python poc_pipeline.py --build-html
-            git add index.html movies.json state catalogue.json
+            git add index.html movies.json state catalogue.json shows.json
             git add -A catalogue
             git commit -m "Daily refresh $(date -u +%F)" || echo "nothing to commit"
             if git push origin HEAD:staging; then

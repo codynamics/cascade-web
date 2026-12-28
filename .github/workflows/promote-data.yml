@@ -52,6 +52,8 @@ jobs:
           fi
           git fetch origin "$sha"
           git checkout "$sha" -- movies.json catalogue.json catalogue
+          # CAS-2353: the show catalogue pointer, when the source commit has one (skip cleanly if not).
+          if git cat-file -e "$sha:shows.json" 2>/dev/null; then git checkout "$sha" -- shows.json; fi
           # Guard: everything staged on main must be on the data allowlist, else fail.
           git diff --cached --name-only | python -I ci/promote_data_guard.py
           if git diff --cached --quiet; then
