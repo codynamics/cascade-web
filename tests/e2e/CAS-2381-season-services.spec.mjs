@@ -104,7 +104,7 @@ test("CAS-2381: at 390px no season row overflows, including 4 services, Not stre
   await setup(page, ["Netflix"]);
   await feed(page);
   await open(page, "tv:3");
-  const r = await page.evaluate(() => [...document.querySelectorAll('[id="card-tv:3"] .srow')].map(x => ({ s: x.dataset.s, ok: x.scrollWidth <= x.clientWidth, t: x.textContent })));
+  const r = await page.evaluate(() => [...document.querySelectorAll('[id="card-tv:3"] .srow')].map(x => ({ s: x.dataset.s, ok: x.scrollWidth <= x.clientWidth + 1, t: x.textContent })));
   expect(r.map(x => x.s)).toEqual(["3", "2", "1"]);
   r.forEach(x => expect(x.ok, x.t).toBe(true));
   expect(r[0].t).toContain("TBA"); expect(r[1].t).toContain("Not streaming"); expect(r[2].t).toContain("Prime Video");

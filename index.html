@@ -4912,6 +4912,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .mtag.show{background:rgba(52,199,130,.16);color:#6fe0a8;border:1px solid rgba(52,199,130,.45)}
   .seasonchip{flex:none;display:inline-flex;align-items:center;height:22px;box-sizing:border-box;padding:0 8px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(124,92,255,.16);color:#cbbfff;border:1px solid rgba(124,92,255,.4)}
   .mrow.showinfo{align-items:center;gap:6px}
+  /* CAS-2381: the season chip now carries month and year; on a closed card it shortens rather than pushing the badge onto a second line */
+  .card:not(.expanded) .ctop .mrow.r-scores.showinfo,.card:not(.expanded) .ctop.hasmatch .mrow.r-scores.showinfo{flex-wrap:nowrap}
+  .card:not(.expanded) .showinfo .seasonchip{flex:0 1 auto;min-width:0;display:block;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .showinfo .tentbadge{flex:none}
   .showbadge{cursor:default}
   .seasons{display:flex;flex-wrap:wrap;gap:6px}
   .sbox{min-width:46px;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);text-align:center;line-height:1.2}
