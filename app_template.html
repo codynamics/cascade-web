@@ -4850,6 +4850,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .lstop.pinned.on{border-color:var(--sel-bd)}
   .lstop .lsticon{display:flex;flex:none}
   .lstop .lsticon svg{width:15px;height:15px}
+  .lstop[data-medium=movies] .lsticon{color:#b9a8ff}
+  .lstop[data-medium=shows] .lsticon{color:#6fe0a8}   /* CAS-2389 */
   .moodchip:focus-visible,.moodadd:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* CAS-1296: the divider after the pinned Releases chip — .moodrow's own gap:6px already gives it the 6px
      margin on each side the spec calls for. */
@@ -12555,8 +12557,9 @@ function renderWatchTop(){
   const restMoods=releasesMood ? moods.filter(m=>m.id!=="releases") : moods;
   const moodHTML = (releasesMood ? moodChipHTML(releasesMood, true)+`<div class="mooddivider" aria-hidden="true"></div>` : "")
     + restMoods.map(m=>moodChipHTML(m, false)).join("");
-  const addHTML = (moods.length>=MOOD_MAX ? "" : `<button type="button" class="moodadd" id="moodAddBtn" onclick="openMoodSheetForNew()">+ List</button>`)
-    + (trainOn ? `<div class="mooddivider" aria-hidden="true"></div><button type="button" class="moodchip train${watchMoodSel==="train"?" on":""}" data-mood="train" aria-pressed="${watchMoodSel==="train"}" onclick="onMoodChipTap('train')"><span aria-hidden="true">◎</span>Train Cascade</button>` : "");
+  const plusHTML = moods.length>=MOOD_MAX ? "" : `<button type="button" class="moodadd" id="moodAddBtn" onclick="openMoodSheetForNew()">+ List</button>`;
+  const trainChipHTML = (divider) => (trainOn ? `${divider?`<div class="mooddivider" aria-hidden="true"></div>`:""}<button type="button" class="moodchip train${watchMoodSel==="train"?" on":""}" data-mood="train" aria-pressed="${watchMoodSel==="train"}" onclick="onMoodChipTap('train')"><span aria-hidden="true">◎</span>Train Cascade</button>` : "");
+  const addHTML = plusHTML + trainChipHTML(true);
   // CAS-1300: innerHTML always restarts a fresh .moodrow at scrollLeft 0, so the previous row's position has
   // to be captured before it's thrown away and reapplied (or adjusted) on the new one below.
   const prevRow=el.querySelector(".moodrow");
@@ -12579,8 +12582,11 @@ function renderWatchTop(){
     const relBox=`<div class="stgrp lbox lrel"><div class="stgrplbl">Releases</div><div class="stsegs" role="group" aria-label="Releases">`
       + (releasesMood ? lstopHTML(releasesMood,"movies") : "") + lstopHTML(releasesShowsMood(), "shows") + `</div></div>`;
     const myBox=`<div class="stgrp lbox lmine"><div class="stgrplbl">My lists</div><div class="stsegs" role="group" aria-label="My lists">`
-      + own.map(m=>lstopHTML(m, moodMedium(m))).join("") + addHTML + `</div></div>`;
-    topHTML=`<div class="moodrow lbxrow" data-sel="${escA(watchMoodSel)}">${relBox}${myBox}</div>`;
+      + own.map(m=>lstopHTML(m, moodMedium(m))).join("") + plusHTML + `</div></div>`;
+    // CAS-2389: Train Cascade is its own third box at the end of the row.
+    const trainBox=trainOn ? `<div class="stgrp lbox ltrain"><div class="stgrplbl">Training</div><div class="stsegs" role="group" aria-label="Training">`
+      + trainChipHTML(false) + `</div></div>` : "";
+    topHTML=`<div class="moodrow lbxrow" data-sel="${escA(watchMoodSel)}">${relBox}${myBox}${trainBox}</div>`;
   } else {
     topHTML=`<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>`;
   }

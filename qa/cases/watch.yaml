@@ -25,6 +25,7 @@
   refs:
     - tests/e2e/cas1247-watch-top-moods.spec.mjs
     - tests/e2e/cas2094-list-chip-no-service-lozenge.spec.mjs
+    - tests/e2e/CAS-2389-watch-top-colour.spec.mjs
     - "#wtMini"
 - id: WATCH-003
   part: A
