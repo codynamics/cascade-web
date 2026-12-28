@@ -309,6 +309,14 @@ class ProdCheck(unittest.TestCase):
         with open(os.path.join(ROOT, ".github", "workflows", "prod-check.yml"), encoding="utf-8") as fh:
             self.assertIn("secrets.PROD_QA_ACCESS_TOKEN", fh.read())
 
+    def test_workflow_passes_the_admin_token_secret(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "prod-check.yml"), encoding="utf-8") as fh:
+            self.assertIn("PROD_ADMIN_ACCESS_TOKEN: ${{ secrets.PROD_ADMIN_ACCESS_TOKEN }}", fh.read())
+
+    def test_admin_token_read_from_environment(self):
+        self.assertEqual(pc.LiveIO(env={"PROD_ADMIN_ACCESS_TOKEN": " tok "}).admin_token, "tok")
+        self.assertEqual(pc.LiveIO(env={}).admin_token, "")
+
     def test_workflow_only_dispatch(self):
         path = os.path.join(ROOT, ".github", "workflows", "prod-check.yml")
         with open(path, encoding="utf-8") as fh:
