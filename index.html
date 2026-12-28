@@ -32219,7 +32219,9 @@ function acctFetchKeepalive(init){
   }
   async function loadAccount(){
     const c=client(); if(!c||!accountActive()) return;
+    const loadUid = uid();   // CAS-2365
     const ok = await window.CascadeAccountStore.acctLoad([{ table:"cascades", pk:"id" }]);
+    if(uid() !== loadUid) return;   // CAS-2365: a different account (or none) is signed in now — drop this result
     if(!ok){ console.warn("Cascade load failed"); cascadesReady=true; recordSyncOutcome("cascades", false, { message:"load failed" }); return; }
     const rows = (window.CascadeAccountStore.acctStore.cascades||[]).filter(r=>!r.deleted_at);   // CAS-1092
     const remote = cascadeOpOverlay(rows).map(rowToCascade);
@@ -34042,6 +34044,10 @@ function acctFetchKeepalive(init){
   async function acctLoad(tables){
     const c = client();
     if(!c || !uid()) return false;
+    // CAS-2365: the account this read belongs to. A sign-out then sign-up in the same page leaves the first
+    // account's reads in flight; one that lands after the uid changed must never fill acctStore for the new
+    // account (loadUserPrefs/loadAccount would adopt it), so it is dropped and reported as not loaded.
+    const loadUid = uid();
     for(const { table, pk, spec } of tables){
       let rows = [], from = 0;
       const sm = (k) => { try{ if(window.__signinMark) window.__signinMark("read_" + table + "_" + k); }catch(e){} };   // CAS-2057
@@ -34092,6 +34098,7 @@ function acctFetchKeepalive(init){
         }
       }
       sm("all");
+      if(uid() !== loadUid){ console.log('[CAS-2365] acctLoad ' + table + ' dropped: signed-in account changed mid-read'); return false; }
       acctStore[table] = rows;
     }
     return true;
