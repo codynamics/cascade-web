@@ -314,8 +314,9 @@ class ProdCheck(unittest.TestCase):
             self.assertIn("PROD_ADMIN_ACCESS_TOKEN: ${{ secrets.PROD_ADMIN_ACCESS_TOKEN }}", fh.read())
 
     def test_admin_token_read_from_environment(self):
-        self.assertEqual(pc.LiveIO(env={"PROD_ADMIN_ACCESS_TOKEN": " tok "}).admin_token, "tok")
-        self.assertEqual(pc.LiveIO(env={}).admin_token, "")
+        base = {"SUPABASE_URL": "https://%s.supabase.co" % pc.PROD_REF, "SUPABASE_SERVICE_ROLE_KEY": "k"}
+        self.assertEqual(pc.LiveIO(env={**base, "PROD_ADMIN_ACCESS_TOKEN": " tok "}).admin_token, "tok")
+        self.assertEqual(pc.LiveIO(env=base).admin_token, "")
 
     def test_workflow_only_dispatch(self):
         path = os.path.join(ROOT, ".github", "workflows", "prod-check.yml")
