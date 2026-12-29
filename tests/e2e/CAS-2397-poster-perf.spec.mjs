@@ -82,6 +82,74 @@ test("CAS-2397 AC1: observeLazyPosters on 1,300 cards is fast and paints the vis
     const first = g.querySelector("[id^='card-clone-0'] .poster");
     return { ms, bg: first.style.backgroundImage };
   });
+  // CAS-2400 diagnostic only: where does the time go? Runs on a second batch of cards after the AC1 measurement
+  // above, mirrors loadVisiblePosters' phases, and never feeds the assertions below.
+  const timings = await page.evaluate(async () => {
+    const g = document.getElementById("groups");
+    const tpl = g.querySelector("[id^='card-tv:']");
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 1300; i++) {
+      const c = tpl.cloneNode(true);
+      c.id = "card-diag-" + i;
+      const p = c.querySelector(".poster");
+      p.style.backgroundImage = "";
+      p.dataset.lazybg = "https://image.tmdb.org/t/p/w185/cas2400-" + i + ".jpg";
+      frag.appendChild(c);
+    }
+    g.insertBefore(frag, g.firstChild);
+    void g.offsetHeight;
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const out = {};
+    let t = performance.now();
+    const els = []; const seen = new Set();
+    g.querySelectorAll("[data-lazybg]").forEach(el => { if (!seen.has(el)) { seen.add(el); els.push(el); } });
+    out.a_collect_ms = performance.now() - t;
+    t = performance.now();
+    const vh = window.innerHeight || 0;
+    const hits = els.filter(el => { const b = el.getBoundingClientRect(); return !(b.bottom < -200 || b.top > vh + 200) && !!(b.width || b.height); });
+    out.b_rects_ms = performance.now() - t;
+    t = performance.now();
+    hits.forEach(el => { el.style.backgroundImage = `url(${el.dataset.lazybg})`; delete el.dataset.lazybg; });
+    out.c_writes_ms = performance.now() - t;
+    out.hits = hits.length;
+    // (d) the real observer setup: lazyPoster per tile, synchronously, on a fresh batch
+    const frag2 = document.createDocumentFragment();
+    for (let i = 0; i < 1300; i++) {
+      const c = tpl.cloneNode(true);
+      c.id = "card-diag2-" + i;
+      const p = c.querySelector(".poster");
+      p.style.backgroundImage = "";
+      p.dataset.lazybg = "https://image.tmdb.org/t/p/w185/cas2400b-" + i + ".jpg";
+      frag2.appendChild(c);
+    }
+    g.insertBefore(frag2, g.firstChild);
+    void g.offsetHeight;
+    await frames();
+    t = performance.now();
+    g.querySelectorAll("[data-lazybg]").forEach(el => lazyPoster(el));
+    out.d_observer_setup_ms = performance.now() - t;
+    // (e) the two waited frames, with the safety-net pass queued
+    t = performance.now();
+    loadVisiblePosters(g);
+    await frames();
+    out.e_two_frames_with_pass_ms = performance.now() - t;
+    // (f) baseline: trivial layout read of 1,300 plain elements on this runner
+    const box = document.createElement("div");
+    for (let i = 0; i < 1300; i++) { const d = document.createElement("div"); d.style.height = "10px"; box.appendChild(d); }
+    document.body.appendChild(box);
+    void box.offsetHeight;
+    await frames();
+    t = performance.now();
+    let sum = 0;
+    for (const d of box.children) sum += d.getBoundingClientRect().top;
+    out.f_baseline_1300_rects_ms = performance.now() - t;
+    out.f_sum = sum;
+    box.remove();
+    return out;
+  });
+  console.log("CAS-2400 timings " + test.info().project.name + " " + JSON.stringify(timings));
+  test.info().annotations.push({ type: "CAS-2400 timings", description: JSON.stringify(timings) });
   expect(res.ms).toBeLessThan(400);
   expect(res.bg).not.toBe("");
 });
