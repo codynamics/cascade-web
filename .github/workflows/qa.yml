@@ -396,8 +396,12 @@ jobs:
         id: aptweek
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
 
+      # CAS-2391: actions/cache only saves when the job succeeds, so a run whose install timed out on a slow mirror saved
+      # nothing and the next run started cold again (the 2026-W53 key rollover hit exactly this). Restore and save are
+      # split: the save step runs `always()` (even after a failed install) so the .debs already downloaded are kept.
       - name: Cache apt archives (webkit OS dependencies)
-        uses: actions/cache@v4
+        id: apt-cache
+        uses: actions/cache/restore@v4
         with:
           path: /var/cache/apt/archives
           key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}-${{ steps.aptweek.outputs.week }}
@@ -410,6 +414,13 @@ jobs:
       # With the binary cached, `install` only re-checks it and installs the OS libraries.
       - name: Install the matching browser and OS dependencies
         run: bash ci/install-playwright.sh
+
+      - name: Save apt archives (kept even when the install failed)
+        if: always() && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /var/cache/apt/archives
+          key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}-${{ steps.aptweek.outputs.week }}
 
       # CAS-1093: scripts/test-integrity.mjs (and now scripts/test-e2e.mjs, CAS-1110) load schema.sql via
       # psql (a multi-statement script, which `supabase db query --file` can't run). Most ubuntu-latest
@@ -560,8 +571,12 @@ jobs:
         id: aptweek
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
 
+      # CAS-2391: actions/cache only saves when the job succeeds, so a run whose install timed out on a slow mirror saved
+      # nothing and the next run started cold again (the 2026-W53 key rollover hit exactly this). Restore and save are
+      # split: the save step runs `always()` (even after a failed install) so the .debs already downloaded are kept.
       - name: Cache apt archives (webkit OS dependencies)
-        uses: actions/cache@v4
+        id: apt-cache
+        uses: actions/cache/restore@v4
         with:
           path: /var/cache/apt/archives
           key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}-${{ steps.aptweek.outputs.week }}
@@ -574,6 +589,13 @@ jobs:
       # With the binary cached, `install` only re-checks it and installs the OS libraries.
       - name: Install the matching browser and OS dependencies
         run: bash ci/install-playwright.sh
+
+      - name: Save apt archives (kept even when the install failed)
+        if: always() && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /var/cache/apt/archives
+          key: ${{ runner.os }}-ubuntu-24.04-apt-webkit-${{ hashFiles('package-lock.json') }}-${{ steps.aptweek.outputs.week }}
 
       # CAS-1093: scripts/test-integrity.mjs (and now scripts/test-e2e.mjs, CAS-1110) load schema.sql via
       # psql (a multi-statement script, which `supabase db query --file` can't run). Most ubuntu-latest
