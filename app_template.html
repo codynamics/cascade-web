@@ -12553,7 +12553,7 @@ function renderWatchTop(){
     // still opens its view settings).
     const feed=m.id==="releases";
     return `<button type="button" class="moodchip${on?" on":""}${pinned?" pinned":""}${feed?" feed":""}" data-mood="${escA(m.id)}" aria-pressed="${on}"
-        onclick="onMoodChipTap('${escA(m.id)}')">${feed?`<span class="feedic" aria-hidden="true">${MOOD_TICKET_SVG}</span>`:""}${esc(feed&&(m.v2||oneAgentCriteria()) ? "Releases" : moodDisplayName(m))}${feed?"":`<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span>`}</button>`;
+        onclick="onMoodChipTap('${escA(m.id)}')">${feed?`<span class="feedic" aria-hidden="true">${MOOD_TICKET_SVG}</span>`:""}${esc(feed&&(m.v2||oneAgentCriteria()) ? "Releases" : moodDisplayName(m))}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;   // CAS-2395: Releases shows the edit icon too
   };
   // CAS-1296 Change 4: Releases, if the account has one, always renders first — pinned outside the
   // draggable set, with a divider after it — the rest keep their saved order.
@@ -12578,11 +12578,11 @@ function renderWatchTop(){
     const on=m.id===watchMoodSel, feed=m.id==="releases"||m.id===RELEASES_SHOWS_ID;
     const label = m.id==="releases" ? "Movies" : m.id===RELEASES_SHOWS_ID ? "Shows" : moodDisplayName(m);
     return `<button type="button" class="moodchip lstop${on?" on":""}${feed?" pinned":""}" data-mood="${escA(m.id)}" data-medium="${medium}" aria-pressed="${on}"
-        onclick="onMoodChipTap('${escA(m.id)}')"><span class="lsticon" aria-hidden="true">${medium==="shows"?TV_ICON_SVG:CLAPPER_ICON_SVG}</span>${esc(label)}${feed?"":`<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span>`}</button>`;
+        onclick="onMoodChipTap('${escA(m.id)}')"><span class="lsticon" aria-hidden="true">${medium==="shows"?TV_ICON_SVG:CLAPPER_ICON_SVG}</span>${esc(label)}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;   // CAS-2395: Releases · Movies / Shows show the edit icon when selected
   };
   let topHTML;
   if(lstopOn){
-    const own=moods.filter(m=>m.id!=="releases");
+    const own=moods.filter(m=>m.id!=="releases" && m.id!==RELEASES_SHOWS_ID);   // CAS-2395: its saved settings are not a My lists chip
     const relBox=`<div class="stgrp lbox lrel"><div class="stgrplbl">Releases</div><div class="stsegs" role="group" aria-label="Releases">`
       + (releasesMood ? lstopHTML(releasesMood,"movies") : "") + lstopHTML(releasesShowsMood(), "shows") + `</div></div>`;
     const myBox=`<div class="stgrp lbox lmine"><div class="stgrplbl">My lists</div><div class="stsegs" role="group" aria-label="My lists">`
@@ -13321,7 +13321,7 @@ window.setWatchMood = id => {
 // shape-agnostic for a v2 mood record (see their own comments). Only OPENING the sheet differs.
 window.onMoodChipTap = id => {
   if(id!==watchMoodSel){ setWatchMood(id); return; }
-  if(id==="train" || id===RELEASES_SHOWS_ID) return;   // CAS-2110: nothing to edit (CAS-2340: Releases · Shows is a feed)
+  if(id==="train") return;   // CAS-2110: nothing to edit (CAS-2395: Releases · Shows now opens its view settings)
   oneAgentCriteria() ? openOamMoodSheetFor(id) : openMoodSheetFor(id);
 };
 
@@ -23656,7 +23656,10 @@ function showPassesMyServices(s, mood){ return !accountScopedFor() || oamMoodSki
 function showInOneAgentMood(s, mood){
   if(!isShowRec(s) || !showStatusOf(s)) return false;
   // CAS-2359: the feed takes every show with a status inside its How far back window (0 = Any, the movie Releases default).
-  if(mood.id===RELEASES_SHOWS_ID) return showPassesMyServices(s, mood) && !(mood.years && !showReleasedSince(s, yearsCutoff(mood.years)));
+  if(mood.id===RELEASES_SHOWS_ID){
+    if(mood.ages && mood.ages.length){ const age=oamFilmAge(s); if(age && !mood.ages.includes(age)) return false; }   // CAS-2395
+    return showPassesMyServices(s, mood) && !(mood.years && !showReleasedSince(s, yearsCutoff(mood.years)));
+  }
   const id=s.id;
   if((mood.out||[]).includes(id)) return false;
   if((mood.in||[]).includes(id)) return true;
@@ -23699,7 +23702,7 @@ function showsReleaseOrder(rows){
   return [...up, ...rest];
 }
 function showsSortRows(rows, mood){
-  const sort = mood.id===RELEASES_SHOWS_ID ? "release" : (mood.sort || "score");
+  const sort = mood.id===RELEASES_SHOWS_ID ? (mood.sort || "release") : (mood.sort || "score");   // CAS-2395
   if(sort==="release") return showsReleaseOrder(rows);
   if(sort==="title") return rows.slice().sort((a,b)=>String(a.title).localeCompare(String(b.title)));
   const sc=showOrderScores(rows, mood);
@@ -23917,7 +23920,7 @@ function oamMoodDraftFrom(mood){
 // CAS-1690: a genre is ticked (Include or Favourite) when the draft holds a pick for it.
 function oamDraftTicked(d, g){ return !!d.picks[g]; }
 window.openOamMoodSheetFor=id=>{
-  const mood=oamMoodsListReal().find(m=>m.id===id); if(!mood) return;
+  const mood=oamMoodsListReal().find(m=>m.id===id) || (id===RELEASES_SHOWS_ID && releasesShowsAvailable() ? releasesShowsMood() : null); if(!mood) return;
   oamDraft=oamMoodDraftFrom(mood);
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
   oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set();
@@ -24088,7 +24091,7 @@ function oamApplyModeToDOM(){
 }
 // Every other saved mood that would ALSO list this style — "also in <names>" under a style row.
 function oamStylesAlsoIn(style, excludeId){
-  return oamMoodsListReal().filter(m=>m.id!==excludeId && !m.handOnly && m.id!=="releases" && m.id!=="starred"
+  return oamMoodsListReal().filter(m=>m.id!==excludeId && !m.handOnly && m.id!=="releases" && m.id!==RELEASES_SHOWS_ID && m.id!=="starred"
     && !oamKeywordOn(m)
     && (!m.styles || !m.styles.length || m.styles.includes(style))).map(m=>m.name);
 }
@@ -24148,7 +24151,7 @@ function oamSecSummaries(d, c, posList, posIdx){
 // Refreshes every header line in place — for edits that don't re-render the sheet (typing a name, ticking a genre).
 function oamRefreshSecSummaries(){
   const d=oamDraft, c=oneAgentCriteria(); if(!d || !c) return;
-  const posList=oamMoodsListReal().filter(m=>m.id!=="releases");
+  const posList=oamMoodsListReal().filter(m=>m.id!=="releases" && m.id!==RELEASES_SHOWS_ID);
   const posIdx=d.editingId ? posList.findIndex(m=>m.id===d.editingId) : -1;
   const sum=oamSecSummaries(d, c, posList, posIdx);
   document.querySelectorAll("#watchSheetBody .oamsec").forEach(el=>{
@@ -24170,14 +24173,14 @@ function oamMoreFiltersCount(d){
 function renderOamMoodSheetBody(){
   const d=oamDraft; if(!d) return;
   const c=oneAgentCriteria(); if(!c){ closeWatchSheet(); return; }
-  const isBuiltin = d.editingId==="releases" || d.editingId==="starred";
-  const isFeed = d.editingId==="releases";   // CAS-2107: Cinema releases' sheet keeps only view settings (no genres, no "how it finds films")
+  const isBuiltin = d.editingId==="releases" || d.editingId==="starred" || d.editingId===RELEASES_SHOWS_ID;
+  const isFeed = d.editingId==="releases" || d.editingId===RELEASES_SHOWS_ID;   // CAS-2107: Cinema releases' sheet keeps only view settings (no genres, no "how it finds films")
   // CAS-1371: a reliable fallback for press-and-hold reorder, which iOS Safari's own long-press/scroll
   // gesture arbitration can preempt — Releases is always pinned first in the row (CAS-1296) and never
   // part of this ordering, so it gets no Position row of its own.
-  const posList = oamMoodsListReal().filter(m=>m.id!=="releases");
+  const posList = oamMoodsListReal().filter(m=>m.id!=="releases" && m.id!==RELEASES_SHOWS_ID);
   const posIdx = d.editingId ? posList.findIndex(m=>m.id===d.editingId) : -1;
-  const title=$("watchSheetTitle"); if(title) title.textContent = d.editingId ? "List" : "New list";
+  const title=$("watchSheetTitle"); if(title) title.textContent = d.editingId===RELEASES_SHOWS_ID ? "Releases \u00b7 Shows" : d.editingId==="releases" ? "Releases \u00b7 Movies" : d.editingId ? "List" : "New list";   // CAS-2395
   const seg=(opts, cur, setter, label)=>`<div class="mfseg" role="group" aria-label="${escA(label)}">
       ${opts.map(([k,l])=>{ const on=cur===k; return `<button type="button" aria-pressed="${on}" class="${on?"on":""}"
         onclick="${setter}(${typeof k==="number"?k:`'${k}'`})">${esc(l)}</button>`; }).join("")}
@@ -24199,10 +24202,10 @@ function renderOamMoodSheetBody(){
   };
   const body=$("watchSheetBody");
   if(body) body.innerHTML=`
-    <div class="wsheethd oamnamehd"><span>LIST NAME</span></div>
+    ${isFeed ? "" : `<div class="wsheethd oamnamehd"><span>LIST NAME</span></div>`}
     <div class="wsheetsec oamhead">
-      <input id="oamMoodName" class="mfinput" type="text" maxlength="24" placeholder="List name" autocomplete="off"
-        value="${escA(d.name)}" oninput="setOamDraftName(this.value)">
+      ${isFeed ? "" : `<input id="oamMoodName" class="mfinput" type="text" maxlength="24" placeholder="List name" autocomplete="off"
+        value="${escA(d.name)}" oninput="setOamDraftName(this.value)">`}
       <button type="button" class="donebtn" onclick="oamSaveMoodFromSheet()">Save</button>
     </div>
     ${(SHOWS_ENABLED && !isFeed) ? `<div class="wsheethd oamnamehd"><span>THIS LIST IS FOR</span></div>
@@ -24305,7 +24308,7 @@ function renderOamMoodSheetBody(){
   oamApplyModeToDOM();
   const delBtn=$("moodDeleteBtn");
   if(delBtn){
-    delBtn.style.display="";
+    delBtn.style.display = isFeed ? "none" : "";   // CAS-2395: a Releases feed can't be deleted, so no button
     if(isBuiltin){ delBtn.textContent="Delete this list"; delBtn.disabled=true; delBtn.classList.remove("armed"); }
     else {
       delBtn.textContent = oamDeleteArmed ? "Tap again to delete" : "Delete this list";
@@ -24366,7 +24369,8 @@ function oamWriteAgentFromMood(mood, d){
 }
 window.oamSaveMoodFromSheet=()=>{
   const d=oamDraft; if(!d) return;
-  const name=(d.name||"").trim();
+  const name = d.editingId===RELEASES_SHOWS_ID ? "Releases \u00b7 Shows" : (d.name||"").trim();   // CAS-2395: the feed's name is fixed
+
   if(!name){ const inp=$("oamMoodName"); if(inp) inp.focus(); return; }
   const mood={
     id: d.editingId || ("m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
