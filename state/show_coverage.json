@@ -1,13 +1,13 @@
 {
-  "generated": "2026-12-28",
-  "total": 3055,
-  "with_au_offer": 3028,
-  "with_au_age_rating": 2005,
+  "generated": "2026-12-29",
+  "total": 3057,
+  "with_au_offer": 3006,
+  "with_au_age_rating": 1970,
   "status_counts": {
-    "included_streaming": 2724,
-    "upcoming": 68,
-    "none": 27,
-    "rental": 236
+    "included_streaming": 2711,
+    "upcoming": 73,
+    "none": 44,
+    "rental": 229
   },
   "target_count": 60,
   "target_titles": [

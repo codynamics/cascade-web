@@ -1,31 +1,28 @@
 {
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "tmdb": {
-    "calls": 20293,
+    "calls": 10239,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 1268,
-    "remaining_monthly_credits": 1232,
-    "calls": 130,
+    "quota_used": 1331,
+    "remaining_monthly_credits": 1169,
+    "calls": 63,
     "errors": 0,
-    "mismatch": 2,
-    "mismatch_ids": [
-      1439930,
-      1599090
-    ],
+    "mismatch": 0,
+    "mismatch_ids": [],
     "quarantined": 38
   },
   "oscarbase": {
-    "calls": 1500,
+    "calls": 750,
     "errors": 0,
-    "fetched": 1500,
+    "fetched": 750,
     "rate_limited": 0,
-    "rate_limit_waits": 4,
-    "never_asked_before": 4,
+    "rate_limit_waits": 2,
+    "never_asked_before": 3,
     "never_asked": 0
   },
   "cinema_chains": {
@@ -50,12 +47,12 @@
         "unmatched_titles": [
           "Disney's Hexed",
           "Athimanoharam",
+          "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "BTS World Tour 'Arirang' in Jakarta",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
           "Twilight",
-          "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "Casino Royale",
           "Miss Congeniality",
           "Made in the West",
@@ -66,7 +63,7 @@
     }
   },
   "shows": {
-    "season_calls": 6964,
-    "season_seconds": 1073
+    "season_calls": 6186,
+    "season_seconds": 966
   }
 }
