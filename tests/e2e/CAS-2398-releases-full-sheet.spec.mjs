@@ -70,9 +70,13 @@ async function boot(page){
 }
 async function openFeedSheet(page, id){
   await page.evaluate(() => { if(document.querySelector("#watchSheet.open")) closeWatchSheet(); });
-  await page.click(`#watchTop [data-mood=${id}]`);
-  await page.waitForSelector(`#watchTop [data-mood=${id}].on .moodedit`, { state: "visible" });
-  await page.click(`#watchTop [data-mood=${id}]`);
+  // A chip that is not yet selected needs a first tap to select it; once selected, a tap opens its sheet.
+  const wasOn = await page.evaluate(sel => !!document.querySelector(sel + ".on"), `#watchTop [data-mood=${id}]`);
+  if(!wasOn){
+    await page.click(`#watchTop [data-mood=${id}]`);
+    await page.waitForSelector(`#watchTop [data-mood=${id}].on .moodedit`, { state: "visible" });
+  }
+  if(!(await page.evaluate(() => !!document.querySelector("#watchSheet.open")))) await page.click(`#watchTop [data-mood=${id}]`);
   await page.waitForFunction(() => !!document.querySelector("#watchSheetBody .oamsec"), null, { timeout: 5000 });
 }
 const titles = page => page.evaluate(() => showsListRows(releasesShowsMood()).map(s => s.title).sort());
