@@ -10358,10 +10358,22 @@ function loadVisiblePosters(root){
         if(r.dataset && r.dataset.lazybg) take(r);
         if(r.querySelectorAll) r.querySelectorAll("[data-lazybg]").forEach(take);
       });
+      // CAS-2401: .card/.stub are content-visibility:auto. In WebKit, reading the rect of a poster INSIDE a skipped
+      // card forces that card's contents to lay out, one card at a time (~2ms each: ~3s for 1,300 cards, on iPhone
+      // widths). So first read each container's own rect (cheap — a skipped box has its intrinsic size), once per
+      // container, and only read a poster's own rect when its container is within range (a handful of cards).
+      const inRange=b=>!(b.bottom<-200 || b.top>vh+200);
+      const boxOf=new Map();
       const hits=els.filter(el=>{
         if(!el.dataset.lazybg) return false;
+        const host=el.closest ? el.closest(".card,.stub") : null;
+        if(host){
+          let hb=boxOf.get(host);
+          if(!hb){ hb=host.getBoundingClientRect(); boxOf.set(host,hb); }
+          if(!inRange(hb)) return false;
+        }
         const b=el.getBoundingClientRect();
-        return !(b.bottom<-200 || b.top>vh+200) && !!(b.width || b.height);
+        return inRange(b) && !!(b.width || b.height);
       });
       hits.forEach(el=>{
         el.style.backgroundImage=`url(${el.dataset.lazybg})`; delete el.dataset.lazybg;
