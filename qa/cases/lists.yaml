@@ -93,3 +93,14 @@
     - "step 12 describes 'Also show films I rated' (Wow, Watch Again, Enjoyed, So-so) and 'only films with a cinema release'; no 'films you've watched' or 'added to this list yourself' wording; rings stay centred"
   refs:
     - tests/e2e/tutorial-geometry.spec.mjs
+- id: LISTS-CAS2395
+  part: A
+  title: "Releases view settings (CAS-2395): Releases · Movies and Releases · Shows show the edit icon when selected and open a sheet with no list name and no Delete"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "selecting Releases · Movies or Releases · Shows shows the edit icon on the chip; tapping the selected chip opens a sheet titled Releases · Movies / Releases · Shows with HOW MANY and MORE FILTERS, no LIST NAME field and no Delete this list"
+    - "Releases · Shows: setting How far back to 1 year and saving removes a show whose latest season aired 3 years ago from the feed; setting it back to Any brings it back"
+  refs:
+    - tests/e2e/CAS-2395-releases-edit.spec.mjs

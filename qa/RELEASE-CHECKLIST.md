@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-343 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+344 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -177,6 +177,9 @@
 - [ ] **LISTS-CAS2294** Lists tutorial steps 11-12 (CAS-2294): copy names only controls the editor has _(browser, auto)_
   - Lists tutorial step 11 says More filters cover age ratings, which films, awards and how far back (no 'films you've seen')
   - step 12 describes 'Also show films I rated' (Wow, Watch Again, Enjoyed, So-so) and 'only films with a cinema release'; no 'films you've watched' or 'added to this list yourself' wording; rings stay centred
+- [ ] **LISTS-CAS2395** Releases view settings (CAS-2395): Releases · Movies and Releases · Shows show the edit icon when selected and open a sheet with no list name and no Delete _(browser, auto)_
+  - selecting Releases · Movies or Releases · Shows shows the edit icon on the chip; tapping the selected chip opens a sheet titled Releases · Movies / Releases · Shows with HOW MANY and MORE FILTERS, no LIST NAME field and no Delete this list
+  - Releases · Shows: setting How far back to 1 year and saving removes a show whose latest season aired 3 years ago from the feed; setting it back to Any brings it back
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_
