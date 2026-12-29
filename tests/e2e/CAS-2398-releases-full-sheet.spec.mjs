@@ -62,12 +62,14 @@ async function boot(page){
   });
   await page.evaluate(() => {
     applyShowsFlag(true);
+    prefs.on = true;   // the account's My services switch: without it nothing is service-scoped and a Hayu-only show is not filtered out
     prefs.sub.add("Netflix");
     if(!SUB_SERVICES.includes("Hayu")) SUB_SERVICES.push("Hayu");
   });
   await page.waitForFunction(() => !!document.querySelector("#watchTop .lbxrow"), null, { timeout: 30_000 });
 }
 async function openFeedSheet(page, id){
+  await page.evaluate(() => { if(document.querySelector("#watchSheet.open")) closeWatchSheet(); });
   await page.click(`#watchTop [data-mood=${id}]`);
   await page.waitForSelector(`#watchTop [data-mood=${id}].on .moodedit`, { state: "visible" });
   await page.click(`#watchTop [data-mood=${id}]`);
