@@ -23673,6 +23673,12 @@ function showGenreOn(mood, g){
   if((mood.favs||[]).includes(g)) return true;
   return !mood.styles || !mood.styles.length || mood.styles.includes(g);
 }
+// Lee, 29 Dec 2026: a show's genre ticks work as a movie's do — only its MAIN genre (the first, the one its card
+// marks) decides. Off on the main genre leaves the show out even when a later genre is Include or Favourite.
+function showMainGenreOn(mood, s){
+  const main=(s.genres||[])[0];
+  return main!==undefined && showGenreOn(mood, main);
+}
 function showFilterOk(s, mood){
   const stt=s.status_tmdb||"";
   if(mood.showStatus==="returning" && stt!=="Returning Series") return false;
@@ -23715,7 +23721,7 @@ function showInOneAgentMood(s, mood){
     if(mood.ages && mood.ages.length){ const age=oamFilmAge(s); if(age && !mood.ages.includes(age)) return false; }   // CAS-2395
     if(mood.years && !showReleasedSince(s, yearsCutoff(mood.years))) return false;
     if(!mood.styles || !mood.styles.length) return true;
-    return (s.genres||[]).some(g=>showGenreOn(mood, g));
+    return showMainGenreOn(mood, s);
   }
   const id=s.id;
   if((mood.out||[]).includes(id)) return false;
@@ -23728,7 +23734,7 @@ function showInOneAgentMood(s, mood){
   if(mood.ages && mood.ages.length){ const age=oamFilmAge(s); if(age && !mood.ages.includes(age)) return false; }
   if(mood.years && !showReleasedSince(s, yearsCutoff(mood.years))) return false;
   if(oamMoodFind(mood)==="phrase") return !!(mood.people||"").trim() && filmMatchesSearch(s, mood.people);
-  return (s.genres||[]).some(g=>showGenreOn(mood, g));
+  return showMainGenreOn(mood, s);
 }
 // A Shows list's own cut: same Best N rule as oamApplyShowCap, over show ids and the show's score. A show the member
 // has finished or dropped never spends a slot (the movie rule's "watched" half).
