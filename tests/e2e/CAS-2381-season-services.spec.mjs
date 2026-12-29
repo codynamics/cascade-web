@@ -87,7 +87,7 @@ test("CAS-2381: on a list whose own service is Stan, the Stan season is mine", a
   await boot(page);
   await setup(page, ["Netflix"]);
   await feed(page);
-  await page.evaluate(() => { const base = currentOamMood(); window.currentOamMood = () => ({ ...base, svc: "Stan" }); expandedSet.add("tv:1"); repaintShowCard("tv:1"); });
+  await page.evaluate(() => { const base = currentOamMood(); window.currentOamMood = () => ({ ...base, svc: "Stan", svcMine: false, svcOthers: false, svcPicks: ["Stan"] }); expandedSet.add("tv:1"); repaintShowCard("tv:1"); });
   await expect(page.locator('[id="card-tv:1"] .srow[data-s="1"] .slz.mine')).toHaveText("\u2713 Stan");
 });
 
