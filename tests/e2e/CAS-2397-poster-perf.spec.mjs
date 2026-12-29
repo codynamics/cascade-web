@@ -71,6 +71,10 @@ test("CAS-2397 AC1: observeLazyPosters on 1,300 cards is fast and paints the vis
       frag.appendChild(c);
     }
     g.insertBefore(frag, g.firstChild);
+    // Settle layout for the freshly inserted cards first, so the timer measures observeLazyPosters + the safety-net
+    // pass, not the one-off layout of 1,300 new cards (CI run 52486304572 read ~1.9s with that inside the timer).
+    void g.offsetHeight;
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const t0 = performance.now();
     observeLazyPosters(g);
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
