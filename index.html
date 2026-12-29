@@ -23659,8 +23659,10 @@ function oamGenresFor(medium){ return medium==="shows" ? [...ONE_AGENT_SETUP_STY
 // edits, not counted in Taste, every show that has a status, newest air date first (upcoming: soonest first).
 function releasesShowsMood(){
   const stored=watchMoods.find(m=>m && m.id===RELEASES_SHOWS_ID);
-  return {...oamMoodDefaultFields(), name:"Releases \u00b7 Shows", find:"genre", sort:"release", show:"80", ...(stored||{}),
-    id:RELEASES_SHOWS_ID, medium:"shows", in:[], out:[], handOnly:false, svc:null, anySvc:false, svcMine:true, svcOthers:false, svcPicks:[]};
+  // CAS-2398: its Streaming on, genres and filters are the member's own saved settings; unsaved = today's behaviour
+  // (My services, every genre, no filters). Only the hand-edit and find fields stay fixed.
+  return {...oamMoodDefaultFields(), name:"Releases \u00b7 Shows", find:"genre", sort:"release", show:"80", svcMine:true, svcOthers:false, svcPicks:[], ...(stored||{}),
+    id:RELEASES_SHOWS_ID, medium:"shows", in:[], out:[], handOnly:false, find:"genre", people:""};
 }
 function releasesShowsAvailable(){ return SHOWS_ENABLED; }
 const SHOW_STATUS_KEYS=["upcoming","rental","included_streaming"];
@@ -23704,9 +23706,16 @@ function showPassesMyServices(s, mood){ return !accountScopedFor() || oamMoodSki
 function showInOneAgentMood(s, mood){
   if(!isShowRec(s) || !showStatusOf(s)) return false;
   // CAS-2359: the feed takes every show with a status inside its How far back window (0 = Any, the movie Releases default).
+  // CAS-2398: and the same rules a My lists list uses for its saved settings: Streaming on, the filters and the genre
+  // ticks. No hand add/remove, no phrase. With every genre on (nothing saved) a show with no mapped genre still shows.
   if(mood.id===RELEASES_SHOWS_ID){
+    if(!oamFilmPassesMoodSvc(s, mood)) return false;
+    if(!showPassesMyServices(s, mood)) return false;
+    if(!showFilterOk(s, mood)) return false;
     if(mood.ages && mood.ages.length){ const age=oamFilmAge(s); if(age && !mood.ages.includes(age)) return false; }   // CAS-2395
-    return showPassesMyServices(s, mood) && !(mood.years && !showReleasedSince(s, yearsCutoff(mood.years)));
+    if(mood.years && !showReleasedSince(s, yearsCutoff(mood.years))) return false;
+    if(!mood.styles || !mood.styles.length) return true;
+    return (s.genres||[]).some(g=>showGenreOn(mood, g));
   }
   const id=s.id;
   if((mood.out||[]).includes(id)) return false;
@@ -23930,7 +23939,8 @@ function oamMoodDraftFrom(mood){
       const c=oneAgentCriteria();
       const src = mood || oamMoodsListReal().find(m=>m.id==="releases") || {id:"releases"};
       const picks={};
-      ALL_GENRES.forEach(g=>{
+      // CAS-2398: Releases · Shows reads its saved ticks over the shows' own genre list (Kids, Reality included).
+      (mood && mood.id===RELEASES_SHOWS_ID ? oamDraftGenres("shows") : ALL_GENRES).forEach(g=>{
         const st = c ? oamMoodGenreState(src, c, g) : "incl";
         if(st!=="off") picks[g]=st;
       });
@@ -24218,6 +24228,19 @@ function oamMoreFiltersCount(d){
   if(d.years) n++;
   return n;
 }
+// The genre Off / Include / Favourite panel, shared by a list's "By genre" option and the Releases feeds' own section (CAS-2398).
+function oamGenreDetailHTML(d){
+  return `<div class="mpanel">
+        <section class="mgenre">
+          <p class="oamgenreintro oamlvlintro">${d.editingId==="releases"
+            ? "Favourites come first in this list. Off leaves a genre out. In Cinema releases, Include lists every movie in the genre."
+            : "Favourites come first in this list and include more of their movies. Off leaves a genre out."}</p>
+          <div class="oamallbtns"><button type="button" onclick="oamAllOn()">All on</button><button type="button" onclick="oamAllOff()">All off</button></div>
+          ${oafFavLegendHTML()}
+          <div class="favgrid oamfavgrid" id="oamFavGrid">${oafFavGridCellsHTML(d.picks, oamGenresFor(d.medium))}</div>
+        </section>
+        </div>`;
+}
 function renderOamMoodSheetBody(){
   const d=oamDraft; if(!d) return;
   const c=oneAgentCriteria(); if(!c){ closeWatchSheet(); return; }
@@ -24264,23 +24287,13 @@ function renderOamMoodSheetBody(){
     </div>
     <p class="oamgenreintro">Chosen when the list is made. A list holds movies or shows, not both.</p>` : ""}
     ${d.fromFind ? `<p class="oamgenreintro fromfindline">${oamFromFindLineText(d, c)}</p>` : ""}
-    ${isFeed ? "" : sec("primary", "oamGenreSec", (d.medium==="shows" ? "HOW THIS LIST FINDS SHOWS" : "HOW THIS LIST FINDS MOVIES"), `
+    ${sec("primary", "oamGenreSec", (d.medium==="shows" ? "HOW THIS LIST FINDS SHOWS" : "HOW THIS LIST FINDS MOVIES"), isFeed ? `<div class="oamfinddetail" id="oamFindGenre">${oamGenreDetailHTML(d)}</div>` : `
       <div class="oamfind" role="radiogroup" aria-label="${d.medium==="shows" ? "How this list finds shows" : "How this list finds movies"}">
       ${[["genre","By genre","Pick genres and Cascade fills the list"],
          ["phrase","By search phrase","A title, actor or director"],
          ["empty","Empty list",d.medium==="shows" ? "Add shows yourself from any card" : "Add movies yourself from any card"]].map(([k,l,sub])=>{
         const on=d.find===k;
-        const detail = !on ? "" : k==="genre" ? `<div class="oamfinddetail" id="oamFindGenre">
-        <div class="mpanel">
-        <section class="mgenre">
-          <p class="oamgenreintro oamlvlintro">${d.editingId==="releases"
-            ? "Favourites come first in this list. Off leaves a genre out. In Cinema releases, Include lists every movie in the genre."
-            : "Favourites come first in this list and include more of their movies. Off leaves a genre out."}</p>
-          <div class="oamallbtns"><button type="button" onclick="oamAllOn()">All on</button><button type="button" onclick="oamAllOff()">All off</button></div>
-          ${oafFavLegendHTML()}
-          <div class="favgrid oamfavgrid" id="oamFavGrid">${oafFavGridCellsHTML(d.picks, oamGenresFor(d.medium))}</div>
-        </section>
-        </div></div>`
+        const detail = !on ? "" : k==="genre" ? `<div class="oamfinddetail" id="oamFindGenre">${oamGenreDetailHTML(d)}</div>`
           : k==="phrase" ? `<div class="oamfinddetail" id="oamFindPhrase">
         <input id="oamKwInput" class="search" type="text" enterkeyhint="done" placeholder="e.g. Tom Cruise, Russo"
           aria-label="Search phrase" value="${escA(d.people)}" oninput="setOamDraftPeople(this.value)">
@@ -24291,7 +24304,7 @@ function renderOamMoodSheetBody(){
             <span class="oamfinddot" aria-hidden="true"></span>
             <span class="oamfindtxt"><b>${l}</b><i>${sub}</i></span></label>${detail}</div>`; }).join("")}
       </div>`, " oamgensec oamprimary")}
-    ${(!isFeed && !d.handOnly && prefs.sub.size) ? sec("svc", "oamSvcSec", "STREAMING ON", `
+    ${(!d.handOnly && prefs.sub.size) ? sec("svc", "oamSvcSec", "STREAMING ON", `
       ${(()=>{ // CAS-2388: two groups, each led by its own "All" chip; every chip is multi-select
         const grp=(title, key, cls, allLabel, list)=>`<div class="subhd">${title}</div>
           <div class="chips ${cls}"><button type="button" class="chip oamsvcall${d[key]?" on":""}" aria-pressed="${!!d[key]}" onclick="toggleOamDraftSvcGroup('${key==="svcMine"?"mine":"others"}')">${esc(allLabel)}</button>
@@ -24313,7 +24326,7 @@ function renderOamMoodSheetBody(){
         <div class="chips">${OAM_AGE_OPTS.map(a=>{ const on=d.ages.has(a); return `<button type="button" class="chip${on?" on":""}"
           aria-pressed="${on}" onclick="toggleOamDraftAge('${escA(a)}')">${esc(a)}</button>`; }).join("")}</div>
       </div>
-      ${d.medium==="shows" && !isFeed ? `<div class="wsheetsec">
+      ${d.medium==="shows" ? `<div class="wsheetsec">
         <div class="wsheethd"><span>STATUS</span></div>
         <div class="chips">${OAM_SHOW_STATUS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showStatus===k?" on":""}" aria-pressed="${d.showStatus===k}" onclick="setOamDraftShowFilter('showStatus','${k}')">${esc(l)}</button>`).join("")}</div>
       </div>
@@ -24325,7 +24338,7 @@ function renderOamMoodSheetBody(){
         <div class="wsheethd"><span>PROGRESS</span></div>
         <div class="chips">${OAM_SHOW_PROGRESS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showProgress===k?" on":""}" aria-pressed="${d.showProgress===k}" onclick="setOamDraftShowFilter('showProgress','${k}')">${esc(l)}</button>`).join("")}</div>
       </div>` : ""}
-      ${(isFeed || d.medium==="shows") ? "" : `<div class="wsheetsec">
+      ${d.medium==="shows" ? "" : `<div class="wsheetsec">
         <div class="wsheethd"><span>Which movies</span></div>
         <div class="ratedhd">Also show movies I rated</div>
         <div class="ratedsub">Shown as full cards. They don't use up Best N places.</div>

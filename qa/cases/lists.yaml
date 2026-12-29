@@ -124,3 +124,14 @@
     - "observeLazyPosters on 1,300 cards finishes in under 400 ms and the first visible card has a poster background-image"
   refs:
     - tests/e2e/CAS-2397-poster-perf.spec.mjs
+- id: LISTS-CAS2398
+  part: A
+  title: "Releases · Movies and Releases · Shows sheets get genres, Streaming on and all filters, with no name, delete, type or position (CAS-2398)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "Both Releases sheets show HOW THIS LIST FINDS, STREAMING ON, HOW MANY and MORE FILTERS, and no list name, Delete this list, THIS LIST IS FOR or POSITION"
+    - "Releases · Shows with defaults shows the same shows as before; genre Off drops a show; a Hayu pick brings in a Hayu-only show"
+  refs:
+    - tests/e2e/CAS-2398-releases-full-sheet.spec.mjs

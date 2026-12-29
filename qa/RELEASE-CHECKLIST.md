@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-346 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+347 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -184,6 +184,9 @@
   - with IntersectionObserver stubbed to never fire, the first Watch cards show a poster background-image, and still do after expanding a card, closing a list sheet and the background repaint
 - [ ] **LISTS-CAS2397** Posters on a 1,300-card Watch list load in one cheap pass, no per-tile layout (CAS-2397) _(browser, auto)_
   - observeLazyPosters on 1,300 cards finishes in under 400 ms and the first visible card has a poster background-image
+- [ ] **LISTS-CAS2398** Releases · Movies and Releases · Shows sheets get genres, Streaming on and all filters, with no name, delete, type or position (CAS-2398) _(browser, auto)_
+  - Both Releases sheets show HOW THIS LIST FINDS, STREAMING ON, HOW MANY and MORE FILTERS, and no list name, Delete this list, THIS LIST IS FOR or POSITION
+  - Releases · Shows with defaults shows the same shows as before; genre Off drops a show; a Hayu pick brings in a Hayu-only show
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_
