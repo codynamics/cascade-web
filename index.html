@@ -10779,7 +10779,11 @@ function showCardHTML(m, typeTag=false, inWatch=false){
 function repaintShowCard(id){
   const m=titleById(id); if(!m) return;
   [...document.querySelectorAll(".card.show")].filter(el=>el.id==="card-"+id).forEach(el=>{
+    const parent=el.parentNode, next=el.nextSibling;
     el.outerHTML = showCardHTML(m, el.dataset.typetag==="1", el.dataset.inwatch==="1");
+    // CAS-2396: the new card's poster tile is lazy; register it now that it is in the page
+    const fresh=parent && (next ? next.previousSibling : parent.lastElementChild);
+    if(fresh && fresh.nodeType===1) observeLazyPosters(fresh);
   });
 }
 function repaintShowCards(){ SHOWS.forEach(m=>{ if(document.querySelector(".card.show")) repaintShowCard(m.id); }); }
