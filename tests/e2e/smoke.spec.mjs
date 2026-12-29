@@ -1659,7 +1659,7 @@ test("CAS-1035 AC3: a Watch On tick survives being closed and reopened before it
   // A real navigation fires pagehide on the old document itself; nothing here needs to dispatch it by hand.
   await page.reload();
   await page.waitForFunction(() => typeof flowStart === "function" && Array.isArray(MOVIES));
-  await page.waitForFunction(() => window.CascadeAuth.status === "signed-in", null, { timeout: 5000 });
+  await page.waitForFunction(() => window.CascadeAuth && window.CascadeAuth.status === "signed-in", null, { timeout: 5000 });
 
   await expect.poll(() => page.evaluate(id => notify[id] && notify[id].wins && notify[id].wins.stream, movieId), {
     timeout: 10_000,
