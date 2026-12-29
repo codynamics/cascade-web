@@ -26,7 +26,8 @@ test("CAS-2396: detached lazyPoster paints within 2 frames with a never-firing I
   const run = () => { const f = frames; frames = []; f.forEach(x => x()); };
   run();                       // frame before insertion: still detached, retries
   el.isConnected = true;       // inserted into the viewport
-  run();                       // insertion frame 1: observed, safety net scheduled
+  run();                       // insertion frame 1: observed
+  vm.runInContext("loadVisiblePosters(el)", Object.assign(sandbox, { el })); // CAS-2397: the safety net is per root (callers), not per tile
   run();                       // insertion frame 2: safety net paints
   assert.equal(el.style.backgroundImage, "url(https://x/p.jpg)");
   assert.equal(el.dataset.lazybg, undefined);

@@ -10339,7 +10339,6 @@ function lazyPoster(el, tries){
     return;
   }
   posterObserver.observe(el);
-  loadVisiblePosters(el);
 }
 // CAS-2396: safety net — sets the background straight away for every [data-lazybg] under root that is within
 // the viewport + 200px, even if the IntersectionObserver never reports it. Coalesced to one pass per frame.
@@ -10350,19 +10349,23 @@ function loadVisiblePosters(root){
     requestAnimationFrame(()=>{
       const roots=_lvpRoots; _lvpRoots=null;
       const vh=window.innerHeight||document.documentElement.clientHeight||0;
+      // CAS-2396 follow-up: collect every tile once (roots overlap), READ all rectangles, THEN write. Writing between
+      // reads forced a fresh layout per tile: ~1.5s frozen on desktop for a 1,300-card list, far worse on iPhone.
+      const seen=new Set(), els=[];
+      const take=el=>{ if(!seen.has(el)){ seen.add(el); els.push(el); } };
       roots.forEach(r=>{
         if(!r || r.isConnected===false) return;
-        const els=[];
-        if(r.dataset && r.dataset.lazybg) els.push(r);
-        if(r.querySelectorAll) r.querySelectorAll("[data-lazybg]").forEach(e=>els.push(e));
-        els.forEach(el=>{
-          if(!el.dataset.lazybg) return;
-          const b=el.getBoundingClientRect();
-          if(b.bottom<-200 || b.top>vh+200) return;
-          if(!b.width && !b.height) return;
-          el.style.backgroundImage=`url(${el.dataset.lazybg})`; delete el.dataset.lazybg;
-          if(posterObserver) posterObserver.unobserve(el);
-        });
+        if(r.dataset && r.dataset.lazybg) take(r);
+        if(r.querySelectorAll) r.querySelectorAll("[data-lazybg]").forEach(take);
+      });
+      const hits=els.filter(el=>{
+        if(!el.dataset.lazybg) return false;
+        const b=el.getBoundingClientRect();
+        return !(b.bottom<-200 || b.top>vh+200) && !!(b.width || b.height);
+      });
+      hits.forEach(el=>{
+        el.style.backgroundImage=`url(${el.dataset.lazybg})`; delete el.dataset.lazybg;
+        if(posterObserver) posterObserver.unobserve(el);
       });
     });
   }
@@ -10373,7 +10376,8 @@ window.addEventListener("pageshow", ()=>loadVisiblePosters(document));
 // Scopes to `root` (default the whole document) so a freshly-inserted batch of cards, or the splash wall's
 // own single paint, only re-scans what it just added rather than the entire listing every time.
 function observeLazyPosters(root){
-  (root||document).querySelectorAll("[data-lazybg]").forEach(lazyPoster);
+  (root||document).querySelectorAll("[data-lazybg]").forEach(el=>lazyPoster(el));
+  loadVisiblePosters(root||document);   // CAS-2396 follow-up: one safety-net pass per root, not one per tile
 }
 // CAS-1119: the expanded card's whole "about this film" block — poster (with trailer play button), title,
 // age rating and Cascade score, genres/language and the full synopsis, Budget/Gross, People/Critics, badges,

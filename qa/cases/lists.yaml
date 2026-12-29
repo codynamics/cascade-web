@@ -114,3 +114,13 @@
     - "with IntersectionObserver stubbed to never fire, the first Watch cards show a poster background-image, and still do after expanding a card, closing a list sheet and the background repaint"
   refs:
     - tests/e2e/CAS-2396-posters-no-observer.spec.mjs
+- id: LISTS-CAS2397
+  part: A
+  title: "Posters on a 1,300-card Watch list load in one cheap pass, no per-tile layout (CAS-2397)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "observeLazyPosters on 1,300 cards finishes in under 400 ms and the first visible card has a poster background-image"
+  refs:
+    - tests/e2e/CAS-2397-poster-perf.spec.mjs
