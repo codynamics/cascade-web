@@ -10328,11 +10328,48 @@ const posterObserver = (typeof IntersectionObserver!=="undefined") ? new Interse
     posterObserver.unobserve(el);
   });
 }, {rootMargin:"200px"}) : null;
-function lazyPoster(el){
+function lazyPoster(el, tries){
   if(!el || !el.dataset || !el.dataset.lazybg) return;
   if(!posterObserver){ el.style.backgroundImage=`url(${el.dataset.lazybg})`; delete el.dataset.lazybg; return; }
+  // CAS-2396: WebKit may never report a target observed while detached — wait until it is in the page
+  // (give up after ~1s: 60 frames).
+  if(!el.isConnected){
+    const n=(tries||0)+1;
+    if(n<60) requestAnimationFrame(()=>lazyPoster(el,n));
+    return;
+  }
   posterObserver.observe(el);
+  loadVisiblePosters(el);
 }
+// CAS-2396: safety net — sets the background straight away for every [data-lazybg] under root that is within
+// the viewport + 200px, even if the IntersectionObserver never reports it. Coalesced to one pass per frame.
+let _lvpRoots=null;
+function loadVisiblePosters(root){
+  if(!_lvpRoots){
+    _lvpRoots=new Set();
+    requestAnimationFrame(()=>{
+      const roots=_lvpRoots; _lvpRoots=null;
+      const vh=window.innerHeight||document.documentElement.clientHeight||0;
+      roots.forEach(r=>{
+        if(!r || r.isConnected===false) return;
+        const els=[];
+        if(r.dataset && r.dataset.lazybg) els.push(r);
+        if(r.querySelectorAll) r.querySelectorAll("[data-lazybg]").forEach(e=>els.push(e));
+        els.forEach(el=>{
+          if(!el.dataset.lazybg) return;
+          const b=el.getBoundingClientRect();
+          if(b.bottom<-200 || b.top>vh+200) return;
+          if(!b.width && !b.height) return;
+          el.style.backgroundImage=`url(${el.dataset.lazybg})`; delete el.dataset.lazybg;
+          if(posterObserver) posterObserver.unobserve(el);
+        });
+      });
+    });
+  }
+  _lvpRoots.add(root||document);
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") loadVisiblePosters(document); });
+window.addEventListener("pageshow", ()=>loadVisiblePosters(document));
 // Scopes to `root` (default the whole document) so a freshly-inserted batch of cards, or the splash wall's
 // own single paint, only re-scans what it just added rather than the entire listing every time.
 function observeLazyPosters(root){
@@ -13481,6 +13518,7 @@ window.closeWatchSheet = () => {
   oamDraft=null;   // CAS-1341
   oamDeleteArmed=false;
   clearTimeout(oamDeleteArmTimer);
+  loadVisiblePosters(document);   // CAS-2396: posters behind the sheet stay painted
 };
 document.addEventListener("keydown", e=>{ if(e.key==="Escape" && watchSheetOpen) closeWatchSheet(); });
 const chipSummary = labels => labels.length<=2 ? labels.join(", ") : `${labels.slice(0,2).join(", ")} +${labels.length-2}`;
@@ -14002,8 +14040,10 @@ function swapStubCardRows(id){
   copies.forEach(row=>{
     const t=document.createElement("template");
     t.innerHTML=html;
-    observeLazyPosters(t.content);
-    row.replaceWith(t.content.firstElementChild);
+    const freshRow=t.content.firstElementChild;
+    row.replaceWith(freshRow);
+    observeLazyPosters(freshRow);   // CAS-2396: only once it is in the page
+    loadVisiblePosters(freshRow);
   });
   return true;
 }
@@ -24804,9 +24844,10 @@ function oamWilRepaint(id){
   const hasWil=!!(wil && wil.classList && wil.classList.contains("wilpanel"));
   const t=document.createElement("template");
   t.innerHTML=oamWilAddHasWil(showsStub(m)?stubHTML(m):cardHTML(m, isFresh(m))).trim();
-  observeLazyPosters(t.content);
   const freshRow=t.content.firstElementChild;
   row.replaceWith(freshRow);
+  observeLazyPosters(freshRow);   // CAS-2396: only once it is in the page
+  loadVisiblePosters(freshRow);
   const wilHtml=oamWhereItListsHTML(m, c);
   if(hasWil) wil.outerHTML=wilHtml; else freshRow.insertAdjacentHTML("afterend", wilHtml);
 }
@@ -26666,6 +26707,7 @@ function findRenderMore(){
   });
   listEl.insertAdjacentHTML("beforeend", buf);
   observeLazyPosters(listEl);
+  loadVisiblePosters(listEl);   // CAS-2396
   findShown=end;
 }
 // Lee, 2026-11-17: the last search actually run (Search / Enter, or cleared with ×) is remembered for the
@@ -30317,6 +30359,7 @@ function fillListChunked(listEl, items, gen, freshFn, onDone){
       buf += showsStub(m) ? stubHTML(m) : cardHTML(m, freshFn?freshFn(m):false, {inWatch:true}); }
     listEl.insertAdjacentHTML("beforeend", buf);
     observeLazyPosters(listEl);   // CAS-1103: register this batch's new poster tiles, not the whole list again
+    loadVisiblePosters(listEl);   // CAS-2396
     if(i<items.length) requestAnimationFrame(step);
     else onDone && onDone();
   };
@@ -30582,8 +30625,9 @@ function reconcilePatchSettledList(){
     const loadedBg = oldPoster && oldPoster.style.backgroundImage;
     if(loadedBg && newPoster){ newPoster.style.backgroundImage=loadedBg; newPoster.removeAttribute("data-lazybg"); }
     if(row.outerHTML===fresh.outerHTML) return;   // AC2: nothing about this card actually changed
-    observeLazyPosters(t.content);
     row.replaceWith(fresh);
+    observeLazyPosters(fresh);   // CAS-2396: only once it is in the page
+    loadVisiblePosters(fresh);
   });
   updatePrefSwitch(); updatePrefBtn(); updateUxSwitch();
 }
@@ -31060,8 +31104,10 @@ function fastPatchFindRow(id){
   if(!m || !row || !filmInWatchRows(m)) return false;
   const t=document.createElement("template");
   t.innerHTML=(showsStub(m)?stubHTML(m):cardHTML(m, isFresh(m), {inWatch:true})).trim();
-  observeLazyPosters(t.content);   // CAS-1103: this single swapped-in card's own poster tile
-  row.replaceWith(t.content.firstElementChild);
+  const freshRow=t.content.firstElementChild;
+  row.replaceWith(freshRow);
+  observeLazyPosters(freshRow);   // CAS-1103/CAS-2396: this single swapped-in card's own poster tile, once it is in the page
+  loadVisiblePosters(freshRow);
   patchFindCounts();
   return true;
 }

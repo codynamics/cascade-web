@@ -104,3 +104,13 @@
     - "Releases · Shows: setting How far back to 1 year and saving removes a show whose latest season aired 3 years ago from the feed; setting it back to Any brings it back"
   refs:
     - tests/e2e/CAS-2395-releases-edit.spec.mjs
+- id: LISTS-CAS2396
+  part: A
+  title: "Watch card posters stay painted after expand, sheet close or background repaint even if IntersectionObserver never reports (CAS-2396)"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "with IntersectionObserver stubbed to never fire, the first Watch cards show a poster background-image, and still do after expanding a card, closing a list sheet and the background repaint"
+  refs:
+    - tests/e2e/CAS-2396-posters-no-observer.spec.mjs
