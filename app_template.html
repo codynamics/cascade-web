@@ -29257,7 +29257,7 @@ const TOURS = {
     {get html(){ return TUT_P("Show only movies included on one of your services, so the whole list is ready to watch tonight.",
       ...(watchMoods.some(m=>m.id==="topsvc") ? ["During account setup, we created a list with your most-used streaming service to show you how this is done."] : [])); },
       before(){ tutListSheet([]); }, sel:["#oamSvcSec"], needsServices:true},
-    {html:TUT_P("You can build a list from any streaming service, including ones you don't have. It's a good way to judge whether to add a service, or swap one for another."),
+    {html:TUT_P("Pick one or more services, or tap <b>All my services</b>. You can include services you don't have too: a good way to judge whether to add a service, or swap one for another."),
       before(){ tutListSheet(["svc"]); }, sel:["#oamSvcSec .chips:not(.oamothersvcs)","#oamSvcSec .oamothersvcs"], needsServices:true},
     {html:TUT_P("Choose how many movies the list shows, and in what order."),
       before(){ tutListSheet([]); }, sel:["#oamHowSec"]},
