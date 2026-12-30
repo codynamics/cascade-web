@@ -4926,6 +4926,11 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .titleic svg{width:16px;height:16px}
   .titleic.movie{color:#b9a8ff}
   .titleic.show{color:#6fe0a8}
+  /* A two-line name keeps its room: the icon (12px here) sits over the first line's indent instead of taking a column,
+     and the name is 13.5px, so "The Real Housewives" still fits line one at 375px and the name stays on two lines */
+  .card:not(.expanded) .ctop.t2 .titleic{align-self:flex-start;width:12px;height:12px;margin:2px -18px 0 0}
+  .card:not(.expanded) .ctop.t2 .titleic svg{width:12px;height:12px}
+  .card:not(.expanded) .ctop.t2 .titletext{font-size:13.5px;text-indent:16px}
   .mtag{flex:none;display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:5px;margin-right:7px;vertical-align:middle;line-height:1.5}
   .mtag.movie{background:rgba(124,92,255,.18);color:#b9a8ff;border:1px solid rgba(124,92,255,.45)}
   .mtag.show{background:rgba(52,199,130,.16);color:#6fe0a8;border:1px solid rgba(52,199,130,.45)}

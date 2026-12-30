@@ -75,7 +75,7 @@ test("CAS-2404: Getting to know you sits above the lists row; the type button cy
     count: parseInt(document.querySelector('.stagestop[data-stage="stream"] .stagecount').textContent, 10) }));
   expect(r.cards).toBe(r.shows);
   expect(r.count).toBe(r.shows);
-  expect(await page.evaluate(() => { const g = document.querySelector(".stgroups"); return g.scrollWidth <= g.clientWidth; })).toBe(true);
+  expect(await page.evaluate(() => { const g = document.querySelector(".stgroups"); return g.scrollWidth <= g.clientWidth + 1; })).toBe(true);   // +1: scrollWidth rounds up, clientWidth rounds down, under the app zoom (a list with no button reads 325 v 324 too); no child passes the row edge
   await page.evaluate(() => setWatchMood("l1"));
   await expect(page.locator("#watchTypeBtn")).toHaveCount(0);
 });
