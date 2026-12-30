@@ -171,3 +171,25 @@
     - "Releases · Shows with defaults shows the same shows as before; genre Off drops a show; a Hayu pick brings in a Hayu-only show"
   refs:
     - tests/e2e/CAS-2398-releases-full-sheet.spec.mjs
+- id: LISTS-CAS2410
+  part: A
+  title: "MORE FILTERS on a Both list (CAS-2410): shared filters first, then boxed MOVIES ONLY and SHOWS ONLY groups; single-type lists get no box"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "on a Both list the ages, how far back and also-show-what-I-rated filters sit outside any box, then a MOVIES ONLY box (cinema, awards) and a SHOWS ONLY box (status, length, progress)"
+    - "a Movies-only or Shows-only list shows only its own filters with no box or tag"
+  refs:
+    - tests/e2e/CAS-2410-more-filters-groups.spec.mjs
+- id: LISTS-CAS2411
+  part: A
+  title: "STREAMING ON (CAS-2411): SERVICES I DON'T HAVE starts collapsed with its All chip and a summary; the chevron expands it"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "opening a list's STREAMING ON shows the heading, the All services I don't have chip and a summary (None, All, or the picked names) but none of the individual services; tapping the heading or chevron shows them"
+    - "closing and reopening the sheet shows the group collapsed again; the All chip still toggles while collapsed"
+  refs:
+    - tests/e2e/CAS-2411-svc-collapse.spec.mjs

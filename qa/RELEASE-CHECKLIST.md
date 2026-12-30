@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-350 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+352 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -199,6 +199,12 @@
   - on a Both list the status row ends with a small button reading All; each tap goes All, Movies, Shows and the cards and status counts follow; the choice is still there after a restart
   - the button is hidden on a Movies-only list, a Shows-only list and the Releases feeds
   - every Watch card (and Database result) shows a clapperboard (violet) for a movie or a TV (green) for a show before its title; a Both list's chip shows both icons
+- [ ] **LISTS-CAS2410** MORE FILTERS on a Both list (CAS-2410): shared filters first, then boxed MOVIES ONLY and SHOWS ONLY groups; single-type lists get no box _(browser, auto)_
+  - on a Both list the ages, how far back and also-show-what-I-rated filters sit outside any box, then a MOVIES ONLY box (cinema, awards) and a SHOWS ONLY box (status, length, progress)
+  - a Movies-only or Shows-only list shows only its own filters with no box or tag
+- [ ] **LISTS-CAS2411** STREAMING ON (CAS-2411): SERVICES I DON'T HAVE starts collapsed with its All chip and a summary; the chevron expands it _(browser, auto)_
+  - opening a list's STREAMING ON shows the heading, the All services I don't have chip and a summary (None, All, or the picked names) but none of the individual services; tapping the heading or chevron shows them
+  - closing and reopening the sheet shows the group collapsed again; the All chip still toggles while collapsed
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_

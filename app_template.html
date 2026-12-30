@@ -4181,6 +4181,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* Lee, 2026-11-23: "Services I don't have" — dashed, so it reads as a way to more, not a service itself */
   .chip.oamsvcall{font-weight:800}   /* CAS-2388: each group's "All" chip */
   #oamSvcSec .subhd{margin-top:12px}
+  /* CAS-2411: the collapsed SERVICES I DON'T HAVE header row */
+  .oamothershd{display:flex;align-items:center;gap:8px;width:100%;margin:12px 0 6px;padding:0 4px;background:none;border:0;cursor:pointer;text-align:left;font:inherit;color:inherit}
+  .oamothershd .subhdt{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--faint)}
+  .oamothershd .oamotherssum{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);text-align:right}
+  .oamothershd .oamsecchev{transform:rotate(90deg)}
+  .oamothersgrp.open .oamothershd .oamsecchev{transform:rotate(-90deg)}
   /* Lee, 2026-11-22: collapsible sections (mockup list-sheet-collapsed-mockup.png) — each a bordered card whose
      header names the section, says what is set, and carries a purple dot (+ purple edge) when changed from default. */
   #watchSheetBody .oamsec{border:1px solid var(--line);background:var(--panel);border-radius:14px;margin:0 0 10px;padding:0;overflow:hidden}
@@ -24042,6 +24048,7 @@ let oamDeleteArmTimer=null;
 // the sheet opens (reset alongside oamDeleteArmed in both open functions below) — never persisted.
 let oamNotInMoodOpen=false;
 let oamMoreFiltersOpen=false;
+let oamOthersOpen=false;   // CAS-2411: SERVICES I DON'T HAVE starts collapsed every time the sheet opens; never remembered
 function oamMoodDraftFrom(mood){
   return {
     editingId: mood ? mood.id : null,
@@ -24102,7 +24109,7 @@ window.openOamMoodSheetFor=id=>{
   const mood=oamMoodsListReal().find(m=>m.id===id) || (id===RELEASES_SHOWS_ID && releasesShowsAvailable() ? releasesShowsMood() : null); if(!mood) return;
   oamDraft=oamMoodDraftFrom(mood);
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
-  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set();
+  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOthersOpen=false;
   openWatchSheet();
   { const h=$("watchSheetBody"); tutBannerMount("moods", h, el=>h.prepend(el)); }   // CAS-1534
 };
@@ -24110,7 +24117,7 @@ window.openOamMoodSheetForNew=()=>{
   if(oamMoodsListReal().length>=MOOD_MAX) return;
   oamDraft=oamMoodDraftFrom(null);
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
-  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set();
+  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOthersOpen=false;
   openWatchSheet();
 };
 // CAS-1756: the "Did you know?" email's awards tip - a new list sheet with the awards filter on (winners and
@@ -24178,7 +24185,7 @@ window.openOamMoodSheetFromFind=(medium)=>{
   oamDraft.fromFind={total, label:fields.name};
   if(medium==="movies" || medium==="shows") oamDraft.medium=medium;   // CAS-2347
   oamDeleteArmed=false; clearTimeout(oamDeleteArmTimer);
-  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set();
+  oamNotInMoodOpen=false; oamMoreFiltersOpen=false; oamSecOpen=new Set(); oamOthersOpen=false;
   openWatchSheet();
   logEvent("mood_from_find");
 };
@@ -24233,6 +24240,7 @@ const oamOtherSvcs=()=>oamStreamSvcs().filter(s=>!prefs.sub.has(s));
 // At least one choice always stays on: turning the last one off brings My services back.
 function oamSvcDraftSettle(d){ if(!d.svcMine && !d.svcOthers && !d.svcPicks.size) d.svcMine=true; }
 // A group's "All" chip: on -> off clears the whole group; off -> on takes in the group (its single picks fold in).
+window.oamToggleOthers=()=>{ oamOthersOpen=!oamOthersOpen; renderOamMoodSheetBody(); };   // CAS-2411
 window.toggleOamDraftSvcGroup=grp=>{ const d=oamDraft; if(!d) return;
   const key=grp==="mine"?"svcMine":"svcOthers", list=grp==="mine"?oamMineSvcs():oamOtherSvcs();
   if(d[key]) d[key]=false; else { d[key]=true; list.forEach(s=>d.svcPicks.delete(s)); }
@@ -24437,8 +24445,21 @@ function renderOamMoodSheetBody(){
           ${list.map(s=>{ const on=!!d[key] || d.svcPicks.has(s); return `<button type="button" class="chip${on?" on":""}"
             aria-pressed="${on}" onclick="toggleOamDraftSvc('${escA(s)}')">${esc(oamSvcChipLabel(s))}</button>`; }).join("")}</div>`;
         const others=oamOtherSvcs();
+        // CAS-2411: SERVICES I DON'T HAVE is collapsed by default: heading + chevron + summary + the "All" chip stay.
+        const othersGrp=()=>{
+          const picks=others.filter(s=>d.svcPicks.has(s));
+          const sum = d.svcOthers ? "All" : !picks.length ? "None"
+            : picks.length>2 ? `${picks.slice(0,2).map(oamSvcChipLabel).join(", ")} +${picks.length-2} more` : picks.map(oamSvcChipLabel).join(", ");
+          const head=`<button type="button" class="oamothershd" id="oamOthersHd" aria-expanded="${oamOthersOpen}" onclick="oamToggleOthers()">
+            <span class="subhdt">SERVICES I DON'T HAVE</span><span class="oamotherssum">${esc(sum)}</span><span class="oamsecchev" aria-hidden="true">›</span></button>`;
+          const allBtn=`<button type="button" class="chip oamsvcall${d.svcOthers?" on":""}" aria-pressed="${!!d.svcOthers}" onclick="toggleOamDraftSvcGroup('others')">All services I don't have</button>`;
+          if(!oamOthersOpen) return `<div class="oamothersgrp">${head}<div class="chips oamothersvcs">${allBtn}</div></div>`;
+          return `<div class="oamothersgrp open">${head}<div class="chips oamothersvcs">${allBtn}
+            ${others.map(s=>{ const on=!!d.svcOthers || d.svcPicks.has(s); return `<button type="button" class="chip${on?" on":""}"
+            aria-pressed="${on}" onclick="toggleOamDraftSvc('${escA(s)}')">${esc(oamSvcChipLabel(s))}</button>`; }).join("")}</div></div>`;
+        };
         return grp("MY SERVICES","svcMine","oamminesvcs","All my services",oamMineSvcs())
-          + (others.length ? grp("SERVICES I DON'T HAVE","svcOthers","oamothersvcs","All services I don't have",others) : "");
+          + (others.length ? othersGrp() : "");
       })()}
       <p class="oamgenreintro">Turn on both "All" buttons for every service.</p>`) : ""}
     ${sec("how", "oamHowSec", "HOW MANY, AND IN WHAT ORDER", `
