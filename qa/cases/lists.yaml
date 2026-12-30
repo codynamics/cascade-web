@@ -95,15 +95,26 @@
     - tests/e2e/tutorial-geometry.spec.mjs
 - id: LISTS-CAS2395
   part: A
-  title: "Releases view settings (CAS-2395): Releases · Movies and Releases · Shows show the edit icon when selected and open a sheet with no list name and no Delete"
+  title: "Releases view settings (CAS-2395): All Movies and All Shows show the edit icon when selected and open a sheet with no list name and no Delete"
   how: browser
   area:
     - watch
   expect:
-    - "selecting Releases · Movies or Releases · Shows shows the edit icon on the chip; tapping the selected chip opens a sheet titled Releases · Movies / Releases · Shows with HOW MANY and MORE FILTERS, no LIST NAME field and no Delete this list"
-    - "Releases · Shows: setting How far back to 1 year and saving removes a show whose latest season aired 3 years ago from the feed; setting it back to Any brings it back"
+    - "selecting All Movies or All Shows shows the edit icon on the chip; tapping the selected chip opens a sheet titled All Movies / All Shows with HOW MANY and MORE FILTERS, no LIST NAME field and no Delete this list"
+    - "All Shows: setting How far back to 1 year and saving removes a show whose latest season aired 3 years ago from the feed; setting it back to Any brings it back"
   refs:
     - tests/e2e/CAS-2395-releases-edit.spec.mjs
+- id: LISTS-CAS2402
+  part: A
+  title: "Watch top order and names (CAS-2402): boxes read My lists, Releases, Training; the Releases chips read All Movies and All Shows"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "the Watch top boxes run My lists, Releases, Training; the Releases chips read All Movies and All Shows; the box label stays Releases"
+    - "opening the selected All Shows chip's sheet titles it All Shows"
+  refs:
+    - tests/e2e/CAS-2402-releases-order.spec.mjs
 - id: LISTS-CAS2396
   part: A
   title: "Watch card posters stay painted after expand, sheet close or background repaint even if IntersectionObserver never reports (CAS-2396)"

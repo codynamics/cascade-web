@@ -12633,9 +12633,9 @@ function renderWatchTop(){
   // around BOTH boxes, so they scroll sideways together; scroll memory, drag-to-reorder and the tours all act on it.
   const lstopHTML = (m, medium, aria) => {
     const on=m.id===watchMoodSel, feed=m.id==="releases"||m.id===RELEASES_SHOWS_ID;
-    const label = m.id==="releases" ? "Movies" : m.id===RELEASES_SHOWS_ID ? "Shows" : moodDisplayName(m);
+    const label = m.id==="releases" ? "All Movies" : m.id===RELEASES_SHOWS_ID ? "All Shows" : moodDisplayName(m);
     return `<button type="button" class="moodchip lstop${on?" on":""}${feed?" pinned":""}" data-mood="${escA(m.id)}" data-medium="${medium}" aria-pressed="${on}"
-        onclick="onMoodChipTap('${escA(m.id)}')"><span class="lsticon" aria-hidden="true">${medium==="shows"?TV_ICON_SVG:CLAPPER_ICON_SVG}</span>${esc(label)}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;   // CAS-2395: Releases · Movies / Shows show the edit icon when selected
+        onclick="onMoodChipTap('${escA(m.id)}')"><span class="lsticon" aria-hidden="true">${medium==="shows"?TV_ICON_SVG:CLAPPER_ICON_SVG}</span>${esc(label)}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;   // CAS-2395: All Movies / Shows show the edit icon when selected
   };
   let topHTML;
   if(lstopOn){
@@ -12647,7 +12647,7 @@ function renderWatchTop(){
     // CAS-2389: Train Cascade is its own third box at the end of the row.
     const trainBox=trainOn ? `<div class="stgrp lbox ltrain"><div class="stgrplbl">Training</div><div class="stsegs" role="group" aria-label="Training">`
       + trainChipHTML(false) + `</div></div>` : "";
-    topHTML=`<div class="moodrow lbxrow" data-sel="${escA(watchMoodSel)}">${relBox}${myBox}${trainBox}</div>`;
+    topHTML=`<div class="moodrow lbxrow" data-sel="${escA(watchMoodSel)}">${myBox}${relBox}${trainBox}</div>`;
   } else {
     topHTML=`<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>`;
   }
@@ -12722,7 +12722,7 @@ function moodRowShowSelected(row, prevScrollLeft){
 const MOOD_LIFT_MS = 450, MOOD_LIFT_SLOP = 8, MOOD_EDGE_ZONE = 32, MOOD_EDGE_SPEED = 8;
 function wireMoodRowDrag(row){
   if(!row) return;
-  // Only Releases · Movies is a saved list; the Shows feed is pinned too but never part of the saved order.
+  // Only All Movies is a saved list; the Shows feed is pinned too but never part of the saved order.
   const pinnedId=row.querySelector('.moodchip.pinned[data-mood="releases"]') ? "releases" : null;
   let press=null, drag=null, edgeRAF=null, pan=null;
   const clearPress=()=>{ if(press) clearTimeout(press.timer); press=null; };
@@ -13378,7 +13378,7 @@ window.setWatchMood = id => {
 // shape-agnostic for a v2 mood record (see their own comments). Only OPENING the sheet differs.
 window.onMoodChipTap = id => {
   if(id!==watchMoodSel){ setWatchMood(id); return; }
-  if(id==="train") return;   // CAS-2110: nothing to edit (CAS-2395: Releases · Shows now opens its view settings)
+  if(id==="train") return;   // CAS-2110: nothing to edit (CAS-2395: All Shows now opens its view settings)
   oneAgentCriteria() ? openOamMoodSheetFor(id) : openMoodSheetFor(id);
 };
 
@@ -23667,13 +23667,13 @@ function moodMedium(mood){ return (SHOWS_ENABLED && mood && (mood.id===RELEASES_
 // The genres a list's sheet offers: Kids and Reality exist only for shows.
 function oamDraftGenres(medium){ return medium==="shows" ? [...new Set([...ALL_GENRES, ...SHOWS_ONLY_GENRES])] : ALL_GENRES; }
 function oamGenresFor(medium){ return medium==="shows" ? [...ONE_AGENT_SETUP_STYLES, ...SHOWS_ONLY_GENRES] : ONE_AGENT_SETUP_STYLES; }
-// Releases · Shows: the second built-in feed, beside Releases. Never stored by itself (in memory until opened); no hand
+// All Shows: the second built-in feed, beside Releases. Never stored by itself (in memory until opened); no hand
 // edits, not counted in Taste, every show that has a status, newest air date first (upcoming: soonest first).
 function releasesShowsMood(){
   const stored=watchMoods.find(m=>m && m.id===RELEASES_SHOWS_ID);
   // CAS-2398: its Streaming on, genres and filters are the member's own saved settings; unsaved = today's behaviour
   // (My services, every genre, no filters). Only the hand-edit and find fields stay fixed.
-  return {...oamMoodDefaultFields(), name:"Releases \u00b7 Shows", find:"genre", sort:"release", show:"80", svcMine:true, svcOthers:false, svcPicks:[], ...(stored||{}),
+  return {...oamMoodDefaultFields(), name:"All Shows", find:"genre", sort:"release", show:"80", svcMine:true, svcOthers:false, svcPicks:[], ...(stored||{}),
     id:RELEASES_SHOWS_ID, medium:"shows", in:[], out:[], handOnly:false, find:"genre", people:""};
 }
 function releasesShowsAvailable(){ return SHOWS_ENABLED; }
@@ -23793,7 +23793,7 @@ function showsListRows(mood, status){
 function showsListStatusCounts(mood){
   const out={}; SHOW_STATUS_KEYS.forEach(k=>{ out[k]=showsListRows(mood, k).length; }); return out;
 }
-// Toggling a show into / out of a list by hand — refused on Releases · Shows (a feed), as Releases refuses a movie.
+// Toggling a show into / out of a list by hand — refused on All Shows (a feed), as Releases refuses a movie.
 function oamToggleShowInMood(id, moodId){
   if(moodId===RELEASES_SHOWS_ID || !isShowId(id)) return false;
   const mood=oamMoodsListReal().find(x=>x.id===moodId); if(!mood || moodMedium(mood)!=="shows") return false;
@@ -23957,7 +23957,7 @@ function oamMoodDraftFrom(mood){
       const c=oneAgentCriteria();
       const src = mood || oamMoodsListReal().find(m=>m.id==="releases") || {id:"releases"};
       const picks={};
-      // CAS-2398: Releases · Shows reads its saved ticks over the shows' own genre list (Kids, Reality included).
+      // CAS-2398: All Shows reads its saved ticks over the shows' own genre list (Kids, Reality included).
       (mood && mood.id===RELEASES_SHOWS_ID ? oamDraftGenres("shows") : ALL_GENRES).forEach(g=>{
         const st = c ? oamMoodGenreState(src, c, g) : "incl";
         if(st!=="off") picks[g]=st;
@@ -24269,7 +24269,7 @@ function renderOamMoodSheetBody(){
   // part of this ordering, so it gets no Position row of its own.
   const posList = oamMoodsListReal().filter(m=>m.id!=="releases" && m.id!==RELEASES_SHOWS_ID);
   const posIdx = d.editingId ? posList.findIndex(m=>m.id===d.editingId) : -1;
-  const title=$("watchSheetTitle"); if(title) title.textContent = d.editingId===RELEASES_SHOWS_ID ? "Releases \u00b7 Shows" : d.editingId==="releases" ? "Releases \u00b7 Movies" : d.editingId ? "List" : "New list";   // CAS-2395
+  const title=$("watchSheetTitle"); if(title) title.textContent = d.editingId===RELEASES_SHOWS_ID ? "All Shows" : d.editingId==="releases" ? "All Movies" : d.editingId ? "List" : "New list";   // CAS-2395
   const seg=(opts, cur, setter, label)=>`<div class="mfseg" role="group" aria-label="${escA(label)}">
       ${opts.map(([k,l])=>{ const on=cur===k; return `<button type="button" aria-pressed="${on}" class="${on?"on":""}"
         onclick="${setter}(${typeof k==="number"?k:`'${k}'`})">${esc(l)}</button>`; }).join("")}
@@ -24448,7 +24448,7 @@ function oamWriteAgentFromMood(mood, d){
 }
 window.oamSaveMoodFromSheet=()=>{
   const d=oamDraft; if(!d) return;
-  const name = d.editingId===RELEASES_SHOWS_ID ? "Releases \u00b7 Shows" : (d.name||"").trim();   // CAS-2395: the feed's name is fixed
+  const name = d.editingId===RELEASES_SHOWS_ID ? "All Shows" : (d.name||"").trim();   // CAS-2395: the feed's name is fixed
 
   if(!name){ const inp=$("oamMoodName"); if(inp) inp.focus(); return; }
   const mood={
@@ -33905,7 +33905,7 @@ function acctFetchKeepalive(init){
       if(!watchMoodLanded){
         watchMoodSel = (typeof v.mood==="string" && watchMoods.some(m=>m.id===v.mood)) ? v.mood : watchMoods[0].id;
       } else if(!watchMoods.some(m=>m.id===watchMoodSel) && !(watchMoodSel==="train" && oneAgentCriteria() && trainAvailable())
-                && !(watchMoodSel===RELEASES_SHOWS_ID && releasesShowsAvailable())){   // CAS-2364: Releases · Shows is a built-in feed never in watchMoods; the periodic view adoption must not read it as deleted
+                && !(watchMoodSel===RELEASES_SHOWS_ID && releasesShowsAvailable())){   // CAS-2364: All Shows is a built-in feed never in watchMoods; the periodic view adoption must not read it as deleted
         // CAS-2159: Train Cascade is a system list never stored in watchMoods — it is not a deleted list.
         watchMoodSel = watchMoods[0].id;
       }

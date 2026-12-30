@@ -30,7 +30,8 @@ test("CAS-2341 AC1/AC3: Releases box has 2 stops, My lists has one per list with
   E.setWatchMoodSelDirect("S"); E.renderWatchTop();
   const h = el.html;
   assert.match(h, /stgrplbl">Releases</); assert.match(h, /stgrplbl">My lists</);
-  const rel = h.slice(h.indexOf("lrel"), h.indexOf("lmine")), mine = h.slice(h.indexOf("lmine"));
+  // CAS-2402: the row is now My lists, Releases, Training — slice each box up to the next one.
+  const rel = h.slice(h.indexOf("lrel")), mine = h.slice(h.indexOf("lmine"), h.indexOf("lrel"));
   assert.equal(count(rel, /class="moodchip lstop/g), 2);
   assert.equal(count(mine, /class="moodchip lstop/g), 2);
   assert.match(mine.slice(mine.indexOf('data-mood="S"')), /^[^]*?tvicon/);

@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-347 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+348 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -177,9 +177,9 @@
 - [ ] **LISTS-CAS2294** Lists tutorial steps 11-12 (CAS-2294): copy names only controls the editor has _(browser, auto)_
   - Lists tutorial step 11 says More filters cover age ratings, which films, awards and how far back (no 'films you've seen')
   - step 12 describes 'Also show films I rated' (Wow, Watch Again, Enjoyed, So-so) and 'only films with a cinema release'; no 'films you've watched' or 'added to this list yourself' wording; rings stay centred
-- [ ] **LISTS-CAS2395** Releases view settings (CAS-2395): Releases · Movies and Releases · Shows show the edit icon when selected and open a sheet with no list name and no Delete _(browser, auto)_
-  - selecting Releases · Movies or Releases · Shows shows the edit icon on the chip; tapping the selected chip opens a sheet titled Releases · Movies / Releases · Shows with HOW MANY and MORE FILTERS, no LIST NAME field and no Delete this list
-  - Releases · Shows: setting How far back to 1 year and saving removes a show whose latest season aired 3 years ago from the feed; setting it back to Any brings it back
+- [ ] **LISTS-CAS2395** Releases view settings (CAS-2395): All Movies and All Shows show the edit icon when selected and open a sheet with no list name and no Delete _(browser, auto)_
+  - selecting All Movies or All Shows shows the edit icon on the chip; tapping the selected chip opens a sheet titled All Movies / All Shows with HOW MANY and MORE FILTERS, no LIST NAME field and no Delete this list
+  - All Shows: setting How far back to 1 year and saving removes a show whose latest season aired 3 years ago from the feed; setting it back to Any brings it back
 - [ ] **LISTS-CAS2396** Watch card posters stay painted after expand, sheet close or background repaint even if IntersectionObserver never reports (CAS-2396) _(browser, auto)_
   - with IntersectionObserver stubbed to never fire, the first Watch cards show a poster background-image, and still do after expanding a card, closing a list sheet and the background repaint
 - [ ] **LISTS-CAS2397** Posters on a 1,300-card Watch list load in one cheap pass, no per-tile layout (CAS-2397) _(browser, auto)_
@@ -187,6 +187,9 @@
 - [ ] **LISTS-CAS2398** Releases · Movies and Releases · Shows sheets get genres, Streaming on and all filters, with no name, delete, type or position (CAS-2398) _(browser, auto)_
   - Both Releases sheets show HOW THIS LIST FINDS, STREAMING ON, HOW MANY and MORE FILTERS, and no list name, Delete this list, THIS LIST IS FOR or POSITION
   - Releases · Shows with defaults shows the same shows as before; genre Off drops a show; a Hayu pick brings in a Hayu-only show
+- [ ] **LISTS-CAS2402** Watch top order and names (CAS-2402): boxes read My lists, Releases, Training; the Releases chips read All Movies and All Shows _(browser, auto)_
+  - the Watch top boxes run My lists, Releases, Training; the Releases chips read All Movies and All Shows; the box label stays Releases
+  - opening the selected All Shows chip's sheet titles it All Shows
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_

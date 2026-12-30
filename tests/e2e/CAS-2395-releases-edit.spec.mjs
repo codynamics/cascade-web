@@ -80,8 +80,8 @@ async function checkSheet(page, id, title){
 
 test("CAS-2395 AC1: both Releases chips show the edit icon when selected and open a feed sheet", async ({ page }) => {
   await boot(page);
-  await checkSheet(page, "releases", "Releases \u00b7 Movies");
-  await checkSheet(page, "releases_shows", "Releases \u00b7 Shows");
+  await checkSheet(page, "releases", "All Movies");
+  await checkSheet(page, "releases_shows", "All Shows");
 });
 
 test("CAS-2395 AC2: Releases · Shows How far back drives its feed", async ({ page }) => {

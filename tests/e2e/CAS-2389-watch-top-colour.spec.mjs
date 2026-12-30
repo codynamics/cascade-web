@@ -77,9 +77,9 @@ test("CAS-2389 AC1: icon colours by medium, three plain boxes, Train Cascade in 
   });
   expect(r.mv).toBe("rgb(185, 168, 255)");
   expect(r.sh).toBe("rgb(111, 224, 168)");
-  expect(r.labels).toEqual(["Releases", "My lists", "Training"]);
+  expect(r.labels).toEqual(["My lists", "Releases", "Training"]);
   expect(r.trainIn).toEqual([false, false, true]);
-  expect(r.plusIn).toEqual([false, true, false]);
+  expect(r.plusIn).toEqual([true, false, false]);
   expect(new Set(r.border).size).toBe(1);
   expect(new Set(r.bg).size).toBe(1);
   expect(r.chipColors.length).toBe(1);   // chip text is not coloured by type
