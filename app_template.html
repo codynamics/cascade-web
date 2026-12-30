@@ -1001,7 +1001,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .culttag{color:var(--faint)}
   .oamquiet{display:block;margin-top:2px;font-size:13px;color:#9a98b8}
   .oamquiet i{font-style:normal;color:#7af0dc}
-  .ratedhd{font-size:19px;font-weight:700;margin:14px 0 2px}
+  .ratedhd{font-size:14px;font-weight:600;margin:8px 0 2px}   /* CAS-2410: the normal sheet text size */
   .ratedsub{font-size:14px;color:var(--dim);margin-bottom:10px}
   .chip.ratedchip.on{border-color:rgba(94,234,212,.6);background:rgba(94,234,212,.14);color:#7af0dc}
   /* CAS-276: three lines, not two. Two lines of a synopsis is enough to start a sentence and not enough to
@@ -4092,6 +4092,14 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .morebody{padding:6px 2px 0}
   .morebody .wsheetsec{margin:14px 0 0}
   .morebody .wsheethd>span:first-child{font-size:11px}
+  /* CAS-2410: a Both list boxes the movie-only and show-only filters, tagged with the list-type icon */
+  .morebody .moregrp.tagged{margin:16px 0 0;padding:4px 12px 14px;border-radius:14px;border:1px solid}
+  .morebody .moregrp.tagged.mv{border-color:rgba(185,168,255,.28)}
+  .morebody .moregrp.tagged.tvg{border-color:rgba(111,224,168,.28)}
+  .morebody .moregrphd{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px;font-weight:800;letter-spacing:.06em}
+  .morebody .moregrphd svg{width:16px;height:16px}
+  .morebody .moregrp.mv .moregrphd{color:#b9a8ff}
+  .morebody .moregrp.tvg .moregrphd{color:#6fe0a8}
   /* CAS-1400: genre rows, the column header, the Mood Override Filter row and its scale share ONE grid, so the
      filter's strip sits in exactly the same 96px column (same left edge and width) as every genre strip. */
   /* Lee, 2026-11-09: the strip column widened 96px -> 116px so the share strip reads at a glance. */
@@ -23786,6 +23794,12 @@ function showOnMyServices(s){
 }
 // The account switch applies unless the list is set to Any service or to one service, exactly as on a movie list.
 function showPassesMyServices(s, mood){ return !accountScopedFor() || oamMoodSkipsMyServices(mood) || showOnMyServices(s); }
+// CAS-2410: "Also show what I rated" covers shows: the member's rating of the show (showRatings) is one the list holds.
+function showRatedAsCard(s, mood){
+  if(!mood || mood.starredOnly || mood.id==="starred" || mood.id===RELEASES_SHOWS_ID) return false;
+  const k=showRatings.get(s.id);
+  return !!k && oamMoodRated(mood).includes(k);
+}
 function showInOneAgentMood(s, mood){
   if(!isShowRec(s) || !showStatusOf(s)) return false;
   // CAS-2359: the feed takes every show with a status inside its How far back window (0 = Any, the movie Releases default).
@@ -23803,6 +23817,7 @@ function showInOneAgentMood(s, mood){
   const id=s.id;
   if((mood.out||[]).includes(id)) return false;
   if((mood.in||[]).includes(id)) return true;
+  if(showRatedAsCard(s, mood)) return true;   // CAS-2410: a show whose rating the list holds is in, whatever its other rules say
   if(!oamFilmPassesMoodSvc(s, mood)) return false;
   if(mood.id==="starred" || mood.starredOnly) return isStarred(id, mood.id);
   if(oamMoodFind(mood)==="empty") return false;
@@ -23827,9 +23842,11 @@ function oamApplyShowsCap(rows, mood, heldThisTab){
   const byScore=(a,b)=>{ const d=sc.get(b.id)-sc.get(a.id); return d!==0 ? d : String(a.id).localeCompare(String(b.id)); };
   const done=s=>{ const p=showProgressOf(s.id); return p==="finished" || p==="dropped"; };
   const pinned=rows.filter(s=>(mood.id!==RELEASES_SHOWS_ID && (mood.in||[]).includes(s.id)) || isStarred(s.id, mood.id));
-  const rest=rows.filter(s=>!pinned.includes(s)).sort(byScore);
+  // CAS-2410: a show listed only for its rating is a full card that never spends a Best N place
+  const ratedCards=rows.filter(s=>!pinned.includes(s) && showRatedAsCard(s, mood));
+  const rest=rows.filter(s=>!pinned.includes(s) && !ratedCards.includes(s)).sort(byScore);
   const ranked=rest.filter(s=>!done(s)).slice(0, Math.max(0, n-pinned.filter(s=>!done(s)).length));
-  const keep=new Set([...pinned, ...ranked, ...rest.filter(done)].map(s=>s.id));
+  const keep=new Set([...pinned, ...ratedCards, ...ranked, ...rest.filter(done)].map(s=>s.id));
   rows.forEach(s=>{ if(heldThisTab && heldThisTab.has(s.id)) keep.add(s.id); });
   return rows.filter(s=>keep.has(s.id));
 }
@@ -24310,7 +24327,7 @@ function oamSecSummaries(d, c, posList, posIdx){
   if(mov && d.awards!=="any") parts.push(lbl(OAM_AWARDS_OPTS, d.awards));
   if(d.years) parts.push(`Last ${d.years} yr${d.years===1?"":"s"}`);
   if(mov && d.cinemaOnly) parts.push("Cinema releases only");
-  if(mov && d.rated.size) parts.push(`Also shows ${OAM_RATED_KEYS.filter(k=>d.rated.has(k)).map(k=>OAM_RATED_LABELS[k]).join(", ")}`);
+  if(d.rated.size) parts.push(`Also shows${OAM_RATED_KEYS.filter(k=>d.rated.has(k)).map(k=>OAM_RATED_LABELS[k]).join(", ")}`);
   const n=oamMoreFiltersCount(d);
   const more = {text: n ? `${n} set · ${parts.join(" · ")}` : "None set", set: n>0};
   const pos = posIdx>=0 ? {text:`${oamOrdinal(posIdx+1)} of ${posList.length}`, set:false} : {text:"", set:false};
@@ -24331,7 +24348,8 @@ function oamRefreshSecSummaries(){
 function oamMoreFiltersCount(d){
   let n=0;
   if(d.medium!=="movies"){ if(d.showStatus!=="any") n++; if(d.showLength!=="any") n++; if(d.showProgress!=="any") n++; }
-  if(d.medium!=="shows"){ if(d.rated.size) n++; if(d.cinemaOnly) n++; if(d.awards!=="any") n++; }
+  if(d.medium!=="shows"){ if(d.cinemaOnly) n++; if(d.awards!=="any") n++; }
+  if(d.rated.size) n++;   // CAS-2410: rated titles now cover shows too
   if(d.ages.size) n++;
   if(d.years) n++;
   return n;
@@ -24430,46 +24448,54 @@ function renderOamMoodSheetBody(){
       ${seg(OAM_SHOW_OPTS, d.showShows, "setOamDraftShowShows", "Show shows")}` : ""}
       <div class="subhd">ORDER</div>
       ${seg(OAM_SORT_OPTS, d.sort, "setOamDraftSort", "Order")}`)}
-    ${sec("more", "oamMoreSec", "MORE FILTERS", `<div class="morebody">
+    ${sec("more", "oamMoreSec", "MORE FILTERS", (()=>{
+      // CAS-2410: shared filters first (ages, how far back, what I rated), then the movie filters and the show filters.
+      // On a Both list each set sits in a tagged box; on a single-type list the same set has no box or tag.
+      const both=d.medium==="both", noun=d.medium==="both" ? "movies and shows" : d.medium==="shows" ? "shows" : "movies";
+      const grp=(cls, icon, title, inner)=>`<div class="moregrp ${cls}${both?" tagged":""}">${both ? `<div class="moregrphd">${icon}<span>${title}</span></div>` : ""}${inner}</div>`;
+      const showsInner=`<div class="wsheetsec">
+        <div class="wsheethd"><span>STATUS</span></div>
+        <div class="chips">${OAM_SHOW_STATUS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showStatus===k?" on":""}" aria-pressed="${d.showStatus===k}" onclick="setOamDraftShowFilter('showStatus','${k}')">${esc(l)}</button>`).join("")}</div>
+      </div>
+      <div class="wsheetsec">
+        <div class="wsheethd"><span>LENGTH</span></div>
+        <div class="chips">${OAM_SHOW_LENGTH_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showLength===k?" on":""}" aria-pressed="${d.showLength===k}" onclick="setOamDraftShowFilter('showLength','${k}')">${esc(l)}</button>`).join("")}</div>
+      </div>
+      <div class="wsheetsec">
+        <div class="wsheethd"><span>PROGRESS</span></div>
+        <div class="chips">${OAM_SHOW_PROGRESS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showProgress===k?" on":""}" aria-pressed="${d.showProgress===k}" onclick="setOamDraftShowFilter('showProgress','${k}')">${esc(l)}</button>`).join("")}</div>
+      </div>`;
+      const moviesInner=`${d.handOnly ? "" : `<div class="wsheetsec"><div class="mfrow"><span>Only movies with a cinema release</span>
+          <button type="button" class="mftog${d.cinemaOnly?" on":""}" role="switch" aria-checked="${!!d.cinemaOnly}"
+            aria-label="Only movies with a cinema release" onclick="toggleOamDraftCinemaOnly()"><i></i></button>
+        </div></div>`}
+      <div class="wsheetsec">
+        <div class="wsheethd"><span>AWARDS</span></div>
+        <div class="chips">${OAM_AWARDS_OPTS.map(([k,l])=>{ const on=d.awards===k; return `<button type="button" class="chip${on?" on":""}"
+          aria-pressed="${on}" onclick="setOamDraftAwards('${k}')">${esc(l)}</button>`; }).join("")}</div>
+      </div>`;
+      return `<div class="morebody">
       <div class="wsheetsec">
         <div class="wsheethd"><span>WHO'S WATCHING: AGE RATINGS</span></div>
         <div class="chips">${OAM_AGE_OPTS.map(a=>{ const on=d.ages.has(a); return `<button type="button" class="chip${on?" on":""}"
           aria-pressed="${on}" onclick="toggleOamDraftAge('${escA(a)}')">${esc(a)}</button>`; }).join("")}</div>
       </div>
-      ${d.medium!=="movies" ? `<div class="wsheetsec">
-        <div class="wsheethd"><span>${d.medium==="both" ? "STATUS (SHOWS ONLY)" : "STATUS"}</span></div>
-        <div class="chips">${OAM_SHOW_STATUS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showStatus===k?" on":""}" aria-pressed="${d.showStatus===k}" onclick="setOamDraftShowFilter('showStatus','${k}')">${esc(l)}</button>`).join("")}</div>
-      </div>
-      <div class="wsheetsec">
-        <div class="wsheethd"><span>${d.medium==="both" ? "LENGTH (SHOWS ONLY)" : "LENGTH"}</span></div>
-        <div class="chips">${OAM_SHOW_LENGTH_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showLength===k?" on":""}" aria-pressed="${d.showLength===k}" onclick="setOamDraftShowFilter('showLength','${k}')">${esc(l)}</button>`).join("")}</div>
-      </div>
-      <div class="wsheetsec">
-        <div class="wsheethd"><span>${d.medium==="both" ? "PROGRESS (SHOWS ONLY)" : "PROGRESS"}</span></div>
-        <div class="chips">${OAM_SHOW_PROGRESS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showProgress===k?" on":""}" aria-pressed="${d.showProgress===k}" onclick="setOamDraftShowFilter('showProgress','${k}')">${esc(l)}</button>`).join("")}</div>
-      </div>` : ""}
-      ${d.medium==="shows" ? "" : `<div class="wsheetsec">
-        <div class="wsheethd"><span>${d.medium==="both" ? "Which movies (movies only)" : "Which movies"}</span></div>
-        <div class="ratedhd">Also show movies I rated</div>
-        <div class="ratedsub">Shown as full cards. They don't use up Best N places.</div>
-        <div class="chips ratedchips">${OAM_RATED_KEYS.map(k=>{ const on=d.rated.has(k); return `<button type="button" class="chip ratedchip${on?" on":""}"
-          aria-pressed="${on}" onclick="toggleOamDraftRated('${k}')">${esc(OAM_RATED_LABELS[k])}</button>`; }).join("")}</div>
-        ${d.handOnly ? "" : `<div class="mfrow"><span>Only movies with a cinema release</span>
-          <button type="button" class="mftog${d.cinemaOnly?" on":""}" role="switch" aria-checked="${!!d.cinemaOnly}"
-            aria-label="Only movies with a cinema release" onclick="toggleOamDraftCinemaOnly()"><i></i></button>
-        </div>`}
-      </div>
-      <div class="wsheetsec">
-        <div class="wsheethd"><span>${d.medium==="both" ? "AWARDS (MOVIES ONLY)" : "AWARDS"}</span></div>
-        <div class="chips">${OAM_AWARDS_OPTS.map(([k,l])=>{ const on=d.awards===k; return `<button type="button" class="chip${on?" on":""}"
-          aria-pressed="${on}" onclick="setOamDraftAwards('${k}')">${esc(l)}</button>`; }).join("")}</div>
-      </div>`}
       <div class="wsheetsec">
         <div class="wsheethd"><span>HOW FAR BACK</span></div>
         <div class="chips">${OAM_YEARS_OPTS.map(([k,l])=>{ const on=d.years===k; return `<button type="button" class="chip${on?" on":""}"
           aria-pressed="${on}" onclick="setOamDraftYears(${k})">${esc(l)}</button>`; }).join("")}</div>
       </div>
-    </div>`, "", " morebtn")}
+      <div class="wsheetsec moresec-rated">
+        <div class="wsheethd"><span>ALSO SHOW WHAT I RATED</span></div>
+        <div class="ratedhd">Also show ${noun} I rated</div>
+        <div class="ratedsub">Shown as full cards. They don't use up Best N places.</div>
+        <div class="chips ratedchips">${OAM_RATED_KEYS.map(k=>{ const on=d.rated.has(k); return `<button type="button" class="chip ratedchip${on?" on":""}"
+          aria-pressed="${on}" onclick="toggleOamDraftRated('${k}')">${esc(OAM_RATED_LABELS[k])}</button>`; }).join("")}</div>
+      </div>
+      ${d.medium!=="shows" ? grp("mv", CLAPPER_ICON_SVG, "MOVIES ONLY", moviesInner) : ""}
+      ${d.medium!=="movies" ? grp("tvg", TV_ICON_SVG, "SHOWS ONLY", showsInner) : ""}
+    </div>`;
+    })(), "", " morebtn")}
     ${posIdx>=0 ? sec("pos", "oamPosSec", "POSITION IN YOUR LIST ROW", `
         <div class="mfseg" role="group" aria-label="Position">
           <button type="button" ${posIdx<=0?"disabled":""} onclick="oamMoveMood(-1)">&lsaquo; Move left</button>
@@ -29447,10 +29473,10 @@ const TOURS = {
       before(){ tutListSheet(["how"]); }, sel:['#oamHowSec .mfseg[aria-label="Show"]','#oamHowSec .mfseg[aria-label="Order"]']},
     {html:TUT_P("<b>More filters</b> narrow it further: age ratings, which movies, awards and how far back."),
       before(){ tutListSheet([]); }, sel:["#watchSheet .morebtn"]},
-    {html:TUT_P("<b>Who's watching</b> keeps the list to the age ratings you pick. <b>Which movies</b> lets you also show movies you rated (Wow, Watch Again, Enjoyed or So-so) as full cards that don't use up Best N places, or keep only movies with a cinema release."),
-      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(1)","#oamMoreSec .morebody > .wsheetsec:nth-child(2)"]},
-    {html:TUT_P("<b>Awards</b> keeps only movies that were nominated or won. <b>How far back</b> limits the list to movies from the last 1 to 10 years."),
-      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(3)","#oamMoreSec .morebody > .wsheetsec:nth-child(4)"]},
+    {html:TUT_P("<b>Who's watching</b> keeps the list to the age ratings you pick. <b>Also show what I rated</b> lets you also show movies and shows you rated (Wow, Watch Again, Enjoyed or So-so) as full cards that don't use up Best N places."),
+      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(1)","#oamMoreSec .morebody > .wsheetsec:nth-child(3)"]},
+    {html:TUT_P("<b>How far back</b> limits the list to titles from the last 1 to 10 years. <b>Awards</b> keeps only movies that were nominated or won, and the cinema switch keeps only movies with a cinema release."),
+      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(2)","#oamMoreSec .morebody > .moregrp"]},
     // Only renders for a saved list (the engine skips it on a new one).
     {html:TUT_P("<b>Position</b> moves this list left or right along your list row."),
       before(){ tutListSheet(["pos"]); }, sel:['#oamPosSec .mfseg[aria-label="Position"]']},
