@@ -871,6 +871,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      (the user expanded it, then scrolled it out of view without collapsing it) from guessing a number
      that has already been measured and proven it cannot be made stable. */
   .card.expanded{border-color:#3a3560;box-shadow:0 8px 30px rgba(0,0,0,.55);content-visibility:visible}
+  /* CAS-2419: 4px type strip down the left edge (violet movies, green shows); the rest of the border is unchanged.
+     Declared after .card.expanded so its border-color shorthand-longhand can't wipe the strip. */
+  .card,.card.expanded{border-left:4px solid #b9a8ff}
+  .card.show,.card.show.expanded{border-left-color:#6fe0a8}
   /* CAS-684: same fix as CAS-376's .stub.ratingopen, applied to the card popovers (Notify/Agent/Watched).
      .card's own overflow:hidden and content-visibility:auto (paint containment) both clip a .cpop that
      paints past the card's box — worse now the condensed card (CAS-617/624/630) is short enough that an
