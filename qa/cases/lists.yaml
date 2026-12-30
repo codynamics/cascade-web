@@ -193,3 +193,14 @@
     - "closing and reopening the sheet shows the group collapsed again; the All chip still toggles while collapsed"
   refs:
     - tests/e2e/CAS-2411-svc-collapse.spec.mjs
+- id: LISTS-CAS2413
+  part: A
+  title: "Expanded card (CAS-2413): the type icon sits inline before the title; season rows with no season data show the show's services"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "on a Both list, an expanded show or movie card shows the type icon on the first line of the title, with no line of its own, as on the closed card"
+    - "a show with no per-season services lists its streaming services on each aired season row (mine ticked, others plain)"
+  refs:
+    - tests/e2e/CAS-2413-expanded-type-icon.spec.mjs

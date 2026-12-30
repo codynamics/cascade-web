@@ -978,6 +978,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      expanded row wraps instead, so the title takes a line of its own; unchanged wherever the row already fits. */
   .card.expanded .title,.filmpage .title{flex-wrap:wrap}
   .card.expanded .titletext,.filmpage .titletext{flex:1 1 auto;overflow-wrap:anywhere}
+  /* CAS-2413: the type icon sits inline before the first line of the title (as on the closed card, 12px there). It takes no
+     line of its own: its negative right margin cancels its width and the row gap, and the title's first line is indented
+     past it. 12px + 4px keeps the age rating on the title's line where it was before CAS-2404. */
+  .card.expanded .title .titleic,.filmpage .title .titleic{align-self:flex-start;width:12px;height:12px;margin:4px -18px 0 0}
+  .card.expanded .title .titleic svg,.filmpage .title .titleic svg{width:12px;height:12px}
+  .card.expanded .title .titletext,.filmpage .title .titletext{text-indent:16px}
   .cert{flex:none;display:inline-block;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:5px;
     border:1px solid #5b6472;color:#d6dce6;background:#232a35;vertical-align:middle;letter-spacing:.3px;white-space:nowrap}
   .cert.mature{border-color:#c0563f;color:#ffb9a6;background:rgba(192,86,63,.16)}
@@ -10678,7 +10684,8 @@ function showSeasonRowsHTML(m, listMood){
   const rows=(m.seasons||[]).filter(s=>s.air_date || returning).slice().sort((a,b)=>b.n-a.n).map(s=>{
     if(!s.air_date) return `<div class="srow tbd" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>TBA</small></span></div>`;
     const seen=new Set(), svcs=[];
-    showStreamOffers(s.offers).forEach(o=>{ const k=svcCanon(o.service); if(seen.has(k)) return; seen.add(k);
+    // CAS-2413: a show with no season offers at all shows its show-level services on each aired season row
+    showStreamOffers(data ? s.offers : m.offers).forEach(o=>{ const k=svcCanon(o.service); if(seen.has(k)) return; seen.add(k);
       svcs.push({name:svcShort(k), mine: oamSvcAccepts(listRule, k) || myService(o)}); });
     const lz=[...svcs.filter(x=>x.mine).map(x=>`<span class="slz mine">\u2713 ${esc(x.name)}</span>`), ...svcs.filter(x=>!x.mine).map(x=>`<span class="slz other">${esc(x.name)}</span>`)];
     const right = lz.length ? lz.join("") : (data && s.air_date<=TODAY ? `<span class="slz none">Not streaming</span>` : "");
