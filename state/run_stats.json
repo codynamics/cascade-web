@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "tmdb": {
-    "calls": 10239,
+    "calls": 10236,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 1331,
-    "remaining_monthly_credits": 1169,
+    "quota_used": 1394,
+    "remaining_monthly_credits": 1106,
     "calls": 63,
     "errors": 0,
     "mismatch": 0,
@@ -22,7 +22,7 @@
     "fetched": 750,
     "rate_limited": 0,
     "rate_limit_waits": 2,
-    "never_asked_before": 3,
+    "never_asked_before": 6,
     "never_asked": 0
   },
   "cinema_chains": {
@@ -35,35 +35,35 @@
           "Disney's Hexed",
           "Festive Fun with Peppa Cinema Experience",
           "Athimanoharam (Malayalam, Eng Sub)",
-          "BTS WORLD TOUR 'ARIRANG' IN JAKARTA: LIVE VIEWING",
+          "Irandu Vaanam (Tamil, Eng Sub)",
           "The Happiest Cell (Vietnamese, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
-        "fetched": 24,
-        "matched": 12,
+        "fetched": 27,
+        "matched": 15,
         "unmatched": 12,
         "unmatched_titles": [
           "Disney's Hexed",
           "Athimanoharam",
+          "Irandu Vaanam",
+          "Mysaa",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
-          "BTS World Tour 'Arirang' in Jakarta",
           "Mamma Mia",
           "The Devil Wears Prada",
           "Toy Story",
           "Twilight",
           "Casino Royale",
           "Miss Congeniality",
-          "Made in the West",
-          "Festive Fun With Peppa"
+          "Made in the West"
         ],
         "ignored": false
       }
     }
   },
   "shows": {
-    "season_calls": 6186,
-    "season_seconds": 966
+    "season_calls": 5129,
+    "season_seconds": 796
   }
 }

@@ -1,37 +1,37 @@
 {
-  "generated": "2026-12-29",
-  "multi_season_shows": 1948,
-  "with_season_data": 1074,
-  "split": 324,
-  "split_pct": 30.2,
+  "generated": "2026-12-30",
+  "multi_season_shows": 1860,
+  "with_season_data": 1394,
+  "split": 404,
+  "split_pct": 29.0,
   "services": {
     "Netflix": {
-      "on_some_seasons_only": 42,
-      "on_all_seasons": 173
+      "on_some_seasons_only": 53,
+      "on_all_seasons": 229
     },
     "Amazon Prime Video": {
-      "on_some_seasons_only": 42,
-      "on_all_seasons": 109
+      "on_some_seasons_only": 59,
+      "on_all_seasons": 142
     },
     "Disney Plus": {
       "on_some_seasons_only": 0,
       "on_all_seasons": 0
     },
     "HBO Max": {
-      "on_some_seasons_only": 10,
-      "on_all_seasons": 85
+      "on_some_seasons_only": 12,
+      "on_all_seasons": 108
     },
     "Stan": {
-      "on_some_seasons_only": 25,
-      "on_all_seasons": 106
+      "on_some_seasons_only": 35,
+      "on_all_seasons": 123
     },
     "BINGE": {
-      "on_some_seasons_only": 35,
-      "on_all_seasons": 73
+      "on_some_seasons_only": 36,
+      "on_all_seasons": 83
     },
     "Paramount Plus": {
-      "on_some_seasons_only": 11,
-      "on_all_seasons": 94
+      "on_some_seasons_only": 13,
+      "on_all_seasons": 109
     }
   },
   "examples": [
@@ -292,6 +292,63 @@
       }
     },
     {
+      "title": "The Rookie",
+      "seasons": {
+        "1": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "2": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "3": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "4": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "5": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "6": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "7": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "8": [
+          "7plus"
+        ]
+      }
+    },
+    {
       "title": "NCIS",
       "seasons": {
         "1": [
@@ -524,63 +581,6 @@
           "Paramount Plus Basic with Ads",
           "Paramount Plus Premium",
           "Paramount+ Amazon Channel"
-        ]
-      }
-    },
-    {
-      "title": "The Rookie",
-      "seasons": {
-        "1": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "2": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "3": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "4": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "5": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "6": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "7": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "8": [
-          "7plus"
         ]
       }
     },
@@ -984,6 +984,36 @@
       }
     },
     {
+      "title": "Super Wings",
+      "seasons": {
+        "1": [
+          "Tubi TV"
+        ],
+        "2": [
+          "Tubi TV"
+        ],
+        "3": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "Tubi TV"
+        ],
+        "4": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "Tubi TV"
+        ],
+        "5": [
+          "Tubi TV"
+        ],
+        "6": [
+          "Tubi TV"
+        ],
+        "7": [
+          "Tubi TV"
+        ]
+      }
+    },
+    {
       "title": "Criminal Minds",
       "seasons": {
         "1": [
@@ -1095,32 +1125,34 @@
       }
     },
     {
-      "title": "Super Wings",
+      "title": "JoJo's Bizarre Adventure",
       "seasons": {
         "1": [
-          "Tubi TV"
+          "Crunchyroll",
+          "Crunchyroll Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
         ],
         "2": [
-          "Tubi TV"
+          "Crunchyroll",
+          "Netflix",
+          "Netflix Standard with Ads"
         ],
         "3": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "Tubi TV"
+          "Crunchyroll",
+          "Crunchyroll Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
         ],
         "4": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "Tubi TV"
+          "Crunchyroll",
+          "Crunchyroll Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
         ],
         "5": [
-          "Tubi TV"
-        ],
-        "6": [
-          "Tubi TV"
-        ],
-        "7": [
-          "Tubi TV"
+          "Netflix",
+          "Netflix Standard with Ads"
         ]
       }
     },
@@ -1239,6 +1271,98 @@
           "Paramount Plus Basic with Ads",
           "Paramount Plus Premium",
           "Paramount+ Amazon Channel"
+        ]
+      }
+    },
+    {
+      "title": "House",
+      "seasons": {
+        "1": [
+          "7plus",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "2": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "3": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "4": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "5": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "6": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "7": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "8": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ]
+      }
+    },
+    {
+      "title": "Law & Order: Criminal Intent",
+      "seasons": {
+        "1": [
+          "7plus"
+        ],
+        "2": [
+          "7plus",
+          "Foxtel Now"
+        ],
+        "3": [],
+        "4": [],
+        "5": [],
+        "6": [
+          "7plus"
+        ],
+        "7": [
+          "7plus"
+        ],
+        "8": [
+          "7plus",
+          "Foxtel Now"
+        ],
+        "9": [
+          "7plus"
+        ],
+        "10": [
+          "7plus"
         ]
       }
     },
@@ -1396,6 +1520,22 @@
       }
     },
     {
+      "title": "9-1-1",
+      "seasons": {
+        "1": [],
+        "2": [],
+        "3": [],
+        "4": [],
+        "5": [],
+        "6": [],
+        "7": [],
+        "8": [],
+        "9": [
+          "7plus"
+        ]
+      }
+    },
+    {
       "title": "Friends",
       "seasons": {
         "1": [
@@ -1459,22 +1599,6 @@
           "HBO Max Amazon Channel",
           "Netflix",
           "Netflix Standard with Ads"
-        ]
-      }
-    },
-    {
-      "title": "9-1-1",
-      "seasons": {
-        "1": [],
-        "2": [],
-        "3": [],
-        "4": [],
-        "5": [],
-        "6": [],
-        "7": [],
-        "8": [],
-        "9": [
-          "7plus"
         ]
       }
     },
@@ -1623,38 +1747,6 @@
           "Paramount Plus Apple TV channel",
           "Paramount Plus Basic with Ads",
           "Paramount Plus Premium"
-        ]
-      }
-    },
-    {
-      "title": "JoJo's Bizarre Adventure",
-      "seasons": {
-        "1": [
-          "Crunchyroll",
-          "Crunchyroll Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "2": [
-          "Crunchyroll",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "3": [
-          "Crunchyroll",
-          "Crunchyroll Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "4": [
-          "Crunchyroll",
-          "Crunchyroll Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "5": [
-          "Netflix",
-          "Netflix Standard with Ads"
         ]
       }
     },
@@ -1835,68 +1927,6 @@
       }
     },
     {
-      "title": "Teen Titans Go!",
-      "seasons": {
-        "1": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "2": [
-          "ABC iview",
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "3": [
-          "ABC iview",
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "4": [
-          "ABC iview",
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "5": [
-          "ABC iview",
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "6": [
-          "ABC iview",
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Stan"
-        ],
-        "7": [
-          "ABC iview",
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Stan"
-        ],
-        "8": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Stan"
-        ],
-        "9": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Stan"
-        ]
-      }
-    },
-    {
       "title": "Chicago Fire",
       "seasons": {
         "1": [
@@ -1983,61 +2013,64 @@
       }
     },
     {
-      "title": "Saturday Night Live",
-      "seasons": {
-        "1": [],
-        "2": [],
-        "3": [],
-        "4": [],
-        "5": [],
-        "31": [],
-        "32": [],
-        "33": [],
-        "34": [],
-        "35": [],
-        "36": [],
-        "37": [],
-        "38": [],
-        "39": [],
-        "40": [],
-        "41": [],
-        "42": [],
-        "43": [],
-        "44": [],
-        "45": [],
-        "46": [],
-        "47": [],
-        "48": [],
-        "49": [],
-        "50": [],
-        "51": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ],
-        "52": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ]
-      }
-    },
-    {
-      "title": "The Lord of the Rings: The Rings of Power",
+      "title": "Teen Titans Go!",
       "seasons": {
         "1": [
-          "9Now",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
         ],
         "2": [
-          "9Now",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
         ],
         "3": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "4": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "5": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "6": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ],
+        "7": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ],
+        "8": [
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ],
+        "9": [
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
         ]
       }
     },
@@ -2073,6 +2106,124 @@
         "7": [
           "Netflix",
           "Netflix Standard with Ads"
+        ]
+      }
+    },
+    {
+      "title": "Good Mythical Morning",
+      "seasons": {
+        "1": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "YouTube Premium"
+        ],
+        "2": [
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "3": [
+          "Netflix",
+          "Netflix Standard with Ads"
+        ]
+      }
+    },
+    {
+      "title": "FBI",
+      "seasons": {
+        "1": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
+        ],
+        "2": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
+        ],
+        "3": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
+        ],
+        "4": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
+        ],
+        "5": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
+        ],
+        "6": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
+        ],
+        "7": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
+        ],
+        "8": [
+          "10",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel"
+        ],
+        "9": [
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel"
         ]
       }
     },
@@ -2212,193 +2363,6 @@
           "Paramount Plus Basic with Ads",
           "Paramount Plus Premium",
           "Paramount+ Amazon Channel"
-        ]
-      }
-    },
-    {
-      "title": "FBI",
-      "seasons": {
-        "1": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "2": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "3": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "4": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "5": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "6": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "7": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "8": [
-          "10",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "9": [
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ]
-      }
-    },
-    {
-      "title": "Chicago P.D.",
-      "seasons": {
-        "1": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "2": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "3": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "4": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "5": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "6": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ],
-        "7": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ],
-        "8": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ],
-        "9": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "10": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "11": [],
-        "12": [],
-        "13": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ],
-        "14": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
         ]
       }
     }
