@@ -127,6 +127,19 @@
     - "on a Both list the Streaming section alternates movie, show, movie, show; HOW MANY has Best N for movies and for shows"
   refs:
     - tests/e2e/CAS-2403-both-lists.spec.mjs
+- id: LISTS-CAS2404
+  part: A
+  title: "Watch top (CAS-2404): Getting to know you is first; one small All / Movies / Shows button ends the status row on a Both list; every card has a type icon"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "Getting to know you sits above the lists row, first under the nav"
+    - "on a Both list the status row ends with a small button reading All; each tap goes All, Movies, Shows and the cards and status counts follow; the choice is still there after a restart"
+    - "the button is hidden on a Movies-only list, a Shows-only list and the Releases feeds"
+    - "every Watch card (and Database result) shows a clapperboard (violet) for a movie or a TV (green) for a show before its title; a Both list's chip shows both icons"
+  refs:
+    - tests/e2e/CAS-2404-watch-type.spec.mjs
 - id: LISTS-CAS2396
   part: A
   title: "Watch card posters stay painted after expand, sheet close or background repaint even if IntersectionObserver never reports (CAS-2396)"

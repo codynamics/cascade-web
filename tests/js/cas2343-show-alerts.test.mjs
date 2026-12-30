@@ -35,7 +35,7 @@ test("CAS-2343 AC2: a tv: notification becomes a show row, tagged SHOW, and the 
   const showRow = rows.find(r => r.filmId === "tv:1");
   assert.ok(showRow, "the tv: alert row is built from the show catalogue");
   assert.equal(showRow.reason, "premieres this week");
-  assert.equal(E.movingCardHTML(showRow).includes('class="mtag show">SHOW<'), true, "the card carries the SHOW tag");
+  assert.equal(E.movingCardHTML(showRow).includes('class="titleic show"'), true, "the card carries the show type icon");
   const counts = E.movingTypeCounts(rows);
   assert.equal(counts.shows, 1);
   assert.equal(counts.all, counts.movies + counts.shows);

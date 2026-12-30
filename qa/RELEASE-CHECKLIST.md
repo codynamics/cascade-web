@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-349 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+350 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -194,6 +194,11 @@
   - a new list's THIS LIST IS FOR reads Movies, Shows, Both with Both chosen, and the hint says Movies and shows are each ranked on their own and take turns in the list
   - changing an existing Movies list to Both and saving adds shows to it; Add to list on a show card offers that Both list
   - on a Both list the Streaming section alternates movie, show, movie, show; HOW MANY has Best N for movies and for shows
+- [ ] **LISTS-CAS2404** Watch top (CAS-2404): Getting to know you is first; one small All / Movies / Shows button ends the status row on a Both list; every card has a type icon _(browser, auto)_
+  - Getting to know you sits above the lists row, first under the nav
+  - on a Both list the status row ends with a small button reading All; each tap goes All, Movies, Shows and the cards and status counts follow; the choice is still there after a restart
+  - the button is hidden on a Movies-only list, a Shows-only list and the Releases feeds
+  - every Watch card (and Database result) shows a clapperboard (violet) for a movie or a TV (green) for a show before its title; a Both list's chip shows both icons
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_

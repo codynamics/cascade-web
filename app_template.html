@@ -4811,6 +4811,16 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .stgroups .stagestop.on .stagecount{color:var(--dim)}
   /* CAS-1384: a stage emptied by the active mood's own streaming service — dimmed and untappable (disabled) */
   .stgroups .stagestop.svcdim{opacity:.35;cursor:default}
+  /* CAS-2404: the one small All / Movies / Shows button at the end of the status row, as tall as the status boxes */
+  .stgroups .typebtn{flex:none;width:46px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025);
+    color:var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;cursor:pointer}
+  .typebtn .tbic{display:flex;gap:2px}
+  .typebtn .tbic i{display:flex;font-style:normal}
+  .typebtn .tbic svg{width:13px;height:13px}
+  .typebtn .tbic .mv{color:#b9a8ff}
+  .typebtn .tbic .tv{color:#6fe0a8}
+  .typebtn .tblbl{font:700 10px/1 var(--font-body);color:#fff}
+  .typebtn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* phones narrower than 380px: the four stage names still fit on one line */
   @media (max-width:379px){
     .stgrp{padding:4px}
@@ -4852,6 +4862,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .lstop .lsticon svg{width:15px;height:15px}
   .lstop[data-medium=movies] .lsticon{color:#b9a8ff}
   .lstop[data-medium=shows] .lsticon{color:#6fe0a8}   /* CAS-2389 */
+  .lstop[data-medium=both] .lsticon{gap:2px}   /* CAS-2404: a Both list shows the clapperboard, then the TV */
+  .lstop .lsti{display:flex;font-style:normal}
+  .lstop .lsti.mv{color:#b9a8ff}
+  .lstop .lsti.tv{color:#6fe0a8}
   .moodchip:focus-visible,.moodadd:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* CAS-1296: the divider after the pinned Releases chip — .moodrow's own gap:6px already gives it the 6px
      margin on each side the spec calls for. */
@@ -4908,6 +4922,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .r-teach{font-size:12px;font-weight:600;color:#a9a4ff}
   .mrow.r-gem{flex:0 0 100%}
   /* CAS-2347: TV shows — type tag, season chip, badges, season boxes, Database TYPE row */
+  .titleic{flex:none;display:inline-flex;width:16px;height:16px;margin-right:6px;vertical-align:middle;align-self:center}   /* CAS-2404 */
+  .titleic svg{width:16px;height:16px}
+  .titleic.movie{color:#b9a8ff}
+  .titleic.show{color:#6fe0a8}
   .mtag{flex:none;display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:5px;margin-right:7px;vertical-align:middle;line-height:1.5}
   .mtag.movie{background:rgba(124,92,255,.18);color:#b9a8ff;border:1px solid rgba(124,92,255,.45)}
   .mtag.show{background:rgba(52,199,130,.16);color:#6fe0a8;border:1px solid rgba(52,199,130,.45)}
@@ -10430,9 +10448,15 @@ function titleTwoLines(title, cert, tagText=""){
   if(!_titleCanvas) _titleCanvas=document.createElement("canvas").getContext("2d");
   const g=_titleCanvas; if(!g) return false;
   g.font=f.certFont; let used=g.measureText(cert||"?").width+f.gap;
-  if(tagText) used+=g.measureText(tagText).width+f.gap+22;   // the MOVIE / SHOW tag's own padding and margin
+  if(tagText) used+=16+6+f.gap;   // CAS-2404: the type icon's width and margin
   g.font=f.font; const two=g.measureText(title).width > f.w-used;
   _titleW.set(k, two); return two;
+}
+// CAS-2404: the small type icon before a card's title (replaces the MOVIE / SHOW text tag): a clapperboard in violet for a
+// movie, a TV in green for a show. On every Watch card, and wherever a type tag was asked for (Database, Moving).
+function typeIconHTML(isShow, typeTag, inWatch){
+  if(!SHOWS_ENABLED || !(typeTag || inWatch)) return "";
+  return `<span class="titleic ${isShow?"show":"movie"}" role="img" aria-label="${isShow?"Show":"Movie"}">${isShow?TV_ICON_SVG:CLAPPER_ICON_SVG}</span>`;
 }
 function cardTopHTML(m, inWatch=false, typeTag=false){
   const id=m.tmdb_id;
@@ -10472,14 +10496,14 @@ function cardTopHTML(m, inWatch=false, typeTag=false){
   const rowScore = oneAgentC ? oneScoreTextHTML(m) : signedIn ? publicLozengeHTML(m, "inrow") : "";
   // CAS-179: one grid, one order — title · genres·language · synopsis · money · scores · awards, with
   // the poster spanning down to the scores row and the scale badge tucked under it beside the awards.
-  return `<div class="ctop${signedIn?" hasmatch":""}${signedIn && !oneAgentC && !matchBadge?" nomatch":""}${oneAgentC?" one":""}${oneAgentC && titleTwoLines(m.title, m.age_rating, typeTag?"MOVIE":"")?" t2":""}">
+  return `<div class="ctop${signedIn?" hasmatch":""}${signedIn && !oneAgentC && !matchBadge?" nomatch":""}${oneAgentC?" one":""}${oneAgentC && titleTwoLines(m.title, m.age_rating, (SHOWS_ENABLED && (typeTag||inWatch))?"I":"")?" t2":""}">
       <!-- CAS-276: the tombstone is the POSTER, and nothing else. -->
       <div class="ptomb">
         <div class="poster"${posterAttr}>${play}</div>
       </div>
       <!-- CAS-373: the title text gets its own span so it (not the badge) is what truncates — the rating
            badge is flex:none and always shows, collapsed or expanded. -->
-      <div class="title">${typeTag?`<span class="mtag movie">MOVIE</span>`:""}<span class="titletext">${m.title}</span>${cert}${fixtureBadge}${titleScore}</div>
+      <div class="title">${typeIconHTML(false, typeTag, inWatch)}<span class="titletext">${m.title}</span>${cert}${fixtureBadge}${titleScore}</div>
       <div class="metaline">${(m.genres||[]).length ? `<span class="metagenres">${oamMetaGenresHTML(m, inWatch && oneAgentC)}</span>`+cult : cult.replace(/^ · /,"")}${inWatch ? oamQuietLineHTML(m) : ""}</div>
       ${syn}
       <div class="mrow r-money">${moneyRowHTML(m)}</div>
@@ -10775,9 +10799,9 @@ function showCardHTML(m, typeTag=false, inWatch=false){
   const eps = m.number_of_episodes ? `<div class="credit"><span class="clbl">Episodes</span><div class="cval">${esc(String(m.number_of_episodes))}</div></div>` : "";
   return `<div class="card show densescores ${expanded?'expanded':''}" id="card-${ida}" data-typetag="${typeTag?1:0}" data-inwatch="${inWatch?1:0}">
     <div class="cbody" onclick="cardTap(event,'${ida}')">
-      <div class="ctop hasmatch one${titleTwoLines(m.title, m.age_rating, typeTag?"SHOW":"")?" t2":""}">
+      <div class="ctop hasmatch one${titleTwoLines(m.title, m.age_rating, (typeTag||inWatch)?"I":"")?" t2":""}">
         <div class="ptomb"><div class="poster"${posterAttr}>${play}</div></div>
-        <div class="title">${typeTag?`<span class="mtag show">SHOW</span>`:""}<span class="titletext">${esc(m.title)}</span>${cert}${showScoreBoxHTML(m)}</div>
+        <div class="title">${typeIconHTML(true, typeTag, inWatch)}<span class="titletext">${esc(m.title)}</span>${cert}${showScoreBoxHTML(m)}</div>
         <div class="metaline">${meta}</div>
         ${m.synopsis?`<p class="synopsis">${esc(m.synopsis)}</p>`:""}
         <div class="mrow r-scores showinfo">${info}${expanded && oneC ? oneScoreTextHTML(m) : ""}</div>
@@ -12420,6 +12444,20 @@ let watchCinemaStage = "upcoming";
 // when has no stop (built from watchTabsNow(), same as the old tab strip). The Cinema tab becomes two
 // stops; every other tab keeps its own single stop, same key/label it always had.
 const STAGE_DOT = {upcoming:"upcoming", in_cinema:"in_cinema", premium:"pvod", rent:"rental", stream:"included_streaming"};
+// CAS-2404: the All / Movies / Shows button at the end of the status row. Remembered per member (view.watchType); it only
+// shows, and only filters, while the selected list holds both types (a Both list).
+let watchTypeSel="all";
+function watchTypeButtonOn(){
+  try{ const m=currentOamMood(); return !!m && SHOWS_ENABLED && m.id!=="releases" && m.id!==RELEASES_SHOWS_ID && m.id!=="train" && moodMedium(m)==="both"; }catch(e){ return false; }
+}
+function watchTypeShown(){ return watchTypeButtonOn() ? watchTypeSel : "all"; }
+window.cycleWatchType = () => {
+  watchTypeSel = watchTypeSel==="all" ? "movies" : watchTypeSel==="movies" ? "shows" : "all";
+  pushViewField("watchType", watchTypeSel);
+  watchEnsureStageNonEmpty();
+  render();
+  window.scrollTo(0, 0);
+};
 function watchOnBothList(){ try{ return moodMedium(currentOamMood())==="both"; }catch(e){ return false; } }
 function watchMoodIsShows(){ try{ return moodMedium(currentOamMood())==="shows"; }catch(e){ return false; } }
 function watchStageStopsNow(){
@@ -12593,7 +12631,10 @@ function renderWatchTop(){
   // CAS-2341: flag on, every status is its own box (no Cinema / Home group labels); flag off keeps today's two groups.
   const lstopOn = SHOWS_ENABLED && oneAgentCriteria();
   const soloBox = s => `<div class="stgrp ssolo"><div class="stsegs" role="group" aria-label="${escA(stopLabel(s))} stage">${stopHTML(s)}</div></div>`;
-  const stageHTML = lstopOn ? `<div class="stgroups">${stops.map(soloBox).join("")}</div>`
+  const typeOn = lstopOn && watchTypeButtonOn();
+  const typeVal = watchTypeShown();
+  const typeBtn = typeOn ? `<button type="button" class="typebtn" id="watchTypeBtn" onclick="cycleWatchType()" aria-label="Show: ${typeVal==="all"?"All":typeVal==="movies"?"Movies":"Shows"}. Tap to change"><span class="tbic"><i class="mv">${CLAPPER_ICON_SVG}</i><i class="tv">${TV_ICON_SVG}</i></span><span class="tblbl">${typeVal==="all"?"All":typeVal==="movies"?"Movies":"Shows"}</span></button>` : "";
+  const stageHTML = lstopOn ? `<div class="stgroups">${stops.map(soloBox).join("")}${typeBtn}</div>`
     : `<div class="stgroups">${groupHTML("Cinema", cinemaStops)}${groupHTML("Home", homeStops)}</div>`;
   // CAS-2110: Train Cascade shows only while the knows-you score is under 40%; if it was selected and has now
   // gone (the member crossed 40%), land on their first own list.
@@ -12636,7 +12677,7 @@ function renderWatchTop(){
     const on=m.id===watchMoodSel, feed=m.id==="releases"||m.id===RELEASES_SHOWS_ID;
     const label = m.id==="releases" ? "All Movies" : m.id===RELEASES_SHOWS_ID ? "All Shows" : moodDisplayName(m);
     return `<button type="button" class="moodchip lstop${on?" on":""}${feed?" pinned":""}" data-mood="${escA(m.id)}" data-medium="${medium}" aria-pressed="${on}"
-        onclick="onMoodChipTap('${escA(m.id)}')"><span class="lsticon" aria-hidden="true">${medium==="shows"?TV_ICON_SVG:CLAPPER_ICON_SVG}</span>${esc(label)}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;   // CAS-2395: All Movies / Shows show the edit icon when selected
+        onclick="onMoodChipTap('${escA(m.id)}')"><span class="lsticon" aria-hidden="true">${medium==="both"?`<i class="lsti mv">${CLAPPER_ICON_SVG}</i><i class="lsti tv">${TV_ICON_SVG}</i>`:medium==="shows"?TV_ICON_SVG:CLAPPER_ICON_SVG}</span>${esc(label)}<span class="moodedit" aria-hidden="true">${MOOD_EDIT_SVG}</span></button>`;   // CAS-2395: All Movies / Shows show the edit icon when selected
   };
   let topHTML;
   if(lstopOn){
@@ -12652,7 +12693,7 @@ function renderWatchTop(){
   } else {
     topHTML=`<div class="moodrow" role="group" aria-label="List" data-sel="${escA(watchMoodSel)}">${moodHTML}${addHTML}</div>`;
   }
-  el.innerHTML = `${topHTML}${cascadeLineHTML()}${oneAgentCriteria() && watchMoodSel==="train" ? "" : stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? trainBannerHTML() : ""}`;
+  el.innerHTML = `${cascadeLineHTML()}${topHTML}${oneAgentCriteria() && watchMoodSel==="train" ? "" : stageHTML}${oneAgentCriteria() && watchMoodSel==="train" ? trainBannerHTML() : ""}`;
   // Keeps #wtMini's own text honest immediately after a stage/mood change, independent of the next scroll
   // event — the collapse listener itself (defined later in this script) only ever touches it on scroll.
   if(typeof wtRefreshMini==="function") wtRefreshMini();
@@ -23929,8 +23970,9 @@ function oamVisibleRows(){
     return {rows:r.rows, preSheetRows:r.pre, preMineOnlyRows:r.rows, mineOnly:false};
   }
   if(med==="both"){   // CAS-2403: each type is ranked and cut on its own; listingGroups makes them take turns inside each status
-    const mv=oamMoviesPart(pool.filter(m=>!isShowRec(m)), mood, c, heldThisTab);
-    const sh=showsPart(pool.filter(isShowRec));
+    const typeSel=watchTypeShown();   // CAS-2404: the All / Movies / Shows button narrows what is listed and counted
+    const mv=typeSel==="shows" ? {rows:[], preSheetRows:[], preMineOnlyRows:[], mineOnly:false} : oamMoviesPart(pool.filter(m=>!isShowRec(m)), mood, c, heldThisTab);
+    const sh=typeSel==="movies" ? {rows:[], pre:[]} : showsPart(pool.filter(isShowRec));
     return {rows:[...mv.rows, ...sh.rows], preSheetRows:[...mv.preSheetRows, ...sh.pre],
       preMineOnlyRows:[...mv.preMineOnlyRows, ...sh.rows], mineOnly:mv.mineOnly};
   }
@@ -30641,6 +30683,7 @@ function watchNavKey(){
     // (agentOff/pickedBy/stylesOff keep whatever values they already held), so it would otherwise go
     // undetected here.
     watchMoodSel,
+    watchTypeShown(),   // CAS-2404: the All / Movies / Shows button
     moodTopYouEffectiveN(currentMood()),
     moodTopPublicN(currentMood()),
     moodSource(currentMood())==="catalogue",
@@ -32638,7 +32681,7 @@ function acctFetchKeepalive(init){
     genresNever.clear();   // CAS-2106
     Object.keys(starredBy).forEach(k=>delete starredBy[k]);   // Lee, 27 Nov 2026: the next account must not inherit this one's stars
     tutSeenMap={};   // CAS-1534
-    cascadeLineHidden=""; cascadeNewsSeen="";   // CAS-2196, CAS-2244
+    cascadeLineHidden=""; cascadeNewsSeen=""; watchTypeSel="all";   // CAS-2196, CAS-2244, CAS-2404
     adjHist=[]; tasteSeenAdj="";   // CAS-2243
     rnudgeMap={rem:0, taste:""}; rnudgeVisit=null; rnudgeVisitGone=false;   // CAS-1566
     reviewPromptSessionsCount=0; reviewSessionBumpPending=false; reviewSessionsPushPending=false; reviewPromptAskedVer=null;
@@ -33965,6 +34008,7 @@ function acctFetchKeepalive(init){
       rnudgeAdopt(v.rnudge);     // CAS-1566
       knowsAdopt(v.knows);       // CAS-2111
       cascadeLineHidden = typeof v.cascadeLineHidden==="string" ? v.cascadeLineHidden : "";   // CAS-2196
+      watchTypeSel = (v.watchType==="movies" || v.watchType==="shows") ? v.watchType : "all";   // CAS-2404
       cascadeNewsSeen = typeof v.cascadeNewsSeen==="string" ? v.cascadeNewsSeen : "";   // CAS-2244
       adjHist = Array.isArray(v.adjHist) ? v.adjHist.filter(e=>e && typeof e.d==="string" && e.v && typeof e.v==="object").slice(-8) : [];   // CAS-2243
       tasteSeenAdj = typeof v.tasteSeenAdj==="string" ? v.tasteSeenAdj : "";

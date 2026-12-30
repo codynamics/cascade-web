@@ -74,14 +74,14 @@ test("CAS-2347 AC2: 'Real Housewives' returns only SHOW results, each tagged SHO
   E.setFindSearchDirect("Real Housewives");
   const rows = E.findSortedRows();
   assert.equal(rows.length, 2);
-  rows.forEach(r => { assert.equal(r.media, "show"); assert.match(E.cardHTML(r, false, { typeTag: true }), /class="mtag show">SHOW</); });
+  rows.forEach(r => { assert.equal(r.media, "show"); assert.match(E.cardHTML(r, false, { typeTag: true }), /class="titleic show"/); });
   assert.equal(E.findCountText(rows), "2 results · 0 movies · 2 shows");
   const film = E.MOVIES.find(m => m.title && /^[A-Za-z]{6,}/.test(m.title));
   E.setFindSearchDirect(film.title);
   const frows = E.findSortedRows();
   assert.ok(frows.some(r => r.tmdb_id === film.tmdb_id && r.media !== "show"));
   const mrow = frows.find(r => r.tmdb_id === film.tmdb_id && r.media !== "show");
-  assert.match(E.cardHTML(mrow, false, { typeTag: true }), /class="mtag movie">MOVIE</);
+  assert.match(E.cardHTML(mrow, false, { typeTag: true }), /class="titleic movie"/);
   const n = frows.length, s = frows.filter(r => r.media === "show").length;
   assert.equal(E.findCountText(frows), `${n} result${n === 1 ? "" : "s"} · ${n - s} movie${n - s === 1 ? "" : "s"} · ${s} show${s === 1 ? "" : "s"}`);
 });
