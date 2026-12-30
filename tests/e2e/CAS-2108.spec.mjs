@@ -16,17 +16,15 @@ test("CAS-2108 AC2: Cascade line exists under 40%, gone once ratings take it to 
     render();
   });
   await expect(page.locator("#cascadeLine")).toBeVisible();
-  // CAS-2171: the line is its own row: gap above (chips) matches gap below (stage boxes), both >= 8px.
+  // CAS-2404 moved the line above the lists row (CAS-2171's own-row gap rule still holds): it sits above the chips with
+  // a gap of >= 8px between it and the chips, and the stage boxes keep their own gap below the chips.
   const gaps = await page.evaluate(() => {
     const r = s => { const e = document.querySelector(s); return e && e.getBoundingClientRect(); };
-    const chips = r(".moodrow"), strip = r("#cascadeLine"), stg = r(".stgroups");
-    return { above: strip.top - chips.bottom, below: stg ? stg.top - strip.bottom : null };
+    const chips = r(".moodrow"), strip = r("#cascadeLine");
+    return { between: chips.top - strip.bottom, above: chips.top - strip.top };
   });
-  expect(gaps.above).toBeGreaterThanOrEqual(8);
-  if (gaps.below !== null) {
-    expect(gaps.below).toBeGreaterThanOrEqual(8);
-    expect(Math.abs(gaps.above - gaps.below)).toBeLessThanOrEqual(2);
-  }
+  expect(gaps.above).toBeGreaterThan(0);
+  expect(gaps.between).toBeGreaterThanOrEqual(8);
   // Rate enough Action films to cover every common Action pair with 3+ ratings.
   await page.evaluate(() => {
     const k = knowsYouCommonPairs(MOVIES).Action;
