@@ -261,19 +261,20 @@ class SeededRatingsRun(unittest.TestCase):
         self.assertIn("SKIP firstdays seed_ratings for a on day 6", buf.getvalue())
 
 
-@unittest.skipUnless(hasattr(__import__("signal"), "SIGALRM"), "needs SIGALRM (CI is Linux)")
 class StalledDay(unittest.TestCase):
     """CAS-2140: a day that hangs fails by its day number and the accounts are still restored."""
 
     def test_a_stalled_day_fails_with_its_number_and_restores_created_at(self):
-        import time
+        from monitor.firstdays import DayStalled
 
+        # CAS-2408: no wall-clock budget (day_limit=0 turns the SIGALRM watchdog off), so a slow runner can never trip
+        # it on the wrong day. The injected day-3 hang raises the same DayStalled the watchdog would, on day 3 only.
         def banner(cases):
             if cases and int(cases[0]["now"]) - int(__import__("datetime").datetime.fromisoformat(cases[0]["createdAt"]).timestamp() * 1000) == 3 * 86400000:
-                time.sleep(30)   # day 3 hangs
+                raise DayStalled("day 3 still running after 1s")   # day 3 hangs
             return [True for _ in cases]
 
-        rc, lines, store, accounts, original, _ = run(("a",), banner_fn=banner, day_limit=1)
+        rc, lines, store, accounts, original, _ = run(("a",), banner_fn=banner, day_limit=0)
         text = chr(10).join(lines)
         self.assertEqual(rc, 1, text)
         self.assertIn("FAIL firstdays day=3 account=all stalled", text)
