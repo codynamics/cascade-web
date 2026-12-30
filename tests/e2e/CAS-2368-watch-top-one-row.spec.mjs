@@ -66,7 +66,10 @@ test("CAS-2368: both list boxes scroll together in the one row", async ({ page }
     const inner = [...row.querySelectorAll(".stsegs")].map(e => e.scrollWidth - e.clientWidth);
     row.scrollLeft = 0; const a = [x(".lrel"), x(".lmine")];
     row.scrollLeft = 120; const b = [x(".lrel"), x(".lmine")];
-    row.scrollLeft = 99999;
+    // CAS-2406: My lists is now the first box (CAS-2402), so + List is no longer at the far end: scroll it into view
+    row.scrollLeft = 0;
+    const rr0 = row.getBoundingClientRect(), add0 = row.querySelector("#moodAddBtn").getBoundingClientRect();
+    row.scrollLeft = Math.max(0, add0.right - rr0.right);
     const add = row.querySelector("#moodAddBtn").getBoundingClientRect(), rr = row.getBoundingClientRect();
     return { rows: document.querySelectorAll("#watchTop .moodrow").length, over: row.scrollWidth - row.clientWidth, inner,
       moved: [a[0] - b[0], a[1] - b[1]], addVisible: add.right <= rr.right + 1 && add.left >= rr.left };
@@ -114,7 +117,12 @@ test("CAS-2368: the selected list is fully inside the row at every phone width",
 test("CAS-2368: hold and drag still reorders My lists, with Releases never moved", async ({ page }) => {
   await boot(page, 390);
   await page.evaluate(() => setWatchMood("l1"));
-  await page.evaluate(() => { document.querySelector("#watchTop .moodrow").scrollLeft = 200; });
+  // CAS-2406: My lists comes first now, so a fixed scroll of 200 hid l1; centre l1 and l2 in the row instead
+  await page.evaluate(() => {
+    const row = document.querySelector("#watchTop .moodrow"), rr = row.getBoundingClientRect();
+    const r1 = row.querySelector('.moodchip[data-mood="l1"]').getBoundingClientRect(), r2 = row.querySelector('.moodchip[data-mood="l2"]').getBoundingClientRect();
+    row.scrollLeft += ((r1.left + r2.right) / 2) - ((rr.left + rr.right) / 2);
+  });
   const box = id => page.locator(`#watchTop .moodchip[data-mood="${id}"]`).boundingBox();
   const a = await box("l1"), b = await box("l2");
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);

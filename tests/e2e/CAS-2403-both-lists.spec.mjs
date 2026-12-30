@@ -71,12 +71,12 @@ test("CAS-2403: changing an existing Movies list to Both and saving adds shows t
   await boot(page);
   const before = await page.evaluate(() => moodMedium(oamMoodsListReal().find(m => m.id === "l1")));
   expect(before).toBe("movies");
-  expect(await page.evaluate(() => showsListRows(oamMoodsListReal().find(m => m.id === "l1")).length)).toBe(0);
+  expect(await page.evaluate(() => SHOWS.filter(s => filmInOneAgentMood(s, oamMoodsListReal().find(m => m.id === "l1"), oneAgentCriteria())).length)).toBe(0);   // CAS-2406: real membership (showsListRows ignores the list's medium)
   await page.evaluate(() => openOamMoodSheetFor("l1"));
   await page.locator('#oamMediumSeg button[data-medium="both"]').click();
   await page.evaluate(() => oamSaveMoodFromSheet());
   expect(await page.evaluate(() => moodMedium(oamMoodsListReal().find(m => m.id === "l1")))).toBe("both");
-  expect(await page.evaluate(() => showsListRows(oamMoodsListReal().find(m => m.id === "l1")).length)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => SHOWS.filter(s => filmInOneAgentMood(s, oamMoodsListReal().find(m => m.id === "l1"), oneAgentCriteria())).length)).toBeGreaterThan(0);
 });
 
 test("CAS-2403: Add to list on a show card offers the Both list", async ({ page }) => {
