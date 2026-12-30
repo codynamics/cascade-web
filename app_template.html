@@ -25261,8 +25261,11 @@ function oneAgentStarterMoods(who, ages){
   who = who || {};
   ages = ages || [];
   const pick = id => ({...oamMoodDefaultFields(), ...ONE_AGENT_MOOD_BUILTINS.find(b=>b.id===id), ages, watched:true});
+  // CAS-2405: onboarding (who.picks present) creates every list it makes except Cinema releases as Both movies and shows
+  // (Me, Partner, Family, the service and favourite-person lists); the CAS-1345 repair (no who) and existing accounts keep theirs.
+  const bothType = (SHOWS_ENABLED && who.picks) ? {medium:"both", showShows:SHOWS_BOTH_DEFAULT_N} : {};
   const list = [pick("releases"),
-    {...oamMoodDefaultFields(), id:"me", name:"Me", show:"40", ages, watched:true}];
+    {...oamMoodDefaultFields(), ...bothType, id:"me", name:"Me", show:"40", ages, watched:true}];
   // CAS-1701 (new accounts, at onboarding commit): Me mirrors the favourites step exactly (Off/Include/Favourite) at
   // Best 80; Cinema releases keeps every genre on (the agent's) with its How far back at 3 years, at Best 80. `styles` holds every
   // picked genre (♥ too) so a favourites-only Me never reads as the empty "every genre" list.
@@ -25284,13 +25287,13 @@ function oneAgentStarterMoods(who, ages){
   // one for each favourite actor/director (a keyword mood on their name). Ids are fixed so the Watch tutorial
   // can point at them.
     // CAS-1773: Me, Partner, Family, then the service list, then the favourite-person list (new accounts only).
-  if(who.partner) list.push({...oamMoodDefaultFields(), id:"date", name:"Partner",
+  if(who.partner) list.push({...oamMoodDefaultFields(), ...bothType, id:"date", name:"Partner",
     styles:[...(who.dateStyles||[])], show:"40", ages, watched:true});
-  if(who.kids) list.push({...oamMoodDefaultFields(), id:"family", name:"Family",
+  if(who.kids) list.push({...oamMoodDefaultFields(), ...bothType, id:"family", name:"Family",
     styles:[...(who.familyStyles||[])], show:"40", ages:["G","PG","M"], watched:true});
-  if(who.topSvc) list.push({...oamMoodDefaultFields(), id:"topsvc", name:oafSvcTagName(who.topSvc).slice(0,24),
+  if(who.topSvc) list.push({...oamMoodDefaultFields(), ...bothType, id:"topsvc", name:oafSvcTagName(who.topSvc).slice(0,24),
     svc:who.topSvc, show:"40", ages, watched:true});
-  if(who.person) list.push({...oamMoodDefaultFields(), id:"fav-person", name:who.person.slice(0,24), people:who.person,
+  if(who.person) list.push({...oamMoodDefaultFields(), ...bothType, id:"fav-person", name:who.person.slice(0,24), people:who.person,
     show:"all", ages, watched:true});
   // Lee, 14 Nov: no Starred mood for new accounts (starring films and the "only starred" mood filter remain;
   // existing accounts keep a Starred mood they already have).
