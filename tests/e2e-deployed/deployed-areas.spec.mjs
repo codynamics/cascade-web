@@ -147,7 +147,23 @@ test.describe("real site: every app area", () => {
     ownHost = new URL(URL_).host;
     const supaHost = (() => { try{ return new URL(process.env.SUPABASE_URL || "").host; }catch(e){ return ""; } })();
     const mine = u => { try{ const h = new URL(u).host; return h === ownHost || (supaHost && h === supaHost); }catch(e){ return false; } };
-    page.on("pageerror", e => problems.push(`page error: ${String(e).slice(0, 200)}`));
+    // CAS-2409: diagnostics only. Every page error, and every failed/aborted/>=400 request to the site's own hosts, is
+    // printed with the URL (no query string), method, status or failure reason, page URL and test step. It never touches
+    // `problems`, so what REAL-999 passes or fails on is unchanged.
+    const diag = (kind, r, extra) => {
+      let u = "?", m = "?"; try{ const x = new URL(r.url()); u = x.origin + x.pathname; m = r.method(); }catch(e){}
+      let step = "?"; try{ step = test.info().title; }catch(e){}
+      let at = "?"; try{ at = page.url().split(/[?#]/)[0]; }catch(e){}
+      console.log(`[CAS-2409 diag] ${kind} ${m} ${u} ${extra} | page=${at} | step=${step} | t=${new Date().toISOString()}`);
+    };
+    page.on("pageerror", e => {
+      problems.push(`page error: ${String(e).slice(0, 200)}`);
+      let step = "?"; try{ step = test.info().title; }catch(x){}
+      let at = "?"; try{ at = page.url().split(/[?#]/)[0]; }catch(x){}
+      console.log(`[CAS-2409 diag] pageerror ${String(e).replace(/\?[^\s]*/g, "?…").slice(0, 160)} | page=${at} | step=${step} | t=${new Date().toISOString()}`);
+    });
+    page.on("requestfailed", r => { if(mine(r.url())) diag("requestfailed", r, `reason=${(r.failure() || {}).errorText || "?"} navigationRequest=${r.isNavigationRequest()}`); });
+    page.on("response", r => { if(r.status() >= 400 && mine(r.url())) diag("response", r.request(), `status=${r.status()}`); });
     page.on("response", async r => {
       if(r.request().method() === "POST" && /\/auth\/v1\/otp/.test(r.url())){
         let body = null; try{ body = await r.json(); }catch(e){}
