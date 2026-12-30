@@ -273,8 +273,9 @@ test.describe("real site: every app area", () => {
   test("REAL-021 Cinema releases list and the Me list made by onboarding", async () => {
     await toWatch(page);
     // CAS-1874: the list chips are rendered in .moodrow (#listChrome is intentionally empty now); Cinema releases is pinned first.
+    // CAS-2407: since CAS-2395 the flag-on chip reads "All Movies" (Releases box: All Movies, All Shows).
     // CAS-2382: with the TV-shows flag on the chip is labelled by medium ("Movies", data-medium=movies); flag off it still reads "Releases".
-    await expect(page.locator('.moodrow .moodchip[data-mood="releases"]')).toContainText(/^\s*(Movies|Releases)\s*$/);
+    await expect(page.locator('.moodrow .moodchip[data-mood="releases"]')).toContainText(/^\s*(All Movies|Movies|Releases)\s*$/);
     expect(listsAtStart.length, "LISTS: the new account has no list").toBeGreaterThan(0);
   });
 
