@@ -4874,6 +4874,13 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .stgrp.ssolo{flex:1 1 auto;padding:calc(3px * var(--zoomcomp))}
   .stgroups .ssolo .stagestop{padding:0 calc(2px * var(--zoomcomp))}
   @media (max-width:379px){ .stgroups:has(.ssolo){gap:4px} .stgrp.ssolo{padding:2px} .stgroups .ssolo .stagestop{padding:0} }
+  /* Lee, 31 Dec: one box per status, so no box inside a box — the selected status colours its own box and the
+     stop inside fills it (same height as before: 40px stop + padding) */
+  .stgrp.ssolo{padding:0}
+  .stgroups .ssolo .stagestop{min-height:calc(40px + 6px * var(--zoomcomp));border:0}
+  .stgrp.ssolo:has(.stagestop.on){background:var(--sel-bg);border-color:var(--sel-bd)}
+  .stgroups .ssolo .stagestop.on{background:none;border-color:transparent}
+  @media (max-width:379px){ .stgrp.ssolo{padding:0} }
   .lstop{background:none;border-color:transparent;height:40px;border-radius:8px;padding:0 10px;gap:6px}
   .lstop.on{background:var(--sel-bg);border-color:var(--sel-bd)}
   .lstop.feed,.lstop.pinned{border-color:transparent}

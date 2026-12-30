@@ -137,8 +137,10 @@
     - "swiping the lists row moves the Releases box and the My lists box together; neither box scrolls on its own"
     - "the selected list is brought into view, and hold-and-drag still reorders My lists"
     - "Upcoming, Now showing, Rental and Streaming each stay on one line, all at one size, from 320px to 430px wide and at the largest text size"
+    - "the selected status colours its own box (violet fill and border) with no second box drawn inside it, and the status row keeps its height (CAS-2418)"
   refs:
     - tests/e2e/CAS-2368-watch-top-one-row.spec.mjs
+    - tests/e2e/CAS-2418-status-single-box.spec.mjs
 - id: SHOWS-011
   part: B
   title: "Shows (flag on): a show card is laid out like a movie card, with its score and its own series row (CAS-2378)"

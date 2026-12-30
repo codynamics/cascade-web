@@ -777,6 +777,7 @@
   - swiping the lists row moves the Releases box and the My lists box together; neither box scrolls on its own
   - the selected list is brought into view, and hold-and-drag still reorders My lists
   - Upcoming, Now showing, Rental and Streaming each stay on one line, all at one size, from 320px to 430px wide and at the largest text size
+  - the selected status colours its own box (violet fill and border) with no second box drawn inside it, and the status row keeps its height (CAS-2418)
 - [ ] **SHOWS-011** Shows (flag on): a show card is laid out like a movie card, with its score and its own series row (CAS-2378) _(browser, auto)_
   - the closed show card shows the score box beside the genres and synopsis, inside the card, with the same rows at the same heights as a movie card
   - a score moved by your ratings shows the arrow and points with the dashed outline; a Shows list ordered by score uses the number on the card
