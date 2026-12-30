@@ -116,7 +116,7 @@ def load_prev_shows() -> list:
 def moods_of(user_prefs_row) -> list:
     view = (user_prefs_row or {}).get("view")
     moods = view.get("moods") if isinstance(view, dict) else None
-    return [m for m in (moods or ()) if isinstance(m, dict) and m.get("medium") == "shows"]
+    return [m for m in (moods or ()) if isinstance(m, dict) and m.get("medium") in ("shows", "both")]
 
 
 def compute_show_admission(shows: list, user_prefs_rows: dict, progress_by_user: dict) -> dict:

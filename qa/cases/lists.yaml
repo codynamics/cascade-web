@@ -115,6 +115,18 @@
     - "opening the selected All Shows chip's sheet titles it All Shows"
   refs:
     - tests/e2e/CAS-2402-releases-order.spec.mjs
+- id: LISTS-CAS2403
+  part: A
+  title: "A list can hold movies, shows or both (CAS-2403): new lists default to Both, a Movies list can be changed to Both, and a Both list ranks each type on its own and shows them taking turns"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "a new list's THIS LIST IS FOR reads Movies, Shows, Both with Both chosen, and the hint says Movies and shows are each ranked on their own and take turns in the list"
+    - "changing an existing Movies list to Both and saving adds shows to it; Add to list on a show card offers that Both list"
+    - "on a Both list the Streaming section alternates movie, show, movie, show; HOW MANY has Best N for movies and for shows"
+  refs:
+    - tests/e2e/CAS-2403-both-lists.spec.mjs
 - id: LISTS-CAS2396
   part: A
   title: "Watch card posters stay painted after expand, sheet close or background repaint even if IntersectionObserver never reports (CAS-2396)"

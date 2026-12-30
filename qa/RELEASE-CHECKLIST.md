@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-348 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+349 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -190,6 +190,10 @@
 - [ ] **LISTS-CAS2402** Watch top order and names (CAS-2402): boxes read My lists, Releases, Training; the Releases chips read All Movies and All Shows _(browser, auto)_
   - the Watch top boxes run My lists, Releases, Training; the Releases chips read All Movies and All Shows; the box label stays Releases
   - opening the selected All Shows chip's sheet titles it All Shows
+- [ ] **LISTS-CAS2403** A list can hold movies, shows or both (CAS-2403): new lists default to Both, a Movies list can be changed to Both, and a Both list ranks each type on its own and shows them taking turns _(browser, auto)_
+  - a new list's THIS LIST IS FOR reads Movies, Shows, Both with Both chosen, and the hint says Movies and shows are each ranked on their own and take turns in the list
+  - changing an existing Movies list to Both and saving adds shows to it; Add to list on a show card offers that Both list
+  - on a Both list the Streaming section alternates movie, show, movie, show; HOW MANY has Best N for movies and for shows
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_

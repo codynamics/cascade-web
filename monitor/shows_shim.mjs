@@ -33,7 +33,7 @@ async function main(){
     Object.entries(user.progress || {}).forEach(([id, state]) => E.showProgress.set(id, { state, season: null }));
     const ids = new Set();
     for(const mood of (user.moods || [])){
-      if(!mood || mood.medium !== "shows") continue;
+      if(!mood || (mood.medium !== "shows" && mood.medium !== "both")) continue;
       Array.from(E.showsListRows(JSON.parse(JSON.stringify(mood)))).forEach(r => ids.add(r.id));
     }
     out[user.userId] = [...ids];

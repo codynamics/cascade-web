@@ -108,27 +108,30 @@ test("CAS-2340 AC5: flag off — no type control, releases_shows does not exist,
   assert.equal(/THIS LIST IS FOR/.test(html), false);
 });
 
-test("CAS-2340: flag on — a new list shows the type control and 'finds shows' once Shows is chosen; an existing list's control is locked", async () => {
+test("CAS-2340 (CAS-2403): flag on — a new list shows the type control (defaults to Both) and 'finds shows' once Shows is chosen; an existing list's type can change", async () => {
   const E = await withShows(true);
   const body = { innerHTML: "" };
   E.window.document.getElementById = id => id === "watchSheetBody" ? body : null;
   E.oamMoodsListReal();
   E.oamDraft = E.oamMoodDraftFrom(null);
+  assert.equal(E.oamDraft.medium, "both", "CAS-2403: a new list is Both");
   E.renderOamMoodSheetBody();
   assert.match(body.innerHTML, /THIS LIST IS FOR/);
-  assert.match(body.innerHTML, /Chosen when the list is made\. A list holds movies or shows, not both\./);
+  assert.match(body.innerHTML, /Both: one set of settings\. Movies and shows are each ranked on their own and take turns in the list\./);
+  assert.match(body.innerHTML, /HOW THIS LIST FINDS MOVIES AND SHOWS/);
+  E.setOamDraftMedium("movies");
   assert.match(body.innerHTML, /HOW THIS LIST FINDS MOVIES/);
   E.setOamDraftMedium("shows");
   assert.match(body.innerHTML, /HOW THIS LIST FINDS SHOWS/);
   assert.equal(E.oamDraft.medium, "shows");
   assert.equal(E.oamDraft.picks.Kids, "incl");
   assert.equal(E.oamMoodFromDraft(E.oamDraft).medium, "shows");
-  // locked on an existing list
+  // CAS-2403: an existing list's type can be changed after it is made
   const saved = list({ id: "X", name: "X", medium: "shows" });
   E.watchMoods.push(saved);
   E.oamDraft = E.oamMoodDraftFrom(saved);
   E.renderOamMoodSheetBody();
-  assert.match(body.innerHTML, /data-medium="shows"[^>]*>|disabled/);
-  E.setOamDraftMedium("movies");
-  assert.equal(E.oamDraft.medium, "shows", "type is not changeable after creation");
+  assert.doesNotMatch(body.innerHTML, /data-medium="shows"[^>]*disabled/);
+  E.setOamDraftMedium("both");
+  assert.equal(E.oamDraft.medium, "both");
 });

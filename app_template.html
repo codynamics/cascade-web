@@ -10668,7 +10668,7 @@ function showAlertBtnHTML(m){
     <span class="cmini"><i class="cfill" style="width:${on?100:0}%;--fc:var(--green)"></i><span class="cic">${on ? ICON.watched : WIN_ICON.upcoming}</span>
       <span class="clab${on?"":" dim"}">Alert</span><span class="ctog">${ICON.chev}</span></span></button>`;
 }
-function showListsReal(){ return oamMoodsListReal().filter(mo=>moodMedium(mo)==="shows" && mo.id!==RELEASES_SHOWS_ID); }
+function showListsReal(){ return oamMoodsListReal().filter(mo=>moodHasShows(mo) && mo.id!==RELEASES_SHOWS_ID); }
 function showListChipHTML(m){
   const ida=escA(m.id);
   const moods=showListsReal().filter(mo=>showInOneAgentMood(m, mo));
@@ -12420,6 +12420,7 @@ let watchCinemaStage = "upcoming";
 // when has no stop (built from watchTabsNow(), same as the old tab strip). The Cinema tab becomes two
 // stops; every other tab keeps its own single stop, same key/label it always had.
 const STAGE_DOT = {upcoming:"upcoming", in_cinema:"in_cinema", premium:"pvod", rent:"rental", stream:"included_streaming"};
+function watchOnBothList(){ try{ return moodMedium(currentOamMood())==="both"; }catch(e){ return false; } }
 function watchMoodIsShows(){ try{ return moodMedium(currentOamMood())==="shows"; }catch(e){ return false; } }
 function watchStageStopsNow(){
   const stops=[];
@@ -23663,10 +23664,28 @@ function oamFilmMeetsReleasesRules(m, mood, c){
 const RELEASES_SHOWS_ID="releases_shows";
 const SHOWS_ONLY_GENRES=["Kids","Reality"];
 const isShowRec = r => !!r && (r.media==="show" || isShowId(r.id));
-function moodMedium(mood){ return (SHOWS_ENABLED && mood && (mood.id===RELEASES_SHOWS_ID || mood.medium==="shows")) ? "shows" : "movies"; }
+// CAS-2403: a list is for "movies", "shows" or "both". Absent = movies (lists saved before this keep their type, no migration).
+function moodMedium(mood){
+  if(!SHOWS_ENABLED || !mood) return "movies";
+  if(mood.id===RELEASES_SHOWS_ID || mood.medium==="shows") return "shows";
+  return mood.medium==="both" ? "both" : "movies";
+}
+const moodHasShows = mood => moodMedium(mood)!=="movies";
+const moodHasMovies = mood => moodMedium(mood)!=="shows";
+// The Best N key that cuts a list's SHOWS: a Both list has its own (default Best 40); a Shows list uses its one `show`.
+const SHOWS_BOTH_DEFAULT_N="40";
+const showsCapKey = mood => moodMedium(mood)==="both" ? (mood.showShows || SHOWS_BOTH_DEFAULT_N) : mood.show;
+// Movies and shows take turns, each in its own (already sorted) order: movie 1, show 1, movie 2, show 2 ... then the
+// rest of whichever type has more.
+function interleaveTypes(items){
+  const mv=items.filter(x=>!isShowRec(x)), sh=items.filter(isShowRec), out=[];
+  for(let i=0;i<Math.max(mv.length, sh.length);i++){ if(i<mv.length) out.push(mv[i]); if(i<sh.length) out.push(sh[i]); }
+  return out;
+}
 // The genres a list's sheet offers: Kids and Reality exist only for shows.
-function oamDraftGenres(medium){ return medium==="shows" ? [...new Set([...ALL_GENRES, ...SHOWS_ONLY_GENRES])] : ALL_GENRES; }
-function oamGenresFor(medium){ return medium==="shows" ? [...ONE_AGENT_SETUP_STYLES, ...SHOWS_ONLY_GENRES] : ONE_AGENT_SETUP_STYLES; }
+function oamDraftGenres(medium){ return (medium==="shows" || medium==="both") ? [...new Set([...ALL_GENRES, ...SHOWS_ONLY_GENRES])] : ALL_GENRES; }
+function oamGenresFor(medium){ return (medium==="shows" || medium==="both") ? [...ONE_AGENT_SETUP_STYLES, ...SHOWS_ONLY_GENRES] : ONE_AGENT_SETUP_STYLES; }
+const OAM_MEDIUM_NOUN={movies:"movies", shows:"shows", both:"movies and shows"};
 // All Shows: the second built-in feed, beside Releases. Never stored by itself (in memory until opened); no hand
 // edits, not counted in Taste, every show that has a status, newest air date first (upcoming: soonest first).
 function releasesShowsMood(){
@@ -23756,7 +23775,7 @@ function showOrderScores(rows, mood){
   return new Map(rows.map(s=>[s.id, typeof s.score!=="number" ? -1 : c ? oamOrderScore(s, c, mood) : s.score]));
 }
 function oamApplyShowsCap(rows, mood, heldThisTab){
-  const n=OAM_SHOW_N[mood.show] || null;
+  const n=OAM_SHOW_N[showsCapKey(mood)] || null;
   if(n==null) return rows;
   const sc=showOrderScores(rows, mood);
   const byScore=(a,b)=>{ const d=sc.get(b.id)-sc.get(a.id); return d!==0 ? d : String(a.id).localeCompare(String(b.id)); };
@@ -23796,7 +23815,7 @@ function showsListStatusCounts(mood){
 // Toggling a show into / out of a list by hand — refused on All Shows (a feed), as Releases refuses a movie.
 function oamToggleShowInMood(id, moodId){
   if(moodId===RELEASES_SHOWS_ID || !isShowId(id)) return false;
-  const mood=oamMoodsListReal().find(x=>x.id===moodId); if(!mood || moodMedium(mood)!=="shows") return false;
+  const mood=oamMoodsListReal().find(x=>x.id===moodId); if(!mood || !moodHasShows(mood)) return false;
   const s=titleById(id); if(!s) return false;
   const byRules=showInOneAgentMood(s, {...mood, in:[], out:[]});
   const wasIn=showInOneAgentMood(s, mood);
@@ -23811,8 +23830,8 @@ function oamToggleShowInMood(id, moodId){
 // behaviour — see each ticket line in CAS-1341's description for what that means for each.
 function filmInOneAgentMood(m, mood, c){
   // CAS-2340: a Shows list only ever holds SHOWS records and a Movies list never does.
-  if(moodMedium(mood)==="shows") return showInOneAgentMood(m, mood);
-  if(isShowRec(m)) return false;
+  if(isShowRec(m)) return moodHasShows(mood) && showInOneAgentMood(m, mood);
+  if(!moodHasMovies(mood)) return false;
   const id=m.tmdb_id;
   if(mood.id==="train") return trainState().ids.has(id) && !opinionOf(id) && !trainPaused;   // CAS-2110/CAS-2194: the unrated films of the stored batch
   // CAS-2107: Cinema releases takes no hand add/remove — any old in/out entries on it are ignored.
@@ -23876,13 +23895,16 @@ function oamShowCapPinned(m, mood){ return (mood.id!=="releases" && (mood.in||[]
 // catalogue-wide.
 function oamStagePool(){
   // CAS-2340: a Shows list's pool is SHOWS in the current stage (Upcoming / Rental / Streaming; shows are never in cinemas).
-  if(moodMedium(currentOamMood())==="shows") return SHOWS.filter(m=>filmMatchesWatchTab(m, watchTab) && watchStageMatches(m));
-  return MOVIES.filter(m=>{
+  const med=moodMedium(currentOamMood());
+  const showsIn=()=>SHOWS.filter(m=>filmMatchesWatchTab(m, watchTab) && watchStageMatches(m));
+  if(med==="shows") return showsIn();
+  const movies=MOVIES.filter(m=>{
     if(!showable(m) || !passesTasteBase(m)) return false;
     // CAS-1375: calls the shared standing test rather than re-deriving it, so the Rental tab's own
     // `released` widening (filmMatchesWatchTab) is never a second copy that could drift from it.
     return filmMatchesWatchTab(m, watchTab) && watchStageMatches(m);
   });
+  return med==="both" ? [...movies, ...showsIn()] : movies;   // CAS-2403: a Both list draws from both, cinema holds movies only (no show is ever in cinemas)
 }
 // watchVisibleRows()'s v2 replacement — gated in by watchVisibleRows itself below. Mirrors its v1 shape
 // ({rows, preSheetRows, preMineOnlyRows, mineOnly}) so render() needs no changes at all; mineOnly is always
@@ -23894,13 +23916,28 @@ function oamVisibleRows(){
   if(!c || !mood) return {rows:[], preSheetRows:[], preMineOnlyRows:[], mineOnly:false};
   let pool=oamStagePool().filter(m=>filmInOneAgentMood(m, mood, c));
   const heldThisTab=watchHeldOpen[watchTab];
-  if(moodMedium(mood)==="shows"){   // CAS-2340: shows have no watched stub, taste gem or services dead end
+  const med=moodMedium(mood);
+  // CAS-2340: shows have no watched stub, taste gem or services dead end
+  const showsPart=(sp)=>{
     const wsearchS=watchSearch[watchTab];
-    const preS=pool;
-    if(wsearchS) pool=pool.filter(m=>m.title.toLowerCase().includes(wsearchS));
-    const rowsS=showsSortRows(oamApplyShowsCap(pool, mood, heldThisTab), mood);
-    return {rows:rowsS, preSheetRows:preS, preMineOnlyRows:rowsS, mineOnly:false};
+    const preS=sp;
+    if(wsearchS) sp=sp.filter(m=>m.title.toLowerCase().includes(wsearchS));
+    return {rows:showsSortRows(oamApplyShowsCap(sp, mood, heldThisTab), mood), pre:preS};
+  };
+  if(med==="shows"){
+    const r=showsPart(pool);
+    return {rows:r.rows, preSheetRows:r.pre, preMineOnlyRows:r.rows, mineOnly:false};
   }
+  if(med==="both"){   // CAS-2403: each type is ranked and cut on its own; listingGroups makes them take turns inside each status
+    const mv=oamMoviesPart(pool.filter(m=>!isShowRec(m)), mood, c, heldThisTab);
+    const sh=showsPart(pool.filter(isShowRec));
+    return {rows:[...mv.rows, ...sh.rows], preSheetRows:[...mv.preSheetRows, ...sh.pre],
+      preMineOnlyRows:[...mv.preMineOnlyRows, ...sh.rows], mineOnly:mv.mineOnly};
+  }
+  return oamMoviesPart(pool, mood, c, heldThisTab);
+}
+// The movies half of oamVisibleRows (everything below is unchanged from before CAS-2403, only moved into a function).
+function oamMoviesPart(pool, mood, c, heldThisTab){
   pool=pool.filter(m=>filmMatchesWatchedFilter(m) || heldThisTab.has(m.tmdb_id));
   const preSheetRows=pool;
   gemRefresh(pool, mood);   // CAS-2102
@@ -23915,7 +23952,7 @@ function oamVisibleRows(){
   let preMineOnlyRows = rows;
   if(limited && !rows.length && !servicesPicked()){
     const open={...mood, svc:null, anySvc:true, svcMine:true, svcOthers:true, svcPicks:[]};
-    preMineOnlyRows = oamStagePool().filter(m=>filmInOneAgentMood(m, open, c))
+    preMineOnlyRows = oamStagePool().filter(m=>!isShowRec(m) && filmInOneAgentMood(m, open, c))
       .filter(m=>filmMatchesWatchedFilter(m) || heldThisTab.has(m.tmdb_id));
     if(wsearch) preMineOnlyRows = preMineOnlyRows.filter(m=>m.title.toLowerCase().includes(wsearch));
   }
@@ -23958,10 +23995,11 @@ function oamMoodDraftFrom(mood){
       const src = mood || oamMoodsListReal().find(m=>m.id==="releases") || {id:"releases"};
       const picks={};
       // CAS-2398: All Shows reads its saved ticks over the shows' own genre list (Kids, Reality included).
-      (mood && mood.id===RELEASES_SHOWS_ID ? oamDraftGenres("shows") : ALL_GENRES).forEach(g=>{
+      (mood && (mood.id===RELEASES_SHOWS_ID || moodHasShows(mood)) ? oamDraftGenres("shows") : ALL_GENRES).forEach(g=>{
         const st = c ? oamMoodGenreState(src, c, g) : "incl";
         if(st!=="off") picks[g]=st;
       });
+      if(!mood && SHOWS_ENABLED) SHOWS_ONLY_GENRES.forEach(g=>{ picks[g]="incl"; });   // CAS-2403: a new list is Both, so its show-only genres start on
       return {picks};
     })(),
     // CAS-1400: genre | keyword — which way this mood finds films. Nothing stored before Save.
@@ -23987,7 +24025,8 @@ function oamMoodDraftFrom(mood){
     // CAS-2087: each mode keeps its own stored settings, so the phrase survives a switch to another mode and back.
     people: mood ? (mood.people||"") : "",
     // CAS-2340: the list's type — fixed once made. Flag off: always movies.
-    medium: moodMedium(mood),
+    medium: mood ? moodMedium(mood) : (SHOWS_ENABLED ? "both" : "movies"),   // CAS-2403: new lists default to Both
+    showShows: mood ? (mood.showShows || SHOWS_BOTH_DEFAULT_N) : SHOWS_BOTH_DEFAULT_N,
     showStatus: mood ? (mood.showStatus||"any") : "any",
     showLength: mood ? (mood.showLength||"any") : "any",
     showProgress: mood ? (mood.showProgress||"any") : "any",
@@ -24104,15 +24143,18 @@ const OAM_SHOW_STATUS_OPTS=[["any","Any"],["returning","Returning"],["ended","En
 const OAM_SHOW_LENGTH_OPTS=[["any","Any length"],["limited","Limited series"],["upto3","Up to 3 seasons"]];
 const OAM_SHOW_PROGRESS_OPTS=[["any","Any"],["notstarted","Not started"],["notfinished","Not finished"]];
 window.setOamDraftShowFilter=(k,v)=>{ if(!oamDraft) return; oamDraft[k]=v; renderOamMoodSheetBody(); };
-// CAS-2340: chosen when a list is made, never changed after.
+// CAS-2403: Movies, Shows or Both, chosen when the list is made and changeable later. The picks keep their ticks; the
+// show-only genres (Kids, Reality) are added when shows come in and dropped when they go.
 window.setOamDraftMedium=k=>{
-  const d=oamDraft; if(!d || d.editingId || !SHOWS_ENABLED || (k!=="movies" && k!=="shows") || d.medium===k) return;
+  const d=oamDraft; if(!d || !SHOWS_ENABLED || (k!=="movies" && k!=="shows" && k!=="both") || d.medium===k) return;
+  const hadShows=d.medium!=="movies";
   d.medium=k;
-  if(k==="shows"){ d.picks={}; oamGenresFor("shows").forEach(g=>{ d.picks[g]="incl"; }); }
-  else { const fresh=oamMoodDraftFrom(null); d.picks=fresh.picks; d.rated=new Set(); d.cinemaOnly=false; d.awards="any"; }
-  d.showStatus="any"; d.showLength="any"; d.showProgress="any";
+  if(k==="movies") SHOWS_ONLY_GENRES.forEach(g=>{ delete d.picks[g]; });
+  else if(!hadShows) SHOWS_ONLY_GENRES.forEach(g=>{ d.picks[g]="incl"; });
+  if(k==="movies"){ d.showStatus="any"; d.showLength="any"; d.showProgress="any"; }
   renderOamMoodSheetBody();
 };
+window.setOamDraftShowShows=v=>{ if(!oamDraft) return; oamDraft.showShows=v; renderOamMoodSheetBody(); };
 window.oamAllOff=()=>{ const d=oamDraft; if(!d) return; Object.keys(d.picks).forEach(g=>{ delete d.picks[g]; }); oamOnPicksChanged(); };
 window.toggleOamDraftAge=a=>{ if(!oamDraft) return; oamDraft.ages.has(a)?oamDraft.ages.delete(a):oamDraft.ages.add(a); renderOamMoodSheetBody(); };
 window.setOamDraftAwards=v=>{ if(!oamDraft) return; oamDraft.awards=v; renderOamMoodSheetBody(); };
@@ -24203,22 +24245,25 @@ function oamSecSummaries(d, c, posList, posIdx){
   const primary = d.find==="phrase"
     ? {text: phrase ? `By search phrase · "${phrase}"` : "By search phrase · nothing entered", set:true}
     : d.find==="empty"
-    ? {text:`Empty list · ${d.in.length} ${d.medium==="shows" ? "show" : "movie"}${d.in.length===1?"":"s"}`, set:true}
+    ? {text:`Empty list · ${d.in.length} ${d.medium==="shows" ? "show" : d.medium==="both" ? "title" : "movie"}${d.in.length===1?"":"s"}`, set:true}
     : {text:`By genre · ${nGen} on · ${nFav} favourite${nFav===1?"":"s"}`, set: nFav>0 || nGen<gl.length};
   const svc = oamSvcSummary(d);
-  const how = {text:`${lbl(OAM_SHOW_OPTS, d.show)} · ${d.sort==="score"?"By score":lbl(OAM_SORT_OPTS, d.sort)}`, set: d.show!=="all"};
+  const sortTxt=d.sort==="score"?"By score":lbl(OAM_SORT_OPTS, d.sort);
+  const how = d.medium==="both"
+    ? {text:`${lbl(OAM_SHOW_OPTS, d.show)} movies · ${lbl(OAM_SHOW_OPTS, d.showShows)} shows · ${sortTxt}`, set: d.show!=="all" || d.showShows!==SHOWS_BOTH_DEFAULT_N}
+    : {text:`${lbl(OAM_SHOW_OPTS, d.show)} · ${sortTxt}`, set: d.show!=="all"};
   const parts=[];
-  const shw=d.medium==="shows";
+  const shw=d.medium!=="movies", mov=d.medium!=="shows";
   if(shw){
     if(d.showStatus!=="any") parts.push(lbl(OAM_SHOW_STATUS_OPTS, d.showStatus));
     if(d.showLength!=="any") parts.push(lbl(OAM_SHOW_LENGTH_OPTS, d.showLength));
     if(d.showProgress!=="any") parts.push(lbl(OAM_SHOW_PROGRESS_OPTS, d.showProgress));
   }
   if(d.ages.size) parts.push(`Ages ${[...d.ages].join(", ")}`);
-  if(!shw && d.awards!=="any") parts.push(lbl(OAM_AWARDS_OPTS, d.awards));
+  if(mov && d.awards!=="any") parts.push(lbl(OAM_AWARDS_OPTS, d.awards));
   if(d.years) parts.push(`Last ${d.years} yr${d.years===1?"":"s"}`);
-  if(!shw && d.cinemaOnly) parts.push("Cinema releases only");
-  if(!shw && d.rated.size) parts.push(`Also shows ${OAM_RATED_KEYS.filter(k=>d.rated.has(k)).map(k=>OAM_RATED_LABELS[k]).join(", ")}`);
+  if(mov && d.cinemaOnly) parts.push("Cinema releases only");
+  if(mov && d.rated.size) parts.push(`Also shows ${OAM_RATED_KEYS.filter(k=>d.rated.has(k)).map(k=>OAM_RATED_LABELS[k]).join(", ")}`);
   const n=oamMoreFiltersCount(d);
   const more = {text: n ? `${n} set · ${parts.join(" · ")}` : "None set", set: n>0};
   const pos = posIdx>=0 ? {text:`${oamOrdinal(posIdx+1)} of ${posList.length}`, set:false} : {text:"", set:false};
@@ -24238,11 +24283,9 @@ function oamRefreshSecSummaries(){
 }
 function oamMoreFiltersCount(d){
   let n=0;
-  if(d.medium==="shows"){ if(d.showStatus!=="any") n++; if(d.showLength!=="any") n++; if(d.showProgress!=="any") n++; if(d.ages.size) n++; if(d.years) n++; return n; }
-  if(d.rated.size) n++;
-  if(d.cinemaOnly) n++;
+  if(d.medium!=="movies"){ if(d.showStatus!=="any") n++; if(d.showLength!=="any") n++; if(d.showProgress!=="any") n++; }
+  if(d.medium!=="shows"){ if(d.rated.size) n++; if(d.cinemaOnly) n++; if(d.awards!=="any") n++; }
   if(d.ages.size) n++;
-  if(d.awards!=="any") n++;
   if(d.years) n++;
   return n;
 }
@@ -24299,24 +24342,24 @@ function renderOamMoodSheetBody(){
     </div>
     ${(SHOWS_ENABLED && !isFeed) ? `<div class="wsheethd oamnamehd"><span>THIS LIST IS FOR</span></div>
     <div class="mfseg oammedium" role="group" aria-label="This list is for" id="oamMediumSeg">
-      ${[["movies","Movies"],["shows","Shows"]].map(([k,l])=>{ const on=d.medium===k, locked=!!d.editingId;
-        return `<button type="button" aria-pressed="${on}" class="${on?"on":""}"${locked?" disabled":""} data-medium="${k}"
+      ${[["movies","Movies"],["shows","Shows"],["both","Both"]].map(([k,l])=>{ const on=d.medium===k;
+        return `<button type="button" aria-pressed="${on}" class="${on?"on":""}" data-medium="${k}"
         onclick="setOamDraftMedium('${k}')">${l}</button>`; }).join("")}
     </div>
-    <p class="oamgenreintro">Chosen when the list is made. A list holds movies or shows, not both.</p>` : ""}
+    <p class="oamgenreintro">Both: one set of settings. Movies and shows are each ranked on their own and take turns in the list.</p>` : ""}
     ${d.fromFind ? `<p class="oamgenreintro fromfindline">${oamFromFindLineText(d, c)}</p>` : ""}
-    ${sec("primary", "oamGenreSec", (d.medium==="shows" ? "HOW THIS LIST FINDS SHOWS" : "HOW THIS LIST FINDS MOVIES"), isFeed ? `<div class="oamfinddetail" id="oamFindGenre">${oamGenreDetailHTML(d)}</div>` : `
-      <div class="oamfind" role="radiogroup" aria-label="${d.medium==="shows" ? "How this list finds shows" : "How this list finds movies"}">
+    ${sec("primary", "oamGenreSec", ("HOW THIS LIST FINDS "+OAM_MEDIUM_NOUN[d.medium].toUpperCase()), isFeed ? `<div class="oamfinddetail" id="oamFindGenre">${oamGenreDetailHTML(d)}</div>` : `
+      <div class="oamfind" role="radiogroup" aria-label="${"How this list finds "+OAM_MEDIUM_NOUN[d.medium]}">
       ${[["genre","By genre","Pick genres and Cascade fills the list"],
          ["phrase","By search phrase","A title, actor or director"],
-         ["empty","Empty list",d.medium==="shows" ? "Add shows yourself from any card" : "Add movies yourself from any card"]].map(([k,l,sub])=>{
+         ["empty","Empty list","Add "+OAM_MEDIUM_NOUN[d.medium]+" yourself from any card"]].map(([k,l,sub])=>{
         const on=d.find===k;
         const detail = !on ? "" : k==="genre" ? `<div class="oamfinddetail" id="oamFindGenre">${oamGenreDetailHTML(d)}</div>`
           : k==="phrase" ? `<div class="oamfinddetail" id="oamFindPhrase">
         <input id="oamKwInput" class="search" type="text" enterkeyhint="done" placeholder="e.g. Tom Cruise, Russo"
           aria-label="Search phrase" value="${escA(d.people)}" oninput="setOamDraftPeople(this.value)">
         <p class="oamgenreintro">Separate names with commas. Every name must match.</p></div>`
-          : `<div class="oamfinddetail" id="oamFindEmpty"><p class="oamgenreintro">Nothing is added automatically. Use the <b>Add to list</b> button on any movie card to put it here.</p></div>`;
+          : `<div class="oamfinddetail" id="oamFindEmpty"><p class="oamgenreintro">Nothing is added automatically. Use the <b>Add to list</b> button on any card to put it here.</p></div>`;
         return `<div class="oamfindopt${on?" on":""}">
           <label class="oamfindrad"><input type="radio" name="oamFind" value="${k}"${on?" checked":""} onchange="setOamDraftFind('${k}')">
             <span class="oamfinddot" aria-hidden="true"></span>
@@ -24334,8 +24377,10 @@ function renderOamMoodSheetBody(){
       })()}
       <p class="oamgenreintro">Turn on both "All" buttons for every service.</p>`) : ""}
     ${sec("how", "oamHowSec", "HOW MANY, AND IN WHAT ORDER", `
-      <div class="subhd">SHOW</div>
-      ${seg(OAM_SHOW_OPTS, d.show, "setOamDraftShow", "Show")}
+      <div class="subhd">${d.medium==="both" ? "SHOW · MOVIES" : "SHOW"}</div>
+      ${seg(OAM_SHOW_OPTS, d.show, "setOamDraftShow", d.medium==="both" ? "Show movies" : "Show")}
+      ${d.medium==="both" ? `<div class="subhd">SHOW · SHOWS</div>
+      ${seg(OAM_SHOW_OPTS, d.showShows, "setOamDraftShowShows", "Show shows")}` : ""}
       <div class="subhd">ORDER</div>
       ${seg(OAM_SORT_OPTS, d.sort, "setOamDraftSort", "Order")}`)}
     ${sec("more", "oamMoreSec", "MORE FILTERS", `<div class="morebody">
@@ -24344,20 +24389,20 @@ function renderOamMoodSheetBody(){
         <div class="chips">${OAM_AGE_OPTS.map(a=>{ const on=d.ages.has(a); return `<button type="button" class="chip${on?" on":""}"
           aria-pressed="${on}" onclick="toggleOamDraftAge('${escA(a)}')">${esc(a)}</button>`; }).join("")}</div>
       </div>
-      ${d.medium==="shows" ? `<div class="wsheetsec">
-        <div class="wsheethd"><span>STATUS</span></div>
+      ${d.medium!=="movies" ? `<div class="wsheetsec">
+        <div class="wsheethd"><span>${d.medium==="both" ? "STATUS (SHOWS ONLY)" : "STATUS"}</span></div>
         <div class="chips">${OAM_SHOW_STATUS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showStatus===k?" on":""}" aria-pressed="${d.showStatus===k}" onclick="setOamDraftShowFilter('showStatus','${k}')">${esc(l)}</button>`).join("")}</div>
       </div>
       <div class="wsheetsec">
-        <div class="wsheethd"><span>LENGTH</span></div>
+        <div class="wsheethd"><span>${d.medium==="both" ? "LENGTH (SHOWS ONLY)" : "LENGTH"}</span></div>
         <div class="chips">${OAM_SHOW_LENGTH_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showLength===k?" on":""}" aria-pressed="${d.showLength===k}" onclick="setOamDraftShowFilter('showLength','${k}')">${esc(l)}</button>`).join("")}</div>
       </div>
       <div class="wsheetsec">
-        <div class="wsheethd"><span>PROGRESS</span></div>
+        <div class="wsheethd"><span>${d.medium==="both" ? "PROGRESS (SHOWS ONLY)" : "PROGRESS"}</span></div>
         <div class="chips">${OAM_SHOW_PROGRESS_OPTS.map(([k,l])=>`<button type="button" class="chip${d.showProgress===k?" on":""}" aria-pressed="${d.showProgress===k}" onclick="setOamDraftShowFilter('showProgress','${k}')">${esc(l)}</button>`).join("")}</div>
       </div>` : ""}
       ${d.medium==="shows" ? "" : `<div class="wsheetsec">
-        <div class="wsheethd"><span>Which movies</span></div>
+        <div class="wsheethd"><span>${d.medium==="both" ? "Which movies (movies only)" : "Which movies"}</span></div>
         <div class="ratedhd">Also show movies I rated</div>
         <div class="ratedsub">Shown as full cards. They don't use up Best N places.</div>
         <div class="chips ratedchips">${OAM_RATED_KEYS.map(k=>{ const on=d.rated.has(k); return `<button type="button" class="chip ratedchip${on?" on":""}"
@@ -24368,7 +24413,7 @@ function renderOamMoodSheetBody(){
         </div>`}
       </div>
       <div class="wsheetsec">
-        <div class="wsheethd"><span>AWARDS</span></div>
+        <div class="wsheethd"><span>${d.medium==="both" ? "AWARDS (MOVIES ONLY)" : "AWARDS"}</span></div>
         <div class="chips">${OAM_AWARDS_OPTS.map(([k,l])=>{ const on=d.awards===k; return `<button type="button" class="chip${on?" on":""}"
           aria-pressed="${on}" onclick="setOamDraftAwards('${k}')">${esc(l)}</button>`; }).join("")}</div>
       </div>`}
@@ -24422,7 +24467,8 @@ function oamMoodFromDraft(d){
     find: d.find,
     mode: (d.find==="phrase" && (d.people||"").trim()) ? "keyword" : "genre",
     // CAS-2347: Save as list from Database chose Movies or Shows; the list-type field proper comes with the list ticket.
-    ...(d.medium==="shows" ? {medium:"shows", showStatus:d.showStatus||"any", showLength:d.showLength||"any", showProgress:d.showProgress||"any"} : (d.medium ? {medium:d.medium} : {})),
+    ...(d.medium==="shows" || d.medium==="both" ? {medium:d.medium, showStatus:d.showStatus||"any", showLength:d.showLength||"any", showProgress:d.showProgress||"any"} : (d.medium ? {medium:d.medium} : {})),
+    ...(d.medium==="both" ? {showShows:d.showShows||SHOWS_BOTH_DEFAULT_N} : {}),   // CAS-2403: Best N for the shows; `show` stays the movies' N
   };
 }
 // CAS-1690: Latest and Best's ticks and favourites ARE the agent's genre on/off and bars (alerts follow it), so
@@ -24550,12 +24596,13 @@ function oamWilStageView(mood, stageKey, c){
   }
   let rankOf=null;   // built on first use — same order as oamApplyShowCap
   const view={
-    shown:new Set(rows.map(r=>r.tmdb_id)),
+    shown:new Set(rows.filter(r=>!isShowRec(r)).map(r=>r.tmdb_id)),   // CAS-2403: a show can share a TMDB number with a movie
     rank(id){
       if(!rankOf){
         rankOf=new Map();
-        const pinnedN=preSheetRows.filter(x=>oamShowCapPinned(x, mood) && !taggedOut(x)).length;   // watched movies never spend a slot
-        preSheetRows.filter(x=>!oamShowCapPinned(x, mood) && !taggedOut(x))
+        const movieRows=preSheetRows.filter(x=>!isShowRec(x));
+        const pinnedN=movieRows.filter(x=>oamShowCapPinned(x, mood) && !taggedOut(x)).length;   // watched movies never spend a slot
+        movieRows.filter(x=>!oamShowCapPinned(x, mood) && !taggedOut(x))
           .sort((a,b)=>{ const d=oamOrderScore(b,c,mood)-oamOrderScore(a,c,mood); return d!==0 ? d : a.tmdb_id-b.tmdb_id; })
           .forEach((x,i)=>rankOf.set(x.tmdb_id, pinnedN+i+1));
       }
@@ -24734,7 +24781,7 @@ function oamWilStageKeyFor(m){
 // (oamApplyShowCap's own rule: a hand add always shows and is never cut), so they're excluded here too.
 // Returns null for a mood with no numeric cut, or when (unexpectedly) `m` isn't in its own ranked pool.
 function oamWilRankInMood(m, mood, c, stageKey){
-  const n=OAM_SHOW_N[mood.show]; if(n==null) return null;
+  const n=OAM_SHOW_N[mood.show]; if(n==null) return null;   // movies only: a show's rank is never asked for here
   // Same order as oamApplyShowCap: hand-added and starred films take the first slots, then everything
   // else by score; watched films never spend a slot (CAS-2082).
   const view=oamWilStageView(mood, stageKey, c); if(!view) return null;
@@ -30499,9 +30546,11 @@ function listingGroups(rows, ac){
       // CAS-1301: watchGroupRows is the same row-to-group test watchStageCountFor uses for the stage button.
       // Lee, 2026-11-09: starred films lead every section of a mood, in the section's own order among
       // themselves; unstarred films follow in that same order. (Inside one agent's run when no sort is picked.)
-      return {g, items: watchGroupRows(rows, g)
+      const sorted=watchGroupRows(rows, g)
         .sort(isUserSort ? (a,b)=>starredFirstCmp(a,b) || cmp(a,b) || a.title.localeCompare(b.title)
-                          : (a,b)=>filmOwnerOrder(a)-filmOwnerOrder(b) || starredFirstCmp(a,b) || cmp(a,b))};
+                          : (a,b)=>filmOwnerOrder(a)-filmOwnerOrder(b) || starredFirstCmp(a,b) || cmp(a,b));
+      // CAS-2403: a Both list's movies and shows keep their own order and take turns within each status.
+      return {g, items: watchOnBothList() ? interleaveTypes(sorted) : sorted};
     })
     .filter(x=>x.items.length);
   // CAS-1309: the Cinema tab's Upcoming stage alone splits its one section into "Next week" (AU cinema
@@ -31095,7 +31144,7 @@ function filmInWatchRows(m){
   // CAS-1341: a v2 account defers to the real pipeline (oamVisibleRows) for the final answer — its pool is
   // small (one agent, one mood) so this is cheap, and it means this fast path can never disagree with a full
   // render() the way a hand-duplicated v2 predicate could.
-  { const oaC=oneAgentCriteria(); if(oaC) return oamVisibleRows().rows.some(r=>r.tmdb_id===m.tmdb_id); }
+  { const oaC=oneAgentCriteria(); if(oaC) return oamVisibleRows().rows.some(r=>!isShowRec(r) && r.tmdb_id===m.tmdb_id); }
   // CAS-1328/CAS-1331: Latest's own 12-month cinema-release window applies no matter which source the
   // person has chosen for it — see watchScopeRows' identical top-level check.
   const isLatest = currentMood().id==="releases";

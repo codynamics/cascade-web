@@ -927,7 +927,7 @@ if(typeof window.CascadeAuth === "undefined"){
   titleById, applyShowsFlag, loadShows, findShowsOn, findSortedRows, findTypeHTML, findCountText, showCardHTML, showBadgeList, expandedSet,
   showSeasonChip, SHOW_PROGRESS_STATES, showProgress, showRatings, showProgressLabel,
   // CAS-2340: list type (Movies | Shows), Shows-list matching, Releases · Shows, the Shows-only filters.
-  moodMedium, filmInOneAgentMood, showInOneAgentMood, showsListRows, showsListStatusCounts, releasesShowsMood, RELEASES_SHOWS_ID,
+  moodMedium, moodHasShows, moodHasMovies, interleaveTypes, OAM_SHOW_N, filmInOneAgentMood, showInOneAgentMood, showsListRows, showsListStatusCounts, releasesShowsMood, RELEASES_SHOWS_ID,
   renderWatchTop, renderTasteScreen, setWatchStageDirect(k){ window.setWatchStage(k); },   // CAS-2341, CAS-2357
   oamToggleShowInMood, watchStageStopsNow, renderOamMoodSheetBody, oamGenresFor, setOamDraftMedium: window.setOamDraftMedium,
   set oamDraft(v){ oamDraft = v; }, openOamMoodSheetForNew: window.openOamMoodSheetForNew, setWatchMoodSelDirect(v){ watchMoodSel = v; }, setWatchTabDirect(v){ watchTab = v; },
