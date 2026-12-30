@@ -20,7 +20,7 @@ test("AC1/AC2/AC3: stage groups, moods, and the removed controls", async ({ page
   expect(labels[0]).toBe("Cinema");
   expect(labels[1]).toBe("Home");
   const inCinemaName = page.locator('.stagestop[data-stage="in_cinema"] .stagename');
-  if(await inCinemaName.count()) await expect(inCinemaName).toHaveText("Now showing");
+  if(await inCinemaName.count()) await expect(inCinemaName).toHaveText("Showing");
 
   // AC1: at three widths, no .stagename overhangs its own button.
   for(const width of [360, 390, 430]){

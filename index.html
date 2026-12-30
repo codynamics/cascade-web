@@ -4832,14 +4832,14 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-1384: a stage emptied by the active mood's own streaming service — dimmed and untappable (disabled) */
   .stgroups .stagestop.svcdim{opacity:.35;cursor:default}
   /* CAS-2404: the one small All / Movies / Shows button at the end of the status row, as tall as the status boxes */
-  .stgroups .typebtn{flex:none;width:46px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025);
+  .stgroups .typebtn{flex:none;width:62px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025);
     color:var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;cursor:pointer}
   .typebtn .tbic{display:flex;gap:2px}
   .typebtn .tbic i{display:flex;font-style:normal}
-  .typebtn .tbic svg{width:13px;height:13px}
+  .typebtn .tbic svg{width:16px;height:16px}   /* Lee, 30 Dec: a little bigger */
   .typebtn .tbic .mv{color:#b9a8ff}
   .typebtn .tbic .tv{color:#6fe0a8}
-  .typebtn .tblbl{font:700 10px/1 var(--font-body);color:#fff}
+  .typebtn .tblbl{font:700 12px/1 var(--font-body);color:#fff}
   .typebtn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* phones narrower than 380px: the four stage names still fit on one line */
   @media (max-width:379px){
@@ -12631,7 +12631,7 @@ function renderWatchTop(){
   const activeSvc=oamActiveMoodSvc();
   // "In Cinema"'s stop label becomes "Now showing" here and in #wtMini only — the section heading in the
   // list itself (LISTING_ORDER's own group header) is untouched.
-  const stopLabel = s => s.key==="in_cinema" ? "Now showing" : s.label;
+  const stopLabel = s => s.key==="in_cinema" ? "Showing" : s.label;   // Lee, 30 Dec: "Now" dropped for room on the status line
   const stopHTML = s => {
     const on=s.key===curKey;
     const n=watchStageCountFor(s);
@@ -31363,7 +31363,7 @@ function wtRefreshMini(){
   const mini=$("wtMini"); if(!mini) return;
   const curKey = watchTab==="in_cinema" ? watchCinemaStage : watchTab;
   const stop = watchStageStopsNow().find(s=>s.key===curKey);
-  const stageName = stop ? (stop.key==="in_cinema" ? "Now showing" : stop.label) : "";
+  const stageName = stop ? (stop.key==="in_cinema" ? "Showing" : stop.label) : "";
   mini.innerHTML = `<span class="wtmood">${esc(moodDisplayName(currentMood()))}</span><span class="wtsep">·</span>`
     + `<span class="gdot ${stop?stop.dot:""}" aria-hidden="true"></span><span>${esc(stageName)}</span>`;
 }
