@@ -118,7 +118,7 @@ test("CAS-2398 AC3: genre Off removes a show; a Hayu pick brings in a Hayu-only 
 
 test("CAS-2398 AC4: Releases stays first and is never offered in Add to list", async ({ page }) => {
   await boot(page);
-  const first = await page.evaluate(() => [...document.querySelectorAll("#watchTop .lbxrow [data-mood]")].map(e => e.dataset.mood)[0]);
+  const first = await page.evaluate(() => [...document.querySelectorAll("#watchTop .lrel [data-mood]")].map(e => e.dataset.mood)[0]);
   expect(first).toBe("releases");
   const offered = await page.evaluate(() => oamMoodsListReal().filter(m => m.id !== "releases" && m.id !== RELEASES_SHOWS_ID).map(m => m.id));
   expect(offered).not.toContain("releases");
