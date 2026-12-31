@@ -5440,7 +5440,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .mvhead:has(.tutban){position:static}
   /* CAS-1784: on Watch the slot is outside any padded wrapper, so the banner took the full width; give it the same 12px
      side margin as .grouphead and the film cards, and a scroll-margin so it never tucks under the sticky rail. */
-  #tutbanSlot .tutban{margin-left:10px;margin-right:10px}
+  #tutbanSlot .tutban{margin-left:var(--edge);margin-right:var(--edge)}
   .tutban{scroll-margin-top:calc(var(--hdrh,0px) + 8px)}
   /* CAS-1566: Watch reminder / Taste card (verbatim from the ticket) */
   .rnudge{display:flex;align-items:center;gap:10px;margin:10px 12px;padding:12px;border-radius:14px;background:rgba(124,92,255,.14);border:1px solid rgba(124,92,255,.55)}
