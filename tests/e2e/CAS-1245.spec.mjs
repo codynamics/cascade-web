@@ -100,15 +100,17 @@ test("CAS-1245: collapsed Watch card — poster fills, no glow, outline only on 
     [...document.querySelectorAll("#groups .card:not(.expanded) .cap.recent")].map(el => getComputedStyle(el).boxShadow));
   recentBoxShadows.forEach(bs => expect(bs).toBe("none"));
 
-  // AC7: expanding the card proves the expanded card is untouched — its certificate regains its outline.
+  // AC7: expanding the card leaves the header as it was — its certificate stays plain text (CAS-2421).
   // CAS-1793: tap the body's own padding, not its centre. cardTap deliberately ignores a tap that lands on a
   // button/link (scale badge, Budget, trailer link...), and the centre of a collapsed card can fall on one
   // depending on the real film's layout, so the centre click sometimes never expanded it.
   await firstCard.locator(".cbody").click({ position: { x: 3, y: 3 } });
   await expect(firstCard).toHaveClass(/expanded/);
+  // CAS-2432: CAS-2421 made the expanded card keep the closed header unchanged (certificate stays plain
+  // text, no lozenge), so the old "regains its outline" check is stale. Expanding must not change it.
   const expandedCertBorderTopWidth = await firstCard.evaluate(card => {
     const cert = card.querySelector(".cert");
     return cert ? getComputedStyle(cert).borderTopWidth : null;
   });
-  if(expandedCertBorderTopWidth) expect(parseFloat(expandedCertBorderTopWidth)).toBeGreaterThan(0);
+  if(expandedCertBorderTopWidth) expect(expandedCertBorderTopWidth).toBe("0px");
 });
