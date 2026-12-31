@@ -20,6 +20,10 @@ const SIZES = [["390x844", { width: 390, height: 844 }], ["desktop", { width: 12
 
 for(const [name, vp] of SIZES){
   test(`CAS-1739 watch tutorial rings are on visible targets, none stale (${name})`, async ({ page }) => {
+    // CAS-2431: the walk is ~4.5s a step (bubble fade + 700ms settle) over every Watch step, so the desktop run
+    // sat at the 90s default and timed out mid-walk on CI (both attempts, step ~19) with no ring fault. Triple
+    // the budget; no assertion, tolerance or wait below is changed.
+    test.slow();
     await page.setViewportSize(vp);
     await guestOnboarded(page);
     await seedSetupAnswers(page);
