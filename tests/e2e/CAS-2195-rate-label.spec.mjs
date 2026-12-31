@@ -10,8 +10,8 @@ test("CAS-2195 AC1: unrated card reads Rate, the panel opens, choosing Enjoyed s
   const first = page.locator("#groups .card").first();
   await expect(first).toBeVisible();
   const btn = first.locator(".ctl.watch");
-  await expect(btn.locator(".clab")).toHaveText("Rate");
-  await expect(btn).toHaveAttribute("aria-label", "Rate this movie — say whether you've seen it and what you thought");
+  await expect(btn.locator(".clab")).toHaveText("Watch");   // CAS-2427: fixed label
+  await expect(btn).toHaveAttribute("aria-label", "Watch: rate this movie — say whether you've seen it and what you thought");
 
   await btn.click();
   await expect(page.locator(".cpop .cseg").first()).toBeVisible();

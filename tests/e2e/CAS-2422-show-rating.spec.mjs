@@ -53,5 +53,7 @@ test("CAS-2422: Up to date opens the rating panel; Wow shows on the button; Stop
   await expect(menu(page).filter({ hasText: "Wow" })).toBeVisible();
   await menu(page).filter({ hasText: "Wow" }).click();
   await page.waitForTimeout(600);
-  await expect(page.locator('[id="card-tv:9001"] .showprog .clab')).toHaveText("Up to date · Wow!");
+  // CAS-2427: the button label is fixed "Watch"; the rating is the verdict symbol and the full state is in the aria-label
+  await expect(page.locator('[id="card-tv:9001"] .showprog .clab')).toHaveText("Watch");
+  await expect(page.locator('[id="card-tv:9001"] .showprog')).toHaveAttribute("aria-label", /Up to date · Rated Wow!/);
 });

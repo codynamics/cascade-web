@@ -43,7 +43,7 @@ for (const width of [390, 402]) {
       expect(new Set(r.heights).size, r.name).toBe(1);
       expect(r.gap, `${r.name}: row filled`).toBeLessThanOrEqual(2);
     }
-    expect(rows.find(r => r.name === "Can Watch").labs[0].t).toBe("Can Watch");
-    expect(rows[0].labs.map(l => l.t)).toContain("Add to list");
+    expect(rows.find(r => r.name === "Can Watch").labs[0].t).toBe("Alert");   // CAS-2427: fixed label
+    expect(rows[0].labs.map(l => l.t)).toContain("List");
   });
 }

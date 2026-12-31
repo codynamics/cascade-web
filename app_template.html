@@ -1214,6 +1214,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .cmini .cfill::before{content:"";position:absolute;inset:0;background:var(--fc,transparent)}
   .cmini .cic{position:relative;z-index:1;display:grid;place-items:center;line-height:0;color:#8b93a1}
   .cmini .cic svg{width:15px;height:15px;display:block}
+  .cmini .clab .lbadge{margin-left:5px;font-size:.85em;font-weight:700;background:var(--accent);color:#0b0d14;border-radius:9px;padding:0 5px}
   .cmini .clab{position:relative;z-index:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cmini .clab.dim{color:var(--dim);font-weight:500}
   .ctl.on .cmini .cic{color:var(--cyan)}
@@ -10779,12 +10780,11 @@ function showListsReal(){ return oamMoodsListReal().filter(mo=>moodHasShows(mo) 
 function showListChipHTML(m){
   const ida=escA(m.id);
   const moods=showListsReal().filter(mo=>showInOneAgentMood(m, mo));
-  const lbl=moods.length ? (moods.length>1 ? `${moods[0].name} +${moods.length-1}` : moods[0].name) : "Add to list";
   const title=moods.length ? `In your lists: ${moods.map(x=>x.name).join(", ")}. Tap to change.` : "Not in any Shows list yet. Tap to add.";
   return `<button type="button" class="ctl oamlist showlist" data-lid="${ida}" onclick="openShowListPanel('${ida}',this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
     <span class="cmini"><i class="cfill" style="width:${moods.length?100:0}%;--fc:var(--accent)"></i>
-      <span class="cic">${ICON.deck}</span><span class="clab${moods.length?"":" dim"}">${esc(lbl)}</span>
+      <span class="cic">${ICON.deck}</span><span class="clab${moods.length?"":" dim"}">List${moods.length?`<b class="lbadge">${moods.length}</b>`:""}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
 }
 function showOpenPanel(btn, cls, rowsHTML){
@@ -10831,14 +10831,14 @@ function showProgressBtnHTML(m){
   const rated=showRatings.get(m.id);
   const rl = rated ? (REVIEW_STEPS.find(r=>r.key===rated)||{}).lbl : "";
   // CAS-2422: a rating other than Will never rides on the button ("Up to date · Wow"); a long progress part is shortened, never the rating
-  const showRl = rl && rated!=="notfor";
+  const rstep = WATCH_STEPS.find(r=>r.key===rated);   // CAS-2427: a verdict shows as its symbol; Will never has none
   const lbl = showProgressLabel(m);
-  const btnLbl = showRl ? `${st==="dropped" ? "Stopped" : lbl} · ${rl}` : lbl;
-  const title = `Progress — ${lbl}${rl?` · rated ${rl}`:""} — tap to change`;
+  const btnLbl = "Watch";
+  const title = `Watch: ${lbl}${rl?` · ${rated==="notfor"?rl:"Rated "+rl}`:""} — tap to change`;
   return `<button type="button" class="ctl watch showprog" data-cid="${ida}" onclick="openShowProgressPanel('${ida}',this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
     <span class="cmini"><i class="cfill" style="width:${s.fill}%;--fc:${st==="none"?"transparent":s.cd}"></i>
-      <span class="cic">${ICON.eye}</span><span class="clab${st==="none"?" dim":""}">${esc(btnLbl)}</span>
+      <span class="cic">${rstep ? ICON[rstep.ico] : ICON.eye}</span><span class="clab${st==="none"?" dim":""}">${esc(btnLbl)}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
 }
 function showCardHTML(m, typeTag=false, inWatch=false){
@@ -11057,8 +11057,8 @@ function watchChipHTML(id){
   // CAS-349: "Watch status" -> "Watched" — this is the retitled control, the other half of the Watch/Watched
   // pair the ticket asks for.
   // CAS-2195: the unset label is the action, "Rate" (a set verdict still shows the verdict).
-  const lbl  = s ? s.lbl : "Rate";
-  const title = s ? `${s.lbl} — tap to change` : "Rate this movie — say whether you've seen it and what you thought";
+  const lbl  = "Watch";   // CAS-2427: fixed label; the verdict symbol + fill carry the state
+  const title = s ? `Watch: rated ${s.lbl} — tap to change` : "Watch: rate this movie — say whether you've seen it and what you thought";
   return `<button type="button" class="ctl watch" data-cid="${id}" onclick="openWatchPanel(${id},this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
     <span class="cmini"><i class="cfill" style="width:${fill}%;--fc:${s?s.cd:"transparent"}"></i>
@@ -11325,8 +11325,7 @@ function notifyChipHTML(id){
   // Lee, 2026-11-09: the control is "Alert". It names a level only when the PERSON picked it (wsrc manual,
   // drawn yellow); an agent-armed level, or none, reads plain "Alert".
   const manualPick = st.key && filmWatchSource(id)==="manual";
-  const lbl = st.current ? "Can Watch"
-            : (manualPick ? WATCH_LEVEL_SHORT_LABEL[st.key] : "Alert");
+  const lbl = "Alert";   // CAS-2427: fixed label; the on style and icon carry the state
   const title = st.total===0 ? "Alert: nothing to alert you about for this movie yet."
               : st.on===0 ? "Alert: tap to choose when you want to be told about this movie."
               : `Alert: you'll be told when this movie reaches the level picked. Tap to change.`;
@@ -24813,14 +24812,13 @@ function oamFilmHandTouched(id){
 function oamListChipHTML(id){
   const c=oneAgentCriteria(); if(!c) return "";
   const moods=oamMoodsForFilm(id, c);
-  const lbl = moods.length ? (moods.length>1 ? `${moods[0].name} +${moods.length-1}` : moods[0].name) : "Add to list";
   const hand=oamFilmHandTouched(id);
   const title = moods.length ? `In your lists: ${moods.map(m=>m.name).join(", ")}. Tap to change.` : "Not in any list yet. Tap to add.";
   return `<button type="button" class="ctl oamlist${hand?" handmark":""}${filmIsNew(id)?" isnew":""}" data-lid="${id}" onclick="openOamListPanel(${id},this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
     <span class="cmini"><i class="cfill" style="width:${moods.length?100:0}%;--fc:var(--accent)"></i>
       <span class="cic">${ICON.deck}</span>
-      <span class="clab${moods.length?"":" dim"}">${esc(lbl)}</span>
+      <span class="clab${moods.length?"":" dim"}">List${moods.length?`<b class="lbadge">${moods.length}</b>`:""}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
 }
 // "Your agent: ✓/✕ <reason>" — mirrors matchesCriteriaOneAgent's own checks (CAS-1337), spelled out as a
