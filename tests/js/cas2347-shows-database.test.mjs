@@ -108,7 +108,7 @@ test("CAS-2347 AC4: a show card never renders Budget, Gross or a dot trail; its 
   E.expandedSet.add(E.SHOWS[0].id); assert.match(E.showCardHTML(E.SHOWS[0]), /class="srow tbd"/, "a renewed-but-undated season is a dashed TBA row"); E.expandedSet.delete(E.SHOWS[0].id);
   assert.deepEqual(Array.from(E.SHOW_PROGRESS_STATES, s => s.key), ["none", "watching", "up_to_date", "finished", "dropped"]);
   assert.deepEqual(Array.from(E.SHOW_PROGRESS_STATES, s => E.showProgressLabel(E.SHOWS[0], s.key)),
-    ["Not started", "Watching S4", "Up to date", "Finished", "Dropped"]);
+    ["Not started", "Watching S4", "Up to date", "Finished", "Stopped watching"]);
 });
 
 test("CAS-2347: season chip and badges follow the rules", () => {

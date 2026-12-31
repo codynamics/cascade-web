@@ -10702,7 +10702,7 @@ const SHOW_PROGRESS_STATES = [
   {key:"watching",   lbl:"Watching",    cd:"#4aa3ff", fill:35},
   {key:"up_to_date", lbl:"Up to date",  cd:"#2fbf8a", fill:70},
   {key:"finished",   lbl:"Finished",    cd:"#7ee06a", fill:100},
-  {key:"dropped",    lbl:"Dropped",     cd:"#d0453f", fill:100},
+  {key:"dropped",    lbl:"Stopped watching",     cd:"#d0453f", fill:100},
 ];
 let showProgress = new Map();   // "tv:123" -> {state, season}   (account: show_progress)
 // (showRatings is declared beside opinionOf, above, so opinionOf can read it — CAS-2424)
@@ -10818,13 +10818,17 @@ function showScoreBoxHTML(m){
 }
 function showProgressBtnHTML(m){
   const st=showProgressOf(m.id), s=SHOW_PROGRESS_STATES.find(x=>x.key===st), ida=escA(m.id);
-  const lbl=showProgressLabel(m), rated=showRatings.get(m.id);
+  const rated=showRatings.get(m.id);
   const rl = rated ? (REVIEW_STEPS.find(r=>r.key===rated)||{}).lbl : "";
+  // CAS-2422: a rating other than Will never rides on the button ("Up to date · Wow"); a long progress part is shortened, never the rating
+  const showRl = rl && rated!=="notfor";
+  const lbl = showProgressLabel(m);
+  const btnLbl = showRl ? `${st==="dropped" ? "Stopped" : lbl} · ${rl}` : lbl;
   const title = `Progress — ${lbl}${rl?` · rated ${rl}`:""} — tap to change`;
   return `<button type="button" class="ctl watch showprog" data-cid="${ida}" onclick="openShowProgressPanel('${ida}',this)"
       aria-haspopup="true" aria-expanded="false" title="${escA(title)}" aria-label="${escA(title)}">
     <span class="cmini"><i class="cfill" style="width:${s.fill}%;--fc:${st==="none"?"transparent":s.cd}"></i>
-      <span class="cic">${ICON.eye}</span><span class="clab${st==="none"?" dim":""}">${esc(lbl)}</span>
+      <span class="cic">${ICON.eye}</span><span class="clab${st==="none"?" dim":""}">${esc(btnLbl)}</span>
       <span class="ctog">${ICON.chev}</span></span></button>`;
 }
 function showCardHTML(m, typeTag=false, inWatch=false){
@@ -10926,7 +10930,8 @@ window.openShowProgressPanel=(id, btn)=>{
       const on=cur===s.key, lbl=showProgressLabel(m, s.key);
       return `<button type="button" class="cseg${on?" on":""}" data-key="${s.key}" style="--segc:${s.cd};${on?`background:${s.cd};color:#fff`:""}"
         onclick="pickShowProgress('${escA(id)}','${s.key}')" aria-pressed="${on}"><span class="cl">${esc(lbl)}</span></button>`;
-    }).join("")}</div>`;
+    }).join("")}${cur!=="none" ? `<button type="button" class="cseg" data-key="rate" onclick="openShowRatingPanel('${escA(id)}')"><span class="cl">Rate\u2026</span></button>` : ""}<hr class="csepline" style="border:0;border-top:1px solid var(--line,#3a3d55);margin:4px 0;width:100%">${(()=>{ const nv=REVIEW_STEPS.find(x=>x.key==="notfor"), on=showRatings.get(id)==="notfor";
+      return `<button type="button" class="cseg${on?" on":""}" data-key="notfor" style="--segc:#d0453f;color:#d0453f;${on?"background:#d0453f;color:#fff":""}" onclick="pickShowRating('${escA(id)}','notfor')" aria-pressed="${on}"><span class="cl">Will never</span></button>`; })()}</div>`;
   actions.appendChild(pop);
   positionPanel(pop);
   document.addEventListener("keydown", watchPanelKey, true);
@@ -10943,7 +10948,7 @@ window.pickShowProgress=(id, key)=>{
   pushShowProgress(id, key, season);
   logEvent("show_progress",{state:key});
   repaintShowCard(id);
-  if(key==="finished" || key==="dropped") openShowRatingPanel(id);   // the existing rating panel, on the show's own button
+  if(key==="finished" || key==="dropped" || key==="up_to_date") openShowRatingPanel(id);   // the existing rating panel, on the show's own button
 };
 window.openShowRatingPanel=openShowRatingPanel;
 function openShowRatingPanel(id, anchor){
