@@ -1,16 +1,16 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "tmdb": {
-    "calls": 10236,
+    "calls": 10241,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 1394,
-    "remaining_monthly_credits": 1106,
-    "calls": 63,
+    "quota_used": 1457,
+    "remaining_monthly_credits": 1043,
+    "calls": 64,
     "errors": 0,
     "mismatch": 0,
     "mismatch_ids": [],
@@ -22,32 +22,30 @@
     "fetched": 750,
     "rate_limited": 0,
     "rate_limit_waits": 2,
-    "never_asked_before": 6,
+    "never_asked_before": 13,
     "never_asked": 0
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 16,
-        "matched": 11,
-        "unmatched": 5,
+        "fetched": 18,
+        "matched": 14,
+        "unmatched": 4,
         "unmatched_titles": [
           "Disney's Hexed",
           "Festive Fun with Peppa Cinema Experience",
           "Athimanoharam (Malayalam, Eng Sub)",
-          "Irandu Vaanam (Tamil, Eng Sub)",
           "The Happiest Cell (Vietnamese, Eng Sub)"
         ],
         "ignored": false
       },
       "event": {
         "fetched": 27,
-        "matched": 15,
-        "unmatched": 12,
+        "matched": 16,
+        "unmatched": 11,
         "unmatched_titles": [
           "Disney's Hexed",
           "Athimanoharam",
-          "Irandu Vaanam",
           "Mysaa",
           "Avengers: Doomsday (Chinese Simplified Subtitles)",
           "Mamma Mia",
@@ -63,7 +61,7 @@
     }
   },
   "shows": {
-    "season_calls": 5129,
-    "season_seconds": 796
+    "season_calls": 4442,
+    "season_seconds": 613
   }
 }
