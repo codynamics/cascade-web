@@ -9,19 +9,19 @@ const SHOW = { id: "tv:9001", media: "show", tmdb_id: 9001, title: "Fixture Show
   genres: ["Drama"], age_rating: "MA 15+", creators: [], cast: [], offers: [{ service: "Netflix", type: "sub", price: null }],
   score: 80, trailers: [], status: ["included_streaming"] };
 
-async function open(page){
+async function open(page, rated = []){
   await page.route(/\/shows\.json(\?|$)/, r => r.fulfill({ json: { file: "catalogue/shows.test.json", hash: "test", count: 1 } }));
   await page.route(/shows\.test\.json/, r => r.fulfill({ json: [SHOW] }));
   await guestOnboarded(page);
-  await page.evaluate(async () => {
+  await page.evaluate(async (rated) => {
     await applyShowsFlag(true);
     const m = MOVIES.find(x => primaryStatus(x) === "included_streaming") || MOVIES[0];
     const mk = (id, name, o) => ({ v2: true, id, name, handOnly: false, watched: false, cinemaOnly: false, styles: [], favs: [],
       topShare: null, ages: [], awards: "any", years: 0, show: "all", sort: "score", in: [], out: [], svc: null, people: "", ...o });
     const rel = watchMoods.find(x => x && x.id === "releases") || mk("releases", "Cinema releases", { cinemaOnly: true });
-    watchMoods = [rel, mk("t", "Test", { medium: "both", handOnly: true, in: [m.tmdb_id, "tv:9001"], rated: [] })];
+    watchMoods = [rel, mk("t", "Test", { medium: "both", handOnly: true, in: [m.tmdb_id, "tv:9001"], rated })];
     watchMoodSel = "t"; saveCascades(); render();
-  });
+  }, rated);
   await page.waitForSelector('[id="card-tv:9001"]');
 }
 const menu = page => page.locator('[id="card-tv:9001"] .actions .cpop .cseg');
@@ -43,7 +43,8 @@ test("CAS-2422: Will never from the progress menu hides the show; undo restores 
 });
 
 test("CAS-2422: Up to date opens the rating panel; Wow shows on the button; Stopped watching label", async ({ page }) => {
-  await open(page);
+  // CAS-2424: a rated show folds to a stub unless the list holds that verdict, so the list holds Wow to keep the card (and its button) in view
+  await open(page, ["wow"]);
   await page.locator('[id="card-tv:9001"] .showprog').click();
   const labels = (await menu(page).allInnerTexts()).map(s => s.trim());
   expect(labels).toContain("Stopped watching");
@@ -52,5 +53,5 @@ test("CAS-2422: Up to date opens the rating panel; Wow shows on the button; Stop
   await expect(menu(page).filter({ hasText: "Wow" })).toBeVisible();
   await menu(page).filter({ hasText: "Wow" }).click();
   await page.waitForTimeout(600);
-  await expect(page.locator('[id="card-tv:9001"] .showprog .clab')).toHaveText("Up to date · Wow");
+  await expect(page.locator('[id="card-tv:9001"] .showprog .clab')).toHaveText("Up to date · Wow!");
 });
