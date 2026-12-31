@@ -70,9 +70,13 @@ test("CAS-2419: movie cards get a violet 4px left edge, show cards green, top bo
   }, sel);
   const movie = await read(".card:not(.show)"), shw = await read(".card.show");
   expect(movie.l).toBe("rgb(185, 168, 255)");
-  expect(movie.w).toBe("4px");
+  // html{zoom:var(--ui-scale)} (1.12) makes Chromium snap the 4px border to whole device pixels, so the computed width
+  // reads 3.87px at DPR 3, not exactly 4px; the written value is 4px. Assert it is the 4px strip within that snap.
+  expect(parseFloat(movie.w)).toBeGreaterThan(3.5);
+  expect(parseFloat(movie.w)).toBeLessThanOrEqual(4);
   expect(shw.l).toBe("rgb(111, 224, 168)");
-  expect(shw.w).toBe("4px");
+  expect(parseFloat(shw.w)).toBeGreaterThan(3.5);
+  expect(parseFloat(shw.w)).toBeLessThanOrEqual(4);
   expect(movie.t).toBe("rgba(255, 255, 255, 0.22)");
   expect(shw.t).toBe("rgba(255, 255, 255, 0.22)");
   if(movie.gap !== null) expect(movie.gap).toBeGreaterThanOrEqual(4);
