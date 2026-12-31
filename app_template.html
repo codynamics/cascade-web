@@ -5085,6 +5085,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .stgroups.stwrap,.stgroups.stwrap .stsegs{flex-wrap:wrap}
   .stgroups.stwrap .stgrp{flex:1 1 auto}
   .stgroups.stwrap .stagestop{flex:1 1 auto;min-width:min-content}
+  /* CAS-2433: overflow-wrap:anywhere (above) lets min-content collapse to one character, so min-width:min-content
+     never reserved a whole word and the name/count overhung its button by a few px. Break only between words here. */
+  .stgroups.stwrap .stagestop .stagename{overflow-wrap:normal;word-break:normal}
+  .stgroups.stwrap .stagestop{box-sizing:border-box;overflow:visible}
   @media (max-width:409px){
     .stgrp{padding:4px}
     .stsegs{gap:2px}
