@@ -84,8 +84,10 @@ test("CAS-2317 case 2: a reload with a slow memberships read still never shows t
     await new Promise(r => setTimeout(r, 4_000));
     await route.continue();
   });
-  await page.reload();
+  // CAS-2435: attach the recorder BEFORE reloading (same race as CAS-2338): page.reload() resolves at load, and a
+  // recorder attached afterwards can miss the memberships request, so the settle poll times out.
   const requests = recordRestRequests(page);
+  await page.reload();
   await expect.poll(() => page.evaluate(() => window.CascadeAuth && window.CascadeAuth.status), { timeout: 30_000 }).toBe("signed-in");
   await settleMembershipGate(page, requests);
   expect(await inviteSeen(page), "invite-only screen shown while the memberships read was slow").toBe(false);
