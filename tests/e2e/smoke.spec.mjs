@@ -145,11 +145,11 @@ test("a movie card's Watch On control dismisses its panel after picking a level 
   await first.locator(".ctl.notify").click();
   const row = page.locator(".cpop.npop .nopt[data-wk]:not(.spent)").first();
   await expect(row).toBeVisible();
-  const key = await row.getAttribute("data-wk");
   await row.click();
   await expect(page.locator(".cpop")).toHaveCount(0);
-  const expectedLabel = await page.evaluate(k => WATCH_LEVEL_SHORT_LABEL[k], key);
-  await expect(first.locator(".ctl.notify")).toContainText(expectedLabel);
+  // CAS-2427: the label is the fixed word "Alert"; the chosen level now shows as the on state (aria-pressed).
+  await expect(first.locator(".ctl.notify")).toContainText("Alert");
+  await expect(first.locator(".ctl.notify")).toHaveAttribute("aria-pressed", "true");
 });
 
 // CAS-647: opening Notify, Tags or Watched on a card left the card blank and cut the top of the list. The
