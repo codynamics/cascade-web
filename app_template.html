@@ -7085,9 +7085,15 @@ const isEnjoyed  = id => watched.has(id) && enjoyed.has(id) && !wowed.has(id) &&
 const isDisliked = id => watched.has(id) && disliked.has(id);
 const isSoso     = id => watched.has(id) && indifferent.has(id) && !disliked.has(id);
 // "" when you've said nothing — the only state in which the full card is drawn.
-const opinionOf  = id => blocked.has(id) ? "notfor" : isDisliked(id) ? "disliked"
+// CAS-2424: a show ("tv:<n>") has one rating (showRatings, the same REVIEW_STEPS keys); opinionOf answers it the same
+// way, so a rated show goes through every rated-movie decision (stub, list membership, quiet line) with no copy of it.
+let showRatings = new Map();    // "tv:123" -> a REVIEW_STEPS key (account: user_films, movie_id "tv:123")
+const opinionOf  = id => (typeof id==="string" && id.startsWith("tv:")) ? (showRatings.get(id)||"")
+                       : blocked.has(id) ? "notfor" : isDisliked(id) ? "disliked"
                        : isSoso(id) ? "soso" : isWow(id) ? "wow" : isEnjoyed(id) ? "enjoyed"
                        : watched.has(id) ? "liked" : "";
+// CAS-2424: the id a card/stub row is keyed by — a show's "tv:<n>", a movie's tmdb_id (a show's own tmdb_id may equal a movie's).
+const rowKey = m => (m.media==="show" || (typeof m.id==="string" && m.id.startsWith("tv:"))) ? m.id : m.tmdb_id;
 // CAS-183/CAS-1221: there is no longer a device mirror to write — every verdict change already reaches the
 // account the instant it happens (pushFilmVerdict, one acctOp per change) and applyFilmRows is the only
 // place these six sets are ever rebuilt. Kept as a no-op chokepoint so every existing call site (CAS-100's
@@ -8435,11 +8441,11 @@ function awardsBreakdownHTML(m){
 // only exclusion the list doesn't act on silently: instead of vanishing, the film collapses to a stub you can
 // undo, in place. Every other filter still removes it outright — a horror film in a comedy radar was never
 // yours to undo. Since CAS-100 your answer alone folds the card; it no longer waits on a View chip.
-const taggedOut = m => !!opinionOf(m.tmdb_id);
+const taggedOut = m => !!opinionOf(rowKey(m));
 // CAS-1291: whether a watched film should render as its one-line stub right now. Everywhere a card/stub
 // choice is actually rendered uses this (never taggedOut alone), so a tap-opened stub reads as a card in
 // every one of them; every count/filter still reads taggedOut directly, since an opened stub is still watched.
-const showsStub = m => taggedOut(m) && !stubOpenSet.has(m.tmdb_id) && !oamRatedAsCard(m);
+const showsStub = m => taggedOut(m) && !stubOpenSet.has(rowKey(m)) && !oamRatedAsCard(m);
 let ignoreTagged=false;   // set only by passesOrStub(), so the counters that call passes() are unaffected
 // CAS-1379: title-only search missed a named actor or director entirely. One normaliser (lowercase, then
 // strip NFD diacritic marks) so "penelope cruz" matches "Penélope Cruz", shared by the listing's filt.search
@@ -10699,7 +10705,7 @@ const SHOW_PROGRESS_STATES = [
   {key:"dropped",    lbl:"Dropped",     cd:"#d0453f", fill:100},
 ];
 let showProgress = new Map();   // "tv:123" -> {state, season}   (account: show_progress)
-let showRatings = new Map();    // "tv:123" -> a REVIEW_STEPS key (account: user_films, movie_id "tv:123")
+// (showRatings is declared beside opinionOf, above, so opinionOf can read it — CAS-2424)
 const showSeasonNo = m => { const ns=(m.seasons||[]).map(s=>s.n).filter(Number.isFinite); return ns.length ? Math.max(...ns) : (m.number_of_seasons||1); };
 const showDaysSince = iso => iso ? Math.floor((Date.parse(TODAY)-Date.parse(iso))/864e5) : null;
 function showProgressOf(id){ const p=showProgress.get(id); return p ? p.state : "none"; }
@@ -10869,7 +10875,7 @@ function showCardHTML(m, typeTag=false, inWatch=false){
       <div class="ctop hasmatch one${titleTwoLines(m.title, m.age_rating, (typeTag||inWatch)?"I":"")?" t2":""}">
         <div class="ptomb"><div class="poster"${posterAttr}>${play}</div></div>
         <div class="title">${typeIconHTML(true, typeTag, inWatch)}<span class="titletext">${esc(m.title)}</span>${cert}${showScoreBoxHTML(m)}</div>
-        <div class="metaline">${meta}</div>
+        <div class="metaline">${meta}${inWatch ? oamQuietLineHTML(m) : ""}</div>
         ${m.synopsis?`<p class="synopsis">${esc(m.synopsis)}</p>`:""}
         <div class="mrow r-scores showinfo">${info}${expanded && oneC ? oneScoreTextHTML(m) : ""}</div>
         ${expanded ? `<div class="credits incard">${showSeasonRowsHTML(m, listMood)}${eps}${creators}${cast}</div>` : ""}
@@ -10885,9 +10891,10 @@ function showCardHTML(m, typeTag=false, inWatch=false){
 }
 function repaintShowCard(id){
   const m=titleById(id); if(!m) return;
-  [...document.querySelectorAll(".card.show")].filter(el=>el.id==="card-"+id).forEach(el=>{
+  [...document.querySelectorAll(".card.show, .stub")].filter(el=>el.id==="card-"+id).forEach(el=>{
     const parent=el.parentNode, next=el.nextSibling;
-    el.outerHTML = showCardHTML(m, el.dataset.typetag==="1", el.dataset.inwatch==="1");
+    // CAS-2424: a rated show is a stub where a rated movie would be, so the repaint picks stub or card the same way
+    el.outerHTML = showsStub(m) ? stubHTML(m) : showCardHTML(m, el.dataset.typetag==="1", el.dataset.inwatch==="1");
     // CAS-2396: the new card's poster tile is lazy; register it now that it is in the page
     const fresh=parent && (next ? next.previousSibling : parent.lastElementChild);
     if(fresh && fresh.nodeType===1) observeLazyPosters(fresh);
@@ -10938,10 +10945,15 @@ window.pickShowProgress=(id, key)=>{
   repaintShowCard(id);
   if(key==="finished" || key==="dropped") openShowRatingPanel(id);   // the existing rating panel, on the show's own button
 };
-function openShowRatingPanel(id){
-  const btn=[...document.querySelectorAll(".card.show")].filter(el=>el.id==="card-"+id).map(el=>el.querySelector(".showprog"))[0];
+window.openShowRatingPanel=openShowRatingPanel;
+function openShowRatingPanel(id, anchor){
+  // CAS-2424: from a show's stub the panel opens on the stub's own verdict button, as a movie stub's does
+  const btn=(anchor && anchor.closest && anchor.closest(".actions")) ? anchor
+    : [...document.querySelectorAll(".card.show")].filter(el=>el.id==="card-"+id).map(el=>el.querySelector(".showprog"))[0];
   if(!btn) return;
+  const open=btn.closest(".actions").querySelector(".cpop");
   closeWatchPanel();
+  if(anchor && open){ watchPanelAnchorY=null; return; }
   const card=btn.closest(".card"); if(card) card.classList.add("popopen");
   armPanelAnchor();
   const cur=showRatings.get(id), pop=document.createElement("div");
@@ -10967,8 +10979,15 @@ window.pickShowRating=(id, key)=>{
   _tasteProfileCache = null; _oneAgentProfileCache = null; _tasteMatchCache.clear(); agMetricsCache.clear();   // CAS-2342
   pushFilmVerdict(id, on ? key : null);
   logEvent("show_rating",{key: on?key:"cleared"});
-  repaintShowCard(id);
+  // CAS-2424: exactly as a movie verdict does — the row folds, stays, or leaves the list where it stands
+  keepRowInPlace(id, ()=>repaintAfterShowRating(id));
 };
+function repaintAfterShowRating(id){
+  const row=rowFor(id);
+  if(row && row.dataset.inwatch==="1" && typeof oneAgentCriteria==="function" && oneAgentCriteria() && !oamVisibleRows().rows.some(r=>r.id===id)){ render(); return; }
+  if(!row && typeof oneAgentCriteria==="function" && oneAgentCriteria() && oamVisibleRows().rows.some(r=>r.id===id)){ render(); return; }   // an undone rating: the show is back
+  repaintShowCard(id);
+}
 // ---- The three verdicts (CAS-100) ----------------------------------------------
 // Not for me · Liked · Disliked, in that order, to the right of Pick. They are mutually exclusive — one answer
 // per film — so they behave as a radio group made of toggles: lighting one clears the other two, and pressing
@@ -11821,15 +11840,18 @@ const filmMuted = id => !!(notify[id] && notify[id].muted);
 // tap-to-undo it always had (CAS-292's "not just from the API" guarantee); giving it a menu with nothing in
 // it to undo it from would be a real loss, not just a re-skin.
 function stubHTML(m){
-  const id=m.tmdb_id, cur=opinionOf(id);
+  const id=rowKey(m), cur=opinionOf(id), isShow=isShowId(id);
   const op=OPINIONS.find(o=>o.key===cur);
   const lbl=op?op.lbl:"";
   const isNever=cur==="notfor";
   const title=op?`${op.lbl} — tap to ${isNever?"undo":"change"}`:"Say what you made of it";
-  const onclick=isNever?`setOpinion(${id},'notfor')`:`openWatchPanel(${id},this)`;
+  // CAS-2424: a show's stub is the same row; its verdict button works the show's own rating (pickShowRating / the rating panel)
+  const q = isShow ? `'${escA(id)}'` : id;
+  const onclick = isShow ? (isNever ? `pickShowRating(${q},'notfor')` : `openShowRatingPanel(${q},this)`)
+                : isNever ? `setOpinion(${id},'notfor')` : `openWatchPanel(${id},this)`;
   // CAS-1389: the watch-next star (CAS-1295) lives on the normal card only — a tap-opened stub renders
   // cardHTML and keeps its star there.
-  return `<div class="stub" id="card-${id}" onclick="stubTap(event,${id})">
+  return `<div class="stub" id="card-${id}" data-typetag="${isShow?1:0}" data-inwatch="1" onclick="stubTap(event,${q})">
     <span class="stubname">${esc(m.title)}</span>
     <span class="stubwhy">${lbl}</span>
     <span class="actions">
@@ -14164,10 +14186,10 @@ window.toggleExpand=id=>{
 // OWN top: nothing before it in the DOM changed, only what comes after it shifts, same as any other resize
 // below the fold.
 function swapStubCardRows(id){
-  const m=MOVIES.find(x=>x.tmdb_id===id); if(!m) return false;
+  const m=titleById(id); if(!m) return false;
   const copies=[...document.querySelectorAll(`[id="card-${id}"]`)];
   if(!copies.length) return false;
-  const html=(showsStub(m) ? stubHTML(m) : cardHTML(m, isFresh(m), {inWatch:true})).trim();
+  const html=(showsStub(m) ? stubHTML(m) : cardHTML(m, isFresh(m), {inWatch:true, typeTag:isShowId(id)})).trim();
   copies.forEach(row=>{
     const t=document.createElement("template");
     t.innerHTML=html;
@@ -23563,7 +23585,7 @@ function oamMoodRated(mood){
 // Whether a rated film is shown as a FULL card (never the stub) in the list now on screen: the list holds its verdict.
 function oamRatedAsCard(m){
   try{
-    const op=opinionOf(m.tmdb_id); if(!op) return false;
+    const op=opinionOf(rowKey(m)); if(!op) return false;
     const mood=typeof currentOamMood==="function" ? currentOamMood() : null;
     return !!mood && !mood.starredOnly && mood.id!=="starred" && oamMoodRated(mood).includes(op);
   }catch(e){ return false; }
@@ -23573,12 +23595,12 @@ function oamQuietLineHTML(m){
   try{
     const mood=typeof currentOamMood==="function" ? currentOamMood() : null;
     if(!mood || mood.starredOnly || mood.id==="starred" || mood.id==="releases" || mood.id==="train") return "";
-    const op=opinionOf(m.tmdb_id);
+    const op=opinionOf(rowKey(m));
     if(op && oamMoodRated(mood).includes(op)){
       const ic={wow:"★ ", liked:"↻ ", enjoyed:"♥ ", soso:""}[op];
       return `<span class="oamquiet">${ic?`<i>${ic}</i>`:""}You rated it ${esc(OAM_RATED_LABELS[op])}</span>`;
     }
-    if(!op && (mood.in||[]).includes(m.tmdb_id)) return `<span class="oamquiet">Added by you</span>`;
+    if(!op && m.media!=="show" && (mood.in||[]).includes(m.tmdb_id)) return `<span class="oamquiet">Added by you</span>`;
   }catch(e){}
   return "";
 }
@@ -23858,6 +23880,10 @@ function showRatedAsCard(s, mood){
 }
 function showInOneAgentMood(s, mood){
   if(!isShowRec(s) || !showStatusOf(s)) return false;
+  // CAS-2424: the rated-movie rule, for a show. A rating the list does not hold takes the show out (as it does a movie);
+  // Starred lists keep it, shown as a stub. A hand-added show stays.
+  { const ro=showRatings.get(s.id);
+    if(ro && !(mood.id==="starred" || mood.starredOnly) && !oamMoodRated(mood).includes(ro) && !(mood.id!==RELEASES_SHOWS_ID && (mood.in||[]).includes(s.id))) return false; }
   // CAS-2359: the feed takes every show with a status inside its How far back window (0 = Any, the movie Releases default).
   // CAS-2398: and the same rules a My lists list uses for its saved settings: Streaming on, the filters and the genre
   // ticks. No hand add/remove, no phrase. With every genre on (nothing saved) a show with no mapped genre still shows.
@@ -26419,7 +26445,7 @@ function movingWhyHTML(group){
 // as Watch does, and the full card omits the "Not for this list" control (Moving is not a list, so
 // there is nothing to be not-for) but is otherwise unchanged.
 function movingCardHTML(row){
-  if(row.m.media==="show") return showCardHTML(row.m, true);   // CAS-2343: the one card, with its SHOW tag
+  if(row.m.media==="show") return showsStub(row.m) ? stubHTML(row.m) : showCardHTML(row.m, true);   // CAS-2343: the one card, with its SHOW tag
   return showsStub(row.m) ? stubHTML(row.m) : cardHTML(row.m, false, {hideDismiss:true, typeTag:SHOWS_ENABLED});
 }
 // One why-line per group, above its first card only — the rest of the group's cards carry no why-line
