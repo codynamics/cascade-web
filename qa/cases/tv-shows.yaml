@@ -155,6 +155,7 @@
     - "the opened card shows the series row, then one sentence explaining the score that says show, then seasons, episodes, creators and cast"
   refs:
     - tests/e2e/CAS-2378-show-card-like-movie.spec.mjs
+    - tests/e2e/CAS-2419-card-edge.spec.mjs
     - tests/js/cas2347-shows-database.test.mjs
 - id: SHOWS-012
   part: B
@@ -182,3 +183,15 @@
     - "at 390px no season row runs past the card, and the service lozenges wrap onto a second line"
   refs:
     - tests/e2e/CAS-2381-season-services.spec.mjs
+- id: SHOWS-EDGE
+  part: B
+  title: "One left and right edge runs down the Watch and Database screens (CAS-2420)"
+  how: browser
+  area:
+    - tv-shows
+  expect:
+    - "at 390x844 the nav row, the Cascade line, the lists row, the status row, the section bar and the first card all start and end at the same left and right edge, 5px in from the screen"
+    - "on Database the search bar and the first result card share that same edge"
+    - "nothing makes the page scroll sideways"
+  refs:
+    - tests/e2e/CAS-2420-edge-align.spec.mjs

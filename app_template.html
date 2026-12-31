@@ -205,6 +205,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
 </script>
 <style>
   :root{
+    --edge:5px;   /* CAS-2420: the one side gutter — nav, Watch top, section bars and card lists all sit this far in */
     /* ---- Cascade brand system (CAS-73 / spec 26640386 §1) ----
        Spec token names are mapped onto this app's existing vars where they'd collide:
        spec --ink(bg) → --bg, spec --surface → --panel, spec --violet → --accent (which
@@ -355,7 +356,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      header's own padding has to clear it — viewport-fit=cover above is what makes env() resolve
      to a non-zero value here instead of 0 on every platform. */
   header{position:sticky;top:0;z-index:30;background:rgba(10,14,26,.96);backdrop-filter:blur(8px);
-    border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px}
+    border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top,0px)) calc(var(--edge) + env(safe-area-inset-right,0px)) 10px calc(var(--edge) + env(safe-area-inset-left,0px))}
   /* CAS-656: same warning tone as .warnnote, but a full-width strip (no radius/margin) since it lives in the
      header rather than inside a card. Part of the sticky header's own measured height, so --hdrh (read by
      every screen and rail below) already accounts for it — no separate offset math needed. */
@@ -849,7 +850,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-204: the cards take the full page width. 10px of side gutter on a 360px phone is 20px of nothing
      either side of every card, which is a poster's worth of width spent on air. 5px keeps the cards from
      touching the frame and hands the rest to the tombstone. */
-  .list{padding:0 5px}
+  .list{padding:0 var(--edge)}
   /* CAS-373: brighter than --line (adjacent cards read as one continuous panel otherwise) but still subtle
      — no glow, no shadow, just a border a shade past the page's own hairlines. */
   .card{background:var(--panel);border:1px solid rgba(255,255,255,.22);border-radius:16px;margin-bottom:11px;overflow:hidden;
@@ -3037,7 +3038,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   #groups .group[data-g=rental]{--gc:var(--blue)} #groups .group[data-g=included_streaming]{--gc:var(--green)}
   #groups .group[data-g=rental_soon]{--gc:var(--upcoming)}
   #groups .group{margin-top:18px}
-  #groups .grouphead:not(.sub){margin:0 10px 6px;padding:8px 12px;border-radius:10px;gap:8px;
+  #groups .grouphead:not(.sub){margin:0 var(--edge) 6px;padding:8px 12px;border-radius:10px;gap:8px;
     font:800 15px/1.15 var(--font-body);letter-spacing:.1px;color:var(--ink);
     background:color-mix(in srgb,var(--gc) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--gc) 45%,transparent);
     box-shadow:inset 3px 0 0 var(--gc)}
@@ -3587,6 +3588,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   #movingScreen .uwrap{padding-top:0}
   /* CAS-1186: #findScreen starts at var(--hdrh) too, same double-count, same fix. */
   #findScreen .uwrap{padding-top:0}
+  #findScreen .list{padding-left:0;padding-right:0}   /* CAS-2420: .uwrap already carries the gutter */
+  #findScreen .watchsearchwrap{margin-left:0;margin-right:0}   /* CAS-2420: the search bar sits on the cards' gutter */
   /* CAS-509: same env(safe-area-inset-top) clearance as the header — .uscreen (Your Movies, Agents,
      Review, Account, Service analysis, Lists, About) is fixed from the viewport's true top:0, so its
      .ostop back button was sitting under the notch/status bar with none of the header's allowance. */
@@ -3597,7 +3600,7 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      CAS-620: max-width comes back here at 482px — not a second, narrower cap like the one this comment
      describes removing, but the SAME 482px .uscreen itself used to carry, moved down a level now that
      .uscreen spans the full window. The visible column doesn't move. */
-  .uwrap{width:100%;max-width:482px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top,0px)) 5px 56px}
+  .uwrap{width:100%;max-width:482px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top,0px)) var(--edge) 56px}
   .uwrap .ostop{margin-bottom:6px}
   .usec{font-family:var(--font-display);font-weight:700;font-size:12px;letter-spacing:.04em;
     text-transform:uppercase;color:var(--dim);margin:22px 2px 9px}
@@ -4810,8 +4813,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      The selected stage and the selected mood use the same --sel-bg / --sel-bd as the selected nav item. */
   /* CAS-1163: side margins use --zoomcomp too (see :root) — unchanged at the shipped default, shrinking
      only once --ui-scale grows past it, for the same reason .stgroups/.stgrp/.stsegs/.stagestop below do. */
-  .watchtop{display:block;margin:10px calc(12px * var(--zoomcomp)) 0}
-  .cascbar.rail .watchtop{margin:10px calc(12px * var(--zoomcomp)) 0}
+  .watchtop{display:block;margin:10px var(--edge) 0}   /* CAS-2420: one gutter, same as the cards */
+  .cascbar.rail .watchtop{margin:10px var(--edge) 0}
   /* CAS-1163: gap/padding below are `* var(--zoomcomp)` — unchanged at the shipped default (1 there),
      shrinking only once --ui-scale grows past it, to give the fixed-nowrap .stagename (CAS-1247: "Now
      showing stays on one line at every phone width") the room zoom:var(--ui-scale) otherwise takes from

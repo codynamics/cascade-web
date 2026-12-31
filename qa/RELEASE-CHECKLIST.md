@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-353 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+354 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -794,6 +794,10 @@
   - the season lozenge reads the latest season and its month and year, such as Season 14 - Oct 2026 or Limited series - Mar 2025
   - the opened card lists one row per season, newest first: S and number, month and year, then a lozenge per service; my services come first in green with a tick, the others lighter with no tick; a season with no streaming offer says Not streaming, an undated renewed season says TBA
   - at 390px no season row runs past the card, and the service lozenges wrap onto a second line
+- [ ] **SHOWS-EDGE** One left and right edge runs down the Watch and Database screens (CAS-2420) _(browser, auto)_
+  - at 390x844 the nav row, the Cascade line, the lists row, the status row, the section bar and the first card all start and end at the same left and right edge, 5px in from the screen
+  - on Database the search bar and the first result card share that same edge
+  - nothing makes the page scroll sideways
 - [ ] **SHOWSREV-001** Review: TV shows (flag on) at 390x844 - Watch top, Shows list, show card and Taste, copy and layout _(claude, manual)_
   - on staging at 390x844 with shows_enabled on for a fresh lee+ address, open Watch, make a Shows list, open a show card, then open Taste
   - right means: the Releases box (Movies, Shows) and My lists box read correctly; the show card shows its score box, progress and season controls; Taste shows the SHOWS rows, the count line and the SHOWS ONLY tag
