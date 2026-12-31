@@ -4983,11 +4983,14 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-2381: one row per season, newest first; my services green with a tick, the others lighter */
   .credit.seasonsrow{display:block}
   .credits.incard .credit.seasonsrow .clbl{display:block;flex:none;margin-bottom:6px}
-  .srows{display:flex;flex-direction:column;gap:6px;min-width:0}
-  .srow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);box-sizing:border-box;max-width:100%;min-width:0}
-  .srow .sn b{font-size:14px;margin-right:10px}
-  .srow .sn small{font-size:12px;color:#9a98b8}
-  .srow.tbd{border-style:dashed}
+  /* CAS-2423: one rounded box, thin dividers between rows */
+  .srows{display:flex;flex-direction:column;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);box-sizing:border-box;overflow:hidden}
+  .srow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:7px 10px;box-sizing:border-box;max-width:100%;min-width:0}
+  .srow+.srow{border-top:1px solid rgba(255,255,255,.12)}
+  .srow .sn{display:inline-flex;align-items:center;gap:6px;min-width:0}
+  .srow .sn .seasonchip{height:24px;font-size:11.5px}
+  .showscoretext,.showscoretext .qonetext{display:block;margin:8px 0 6px;font:500 12px/1.4 var(--font-body);color:var(--dim)}
+  .card.expanded .ctop.one .showscoretext .qonetext{display:block;margin:0}
   .slzs{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;margin-left:auto;min-width:0}
   .slz{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;line-height:1.3;padding:2px 8px;border-radius:7px;border:1px solid transparent;white-space:nowrap}
   .slz.mine{background:rgba(52,199,130,.16);color:#6fe0a8;border-color:rgba(52,199,130,.45)}
@@ -10728,15 +10731,18 @@ const showStreamOffers = list => (list||[]).filter(o=>o.type==="sub"||o.type==="
 function showSeasonRowsHTML(m, listMood){
   const returning = m.status_tmdb==="Returning Series", data=showHasSeasonOffers(m);
   const listRule=oamSvcRule(listMood);   // CAS-2388: every service the list accepts counts as "mine" here
-  const rows=(m.seasons||[]).filter(s=>s.air_date || returning).slice().sort((a,b)=>b.n-a.n).map(s=>{
-    if(!s.air_date) return `<div class="srow tbd" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>TBA</small></span></div>`;
+  const shown=(m.seasons||[]).filter(s=>s.air_date || returning), topN=Math.max(...shown.map(s=>s.n));
+  const rows=shown.slice().sort((a,b)=>b.n-a.n).map(s=>{
+    const lbl=(d)=>(m.show_type==="Miniseries" ? "Limited series" : "Season "+s.n)+" \u00b7 "+d;   // CAS-2423: the closed card's lozenge, one per row
+    const fin = s.n===topN && (m.status_tmdb==="Ended" || m.status_tmdb==="Canceled" || m.status_tmdb==="Cancelled") ? `<span class="tentbadge showbadge sfinal"><b>Final</b></span>` : "";
+    if(!s.air_date) return `<div class="srow tbd" data-s="${s.n}"><span class="sn"><span class="seasonchip">${esc(lbl("TBA"))}</span>${fin}</span></div>`;
     const seen=new Set(), svcs=[];
     // CAS-2413: a show with no season offers at all shows its show-level services on each aired season row
     showStreamOffers(data ? s.offers : m.offers).forEach(o=>{ const k=svcCanon(o.service); if(seen.has(k)) return; seen.add(k);
       svcs.push({name:svcShort(k), mine: oamSvcAccepts(listRule, k) || myService(o)}); });
     const lz=[...svcs.filter(x=>x.mine).map(x=>`<span class="slz mine">\u2713 ${esc(x.name)}</span>`), ...svcs.filter(x=>!x.mine).map(x=>`<span class="slz other">${esc(x.name)}</span>`)];
     const right = lz.length ? lz.join("") : (data && s.air_date<=TODAY ? `<span class="slz none">Not streaming</span>` : "");
-    return `<div class="srow" data-s="${s.n}"><span class="sn"><b>S${s.n}</b><small>${esc(showSeasonMonYear(s.air_date))}</small></span>${right?`<span class="slzs">${right}</span>`:""}</div>`;
+    return `<div class="srow" data-s="${s.n}"><span class="sn"><span class="seasonchip">${esc(lbl(showSeasonMonYear(s.air_date)))}</span>${fin}</span>${right?`<span class="slzs">${right}</span>`:""}</div>`;
   });
   return rows.length ? `<div class="credit seasonsrow"><span class="clbl">Seasons</span><div class="srows">${rows.join("")}</div></div>` : "";
 }
@@ -10859,7 +10865,8 @@ function showCardHTML(m, typeTag=false, inWatch=false){
   const genres=oamMetaGenresHTML(m, inWatch && oneC);
   const meta=`<span class="metagenres">${genres}</span>`;
   // Series info has the row a movie card gives its awards mark and badge: the season, then the same outlined badge.
-  const info=`<span class="seasonchip">${showSeasonChip(m)}</span>`+showBadgeList(m).map(b=>`<span class="tentbadge showbadge"><b>${esc(b)}</b></span>`).join("");
+  // CAS-2423: expanded, the season lozenge moves into the SEASONS list
+  const info=(expanded ? "" : `<span class="seasonchip">${showSeasonChip(m)}</span>`)+showBadgeList(m).map(b=>`<span class="tentbadge showbadge"><b>${esc(b)}</b></span>`).join("");
   // Release row: "Released <date>", or "Upcoming <date>" when the latest season has not aired yet; then the services lozenge.
   const rd=m.latest_season_air_date, future=!!rd && rd>TODAY;
   const relHTML = rd ? `<span class="reldate"><span class="rellbl">${future?"Upcoming":"Released"}</span><b>${esc(fmtDay(rd))}</b></span>` : "";
@@ -10881,8 +10888,8 @@ function showCardHTML(m, typeTag=false, inWatch=false){
         <div class="title">${typeIconHTML(true, typeTag, inWatch)}<span class="titletext">${esc(m.title)}</span>${cert}${showScoreBoxHTML(m)}</div>
         <div class="metaline">${meta}${inWatch ? oamQuietLineHTML(m) : ""}</div>
         ${m.synopsis?`<p class="synopsis">${esc(m.synopsis)}</p>`:""}
-        <div class="mrow r-scores showinfo">${info}${expanded && oneC ? oneScoreTextHTML(m) : ""}</div>
-        ${expanded ? `<div class="credits incard">${showSeasonRowsHTML(m, listMood)}${eps}${creators}${cast}</div>` : ""}
+        <div class="mrow r-scores showinfo">${info}</div>
+        ${expanded ? `<div class="credits incard">${showSeasonRowsHTML(m, listMood)}${expanded && oneC ? `<div class="showscoretext">${oneScoreTextHTML(m)}</div>` : ""}${eps}${creators}${cast}</div>` : ""}
       </div>
     </div>
     <div class="bandw"><div class="avail2">${relHTML}${cap}${starBtn}</div></div>

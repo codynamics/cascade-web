@@ -159,6 +159,7 @@
     - tests/e2e/CAS-2378-show-card-like-movie.spec.mjs
     - tests/e2e/CAS-2419-card-edge.spec.mjs
     - tests/e2e/CAS-2421-expand-stable.spec.mjs
+    - tests/e2e/CAS-2423-season-list.spec.mjs
     - tests/e2e/CAS-2422-show-rating.spec.mjs
     - tests/e2e/CAS-2424-show-rated-like-movie.spec.mjs
     - tests/js/cas2347-shows-database.test.mjs

@@ -74,7 +74,7 @@ test("CAS-2381: a show lists on My services when any season is on them; rows are
   expect(await card.locator(".srow").evaluateAll(r => r.map(x => x.dataset.s))).toEqual(["2", "1"]);
   await expect(card.locator('.srow[data-s="2"] .slz.mine')).toHaveText("\u2713 Netflix");
   await expect(card.locator('.srow[data-s="1"] .slz.other')).toHaveText("Stan");
-  await expect(card.locator(".seasonchip")).toHaveText(/^Season 2 \u00b7 Mar 2024$/);
+  await expect(card.locator(".srow").first().locator(".seasonchip")).toHaveText(/^Season 2 \u00b7 Mar 2024$/);
 });
 
 test("CAS-2381: with only Disney+ the split show is not in Releases \u00b7 Shows", async ({ page }) => {
