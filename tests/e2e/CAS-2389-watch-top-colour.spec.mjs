@@ -75,8 +75,8 @@ test("CAS-2389 AC1: icon colours by medium, three plain boxes, Train Cascade in 
       border: boxes.map(b => cs(b, "borderColor")), bg: boxes.map(b => cs(b, "backgroundColor")),
       chipColors: [...new Set(chips.filter(c => !c.classList.contains("on")).map(c => cs(c, "color")))] };
   });
-  expect(r.mv).toBe("rgb(185, 168, 255)");
-  expect(r.sh).toBe("rgb(111, 224, 168)");
+  expect(r.mv).toBe("rgb(111, 224, 168)");
+  expect(r.sh).toBe("rgb(185, 168, 255)");
   expect(r.labels).toEqual(["My lists", "Releases", "Training"]);
   expect(r.trainIn).toEqual([false, false, true]);
   expect(r.plusIn).toEqual([true, false, false]);

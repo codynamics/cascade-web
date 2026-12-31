@@ -92,7 +92,7 @@ test("CAS-2404: every Watch card has a type icon before its title in the right c
   const bad = await page.evaluate(() => [...document.querySelectorAll("#groups .card")].filter(c => {
     const ic = c.querySelector(".title > .titleic"), t = c.querySelector(".title > .titletext");
     if(!ic || !t || !(ic.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)) return true;
-    return getComputedStyle(ic).color !== (c.classList.contains("show") ? "rgb(111, 224, 168)" : "rgb(185, 168, 255)");
+    return getComputedStyle(ic).color !== (c.classList.contains("show") ? "rgb(185, 168, 255)" : "rgb(111, 224, 168)");
   }).length);
   expect(bad).toBe(0);
 });

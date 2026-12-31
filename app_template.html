@@ -874,8 +874,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card.expanded{border-color:#3a3560;box-shadow:0 8px 30px rgba(0,0,0,.55);content-visibility:visible}
   /* CAS-2419: 4px type strip down the left edge (violet movies, green shows); the rest of the border is unchanged.
      Declared after .card.expanded so its border-color shorthand-longhand can't wipe the strip. */
-  .card,.card.expanded{border-left:4px solid #b9a8ff}
-  .card.show,.card.show.expanded{border-left-color:#6fe0a8}
+  .card,.card.expanded{border-left:4px solid #6fe0a8}   /* Lee, 31 Dec: movies green, shows violet (matches the season lozenge) */
+  .card.show,.card.show.expanded{border-left-color:#b9a8ff}
   /* CAS-684: same fix as CAS-376's .stub.ratingopen, applied to the card popovers (Notify/Agent/Watched).
      .card's own overflow:hidden and content-visibility:auto (paint containment) both clip a .cpop that
      paints past the card's box — worse now the condensed card (CAS-617/624/630) is short enough that an
@@ -4107,12 +4107,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .morebody .wsheethd>span:first-child{font-size:11px}
   /* CAS-2410: a Both list boxes the movie-only and show-only filters, tagged with the list-type icon */
   .morebody .moregrp.tagged{margin:16px 0 0;padding:4px 12px 14px;border-radius:14px;border:1px solid}
-  .morebody .moregrp.tagged.mv{border-color:rgba(185,168,255,.28)}
-  .morebody .moregrp.tagged.tvg{border-color:rgba(111,224,168,.28)}
+  .morebody .moregrp.tagged.mv{border-color:rgba(111,224,168,.28)}
+  .morebody .moregrp.tagged.tvg{border-color:rgba(185,168,255,.28)}
   .morebody .moregrphd{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px;font-weight:800;letter-spacing:.06em}
   .morebody .moregrphd svg{width:16px;height:16px}
-  .morebody .moregrp.mv .moregrphd{color:#b9a8ff}
-  .morebody .moregrp.tvg .moregrphd{color:#6fe0a8}
+  .morebody .moregrp.mv .moregrphd{color:#6fe0a8}
+  .morebody .moregrp.tvg .moregrphd{color:#b9a8ff}
   /* CAS-1400: genre rows, the column header, the Mood Override Filter row and its scale share ONE grid, so the
      filter's strip sits in exactly the same 96px column (same left edge and width) as every genre strip. */
   /* Lee, 2026-11-09: the strip column widened 96px -> 116px so the share strip reads at a glance. */
@@ -4844,8 +4844,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .typebtn .tbic{display:flex;gap:2px}
   .typebtn .tbic i{display:flex;font-style:normal}
   .typebtn .tbic svg{width:16px;height:16px}   /* Lee, 30 Dec: a little bigger */
-  .typebtn .tbic .mv{color:#b9a8ff}
-  .typebtn .tbic .tv{color:#6fe0a8}
+  .typebtn .tbic .mv{color:#6fe0a8}
+  .typebtn .tbic .tv{color:#b9a8ff}
   .typebtn .tblbl{font:700 12px/1 var(--font-body);color:#fff}
   .typebtn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* phones narrower than 380px: the four stage names still fit on one line */
@@ -4894,12 +4894,12 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .lstop.pinned.on{border-color:var(--sel-bd)}
   .lstop .lsticon{display:flex;flex:none}
   .lstop .lsticon svg{width:15px;height:15px}
-  .lstop[data-medium=movies] .lsticon{color:#b9a8ff}
-  .lstop[data-medium=shows] .lsticon{color:#6fe0a8}   /* CAS-2389 */
+  .lstop[data-medium=movies] .lsticon{color:#6fe0a8}
+  .lstop[data-medium=shows] .lsticon{color:#b9a8ff}   /* CAS-2389; colours swapped 31 Dec */
   .lstop[data-medium=both] .lsticon{gap:2px}   /* CAS-2404: a Both list shows the clapperboard, then the TV */
   .lstop .lsti{display:flex;font-style:normal}
-  .lstop .lsti.mv{color:#b9a8ff}
-  .lstop .lsti.tv{color:#6fe0a8}
+  .lstop .lsti.mv{color:#6fe0a8}
+  .lstop .lsti.tv{color:#b9a8ff}
   .moodchip:focus-visible,.moodadd:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   /* CAS-1296: the divider after the pinned Releases chip — .moodrow's own gap:6px already gives it the 6px
      margin on each side the spec calls for. */
@@ -4958,16 +4958,16 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   /* CAS-2347: TV shows — type tag, season chip, badges, season boxes, Database TYPE row */
   .titleic{flex:none;display:inline-flex;width:16px;height:16px;margin-right:6px;vertical-align:middle;align-self:center}   /* CAS-2404 */
   .titleic svg{width:16px;height:16px}
-  .titleic.movie{color:#b9a8ff}
-  .titleic.show{color:#6fe0a8}
+  .titleic.movie{color:#6fe0a8}
+  .titleic.show{color:#b9a8ff}
   /* A two-line name keeps its room: the icon (12px here) sits over the first line's indent instead of taking a column,
      and the name is 13.5px, so "The Real Housewives" still fits line one at 375px and the name stays on two lines */
   .card:not(.expanded) .ctop.t2 .titleic{align-self:flex-start;width:12px;height:12px;margin:2px -18px 0 0}
   .card:not(.expanded) .ctop.t2 .titleic svg{width:12px;height:12px}
   .card:not(.expanded) .ctop.t2 .titletext{font-size:13.5px;text-indent:16px}
   .mtag{flex:none;display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:5px;margin-right:7px;vertical-align:middle;line-height:1.5}
-  .mtag.movie{background:rgba(124,92,255,.18);color:#b9a8ff;border:1px solid rgba(124,92,255,.45)}
-  .mtag.show{background:rgba(52,199,130,.16);color:#6fe0a8;border:1px solid rgba(52,199,130,.45)}
+  .mtag.movie{background:rgba(52,199,130,.16);color:#6fe0a8;border:1px solid rgba(52,199,130,.45)}
+  .mtag.show{background:rgba(124,92,255,.18);color:#b9a8ff;border:1px solid rgba(124,92,255,.45)}
   .seasonchip{flex:none;display:inline-flex;align-items:center;height:22px;box-sizing:border-box;padding:0 8px;border-radius:7px;font-size:11px;font-weight:700;background:rgba(124,92,255,.16);color:#cbbfff;border:1px solid rgba(124,92,255,.4)}
   .mrow.showinfo{align-items:center;gap:6px}
   /* CAS-2381: the season chip now carries month and year; on a closed card it shortens rather than pushing the badge onto a second line */
