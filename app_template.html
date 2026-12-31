@@ -5406,6 +5406,33 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .rnudge[data-k="taste"]{cursor:pointer}
   .rnudge .go{flex:none;color:#a99bff;font-size:30px;font-weight:700;line-height:1;padding:0 4px}
   .rnudge .x{flex:none;background:none;border:0;color:#8b95a5;font-size:18px}
+  /* ==== CAS-2421: EXPANDING A CARD KEEPS THE CLOSED HEADER (Lee, 31 Dec) ====
+     Poster, type icon, title, age rating, genre line and score box take the closed card's size, place and look.
+     Expanding only adds content below (the synopsis grows in place; money, People/Critics and the rest follow). The
+     poster column spans the header block (.cbody), not the whole expanded card. */
+  .card.expanded .cbody{position:relative;padding:6px 10px 6px 105px}
+  .card.expanded .ptomb{position:absolute;left:0;top:0;bottom:0;width:96px;margin:0;padding:0;gap:0;display:block;
+    overflow:hidden;border-radius:0;border-right:1px solid var(--line);background:var(--panel2);z-index:1}
+  .card.expanded .poster{width:100%;height:100%;aspect-ratio:auto;border-radius:0;border:0}
+  .card.expanded .ctop{grid-template-columns:minmax(0,1fr);margin-left:0;width:100%;row-gap:2px;
+    grid-template-areas:"title" "meta" "syn" "money" "scores" "badge" "awards" "credits"}
+  .card.expanded .ptomb{grid-area:auto}
+  .card.expanded .r-badge,.card.expanded .r-awards,.card.expanded .credits.incard{min-width:0}
+  .card.expanded .metaline{margin-top:0}
+  .card.expanded .title{line-height:1.2;flex-wrap:nowrap}
+  .card.expanded .titletext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;text-indent:0;overflow-wrap:normal}
+  .card.expanded .title .titletext{text-indent:0}
+  .card.expanded .ctop.t2 .title .titletext{white-space:normal;font-size:13.5px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-indent:16px}
+  .card.expanded .title .titleic{align-self:center;width:16px;height:16px;margin:0 6px 0 0}
+  .card.expanded .title .titleic svg{width:16px;height:16px}
+  .card.expanded .ctop.t2 .title .titleic{align-self:flex-start;width:12px;height:12px;margin:2px -18px 0 0}
+  .card.expanded .ctop.t2 .title .titleic svg{width:12px;height:12px}
+  .card.expanded .cert{background:none;border:none;padding:0;color:var(--faint);font-weight:700;font-size:11px;border-radius:4px}
+  .card.expanded .ctop.hasmatch .synopsis{padding-right:54px}
+  .card.expanded .ctop.one .title{padding-right:0}
+  .card.expanded .ctop.one .title .qone{top:calc(100% + 4px)}
+  .card.expanded .ctop.hasmatch.one.t2 .title .qone{top:calc(100% + 1px)}
+  .card.expanded .ctop.one .qonetext{display:none}
 </style>
 </head>
 <body>

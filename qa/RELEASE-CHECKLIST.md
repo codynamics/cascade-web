@@ -783,6 +783,7 @@
   - a score moved by your ratings shows the arrow and points with the dashed outline; a Shows list ordered by score uses the number on the card
   - the season (Season N or Limited series) and the status badge sit on their own row under the synopsis, not on the genre line
   - a show has the star at the right of its release row; starring it marks that show only and it leads the list next time it opens
+  - opening a card (movie or show) keeps the poster, type icon, title, age rating, genre line and score box exactly where and how they were; only content below is added (CAS-2421)
   - the opened card shows the series row, then one sentence explaining the score that says show, then seasons, episodes, creators and cast
 - [ ] **SHOWS-012** Shows (flag on): Shows lists honour My services as movie lists do, and a long name takes two lines (CAS-2379) _(browser, auto)_
   - with Only show films on my services on, a Shows list set to My services and Releases - Shows hold only shows on a service the member has; upcoming shows always stay
