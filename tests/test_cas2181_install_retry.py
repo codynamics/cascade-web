@@ -61,14 +61,19 @@ class Cas2231ThirdPartySource(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("packages.microsoft.com", open(d + "/disabled").read())
 
-    def test_failing_ubuntu_source_still_fails_after_three_attempts(self):
+    def test_failing_ubuntu_source_still_fails_after_all_attempts(self):
         with tempfile.TemporaryDirectory() as d:
             d = d.replace(os.sep, "/")
             r = self.run_script("Err:1 http://azure.archive.ubuntu.com/ubuntu noble InRelease", d)
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
             self.assertFalse(os.path.exists(d + "/disabled"))
-            self.assertEqual(len(open(d + "/tries").read().split()), 3)
+            self.assertEqual(len(open(d + "/tries").read().split()), 6)  # CAS-2430: 6 shorter attempts
             self.assertIn("browser install failed, no test ran", r.stdout)
+
+    def test_cas2430_apt_cache_save_can_read_root_only_files(self):
+        wf = read(".github", "workflows", "qa.yml")
+        self.assertEqual(wf.count("sudo chmod -R a+rX /var/cache/apt/archives"), 2)
+        self.assertEqual(wf.count("Save apt archives (kept even when the install failed)"), 2)
 
     def test_qa_gate_installs_through_the_script_and_capture_tolerates_no_log(self):
         wf = read(".github", "workflows", "qa.yml")

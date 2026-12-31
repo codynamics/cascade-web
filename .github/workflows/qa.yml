@@ -415,6 +415,12 @@ jobs:
       - name: Install the matching browser and OS dependencies
         run: bash ci/install-playwright.sh
 
+      # CAS-2430: the save step runs as the runner user, and /var/cache/apt/archives/lock and partial/ are root-only, so tar
+      # failed ("lock: Cannot open: Permission denied") and nothing was ever saved (CAS-2391's fix never took effect).
+      - name: Make apt archives readable for the cache save
+        if: always() && steps.apt-cache.outputs.cache-hit != 'true'
+        run: sudo chmod -R a+rX /var/cache/apt/archives || true
+
       - name: Save apt archives (kept even when the install failed)
         if: always() && steps.apt-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
@@ -589,6 +595,12 @@ jobs:
       # With the binary cached, `install` only re-checks it and installs the OS libraries.
       - name: Install the matching browser and OS dependencies
         run: bash ci/install-playwright.sh
+
+      # CAS-2430: the save step runs as the runner user, and /var/cache/apt/archives/lock and partial/ are root-only, so tar
+      # failed ("lock: Cannot open: Permission denied") and nothing was ever saved (CAS-2391's fix never took effect).
+      - name: Make apt archives readable for the cache save
+        if: always() && steps.apt-cache.outputs.cache-hit != 'true'
+        run: sudo chmod -R a+rX /var/cache/apt/archives || true
 
       - name: Save apt archives (kept even when the install failed)
         if: always() && steps.apt-cache.outputs.cache-hit != 'true'

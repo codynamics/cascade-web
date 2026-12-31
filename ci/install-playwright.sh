@@ -9,8 +9,11 @@
 set -u
 
 PW_CMD="${PW_INSTALL_CMD:-npx playwright install --with-deps webkit}"
-PW_TIMEOUT="${PW_INSTALL_TIMEOUT:-10m}"
-PW_ATTEMPTS="${PW_INSTALL_ATTEMPTS:-3}"
+# CAS-2430: run 52901174127 spent 10 min per attempt (30 min total) on a ~200 MB apt download that trickled with no
+# output; Acquire timeouts never fired. Shorter attempts + more of them: finished .debs persist in the apt cache dir between
+# attempts, so each retry resumes instead of restarting, and a stuck mirror is abandoned after 4 min.
+PW_TIMEOUT="${PW_INSTALL_TIMEOUT:-4m}"
+PW_ATTEMPTS="${PW_INSTALL_ATTEMPTS:-6}"
 PW_SLEEP="${PW_RETRY_SLEEP:-20}"
 
 free_apt_lock() {
