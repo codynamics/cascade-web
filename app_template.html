@@ -5046,6 +5046,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
      one wrap to two lines, with .stagestop's min-height (not height) free to grow for it, beats the name
      bleeding past its own button's edge into its neighbour. */
   .stgroups:not(.stfit) .stagestop[data-stage="in_cinema"] .stagename{white-space:normal}
+  /* CAS-2417: set by fitStageNames() only when no font size fits — the row wraps instead of clipping */
+  .stgroups.stwrap,.stgroups.stwrap .stsegs{flex-wrap:wrap}
+  .stgroups.stwrap .stgrp{flex:1 1 auto}
+  .stgroups.stwrap .stagestop{flex:1 1 auto;min-width:min-content}
   @media (max-width:409px){
     .stgrp{padding:4px}
     .stsegs{gap:2px}
@@ -12829,11 +12833,14 @@ function fitStageNames(){
       const n=b.querySelector(".stagename"), cs=getComputedStyle(b);
       return n.offsetWidth<=b.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)+.5;
     });
+    g.classList.remove("stwrap");
     for(let f=STAGE_FONT_MAX; f>=STAGE_FONT_MIN; f-=.5){
       g.style.setProperty("--stfs", f+"px");
       if(fits()) return;
     }
-    g.classList.remove("stfit"); g.style.removeProperty("--stfs");
+    // CAS-2417: even the smallest size does not fit (large Dynamic Type) — let the row wrap onto a second line
+    // rather than clip; every status keeps its label.
+    g.classList.remove("stfit"); g.style.removeProperty("--stfs"); g.classList.add("stwrap");
   });
 }
 // CAS-1300: sets .moodrow's own scrollLeft so the selected chip is fully visible, without ever touching the
