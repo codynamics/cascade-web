@@ -4,7 +4,7 @@
      then run `python qa/build_checklist.py`. The push gate (tests/lint/qa-drift.mjs) fails if this
      file is stale. -->
 
-354 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
+356 cases. `how` says what runs the check; `lee-phone` and `claude` are manual steps.
 
 ## Part A
 
@@ -208,6 +208,12 @@
 - [ ] **LISTS-CAS2413** Expanded card (CAS-2413): the type icon sits inline before the title; season rows with no season data show the show's services _(browser, auto)_
   - on a Both list, an expanded show or movie card shows the type icon on the first line of the title, with no line of its own, as on the closed card
   - a show with no per-season services lists its streaming services on each aired season row (mine ticked, others plain)
+- [ ] **LISTS-CAS2427** Card buttons (CAS-2427): every card, movie or show, has the same three fixed buttons Alert, List, Watch _(browser, auto)_
+  - every card shows Alert, List and Watch in that order; Alert is styled on or off, List carries a count badge, Watch shows its fill and verdict symbol
+  - the full state of each button is in its title and aria-label
+- [ ] **LISTS-CAS2428** Bottom nav (CAS-2428): app_config nav_position bottom puts Watch, Database, Alerts, Taste, Menu in a bar at the bottom; top or no value keeps the header nav _(browser, auto)_
+  - with nav_position set to bottom the five nav items sit in a bar fixed to the bottom, clear of the home indicator, the last card scrolls fully above it, and a list sheet's Save list button is not under it
+  - with nav_position top, or no value, the nav is in the header as before
 - [ ] **MEMB-001** Membership screen shows price and free-month copy, no Prototype disclaimer _(browser, auto)_
   - #membScreen carries the price and free-month copy on both the onboarding recap and the standalone preview
 - [ ] **MEMB-002** Web membership screen has no purchase button _(browser, auto)_

@@ -4809,6 +4809,40 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .hdr-actions #moviesBtn .mcicon{width:20px;height:20px}
   .hdr-actions #moviesBtn .mclabel{font-size:14px}
   .hdr-actions #moviesBtn.active{box-shadow:0 6px 20px -4px rgba(76,125,255,.85)!important}
+  /* ==== CAS-2428: BOTTOM TAB BAR. body.navbottom is set at boot from app_config.nav_position ("bottom"); absent or
+     "top" leaves every rule above untouched, so the top layout is exactly today's. The SAME nav markup serves both:
+     the .brandrow (nav chips + Menu) becomes a bar fixed to the bottom, five equal items — Watch, Database, Alerts,
+     Taste, Menu. The header keeps only what is not nav (the account banner, the notch inset). The bar sits at the
+     header's z-index 30, so sheets/modals (z 40+) open over it and the three nav screens (z 29) stop above it via
+     --navh. Delete this block (or set nav_position back to "top") to restore the top nav. ==== */
+  body.navbottom{--navh:calc(62px + env(safe-area-inset-bottom,0px))}
+  body.navbottom header{backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:0}
+  body.navbottom .brandrow{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:480px;box-sizing:border-box;
+    z-index:30;gap:0;align-items:stretch;background:rgba(10,14,26,.97);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    border-top:1px solid var(--line);
+    padding:6px calc(4px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(4px + env(safe-area-inset-left,0px))}
+  body.navbottom .brand-ident{right:8px;top:auto;bottom:100%;margin-bottom:3px}
+  /* hdr-actions stays a real box (the Watch tour rings it): 4 of the 5 equal slots, Menu is the fifth. */
+  body.navbottom .hdr-actions{flex:4 1 0!important;gap:0}
+  body.navbottom .navmenu-wrap{flex:1 1 0;min-width:0;order:9}
+  body.navbottom .hdr-actions .modechip,body.navbottom .hdr-actions #moviesBtn,
+  body.navbottom .navmenu-wrap #navMenuBtn{flex:1 1 0;min-width:0;height:50px;border-radius:10px;gap:3px;padding:0 2px;
+    background:transparent!important;border:1px solid transparent!important;box-shadow:none!important}
+  body.navbottom .hdr-actions .modechip.active{background:var(--sel-bg)!important;border-color:var(--sel-bd)!important}
+  body.navbottom .hdr-actions .modechip .mcicon,body.navbottom .hdr-actions #moviesBtn .mcicon{width:21px;height:21px}
+  body.navbottom .navmenu-wrap #navMenuBtn{font-size:21px;height:50px}
+  body.navbottom .hdr-actions .modechip .mclabel,body.navbottom .hdr-actions #moviesBtn .mclabel,
+  body.navbottom #navMenuBtn .mclabel{font:600 calc(11px * max(.7, var(--zoomcomp)))/1 var(--font-body)}
+  body.navbottom #moviesBtn{order:1} body.navbottom #findBtn{order:2} body.navbottom #movingBtn{order:3} body.navbottom #agentsBtn{order:4}
+  body.navbottom .mcbadge{top:2px;right:calc(50% - 24px)}
+  body.navbottom .oabadge{top:4px;right:calc(50% - 22px)}
+  body.navbottom .navcountbadge{top:2px;right:calc(50% - 24px)}
+  /* The Menu dropdown opens upward from the bar. */
+  body.navbottom .navmenu{top:auto;bottom:calc(100% + 14px);left:auto;right:0}
+  body.navbottom .phone{padding-bottom:calc(40px + var(--navh))}
+  body.navbottom #agentsScreen,body.navbottom #movingScreen,body.navbottom #findScreen{bottom:var(--navh)}
+  body.navbottom .toast{bottom:calc(var(--navh) + 12px)}
   /* ==== WATCH TOP: TWO STAGE GROUPS, MOODS, AND A BAR THAT COLLAPSES ON SCROLL (Lee, 2026-10-10) ====
      Replaces the stage line + agent column (CAS-1223/1226) and the tools row (sort switch, search, filter).
      The selected stage and the selected mood use the same --sel-bg / --sel-bd as the selected nav item. */
@@ -32163,8 +32197,12 @@ function acctFetchKeepalive(init){
       window.addEventListener("cascade-auth-change", buildGateRetry);
       return;
     }
-    const { data, error } = await c.from("app_config").select("key,value").in("key", ["min_client_build","update_url","shows_enabled"]);
+    const { data, error } = await c.from("app_config").select("key,value").in("key", ["min_client_build","update_url","shows_enabled","nav_position"]);
     if(error || !data) return;
+    // CAS-2428: where the main nav sits. Missing row or any value but "bottom" = the top nav (today's layout).
+    const navRow = data.find(r => r.key === "nav_position");
+    document.body.classList.toggle("navbottom", !!navRow && navRow.value === "bottom");
+    syncHeaderHeight();
     // CAS-2347: the shows flag rides the same read. A missing row means off (the app is the film-only app).
     const showsRow = data.find(r => r.key === "shows_enabled");
     applyShowsFlag(showsRow ? showsRow.value : false).then(()=>{ if(SHOWS_ENABLED && accountActive()) return loadShowProgress(); }).catch(()=>{});

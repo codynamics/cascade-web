@@ -204,3 +204,25 @@
     - "a show with no per-season services lists its streaming services on each aired season row (mine ticked, others plain)"
   refs:
     - tests/e2e/CAS-2413-expanded-type-icon.spec.mjs
+- id: LISTS-CAS2427
+  part: A
+  title: "Card buttons (CAS-2427): every card, movie or show, has the same three fixed buttons Alert, List, Watch"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "every card shows Alert, List and Watch in that order; Alert is styled on or off, List carries a count badge, Watch shows its fill and verdict symbol"
+    - "the full state of each button is in its title and aria-label"
+  refs:
+    - tests/e2e/CAS-2427-card-buttons.spec.mjs
+- id: LISTS-CAS2428
+  part: A
+  title: "Bottom nav (CAS-2428): app_config nav_position bottom puts Watch, Database, Alerts, Taste, Menu in a bar at the bottom; top or no value keeps the header nav"
+  how: browser
+  area:
+    - watch
+  expect:
+    - "with nav_position set to bottom the five nav items sit in a bar fixed to the bottom, clear of the home indicator, the last card scrolls fully above it, and a list sheet's Save list button is not under it"
+    - "with nav_position top, or no value, the nav is in the header as before"
+  refs:
+    - tests/e2e/CAS-2428-bottom-nav.spec.mjs
