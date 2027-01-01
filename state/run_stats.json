@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "tmdb": {
-    "calls": 10241,
+    "calls": 10264,
     "errors": 0,
     "not_found": 0,
     "status_counts": {}
   },
   "watchmode": {
     "quota": 2500,
-    "quota_used": 1457,
-    "remaining_monthly_credits": 1043,
+    "quota_used": 1521,
+    "remaining_monthly_credits": 979,
     "calls": 64,
     "errors": 0,
     "mismatch": 0,
@@ -22,17 +22,18 @@
     "fetched": 750,
     "rate_limited": 0,
     "rate_limit_waits": 2,
-    "never_asked_before": 13,
+    "never_asked_before": 7,
     "never_asked": 0
   },
   "cinema_chains": {
     "chains": {
       "hoyts": {
-        "fetched": 18,
+        "fetched": 19,
         "matched": 14,
-        "unmatched": 4,
+        "unmatched": 5,
         "unmatched_titles": [
           "Disney's Hexed",
+          "Golmaal 5 (Hindi, Eng Sub)",
           "Festive Fun with Peppa Cinema Experience",
           "Athimanoharam (Malayalam, Eng Sub)",
           "The Happiest Cell (Vietnamese, Eng Sub)"
@@ -40,8 +41,8 @@
         "ignored": false
       },
       "event": {
-        "fetched": 27,
-        "matched": 16,
+        "fetched": 26,
+        "matched": 15,
         "unmatched": 11,
         "unmatched_titles": [
           "Disney's Hexed",
@@ -61,7 +62,7 @@
     }
   },
   "shows": {
-    "season_calls": 4442,
-    "season_seconds": 613
+    "season_calls": 3656,
+    "season_seconds": 315
   }
 }
