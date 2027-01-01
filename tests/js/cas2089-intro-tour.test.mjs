@@ -56,13 +56,16 @@ test("CAS-2377: step 4 names the Movies and Shows buttons only when shows_enable
     assert.doesNotMatch(plain(step4.html), /Movies|Shows/);
   } finally { E.setShowsEnabledDirect(false); }
 });
-test("CAS-2436: intro step 19 and Lists step 13 name the shows controls only when shows_enabled is on", () => {
-  const s19 = E.TOURS.watch.steps[18], s13 = E.TOURS.moods.steps.find(s => /How far back/.test(String(s.html)));
+test("CAS-2436/2437: intro step 19 names the shows controls only when shows_enabled is on; Lists has a separate Shows only step", () => {
+  const s19 = E.TOURS.watch.steps[18], steps = E.TOURS.moods.steps;
+  const s13 = steps.find(s => /How far back/.test(String(s.html))), s14 = steps[steps.indexOf(s13) + 1];
   try {
     E.setShowsEnabledDirect(true);
     assert.match(plain(s19.html), /Shows have their own alerts switch too\.$/);
-    assert.match(plain(s13.html), /The Shows only filters narrow shows by status, length and progress\.$/);
-    assert.ok(s13.sel.includes("#oamMoreSec .morebody > .moregrp.tvg"));
+    assert.equal(plain(s14.html), "The Shows only filters narrow shows by status, length and progress.");
+    assert.deepEqual([...s14.sel], ["#oamMoreSec .morebody > .moregrp.tvg"]);
+    assert.ok(s14.needsShows);
+    assert.ok(!s13.sel.some(x => /tvg/.test(x)));
     E.setShowsEnabledDirect(false);
     assert.doesNotMatch(plain(s19.html), /Shows/);
     assert.doesNotMatch(plain(s13.html), /Shows/);

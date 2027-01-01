@@ -29512,6 +29512,7 @@ function v2OpenFirstOnStyle(){
 //   tap      — a tap ripple over the target.
 //   needsServices — dropped from the run when the member has picked no streaming service (CAS-2172: the step's
 //                   target is not drawn then, so the counter would jump over it).
+//   needsShows    — dropped from the run when shows_enabled is off (CAS-2437: the Shows only group is not drawn then).
 //   needsAccount — dropped from the run when there's no signed-in account (the invite button needs one).
 // Everything that is neither target nor trail is shaded almost to nothing.
 const TUT_P = (...paras) => paras.join("<br><br>");
@@ -29628,9 +29629,12 @@ const TOURS = {
       before(){ tutListSheet([]); }, sel:["#watchSheet .morebtn"]},
     {html:TUT_P("<b>Who's watching</b> keeps the list to the age ratings you pick. <b>Also show what I rated</b> lets you also show movies and shows you rated (Wow, Watch Again, Enjoyed or So-so) as full cards that don't use up Best N places."),
       before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(1)","#oamMoreSec .morebody > .wsheetsec:nth-child(3)"]},
-    // CAS-2436: the Shows only filters draw only for a list that includes shows (SHOWS_ENABLED), so only then does the copy name them.
-    {get html(){ return TUT_P("<b>How far back</b> limits the list to titles from the last 1 to 10 years. <b>Awards</b> keeps only movies that were nominated or won, and the cinema switch keeps only movies with a cinema release." + (SHOWS_ENABLED ? " The <b>Shows only</b> filters narrow shows by status, length and progress." : "")); },
-      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(2)","#oamMoreSec .morebody > .moregrp","#oamMoreSec .morebody > .moregrp.tvg"]},
+    // CAS-2437: the movies filters and the Shows only filters are two steps, so each ring fits on screen (one ring over both ran ~160px past the bottom).
+    {html:TUT_P("<b>How far back</b> limits the list to titles from the last 1 to 10 years. <b>Awards</b> keeps only movies that were nominated or won, and the cinema switch keeps only movies with a cinema release."),
+      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(2)","#oamMoreSec .morebody > .moregrp"]},
+    // CAS-2436/2437: the Shows only group draws only for a list that includes shows (SHOWS_ENABLED), so only then is there a step.
+    {html:TUT_P("The <b>Shows only</b> filters narrow shows by status, length and progress."),
+      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .moregrp.tvg"], needsShows:true},
     // Only renders for a saved list (the engine skips it on a new one).
     {html:TUT_P("<b>Position</b> moves this list left or right along your list row."),
       before(){ tutListSheet(["pos"]); }, sel:['#oamPosSec .mfseg[aria-label="Position"]']},
@@ -29966,7 +29970,7 @@ function startTour(key){
   const t=TOURS[key]; if(!t) return;
   const a=window.CascadeAuth;   // same test inviteFilmHTML uses to draw the invite button at all
   const signedIn = !!(a && a.enabled && a.status==="signed-in");
-  tutSteps = t.steps.filter(st => (!st.needsAccount || signedIn) && (!st.needsServices || prefs.sub.size>0));
+  tutSteps = t.steps.filter(st => (!st.needsAccount || signedIn) && (!st.needsServices || prefs.sub.size>0) && (!st.needsShows || SHOWS_ENABLED));
   tutV2Active = key==="watch"; tutTitle=t.title; tutKey=key;
   tutWatchStart = key==="watch" ? {mood:watchMoodSel, stage:watchStageKeyNow()} : null; tutWatchStartArmed=false;
   tutOpen();
