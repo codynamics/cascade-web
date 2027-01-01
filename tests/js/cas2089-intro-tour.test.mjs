@@ -56,3 +56,15 @@ test("CAS-2377: step 4 names the Movies and Shows buttons only when shows_enable
     assert.doesNotMatch(plain(step4.html), /Movies|Shows/);
   } finally { E.setShowsEnabledDirect(false); }
 });
+test("CAS-2436: intro step 19 and Lists step 13 name the shows controls only when shows_enabled is on", () => {
+  const s19 = E.TOURS.watch.steps[18], s13 = E.TOURS.moods.steps.find(s => /How far back/.test(String(s.html)));
+  try {
+    E.setShowsEnabledDirect(true);
+    assert.match(plain(s19.html), /Shows have their own alerts switch too\.$/);
+    assert.match(plain(s13.html), /The Shows only filters narrow shows by status, length and progress\.$/);
+    assert.ok(s13.sel.includes("#oamMoreSec .morebody > .moregrp.tvg"));
+    E.setShowsEnabledDirect(false);
+    assert.doesNotMatch(plain(s19.html), /Shows/);
+    assert.doesNotMatch(plain(s13.html), /Shows/);
+  } finally { E.setShowsEnabledDirect(false); }
+});

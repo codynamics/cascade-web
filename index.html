@@ -29580,10 +29580,11 @@ const TOURS = {
     {html:TUT_P("As you rate movies, Cascade adjusts public scores to suit you, automatically. You can change any adjustment yourself in Taste."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#scoreAdjustTop"], trail:["#agentsBtn"]},
-    {html:TUT_P("Switch on alerts for a genre here, so the movies you like most are never missed at the cinema, on rental or on streaming."),
+    // CAS-2436: the Shows alerts row draws only with the shows_enabled flag on, so only then does the copy name it.
+    {get html(){ return TUT_P("Switch on alerts for a genre here, so the movies you like most are never missed at the cinema, on rental or on streaming." + (SHOWS_ENABLED ? " Shows have their own alerts switch too." : "")); },
       // CAS-2128: CAS-2104 removed .oarowalerts; the alert chips only exist inside an open genre row, so open one.
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); tasteTourOpenNow(); },
-      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#oaList .oarow.oa-open .oaalerts"], trail:["#agentsBtn"]},
+      after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, sel:["#oaList .oarow.oa-open .oaalerts","#oaList .oarow.oa-open .oaalertsrow:last-child .oaalerts"], trail:["#agentsBtn"]},
     {html:TUT_P("That's the introduction. You can replay it any time from Tutorials in the menu."),
       before(){ tutWatchRestoreArm(); closeSettings(); oaOpenStyle=null; oaOrderSnapshot=null; openAgentsScreen(); },
       after(){ oaOpenStyle=null; oaOrderSnapshot=null; showAgentsHome(); }, center:true},
@@ -29627,8 +29628,9 @@ const TOURS = {
       before(){ tutListSheet([]); }, sel:["#watchSheet .morebtn"]},
     {html:TUT_P("<b>Who's watching</b> keeps the list to the age ratings you pick. <b>Also show what I rated</b> lets you also show movies and shows you rated (Wow, Watch Again, Enjoyed or So-so) as full cards that don't use up Best N places."),
       before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(1)","#oamMoreSec .morebody > .wsheetsec:nth-child(3)"]},
-    {html:TUT_P("<b>How far back</b> limits the list to titles from the last 1 to 10 years. <b>Awards</b> keeps only movies that were nominated or won, and the cinema switch keeps only movies with a cinema release."),
-      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(2)","#oamMoreSec .morebody > .moregrp"]},
+    // CAS-2436: the Shows only filters draw only for a list that includes shows (SHOWS_ENABLED), so only then does the copy name them.
+    {get html(){ return TUT_P("<b>How far back</b> limits the list to titles from the last 1 to 10 years. <b>Awards</b> keeps only movies that were nominated or won, and the cinema switch keeps only movies with a cinema release." + (SHOWS_ENABLED ? " The <b>Shows only</b> filters narrow shows by status, length and progress." : "")); },
+      before(){ tutListSheet(["more"]); }, sel:["#oamMoreSec .morebody > .wsheetsec:nth-child(2)","#oamMoreSec .morebody > .moregrp","#oamMoreSec .morebody > .moregrp.tvg"]},
     // Only renders for a saved list (the engine skips it on a new one).
     {html:TUT_P("<b>Position</b> moves this list left or right along your list row."),
       before(){ tutListSheet(["pos"]); }, sel:['#oamPosSec .mfseg[aria-label="Position"]']},
