@@ -67,7 +67,21 @@ test("CAS-1234 AC1: selecting Blockbuster and Anticipated leaves only films with
     `AC1: ${m.title} has scaleTier ${E.scaleTier(m)}, neither blockbuster nor anticipated`));
 }));
 
-test("CAS-1234 AC1: watchVisibleRows and filmInWatchRows's own badge gate always agree", () => withSeededTab("cinema", "in_cinema", tab => {
+// CAS-2438: a hand-built Must-see film on the In Cinema tab, so this test never depends on what the day's
+// catalogue holds (the 1 Jan sizing left no real film clearing the mustsee cut and the setup guard below
+// rightly refused an empty result). popularity above any real cut puts it in the top ladder stop; the
+// guard itself is unchanged.
+test("CAS-1234 AC1: watchVisibleRows and filmInWatchRows's own badge gate always agree", () => {
+  const film = {
+    tmdb_id: -243801, title: "CAS-2438 fixture", _fixture: true,
+    status: ["in_cinema"], genres: [], age_rating: null, language: "xx",
+    popularity: 1e9, on_screen: true,
+    cinema_date: new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10),
+  };
+  E.MOVIES.push(film);
+  E.invalidateComputeCaches();
+  try{
+    withSeededTab("cinema", "in_cinema", tab => {
   E.watchBadgeSel[tab].add("mustsee");
   const rows = E.watchVisibleRows().rows;
   assert.ok(rows.length > 0, "setup: this test would prove nothing against an empty result");
@@ -77,7 +91,13 @@ test("CAS-1234 AC1: watchVisibleRows and filmInWatchRows's own badge gate always
   const trueButMissing = cohort.filter(m => E.filmInWatchRows(m) && !rows.some(r => r.tmdb_id === m.tmdb_id));
   assert.equal(trueButMissing.length, 0, "AC1: filmInWatchRows must never say yes for a film watchVisibleRows leaves out"
     + (trueButMissing.length ? ` (e.g. ${trueButMissing[0].title})` : ""));
-}));
+    });
+  } finally{
+    const i = E.MOVIES.indexOf(film);
+    if(i >= 0) E.MOVIES.splice(i, 1);
+    E.invalidateComputeCaches();
+  }
+});
 
 test("CAS-1234 AC2: the descriptor percentages are derived from the ladder constants", () => {
   const mustsee = E.BADGE_FILTER_OPTS.find(o => o.key === "mustsee");
