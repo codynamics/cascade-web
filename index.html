@@ -11978,7 +11978,10 @@ function trackAdmitDrift(){
   // same dead keys for itself on load, and the next real addition carries the cleaned set up with it.
   let prev=null;
   try{ prev = admitDriftSaved ? JSON.parse(admitDriftSaved) : null; }catch(e){ prev=null; }
-  const added = !prev || Object.keys(admitDrift).some(k=>!(k in prev));
+  // CAS-2442: with no saved baseline ({prev} null) an EMPTY set has nothing to add, so it must not push either -
+  // a reloaded device whose admitDrift pruned to {} wrote {admitDrift:{}} (carrying the reviewSessions rider) after
+  // the fan-out settled: a write with no edit behind it.
+  const added = Object.keys(admitDrift).some(k=>!prev || !(k in prev));
   admitDriftSaved=s;
   if(!added) return;
   // CAS-1222: never push before this device's own user_prefs load has resolved at least once this boot —
