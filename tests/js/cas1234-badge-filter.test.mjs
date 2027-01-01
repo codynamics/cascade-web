@@ -67,16 +67,21 @@ test("CAS-1234 AC1: selecting Blockbuster and Anticipated leaves only films with
     `AC1: ${m.title} has scaleTier ${E.scaleTier(m)}, neither blockbuster nor anticipated`));
 }));
 
-// CAS-2438: a hand-built Must-see film on the In Cinema tab, so this test never depends on what the day's
+// CAS-2438: a hand-built Must-see film on the Cinema tab, so this test never depends on what the day's
 // catalogue holds (the 1 Jan sizing left no real film clearing the mustsee cut and the setup guard below
-// rightly refused an empty result). popularity above any real cut puts it in the top ladder stop; the
-// guard itself is unchanged.
+// rightly refused an empty result). popularity above any real cut puts it in the top ladder stop. It is
+// "upcoming" because the Cinema tab opens on its Upcoming stage (watchCinemaStage), which filters an
+// in_cinema film out of watchVisibleRows. _fixture exempts it from rederiveStatuses; the offer and scores
+// clear showable()/passesTasteBase. The setup guard itself is unchanged.
 test("CAS-1234 AC1: watchVisibleRows and filmInWatchRows's own badge gate always agree", () => {
   const film = {
     tmdb_id: -243801, title: "CAS-2438 fixture", _fixture: true,
-    status: ["in_cinema"], genres: [], age_rating: null, language: "xx",
-    popularity: 1e9, on_screen: true,
-    cinema_date: new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10),
+    status: ["upcoming"], genres: [], age_rating: null, language: "xx",
+    availability_confidence: "confirmed",
+    offers: [{ service: "Test", type: "sub", price: null, format: null }],
+    wm_user_rating: 90, wm_critic_score: 90,
+    popularity: 1e9,
+    cinema_date: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10),
   };
   E.MOVIES.push(film);
   E.invalidateComputeCaches();
