@@ -5464,6 +5464,10 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
     grid-template-areas:"title" "meta" "syn" "money" "scores" "badge" "awards" "credits"}
   .card.expanded .ptomb{grid-area:auto}
   .card.expanded .r-badge,.card.expanded .r-awards,.card.expanded .credits.incard{min-width:0}
+  /* CAS-2439: the 124px label column (.credits.incard .clbl) assumed the poster sat in the grid's first column.
+     Since CAS-2421 the poster is an absolute side column, so the credits row is narrow and 124px left the value
+     column zero-wide (nightly: awardsrow scrollWidth 161 / clientWidth 114). Back to the base 70px label. */
+  .card.expanded .credits.incard .credit .clbl{flex:0 0 70px}
   .card.expanded .metaline{margin-top:0}
   .card.expanded .title{line-height:1.2;flex-wrap:nowrap}
   .card.expanded .titletext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;text-indent:0;overflow-wrap:normal}
