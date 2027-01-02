@@ -200,6 +200,22 @@ test("opening Notify, Tags or Watched leaves the card rendered and scroll unmove
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(400);
 
+  // CAS-2440 TEMPORARY DIAGNOSTICS (remove in the follow-up fix ticket): count app render() calls so the log
+  // shows whether a re-render accompanied a scroll move. Assertions below are unchanged.
+  await page.evaluate(() => {
+    window.__diagRenders = 0;
+    if(typeof render === "function" && !render.__diag){
+      const orig = render;
+      const wrapped = function(...a){ window.__diagRenders++; return orig.apply(this, a); };
+      wrapped.__diag = true;
+      render = wrapped;
+    }
+  });
+  const diag = async (label, i, ctl, before) => {
+    const s = await page.evaluate(() => ({ y: scrollY, r: window.__diagRenders }));
+    console.log(`[CAS-2440] card ${i} of ${count} ${ctl} ${label}: scrollY=${s.y} before=${before} delta=${s.y - before} renders=${s.r}`);
+  };
+
   for(const i of indices){
     const card = cards.nth(i);
     // CAS-2322: centre the card, not just bring it into view. CI run 50914285320 failed on [ios] at card 23 of 46,
@@ -211,11 +227,14 @@ test("opening Notify, Tags or Watched leaves the card rendered and scroll unmove
     await page.waitForTimeout(300);
     const before = await page.evaluate(() => scrollY);
     for(const ctl of [".ctl.notify", ".ctl.oamlist", ".ctl.watch"]){
+      await diag("pre-click", i, ctl, before);
       await card.locator(ctl).click();
+      await diag("post-click", i, ctl, before);
       await expect(card.locator(".titletext")).toBeVisible();
       // CAS-2322: the failure names the card, the control and the step, so a CI log says which one drifted.
       expect(Math.abs((await page.evaluate(() => scrollY)) - before), `card ${i} of ${count}, ${ctl}, after opening`).toBeLessThan(2);
       await page.keyboard.press("Escape");
+      await diag("post-escape", i, ctl, before);
       await expect(card.locator(".titletext")).toBeVisible();
       expect(Math.abs((await page.evaluate(() => scrollY)) - before), `card ${i} of ${count}, ${ctl}, after Escape`).toBeLessThan(2);
     }
