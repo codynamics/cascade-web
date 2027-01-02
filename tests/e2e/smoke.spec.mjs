@@ -123,6 +123,27 @@ test("a movie card's Watched control lands an answer", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => watched.size), { timeout: 10_000 }).toBeGreaterThan(0);
 });
 
+// CAS-2443: the expanded card's absolute .ptomb column inherited the base align-self:start and collapsed to 0
+// height, so the poster (height:100%) never showed. The poster must fill the column, which spans .cbody.
+test("an expanded film card's poster fills its left column (CAS-2443)", async ({ page }) => {
+  await toShortlist(page, "cinema");
+  await finishFlow(page);
+  await toListing(page);
+
+  const first = page.locator("#groups .card").first();
+  await expect(first).toBeVisible();
+  const id = (await first.getAttribute("id")).replace(/^card-/, "");
+  await page.evaluate((filmId) => toggleExpand(filmId), id);
+  const card = page.locator(`[id="card-${id}"]`);
+  await expect(card).toHaveClass(/expanded/);
+  const h = await card.evaluate(el => ({
+    poster: el.querySelector(".poster").getBoundingClientRect().height,
+    tomb: el.querySelector(".ptomb").getBoundingClientRect().height,
+  }));
+  expect(h.poster).toBeGreaterThan(100);
+  expect(Math.abs(h.poster - h.tomb)).toBeLessThanOrEqual(2);
+});
+
 // CAS-1863: CAS-1786 deliberately lands a new account on Me > Streaming after onboarding. These tests were
 // written against the older landing (the Cinema releases list on the Upcoming stage), so they take the same two
 // taps a member would — the list, then the status — to stand where they always asserted from.

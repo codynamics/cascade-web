@@ -5462,7 +5462,8 @@ setTimeout(function(){ document.documentElement.classList.remove("boot"); }, 600
   .card.expanded .poster{width:100%;height:100%;aspect-ratio:auto;border-radius:0;border:0}
   .card.expanded .ctop{grid-template-columns:minmax(0,1fr);margin-left:0;width:100%;row-gap:2px;
     grid-template-areas:"title" "meta" "syn" "money" "scores" "badge" "awards" "credits"}
-  .card.expanded .ptomb{grid-area:auto}
+  /* CAS-2443: align-self:stretch — the base .ptomb{align-self:start} sized this absolute column to its content (0). */
+  .card.expanded .ptomb{grid-area:auto;align-self:stretch}
   .card.expanded .r-badge,.card.expanded .r-awards,.card.expanded .credits.incard{min-width:0}
   /* CAS-2439: the 124px label column (.credits.incard .clbl) assumed the poster sat in the grid's first column.
      Since CAS-2421 the poster is an absolute side column, so the credits row is narrow and 124px left the value
