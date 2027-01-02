@@ -1,12 +1,12 @@
 {
-  "generated": "2027-01-01",
+  "generated": "2027-01-02",
   "total": 3057,
-  "with_au_offer": 2999,
-  "with_au_age_rating": 1964,
+  "with_au_offer": 3025,
+  "with_au_age_rating": 1996,
   "status_counts": {
-    "included_streaming": 2757,
-    "upcoming": 63,
-    "none": 56,
+    "included_streaming": 2777,
+    "upcoming": 67,
+    "none": 32,
     "rental": 181
   },
   "target_count": 60,

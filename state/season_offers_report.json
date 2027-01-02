@@ -1,262 +1,40 @@
 {
-  "generated": "2027-01-01",
-  "multi_season_shows": 1774,
-  "with_season_data": 1513,
-  "split": 428,
-  "split_pct": 28.3,
+  "generated": "2027-01-02",
+  "multi_season_shows": 1823,
+  "with_season_data": 1581,
+  "split": 459,
+  "split_pct": 29.0,
   "services": {
     "Netflix": {
-      "on_some_seasons_only": 56,
-      "on_all_seasons": 245
+      "on_some_seasons_only": 61,
+      "on_all_seasons": 258
     },
     "Amazon Prime Video": {
-      "on_some_seasons_only": 64,
-      "on_all_seasons": 152
+      "on_some_seasons_only": 69,
+      "on_all_seasons": 160
     },
     "Disney Plus": {
       "on_some_seasons_only": 0,
       "on_all_seasons": 0
     },
     "HBO Max": {
-      "on_some_seasons_only": 14,
-      "on_all_seasons": 117
+      "on_some_seasons_only": 16,
+      "on_all_seasons": 120
     },
     "Stan": {
       "on_some_seasons_only": 36,
-      "on_all_seasons": 127
+      "on_all_seasons": 138
     },
     "BINGE": {
-      "on_some_seasons_only": 38,
+      "on_some_seasons_only": 45,
       "on_all_seasons": 80
     },
     "Paramount Plus": {
       "on_some_seasons_only": 14,
-      "on_all_seasons": 127
+      "on_all_seasons": 129
     }
   },
   "examples": [
-    {
-      "title": "Law & Order: Special Victims Unit",
-      "seasons": {
-        "1": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "Foxtel Now"
-        ],
-        "2": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "3": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "4": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "5": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "6": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Stan"
-        ],
-        "7": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Stan"
-        ],
-        "8": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Stan"
-        ],
-        "9": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Stan"
-        ],
-        "10": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Stan"
-        ],
-        "11": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "12": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "13": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "14": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "15": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "16": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "17": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel"
-        ],
-        "18": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel"
-        ],
-        "19": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel"
-        ],
-        "20": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "21": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "22": [
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "23": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ],
-        "24": [
-          "7plus",
-          "Amazon Prime Video",
-          "Amazon Prime Video with Ads"
-        ],
-        "25": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ],
-        "26": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now"
-        ],
-        "27": []
-      }
-    },
-    {
-      "title": "The Rookie",
-      "seasons": {
-        "1": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "2": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "3": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "4": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "5": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "6": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "7": [
-          "7plus",
-          "Lionsgate+ Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
-        ],
-        "8": [
-          "7plus"
-        ]
-      }
-    },
     {
       "title": "Law & Order",
       "seasons": {
@@ -328,7 +106,8 @@
           "Amazon Prime Video",
           "Amazon Prime Video with Ads",
           "BINGE",
-          "Binge Amazon Channel"
+          "Binge Amazon Channel",
+          "Foxtel Now"
         ],
         "19": [
           "Amazon Prime Video",
@@ -344,7 +123,9 @@
           "Binge Amazon Channel"
         ],
         "21": [],
-        "22": [],
+        "22": [
+          "Binge Amazon Channel"
+        ],
         "23": [],
         "24": [],
         "25": [
@@ -352,6 +133,231 @@
           "Binge Amazon Channel",
           "Foxtel Now"
         ]
+      }
+    },
+    {
+      "title": "The Rookie",
+      "seasons": {
+        "1": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "2": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "3": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "4": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "5": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "6": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "7": [
+          "7plus",
+          "Lionsgate+ Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "8": [
+          "7plus"
+        ]
+      }
+    },
+    {
+      "title": "Law & Order: Special Victims Unit",
+      "seasons": {
+        "1": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "Foxtel Now"
+        ],
+        "2": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "3": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "4": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "5": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "6": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Stan"
+        ],
+        "7": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Stan"
+        ],
+        "8": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Stan"
+        ],
+        "9": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Stan"
+        ],
+        "10": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Stan"
+        ],
+        "11": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "12": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "13": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "14": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "15": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "16": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "17": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now"
+        ],
+        "18": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now"
+        ],
+        "19": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel"
+        ],
+        "20": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "21": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "22": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "23": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now"
+        ],
+        "24": [
+          "7plus",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads"
+        ],
+        "25": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now"
+        ],
+        "26": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now"
+        ],
+        "27": []
       }
     },
     {
@@ -420,6 +426,7 @@
           "10",
           "BINGE",
           "Binge Amazon Channel",
+          "Foxtel Now",
           "Paramount Plus",
           "Paramount Plus Apple TV channel",
           "Paramount Plus Basic with Ads",
@@ -588,6 +595,318 @@
           "Paramount Plus Basic with Ads",
           "Paramount Plus Premium",
           "Paramount+ Amazon Channel"
+        ]
+      }
+    },
+    {
+      "title": "Midsomer Murders",
+      "seasons": {
+        "1": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "2": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "3": [
+          "9Now",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "4": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "5": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "6": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "7": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "8": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "9": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "10": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "11": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "12": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "13": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel",
+          "Foxtel Now"
+        ],
+        "14": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "15": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "16": [
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel",
+          "Foxtel Now"
+        ],
+        "17": [
+          "ABC iview",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "18": [
+          "ABC iview",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel",
+          "Foxtel Now"
+        ],
+        "19": [
+          "ABC iview",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "20": [
+          "ABC iview",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "21": [
+          "ABC iview",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "22": [
+          "ABC iview",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel"
+        ],
+        "23": [
+          "ABC iview",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel",
+          "Foxtel Now"
+        ],
+        "24": [
+          "ABC iview",
+          "AMC Plus Apple TV channel",
+          "AMC+ Amazon Channel",
+          "Acorn TV",
+          "Acorn TV Apple TV channel",
+          "AcornTV Amazon Channel",
+          "BINGE",
+          "Binge Amazon Channel",
+          "BritBox",
+          "BritBox Amazon Channel",
+          "Britbox Apple TV channel",
+          "Foxtel Now"
+        ],
+        "26": [
+          "ABC iview"
         ]
       }
     },
@@ -985,6 +1304,38 @@
       }
     },
     {
+      "title": "JoJo's Bizarre Adventure",
+      "seasons": {
+        "1": [
+          "Crunchyroll",
+          "Crunchyroll Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "2": [
+          "Crunchyroll",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "3": [
+          "Crunchyroll",
+          "Crunchyroll Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "4": [
+          "Crunchyroll",
+          "Crunchyroll Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "5": [
+          "Netflix",
+          "Netflix Standard with Ads"
+        ]
+      }
+    },
+    {
       "title": "Friends",
       "seasons": {
         "1": [
@@ -1152,6 +1503,204 @@
       }
     },
     {
+      "title": "The Amazing World of Gumball",
+      "seasons": {
+        "1": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "2": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "3": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ],
+        "4": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ],
+        "5": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ],
+        "6": [
+          "ABC iview",
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ]
+      }
+    },
+    {
+      "title": "Teen Titans Go!",
+      "seasons": {
+        "1": [
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "2": [
+          "ABC iview",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "3": [
+          "ABC iview",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "4": [
+          "ABC iview",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "5": [
+          "ABC iview",
+          "Netflix",
+          "Netflix Standard with Ads"
+        ],
+        "6": [
+          "ABC iview",
+          "Stan"
+        ],
+        "7": [
+          "ABC iview",
+          "Stan"
+        ],
+        "8": [
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ],
+        "9": [
+          "HBO Max",
+          "HBO Max Amazon Channel",
+          "Stan"
+        ]
+      }
+    },
+    {
+      "title": "Duel Masters",
+      "seasons": {
+        "1": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "Tubi TV"
+        ],
+        "2": [
+          "Tubi TV"
+        ]
+      }
+    },
+    {
+      "title": "The Office",
+      "seasons": {
+        "1": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "2": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "3": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "4": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "5": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "6": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "7": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "8": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ],
+        "9": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Netflix",
+          "Netflix Standard with Ads",
+          "Stan"
+        ]
+      }
+    },
+    {
       "title": "South Park",
       "seasons": {
         "1": [
@@ -1300,54 +1849,37 @@
       }
     },
     {
-      "title": "Teen Titans Go!",
+      "title": "Miraculous: Tales of Ladybug & Cat Noir",
       "seasons": {
         "1": [
+          "ABC iview",
           "Netflix",
-          "Netflix Standard with Ads",
-          "Stan"
+          "Netflix Standard with Ads"
         ],
         "2": [
           "ABC iview",
-          "HBO Max",
           "Netflix",
           "Netflix Standard with Ads"
         ],
         "3": [
           "ABC iview",
-          "HBO Max",
           "Netflix",
           "Netflix Standard with Ads"
         ],
         "4": [
-          "ABC iview",
-          "Netflix",
-          "Netflix Standard with Ads"
+          "ABC iview"
         ],
         "5": [
-          "ABC iview",
-          "HBO Max",
-          "Netflix",
-          "Netflix Standard with Ads"
+          "ABC iview"
         ],
         "6": [
           "ABC iview",
-          "HBO Max",
-          "Stan"
+          "Netflix",
+          "Netflix Standard with Ads"
         ],
         "7": [
-          "ABC iview",
-          "Stan"
-        ],
-        "8": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Stan"
-        ],
-        "9": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Stan"
+          "Netflix",
+          "Netflix Standard with Ads"
         ]
       }
     },
@@ -1358,8 +1890,7 @@
           "7plus",
           "Amazon Prime Video",
           "Amazon Prime Video with Ads",
-          "BINGE",
-          "Binge Amazon Channel"
+          "Foxtel Now"
         ],
         "2": [
           "Amazon Prime Video",
@@ -1432,41 +1963,6 @@
         ],
         "14": [
           "7plus"
-        ]
-      }
-    },
-    {
-      "title": "Miraculous: Tales of Ladybug & Cat Noir",
-      "seasons": {
-        "1": [
-          "ABC iview",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "2": [
-          "ABC iview",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "3": [
-          "ABC iview",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "4": [
-          "ABC iview"
-        ],
-        "5": [
-          "ABC iview"
-        ],
-        "6": [
-          "ABC iview",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "7": [
-          "Netflix",
-          "Netflix Standard with Ads"
         ]
       }
     },
@@ -1610,173 +2106,6 @@
       }
     },
     {
-      "title": "FBI",
-      "seasons": {
-        "1": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "2": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "3": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "4": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "5": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "6": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "7": [
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "8": [
-          "10",
-          "BINGE",
-          "Binge Amazon Channel",
-          "Foxtel Now",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "9": [
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ]
-      }
-    },
-    {
-      "title": "The Prince of Tennis",
-      "seasons": {
-        "1": [
-          "Crunchyroll",
-          "Crunchyroll Amazon Channel"
-        ],
-        "2": [
-          "Crunchyroll"
-        ]
-      }
-    },
-    {
-      "title": "Rick and Morty",
-      "seasons": {
-        "1": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "2": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "3": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "4": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "5": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "6": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "7": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "8": [
-          "HBO Max",
-          "HBO Max Amazon Channel",
-          "Netflix",
-          "Netflix Standard with Ads"
-        ],
-        "9": [
-          "HBO Max",
-          "HBO Max Amazon Channel"
-        ]
-      }
-    },
-    {
       "title": "The Lord of the Rings: The Rings of Power",
       "seasons": {
         "1": [
@@ -1796,90 +2125,66 @@
       }
     },
     {
-      "title": "The Walking Dead",
+      "title": "FBI",
       "seasons": {
         "1": [
-          "AMC+ Amazon Channel"
-        ],
-        "2": [],
-        "3": [],
-        "4": [],
-        "5": [],
-        "6": [],
-        "7": [],
-        "8": [],
-        "9": [],
-        "10": [],
-        "11": []
-      }
-    },
-    {
-      "title": "Golden Kamuy",
-      "seasons": {
-        "1": [
-          "Crunchyroll",
-          "Crunchyroll Amazon Channel"
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
         ],
         "2": [
-          "Crunchyroll",
-          "Crunchyroll Amazon Channel"
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
         ],
         "3": [
-          "Crunchyroll Amazon Channel"
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
+          "Paramount Plus",
+          "Paramount Plus Apple TV channel",
+          "Paramount Plus Basic with Ads",
+          "Paramount Plus Premium",
+          "Paramount+ Amazon Channel",
+          "Stan"
         ],
         "4": [
-          "Crunchyroll Amazon Channel"
-        ],
-        "5": []
-      }
-    },
-    {
-      "title": "PAW Patrol",
-      "seasons": {
-        "1": [
-          "10",
+          "BINGE",
+          "Binge Amazon Channel",
           "Paramount Plus",
           "Paramount Plus Apple TV channel",
           "Paramount Plus Basic with Ads",
           "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "2": [
-          "10",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "3": [
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "4": [
-          "Netflix",
-          "Netflix Kids",
-          "Netflix Standard with Ads",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
+          "Paramount+ Amazon Channel",
+          "Stan"
         ],
         "5": [
-          "Netflix",
-          "Netflix Kids",
-          "Netflix Standard with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
           "Paramount Plus",
           "Paramount Plus Apple TV channel",
           "Paramount Plus Basic with Ads",
           "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
+          "Paramount+ Amazon Channel",
+          "Stan"
         ],
         "6": [
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
           "Paramount Plus",
           "Paramount Plus Apple TV channel",
           "Paramount Plus Basic with Ads",
@@ -1888,9 +2193,9 @@
           "Stan"
         ],
         "7": [
-          "Netflix",
-          "Netflix Kids",
-          "Netflix Standard with Ads",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
           "Paramount Plus",
           "Paramount Plus Apple TV channel",
           "Paramount Plus Basic with Ads",
@@ -1899,54 +2204,17 @@
           "Stan"
         ],
         "8": [
+          "10",
+          "BINGE",
+          "Binge Amazon Channel",
+          "Foxtel Now",
           "Paramount Plus",
           "Paramount Plus Apple TV channel",
           "Paramount Plus Basic with Ads",
           "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
+          "Paramount+ Amazon Channel"
         ],
         "9": [
-          "10",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel",
-          "Stan"
-        ],
-        "10": [
-          "10",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "11": [
-          "10",
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "12": [
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "13": [
-          "Paramount Plus",
-          "Paramount Plus Apple TV channel",
-          "Paramount Plus Basic with Ads",
-          "Paramount Plus Premium",
-          "Paramount+ Amazon Channel"
-        ],
-        "14": [
-          "10",
           "Paramount Plus",
           "Paramount Plus Apple TV channel",
           "Paramount Plus Basic with Ads",
